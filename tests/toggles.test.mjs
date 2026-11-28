@@ -15,7 +15,7 @@ function toStage(key, seed = 3) {
 const lit = (seed = 3) => {
   const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`Cine.clear(); Cine.tick(99); ['e', 'u', 'd', 'g'].forEach(k => Codex.see(k)); G.stage.pairs = 1; G.stage.kn += 2000; Cine.clear(); Cine.tick(99)`);
+  g.ev(`Cine.clear(); Cine.tick(99); ['e', 'u', 'd', 'g'].forEach(k => { Codex.see(k); G.stage.handSp.add(k); }); G.stage.pairs = 1; G.stage.kn += 2000; Cine.clear(); Cine.tick(99)`);
   return g;
 };
 const buy = (g, k) => g.ev(`(() => { const S = G.stage, it = S.shopItems(), i = it.findIndex(x => x.r && x.r.k === '${k}'); S.buy(i); Cine.clear(); Cine.tick(99); })()`);

@@ -97,6 +97,8 @@ const phHi = c => (c < PH_TOP ? PH_CLS[c + 1].x : PH_XMAX);
 // Вся необязательная лавка — 245 ✦ (было ~600). «Столкновения» отдельно не продаются: приходят с первым законом вещества.
 // «Свет» — два уровня (игрок: «первый + доп. очаги»): I — свет в мире, II — горячих областей вдвое больше
 const RES_COST = { ph: [10, 25], g: [40], cp: [40] };
+// «Свет II» не куплен, хотя ✦ хватает, NUDGE_T с — золотая стрелка к кнопке и просьба нажать (без паузы, просьба 28.11)
+const NUDGE_T = 10;
 /** «Кварки I–III» и «Лептоны I–III»: тяжелее поколение — чуть дороже (без роста за каждую покупку) @type {Record<string, number>} */
 const LAW_COST = { q1: 20, q2: 28, q3: 36, e: 20, mu: 24, ta: 28 };
 // что закон делает сразу: ◉ в запас u/d (кварки), e⁻ к атомам (лептоны II–III), пар своего вида в кадре
@@ -237,6 +239,9 @@ const HZ_C = [255, 150, 80];
 /** @type {RGB} */
 const CZ_C = [120, 175, 255];
 const CZ_N = 2, CZ_RATE = 2.5; // сколько цветных вихрей; глюонов в секунду из вихря
+// доля глюонов в запасе квантов (просьба 28.11: «глюонов очень много, уменьшим раза в 3»; было 1/2 — поровну со светом).
+// Запас тот же: место глюонов занимает свет — его и так было столько до закона глюонов
+const G_SH = 1 / 6;
 const HZ_EP0 = .6; // доля HZ_RATE в эпоху 1 (до Хиггса области только подсвечивают свет)
 const HZ_N = 2, HZ_R = 2.6, HZ_L = 40, HZ_IN = 2.5, HZ_RATE = 1.5, HZ_P = 1.7; // HZ_RATE — квантов в секунду из области
 // Свет рождается чаще в горячих областях: пока область горит, PH_SRC пополнения света — оттуда (глюоны — G_SRC из вихрей),
@@ -358,10 +363,10 @@ const Particles = {
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
     this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.joinOk = false; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
-    this.learn = {}; this.coach = { idle: 0, t: 0, kind: null }; this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
+    this.learn = {}; this.nudgeT = 0; this.coach = { idle: 0, t: 0, kind: null }; this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
     this.ep = 0; this.epDone = false; this.epGap = 0; this.gapFl = null; this.bannerFor = -1; this.banner = 99; this.epT = 0;
-    this.pairs = 0; this.tries = {}; this.decSeen = new Set(); this._pk = null; this.starsShown = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
+    this.pairs = 0; this.handSp = new Set(); this.tries = {}; this.decSeen = new Set(); this._pk = null; this.starsShown = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
     Codex.run = new Set(); Codex.dirty = true;
     // цели этого забега: что открыть в эпохе 1 и чьи распады снять в эпохе 3
     this.need0 = [...NEED0];
@@ -804,8 +809,12 @@ const Particles = {
     if ((this.ep === 3 || this.gOn) && !Uni.off(this, 'g')) k.push('g');
     return k;
   },
-  // доля обычного запаса квантов, которую держит Вселенная при выключенных законах (свет и глюоны — поровну)
-  qShare() { const k = this.qKinds(), all = this.ep === 3 || this.gOn ? 2 : 1; return k.length / all; },
+  // доля обычного запаса квантов (глюоны — G_SH, свет — остальное), которую держит Вселенная при выключенных законах
+  qShare() {
+    const k = this.qKinds(); if (this.ep === 3) return k.length / 2;
+    if (!this.gOn) return k.includes('ph') ? 1 : 0;
+    return (k.includes('ph') ? 1 - G_SH : 0) + (k.includes('g') ? G_SH : 0);
+  },
   qCap() {
     const n = this.nQ(), k = this.qKinds();
     if (this.ep === 3) return k.includes('ph') ? Math.round(n * .45) : k.length ? G_MAX4 : 0;
@@ -820,12 +829,13 @@ const Particles = {
     const K = this.qKinds(); if (!K.length) return; // оба закона выключены — Вселенная квантов не рождает
     // закон «Свет» только что сформирован — первые 8 с вспыхивает в кадре: видно, что свет генерируется сам; потом — за кадром
     if (!hp && this.ep === 0 && !this.gOn && this.autoT < 10) { const [bx, by] = this.rs.ph && this.autoT <= 8 ? this.viewPos() : this.randPos(true); this.burst(bx, by, true); return; }
-    // пополнение держит фотоны и глюоны поровну: детектор ест фотоны на энергию, их не должно стать нечем ловить
+    // пополнение держит глюонов G_SH от всех квантов (детектор ест фотоны на энергию, их не должно стать нечем ловить);
+    // без закона «Свет» глюонов — сколько держит запас
     let ng = 0, nph = 0; for (const o of this.p) if (!o.dead) { if (o.sp === 'g') ng++; else if (o.sp === 'ph') nph++; }
-    const gOk = K.includes('g') && (this.ep !== 3 || ng < G_MAX4);
+    const gOk = K.includes('g') && (this.ep === 3 ? ng < G_MAX4 : !K.includes('ph') || ng < Math.max(2, nph * G_SH / (1 - G_SH)));
     if (!K.includes('ph') && !gOk) return;
     if (want && !(want === 'g' ? gOk : K.includes('ph'))) return;
-    const sp = want || (!K.includes('ph') ? 'g' : !gOk ? 'ph' : this.ep === 3 ? (Math.random() < .3 ? 'g' : 'ph') : (any ? Math.random() < .5 : ng < nph) ? 'g' : 'ph');
+    const sp = want || (!K.includes('ph') ? 'g' : !gOk ? 'ph' : this.ep === 3 ? (Math.random() < .3 ? 'g' : 'ph') : (any ? Math.random() < G_SH : ng < nph * G_SH / (1 - G_SH)) ? 'g' : 'ph');
     if (fromZone && Math.random() < (sp === 'g' ? G_SRC : PH_SRC) * this.srcK()) hp = sp === 'g' ? this.czPos() : this.hzPos(); // свет — чаще в горячих, глюоны — почти всегда в цветных вихрях
     const [x, y] = hp || this.randPos(!any);
     const o = this.mk(sp, false, x, y, Math.random() * TAU, 0);
@@ -874,7 +884,7 @@ const Particles = {
   // Пул энергии собран — во Вселенной появляются глюоны
   unlockGluons() {
     this.gOn = true;
-    for (let k = 0; k < 8; k++) { const [x, y] = this.randPos(false); this.mk('g', false, x, y, Math.random() * TAU, this.thermalP(this.T)); }
+    for (let k = 0; k < 3; k++) { const [x, y] = this.randPos(false); this.mk('g', false, x, y, Math.random() * TAU, this.thermalP(this.T)); } // было 8 — глюонов втрое меньше
     fxRing(P.x, P.y, this.hr(), [255, 120, 160], this.wr(), 1.6);
   },
   // После первого столкновения игрока кванты изредка сталкиваются и сами — при случайной встрече
@@ -1225,7 +1235,7 @@ const Particles = {
     }
     fxFlash(x, y, .7, [255, 250, 220], .35);
     for (let i = 0; i < 8; i++) { const an = i * TAU / 8; fxRing(x + Math.cos(an) * .25, y + Math.sin(an) * .25, .02, [255, 240, 200], .06, .35); }
-    if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) o.mine = 5; this.tried(made); this.spotNew(made); } // твоё — несколько секунд на виду
+    if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; this.handSp.add(o.sp); } this.tried(made); this.spotNew(made); } // твоё — несколько секунд на виду
     Sfx.play(spont ? 'pop' : 'collide');
     this.event(made, x, y, undefined, this.rx([a, b], made, r.k));
     return true;
@@ -1462,9 +1472,11 @@ const Particles = {
     if (this.rs.ph && this.ep === 0) L.push(ph);
     // законы вещества — после первого столкновения руками (столкновения квантов приходят вместе с первым из них)
     const need = this.ep === 2 ? this.need2 : this.ep === 0 ? this.need0 : [], hand = this.pairs > 0 || this.rs.coll > 0;
-    const all = hand ? [...Codex.run].filter(sp => LGEN[sp] && this.genBuyOk(sp)) : []; // лептоны — по лестнице поколений
-    // кварки — по закону на поколение: открыт хоть один кварк поколения и куплено предыдущее
-    const qs = hand ? Object.keys(QGEN).filter((k, i) => QGEN[k].some(sp => Codex.run.has(sp)) && (i === 0 || this.rs['q' + i] > 0)) : [];
+    // закон — из сделанного руками (просьба 28.11: «Кварки II» были в лавке, хотя c ни разу не создан — его лишь сняли в распаде):
+    // частица поколения создана своим ударом в этом забеге (handSp), увидеть в распаде или на снимке мало
+    const all = hand ? [...Codex.run].filter(sp => LGEN[sp] && this.handSp.has(sp) && this.genBuyOk(sp)) : []; // лептоны — по лестнице поколений
+    // кварки — по закону на поколение: хоть один кварк поколения создан руками и куплено предыдущее
+    const qs = hand ? Object.keys(QGEN).filter((k, i) => QGEN[k].some(sp => this.handSp.has(sp)) && (i === 0 || this.rs['q' + i] > 0)) : [];
     const needQ = (/** @type {string} */ k) => QGEN[k].some(sp => need.includes(sp));
     /** @type {Research[]} */
     const items = [
@@ -1805,7 +1817,7 @@ const Particles = {
     if (this.lit && this.litT > 2.6 && !Codex.has('ph')) { Codex.see('ph', this.rxOf('ph')); this.kn += 10; }
     this.bg = mixc(mixc([7, 7, 12], [44, 34, 14], this.lit ? smooth(0, 3, this.litT) : 0), [16, 12, 30], this.hig);
     const red = this.T / prevT; // расширение: импульсы краснеют вместе с температурой
-    if (live && own) { this.input(dt0); this.tickShield(dt0); this.tickCoach(dt0); }
+    if (live && own) { this.input(dt0); this.tickShield(dt0); this.tickCoach(dt0); this.tickNudge(dt0); }
     if (act && own) {
       if (!this.lit && this.ep === 0 && (!this.school || SCHOOL[this.school.i] === 'sling')) P.vx = P.vy = 0; // чаша с шариком стоит: пролог и «Рогатка» школы
       else steer(P, 11 / (1 + 1.5 * this.load()), 6, dt0); // тяжёлый груз в поле тормозит детектор
@@ -2539,7 +2551,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   },
   enterKey() { this.ff = this.ff > 1 ? 1 : 4; msg(this.ff > 1 ? '×4' : '×1', 1); },
   cheat() {
-    for (const k of Object.keys(SM)) Codex.see(k);
+    for (const k of Object.keys(SM)) { Codex.see(k); this.handSp.add(k); }
     Cine.clear(); // чит — без кадров-пауз на каждое открытие
     this.kn += 100; this.pairs++; this.cheated = true; this.en = E_CAP; this.joinOk = true; if (!this.lit) this.ignite(); this.rs.ph = Math.max(1, this.rs.ph); Codex.auto.add('ph'); Codex.auto.add('g'); this.rs.g = 1; PH_CLS.forEach((c, i) => this.phSeen.add(i)); this.full = true; if (!this.gOn) this.unlockGluons();
     for (const sp of CHAINS.flat()) this.decSeen.add(sp);
@@ -2616,6 +2628,26 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       if (!p) C.idle = COACH_IDLE - 1; // показать нечего — посмотрим через секунду
     } else if ((C.o && C.o.dead) || (C.o2 && C.o2.dead) || (C.el && !C.el.isConnected)) C.kind = null;
     else C.t += dt;
+  },
+  // Ненавязчиво (ступень 4–5 лестницы прерываний, не пауза): шаг «улучшить закон «Свет»» висит NUDGE_T с, а ✦ на него
+  // хватает — над кнопкой лавки качается золотая стрелка «нажми «Свет II»: 2 горячих источника», кнопка пульсирует.
+  // Купил, шаг сменился или ✦ не хватает — стрелки нет (счёт идёт заново только со сменой шага)
+  /** кнопка «Свет II», если сейчас просить её нажать @returns {HTMLElement | null} */
+  nudgeEl() {
+    if (this.nudgeT < NUDGE_T || this.rs.ph !== 1) return null;
+    const b = /** @type {HTMLElement | null} */ (document.querySelector('#shop button.pri.ok')); return b && b.offsetParent !== null ? b : null;
+  },
+  /** @param {number} dt */
+  tickNudge(dt) {
+    const on = this.ep === 0 && this.rs.ph === 1 && !this.advanced && this.taskRes() === 'ph';
+    this.nudgeT = on ? this.nudgeT + dt : 0; // стрелку и пульс кнопки ставит pointAt в drawHint — у них один хозяин
+  },
+  drawNudge() {
+    const b = this.nudgeEl(); if (!b || Spot.on || Cine.stop) return;
+    const r = b.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 90), a = .9 * smooth(NUDGE_T, NUDGE_T + 1, this.nudgeT), ki = this.keyOf('ph');
+    ctx.font = '700 13px system-ui,sans-serif';
+    const t = `нажми «Свет II»: ${HZ_N} горячих источника${isTouch() || !ki ? '' : ` · клавиша ${ki}`}`, hw = ctx.measureText(t).width / 2 + 8;
+    label(t, clamp(x, hw, G.W - hw), r.top - 56, 13, SHOW_C, a, 700); // над стрелкой pointAt
   },
   // Призрачный курсор: подлетает от детектора к цели и проигрывает жест
   drawCoach() {
@@ -3061,6 +3093,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     this.drawEnergy(sx, sy, r);
     this.drawHint(sx, sy, r);
     this.drawCoach();
+    this.drawNudge();
     this.drawCursorHint();
     this.drawArrows();
     for (const f of this.floats) {
@@ -3251,7 +3284,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // Подсказка в одну строку — пока действие не освоено
   /** @param {number} sx @param {number} sy @param {number} r */
   drawHint(sx, sy, r) {
-    if (!G.started || G.paused || this.advanced || this.coach.kind || this.inVoid) { pointAt(null); return; } // показывает призрачный курсор — строка не нужна
+    if (!G.started || G.paused || this.advanced || this.coach.kind || this.inVoid) { pointAt(this.nudgeEl()); return; } // показывает призрачный курсор — строка не нужна
     /** @type {string | null} */
     let t = null, g = ''; // g — что показать вместо чтения: значок жеста (hold, release, click, move, holdrel) или shop — стрелка к кнопке лавки
     /** @type {boolean | undefined} */
@@ -3297,7 +3330,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     else if (this.ep === 0 && this.pairs > 0 && !this.rs.coll && this.canBuy()) [t, g] = ['из сделанного вручную можно сформировать закон: лавка внизу', 'shop'];
     else if (!this.learn.buy && this.canBuy()) [t, g] = ['хватает знаний ✦ на закон: лавка внизу', 'shop'];
     if (t && !this.school && !Tips.ok(t)) t = null; // строка живёт TIP_T секунд за всю игру (в школе жестов — пока сцена)
-    if (!t) { pointAt(null); return; }
+    if (!t) { pointAt(this.nudgeEl()); return; }
     if (!this.learn.snap && this.lit || (!this.lit && this.ep === 0 && !this.inf.go)) { const ph = (G.T % 1.4) / 1.4; ring(sx, sy, r * (1 + .25 * ph), [255, 255, 255], .5 * (1 - ph), 2); }
     const two = this.focus && this.focus.cap.length === 2 && this.isQ(this.focus.cap[0]); // под шкалой ступеней — ниже
     let ty = sy + r + (two ? 102 : 36);
@@ -3306,7 +3339,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     label(t, sx, ty, 14, [255, 255, 255], .75 + .2 * Math.sin(G.T * 4), 700);
     // показать, а не только написать: значок жеста над строкой или стрелка к кнопке лавки
     hintIcons(g, sx, ty, hot);
-    pointAt(g === 'shop' ? document.querySelector('#shop button.pri.ok') || document.querySelector('#shop button.res.ok') : null, sx, ty);
+    if (g === 'shop') pointAt(document.querySelector('#shop button.pri.ok') || document.querySelector('#shop button.res.ok'), sx, ty);
+    else pointAt(this.nudgeEl()); // просьба «Свет II» — своя кивающая стрелка над кнопкой, не от строки
   },
   // Стрелки у края экрана — к тому, что нужно снять, если оно за кадром
   drawArrows() {

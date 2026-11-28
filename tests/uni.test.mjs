@@ -7,7 +7,7 @@ import { loadGame, PREP } from './harness.mjs';
 const lit = () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`Cine.clear(); Cine.tick(99); ['e', 'u', 'd', 'g'].forEach(k => Codex.see(k)); G.stage.pairs = 1; G.stage.kn += 2000; Cine.clear(); Cine.tick(99)`);
+  g.ev(`Cine.clear(); Cine.tick(99); ['e', 'u', 'd', 'g'].forEach(k => { Codex.see(k); G.stage.handSp.add(k); }); G.stage.pairs = 1; G.stage.kn += 2000; Cine.clear(); Cine.tick(99)`);
   return g;
 };
 const buy = (g, k) => g.ev(`(() => { const S = G.stage, it = S.shopItems(), i = it.findIndex(x => x.r && x.r.k === '${k}'); const c = i >= 0 ? it[i].c : null; S.buy(i); Cine.clear(); Cine.tick(99); return c; })()`);
@@ -32,7 +32,7 @@ test('законы Вселенной: лавка говорит, сколько
   const e = buy(g, 'e'), q1 = buy(g, 'q1');
   assert.equal(e, 20); assert.equal(q1, 20, 'кварки — один закон на поколение: «Кварки I» вместо u и d; цена после «Лептонов I» та же');
   assert.equal(buy(g, 'coll'), null, '«Столкновения» в лавке не продаются: пришли с первым законом вещества');
-  g.ev("Codex.see('c'); Codex.run.add('c')");
+  g.ev("Codex.see('c'); Codex.run.add('c'); G.stage.handSp?.add('c')");
   assert.ok(g.ev(`G.stage.resList().find(r => r.k === 'q2').cost[0]`) > q1, '«Кварки II» дороже «Кварков I»');
   assert.ok(g.ev("Codex.auto.has('u') && Codex.auto.has('d')"), '«Кварки I» — Вселенная рождает и u, и d');
   assert.equal(g.ev(`G.stage.uni.find(r => r.k === 'e').rate`), 3, 'Генерация e: 2 + ценность e');

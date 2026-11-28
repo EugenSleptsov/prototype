@@ -10,7 +10,7 @@ import { loadGame, PREP } from './harness.mjs';
 const lit = (seed = 3) => {
   const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`Cine.clear(); Cine.tick(99); ['ph', 'e', 'u', 'd', 'g'].forEach(k => { Codex.see(k); Codex.run.add(k); }); G.stage.pairs = 1; G.stage.kn += 2000; Cine.clear(); Cine.tick(99)`);
+  g.ev(`Cine.clear(); Cine.tick(99); ['ph', 'e', 'u', 'd', 'g'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); }); G.stage.pairs = 1; G.stage.kn += 2000; Cine.clear(); Cine.tick(99)`);
   return g;
 };
 // купить закон k из лавки; вернуть цену (null — его нет в лавке)
@@ -40,7 +40,7 @@ test('лавка: «Лептоны I» — пары e⁺e⁻ в кадре га�
 
 test('лавка: «Лептоны II» — +2 e⁻ к атомам сразу; «Кварки III» — ⚡ полный сразу', () => {
   const g = lit();
-  g.ev(`['mu', 'c', 's', 'b'].forEach(k => { Codex.see(k); Codex.run.add(k); })`);
+  g.ev(`['mu', 'c', 's', 'b'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); })`);
   buy(g, 'e'); buy(g, 'q1'); buy(g, 'q2');
   assert.equal(g.ev('G.stage.eRes'), 0);
   buy(g, 'mu');
@@ -65,7 +65,7 @@ test('лавка: «Свет» — два уровня; II в эпохе 1 вп�
 
 test('лавка: эпоха 3 — закон для задания: горячая точка рождает его вид через ~2 с, а не через 45', () => {
   const g = lit();
-  g.ev(`(() => { ['H', 'W', 'Z', 'c', 's', 'b', 'mu'].forEach(k => { Codex.see(k); Codex.run.add(k); }); const S = G.stage; S.rs.coll = 1; S.rs.q1 = 1; S.qSync();
+  g.ev(`(() => { ['H', 'W', 'Z', 'c', 's', 'b', 'mu'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); }); const S = G.stage; S.rs.coll = 1; S.rs.q1 = 1; S.qSync();
     S.startEpoch(2); S.hig = 1; S.T = 40; S.need2 = ['c', 'mu', 'b']; S.hot = []; Cine.clear(); Cine.tick(99); })()`);
   g.step(60 * 6);
   assert.ok(!g.ev(`G.stage.hot.some(h => h.sp === 'c')`), 'без закона c у горячей точки пока не рождается');

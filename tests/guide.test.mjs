@@ -51,7 +51,7 @@ test('кодекс: у частицы — рецепт; у поколения II
 test('«Распады»: после первой вершины — стоп-кадр на кодексе, выбрать c, рецепт «создай сам»; закон не сформирован — ✦ в подарок и лавка', () => {
   const g = lit(); els(g);
   g.ev(`['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'mu'].forEach(k => Codex.see(k)); Cine.clear(); Spot.clear();
-    const S = G.stage; S.rs.coll = 1; S.ep = 2; S.chap = 8; S.hig = 1; S.T = 40; S.epT = 50; S.need2 = ['c', 'ta', 't']; S.epDone = false; Known.add('spot:Вершина распада')`);
+    const S = G.stage; ['e', 'u', 'd', 'mu'].forEach(k => S.handSp.add(k)); S.rs.coll = 1; S.ep = 2; S.chap = 8; S.hig = 1; S.T = 40; S.epT = 50; S.need2 = ['c', 'ta', 't']; S.epDone = false; Known.add('spot:Вершина распада')`);
   g.play(2);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Кодекс');
   assert.equal(g.ev('Codex.want'), 'c');
@@ -71,4 +71,39 @@ test('«Распады»: после первой вершины — стоп-к
   g.ev('Spot.t = 1; Spot.skip(); G.stage.buy(0)'); g.ev('Cine.clear()'); g.play(2);
   assert.equal(g.ev('G.stage.cxg.st'), 9, '«Кварки II» появится в лавке, только когда c создан руками — проводка закончена');
   assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /появится в лавке, когда создашь c сам/);
+});
+
+// Просьба 28.11: «Свет II» не куплен 10 с, хотя ✦ хватает, — стрелка к кнопке и просьба нажать, без паузы
+test('«Свет II»: через 10 с шага — стрелка к кнопке и пульс, время идёт; купил — пропала', () => {
+  const g = lit();
+  g.ev(`(() => { const b = { cls: new Set(), offsetParent: {}, classList: { add: c => b.cls.add(c), remove: c => b.cls.delete(c) },
+    getBoundingClientRect: () => ({ left: 300, top: 600, right: 500, bottom: 640, width: 200, height: 40 }) };
+    globalThis.BTN = b; document.querySelector = q => q === '#shop button.pri.ok' ? b : null; })()`);
+  g.ev(`const S = G.stage; S.outAt = 1; S.rs.ph = 1; S.lawCaught = 15; S.joinOk = false; S.nudgeT = 0; Cine.clear(); Spot.clear()`);
+  assert.equal(g.ev('G.stage.taskRes()'), 'ph');
+  const run = s => { for (let i = 0; i < s * 2; i++) { g.play(30); g.ev('Cine.clear(); Spot.clear()'); } }; // карточка главы — мимо
+  run(9);
+  assert.equal(g.ev('G.stage.nudgeEl()'), null, 'первые 10 с — не мешаем');
+  const T0 = g.ev('G.T'); run(2);
+  assert.equal(g.ev('G.stage.nudgeEl() === BTN'), true);
+  assert.equal(g.ev('Spot.on || !!Cine.stop'), false, 'не пауза');
+  assert.ok(g.ev('G.T') > T0 + 1, 'время идёт');
+  g.ev('G.stage.drawHint(100, 100, 40)');
+  assert.equal(g.ev(`BTN.cls.has('point')`), true, 'кнопка пульсирует');
+  g.ev('G.stage.rs.ph = 2'); g.play(2);
+  assert.equal(g.ev('G.stage.nudgeEl()'), null);
+  g.ev('G.stage.drawHint(100, 100, 40)');
+  assert.equal(g.ev(`BTN.cls.has('point')`), false);
+});
+
+// Просьба 28.11: «можно исследовать кварки I и II, хотя c ни разу не создал» — закон только из сделанного руками
+test('лавка: закон поколения — только когда его частица создана своим ударом; снятая в распаде — мало', () => {
+  const g = lit();
+  g.ev(`['e', 'u', 'd', 'g', 'c', 's', 'mu'].forEach(k => Codex.see(k)); Cine.clear(); const S = G.stage; S.rs.coll = 1; S.pairs = 1; S.rs.q1 = 1; S.rs.e = 1; S.kn += 999`);
+  const list = () => g.ev('G.stage.resList().map(r => r.k)');
+  assert.ok(!list().includes('q2') && !list().includes('mu'), 'c, s, μ только видел: ' + list().join());
+  g.ev(`G.stage.handSp.add('c'); G.stage.handSp.add('mu')`);
+  assert.ok(list().includes('q2') && list().includes('mu'), list().join());
+  // пометка — в collide у удара игрока (не spont)
+  assert.ok(g.ev('G.stage.collide.toString()').includes('if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; this.handSp.add(o.sp); }'));
 });

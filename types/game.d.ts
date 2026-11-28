@@ -249,7 +249,7 @@ interface ParticlesState {
   chap: number;
   inVoid: boolean; voidT: number;
   focus: Focus | null; holding: boolean; hold: number; shield: number;
-  learn: Learn; coach: Coach;
+  learn: Learn; coach: Coach; nudgeT: number;
   /** что уже показано стоп-кадром (Spot) в этом забеге; когда жест «зажми у двух» не вышел */
   spotted: Set<string>; missT: number;
   /** энергия детектора ⚡ */
@@ -262,7 +262,7 @@ interface ParticlesState {
   /** обучение эпохи 1: свет вспышки (сколько, когда кончился), пойманный после закона и у источника, соединение открыто, вспышки трат ⚡ */
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean; spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
-  pairs: number; decSeen: Set<string>; tries: Record<string, number>;
+  pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;
   hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: { x: number, y: number, r: number, t: number } | null; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;

@@ -7,7 +7,7 @@ import { loadGame, PREP } from './harness.mjs';
 const lit = () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`Cine.clear(); Cine.tick(99); ['ph', 'e', 'mu', 'ta', 'u', 'd'].forEach(k => Codex.see(k)); G.stage.pairs = 1; G.stage.kn += 9999; G.stage.ep = 1; G.stage.hig = 1; Cine.clear(); Cine.tick(99)`);
+  g.ev(`Cine.clear(); Cine.tick(99); ['ph', 'e', 'mu', 'ta', 'u', 'd'].forEach(k => { Codex.see(k); G.stage.handSp.add(k); }); G.stage.pairs = 1; G.stage.kn += 9999; G.stage.ep = 1; G.stage.hig = 1; Cine.clear(); Cine.tick(99)`);
   return g;
 };
 // купить закон k; вернуть html сцены, если она встала в очередь
