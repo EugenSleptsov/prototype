@@ -49,11 +49,12 @@ const Codex = {
   render(show) {
     const el = document.getElementById('codex');
     if (show === null) { el.style.display = 'none'; this.mode = 'none'; return; } // пока ничего не открыто — кодекса нет
-    el.style.display = 'block';
+    el.style.display = 'block'; el.classList.toggle('want', !!this.want && !this.isOpen); // ведут в кодекс — панель пульсирует
+    const tb = document.getElementById('t-cx'); if (tb) tb.classList.toggle('want', !!this.want && !this.isOpen); // на телефоне — кнопка ⚛
     const mode = show ? 'grid' : 'chip';
     if (!this.dirty && this.mode === mode) return;
     this.dirty = false; this.mode = mode;
-    el.className = mode;
+    el.className = mode + (this.want ? ' want' : '');
     if (!el.onclick) el.onclick = () => this.open();
     if (mode === 'chip') {
       el.innerHTML = '<b>Кодекс <i>C</i></b>';
@@ -66,7 +67,7 @@ const Codex = {
       if (st === 'on') n++;
       const tip = lock ? `откроется после ${genNeed(k).map(x => SM[x].sym).join(' и ')}` : st === 'off' ? '?' : s.name;
       const br = (s.kind === 'lepton' || s.kind === 'nu') && G.stage && G.stage.lepDone ? ' br' : ''; // ветка лептонов завершена — золотом
-      return `<div class="cx ${s.kind} ${st}${st === 'on' && this.auto && this.auto.has(k) ? ' auto' : ''}${br}" title="${tip}">${lock ? '·' : st === 'off' ? '?' : s.sym}</div>`;
+      return `<div class="cx ${s.kind} ${st}${st === 'on' && this.auto && this.auto.has(k) ? ' auto' : ''}${br}${this.want === k ? ' want' : ''}" title="${tip}">${lock ? '·' : st === 'off' ? '?' : s.sym}</div>`;
     }).join('');
     const gc = genCur(), head = [1, 2, 3].map(g => `<div class="gh ${g < gc ? 'done' : g === gc ? 'cur' : ''}">${g < gc ? '✓' : GEN_N[g]}</div>`).join('') + '<div></div><div></div>';
     el.innerHTML = `<b>Кодекс · ${n}/17 <i>C</i></b><div class="cxg">${head}${cells}</div>`;
@@ -74,11 +75,12 @@ const Codex = {
 
   // ---------- окно кодекса ----------
   isOpen: false, tab: 'sm', sel: null,
+  /** @type {string | null} — уровень ведёт игрока: выбрать в кодексе эту частицу (золотая клетка) */ want: null,
   open(tab) {
     if (this.isOpen) return;
     if (G.stage && G.stage.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок («Звёзды» №5)
     this.isOpen = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false;
-    this.tab = tab || (G.stage && CX_TAB_OF[G.stage.key]) || 'sm'; this.sel = null;
+    this.tab = this.want ? 'sm' : tab || (G.stage && CX_TAB_OF[G.stage.key]) || 'sm'; this.sel = null;
     const m = document.getElementById('cxm');
     if (!m.onclick) m.onclick = e => {
       if (e.target === m || e.target.id === 'cxx') return this.close();
@@ -104,9 +106,11 @@ const Codex = {
     const grid = document.getElementById('cxgrid');
     grid.style.gridTemplateColumns = `repeat(${T.cols}, minmax(0,1fr))`;
     grid.innerHTML = (T.head ? T.head() : '') + items.map(it => it.gap ? '<div></div>' :
-      `<button data-k="${it.k}" class="cc ${it.cls || ''} ${it.st}${this.sel === it.k ? ' sel' : ''}"><b>${it.st === 'off' ? '?' : it.sym}</b><small>${it.st === 'off' ? (it.hint || '') : it.sub || ''}</small></button>`).join('');
-    const it = items.find(x => x.k === this.sel);
-    document.getElementById('cxi').innerHTML = it ? this.card(it) : `<div class="ce">${T.empty}</div>`;
+      `<button data-k="${it.k}" class="cc ${it.cls || ''} ${it.st}${this.sel === it.k ? ' sel' : ''}${this.want === it.k && this.tab === 'sm' ? ' want' : ''}"><b>${it.st === 'off' ? '?' : it.sym}</b><small>${it.st === 'off' ? (it.hint || '') : it.sub || ''}</small></button>`).join('');
+    const it = items.find(x => x.k === this.sel), w = this.want && this.tab === 'sm' ? this.want : null;
+    document.getElementById('cxi').innerHTML = it ? this.card(it) + (it.k === w && G.stage.cxNote ? `<div class="cfx cgd">${G.stage.cxNote(w)}</div>` : '')
+      : `<div class="ce">${w ? `<b class="cgd">Выбери ${SM[w].sym} — золотая клетка: из чего он рождается и как создать его самому</b><br>` : ''}${T.empty}</div>`;
+    if (it && it.k === w && G.stage.onCxPick) G.stage.onCxPick(w); // выбрал то, к чему вели
   },
   card(it) {
     if (it.st === 'off') return `<div class="ch"><span class="cb off">?</span><div><b>Ещё не открыто</b><small>${it.how || ''}</small></div></div>`;
@@ -221,6 +225,19 @@ const smConv = k => {
     : ` Условность игры: ${'uct'.includes(k) ? 'u, c, t рождает γ + g' : 'd, s, b рождает g + g'}, в природе любой из этих ударов рождает кварки любого аромата, если хватает энергии.`;
   return who + (SM[k].gen > 1 ? ' Поколения открываются по порядку — тоже условность: в горячей Вселенной все рождались сразу.' : '');
 };
+// Рецепт частицы для кодекса (просьба 28.11: «в кодекс — рецепты»): из чего и с какой силой удара она рождается.
+// full = false — сила не названа: у поколений II–III её игрок находит сам (ступень = поколение — это открытие)
+/** @param {string} k @param {boolean} full */
+function smRecipe(k, full) {
+  if (typeof MATRIX === 'undefined') return '';
+  if (k === 'ph') return 'раскачать поле рогаткой: трение становится светом';
+  if (k === 'g') return 'γ + γ · 4 ⚡ — третья струя';
+  if (k === 'W') return 'γ + γ · 4 ⚡, после поля Хиггса';
+  if (k === 'Z') return 'частица + античастица в поле, отпустить в золотой полосе';
+  if (SM[k].kind === 'nu') return 'ударом не создать: только в распадах';
+  for (const kd in MATRIX) { const i = MATRIX[kd].indexOf(k); if (i >= 0) return `${PAIR_N[kd]} · ${full || (SM[k].gen ?? 0) < 2 ? `${i + 1} ⚡` : 'силу удара подбери'}${k === 'H' ? ', после поля Хиггса' : ''}`; }
+  return '';
+}
 // Шпаргалка удара (второе ревью №15): пара квантов × ступень ⚡ — что рождается (матрица MATRIX уровня частиц).
 // Только открытое в забеге, остальное — «?»; пока не открыт свет — шпаргалки нет.
 function rxSheet() {
@@ -243,8 +260,9 @@ const CX = {
       return {
         k, sym: s.sym, name: s.name, cls: s.kind, kind: SM_KIND[s.kind] + (s.gen ? ` · ${GEN_N[s.gen]} поколение` : ''),
         st: Codex.st(k), sub: s.m ? fmtMass(s.m) : '0', hint: lock ? '🔒' : '',
-        how: (lock ? `Откроется после ${genNeed(k).map(x => SM[x].sym).join(' и ')}.` : 'Поймать в круг детектора.') + smConv(k),
-        rows: [['масса', fmtMass(s.m)], ['заряд', fmtQ(s.q)], ['живёт', s.life ? 'недолго, распадается' : 'стабильна'], ['распад', SM_DEC[k] || '']],
+        how: (lock ? `Откроется после ${genNeed(k).map(x => SM[x].sym).join(' и ')}.` : smRecipe(k, Codex.known.has(k) || Codex.want === k) ? `Создать: ${smRecipe(k, Codex.known.has(k) || Codex.want === k)}. Потом снять в круге детектора.` : 'Поймать в круг детектора.') + smConv(k),
+        rows: [['создать', smRecipe(k, true)], ['масса', fmtMass(s.m)], ['заряд', fmtQ(s.q)], ['живёт', s.life ? 'недолго, распадается' : 'стабильна'], ['распад', SM_DEC[k] || ''],
+          ['закон', Codex.auto.has(k) && k !== 'ph' && k !== 'g' ? 'сформирован: рождается в мире' : '']],
         fact: SM_FACT[k],
       };
     }),
@@ -311,7 +329,8 @@ function sceneAbove(el) {
 }
 // Кадр-пауза для важного знания (как в кино): время стоит, сверху и снизу наезжают чёрные полосы,
 // поперёк экрана — тёмная лента с открытием, вокруг детектора — светлое пятно (на него и смотреть).
-// Сама уходит через dur секунд; клик, тап или клавиша — дальше. Несколько подряд — по очереди.
+// Сама не уходит (урок 63: пауза ждёт игрока) — клик, тап или клавиша «дальше». Несколько подряд — по очереди.
+// Лента без паузы (free) игру не держит — она уходит сама через dur секунд.
 // Пауза — только для поворотных моментов (первый свет, поле Хиггса, первый закон): GDD 🔒 «не ставить игру на паузу
 // ради объяснений». Остальное (начало уровня, закон глюонов, ветка лептонов) — free: та же лента ниже центра, но игра
 // идёт, ввод проходит в игру, полос и затемнения нет.
@@ -336,9 +355,9 @@ const Cine = {
     this.on = true; this.free = it.free; this.t = 0; this.dur = it.dur; this.slow = it.slow; this.of = it.of;
     el.classList.toggle('free', it.free);
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
-    el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px;--d:${it.dur}s`; // пятно — на детекторе, полоска — на всё время
+    el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
     document.getElementById('cinein').innerHTML = it.html +
-      (it.free ? '' : `<div class="go"><b></b><span>${isTouch() ? 'касание' : 'клик или любая клавиша'} — дальше</span></div>`);
+      (it.free ? '' : `<div class="go"><span>${isTouch() ? 'касание' : 'клик или любая клавиша'} — дальше</span></div>`);
     document.getElementById('card').style.opacity = 0; cardT = 0; // маленькая сцена под лентой не нужна
     el.classList.add('on'); void el.offsetWidth; el.classList.add('show');
   },
@@ -346,7 +365,7 @@ const Cine = {
   /** @param {number} dt */
   tick(dt) {
     if (!this.on) return false;
-    if ((this.t += dt) >= this.dur) this.done();
+    if ((this.t += dt) >= this.dur && this.free) this.done(); // пауза — без срока: снимает только игрок (skip)
     return this.on && !this.free;
   },
   /** идёт пауза, которая ловит ввод (лента free ввод пропускает в игру) */

@@ -302,7 +302,7 @@ const Nuclei = {
   },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot); после конца уровня — уже не нужно
   /** @param {any} o @param {string} t @param {string} sub */
-  spot(o, t, sub) { Spot.show(o, t, sub, 6, Math.max(o.rad || 0, NU_R) * 2.4); },
+  spot(o, t, sub) { Spot.show(o, t, sub, Math.max(o.rad || 0, NU_R) * 2.4); },
   spotOk() { return this.doneAt === null && !this.advanced; },
 
   // ---------- Вселенная бросает сама («Синтез сам») ----------
@@ -445,7 +445,7 @@ const Nuclei = {
   buy(i) {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
-    if (this.bal() < it.c) { this.float(P.x, P.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); return; }
+    if (this.bal() < it.c) { this.float(P.x, P.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
     this.spent += it.c; this.rs.syn = 1; this.autoCd = .5; Sfx.play('upgrade'); Uni.learn(this, 'syn', '☀', 'Нуклеосинтез', UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4);
     this.float(P.x, P.y - 1.5, '☀ Нуклеосинтез', GOLD, 16);

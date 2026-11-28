@@ -469,10 +469,10 @@ const Stars = {
     this.gasFill(cam.z); // облако новой звезды — снова весь тор (выброс и газ вокруг), за кадром
     if (this.offKeep) { this.uniOff = this.offKeep; this.offKeep = null; } // выключенный закон — выключен и у новой звезды («Звёзды» №9)
     msg(`Звезда ${this.starN + 1}: из пепла прошлой — собери облако снова. В нём уже её C, N, O и больше гелия (${Math.round(he * 100)} %)`);
-    Spot.show({ x: P.x, y: P.y }, 'Новая звезда из пепла', 'не успел к сверхновой — собери облако снова: зелёный пепел — C, N, O прошлой звезды', 4, ST_NEAR * 2);
+    Spot.show({ x: P.x, y: P.y }, 'Новая звезда из пепла', 'не успел к сверхновой — собери облако снова: зелёный пепел — C, N, O прошлой звезды', ST_NEAR * 2);
     if (this.lastStar()) { // предел кругов — новое понятие: стоп-кадр
       msg(`Звезда ${this.starN + 1} — последняя: не успеет к C, N, O — уровень кончится без бонуса`, 6);
-      Spot.show({ x: P.x, y: P.y }, 'Последняя звезда', `звёзд — не больше ${ST_TRIES}: эта догорит без C, N, O —\nуровень кончится без бонуса. Чего она не выкует,\nв «Атомы» принесёт пыль соседних сверхновых — позже и реже`, 6, ST_NEAR * 2);
+      Spot.show({ x: P.x, y: P.y }, 'Последняя звезда', `звёзд — не больше ${ST_TRIES}: эта догорит без C, N, O —\nуровень кончится без бонуса. Чего она не выкует,\nв «Атомы» принесёт пыль соседних сверхновых — позже и реже`, ST_NEAR * 2);
     }
   },
   // эта звезда — последняя попытка (ST_TRIES)
@@ -496,7 +496,7 @@ const Stars = {
   buy(i) {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
-    if (this.bal() < it.c) { this.float(P.x, P.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); return; }
+    if (this.bal() < it.c) { this.float(P.x, P.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
     this.spent += it.c; this.rs.syn = 1; this.autoCd = .4; Sfx.play('upgrade'); Uni.learn(this, 'syn', '✺', 'Звёздный синтез', UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1.5, '✺ Звёздный синтез', GOLD, 16);
     this.spot({ x: P.x, y: P.y }, 'Звёздный синтез', 'закон бросает за тебя ⁴He в ⁸Be — куёт углерод. Кислород и азот — твоими бросками', 2);
@@ -624,7 +624,7 @@ const Stars = {
   // закон работает в недрах: в облаке ковать нечего — ровный доход не идёт (после лупа платил в фазе газа, «Звёзды» №9)
   uniOn() { return this.phase === 'core'; },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub @param {number} [r]
-  spot(o, t, sub, r) { Spot.show(o, t, sub, 6, r ?? Math.max(o.rad || 0, NU_R) * 2.4); },
+  spot(o, t, sub, r) { Spot.show(o, t, sub, r ?? Math.max(o.rad || 0, NU_R) * 2.4); },
   // стоп-кадр — когда камера доехала (после reborn() мир сжат, камера ещё едет с недр: пятно на пол-экрана, текст внутри)
   spotOk() { return Math.abs(Math.log(cam.z / zoomFor(this))) < .12; },
   // газ — широко; недра — ближе; сверхновая — камера отъезжает с выбросом к масштабу атомов

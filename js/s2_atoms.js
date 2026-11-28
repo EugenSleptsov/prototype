@@ -400,7 +400,7 @@ const Atoms = {
       this.coolAt = this.clock;
       const todo = this.left();
       msg(`Туманность остывает: через ${fmtClock(A_COOL)} она остынет сама`, 5);
-      Spot.show({ x: P.x, y: P.y }, 'Туманность остывает', `через ${fmtClock(A_COOL)} остынет сама — успей: ${todo}. Иначе уровень кончится без бонуса, а голые ионы так и останутся ионами — в молекулы не войдут`, 5, 4);
+      Spot.show({ x: P.x, y: P.y }, 'Туманность остывает', `через ${fmtClock(A_COOL)} остынет сама — успей: ${todo}. Иначе уровень кончится без бонуса, а голые ионы так и останутся ионами — в молекулы не войдут`, 4);
     }
     if (this.doneAt === null && this.steps().every(s => s.d)) {
       this.doneAt = this.clock; this.endCd = 2; this.tr = []; this.nEnd = this.neutral(); this.aEnd = this.atomsN();
@@ -517,7 +517,7 @@ const Atoms = {
   buy(i) {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
-    if (this.bal() < it.c) { this.float(P.x, P.y - 1, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); return; }
+    if (this.bal() < it.c) { this.float(P.x, P.y - 1, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
     this.spent += it.c; this.rs[it.k] = 1; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1, `${it.ic} ${it.name}`, GOLD, 16);
     if (it.k === 'red') msg('Туманность расширяется и редеет: часть жёсткого света уходит, не задев атомов');
@@ -669,7 +669,7 @@ const Atoms = {
   },
   showCodex() { return false; },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub @param {number} [r]
-  spot(o, t, sub, r = 1.4) { Spot.show(o, t, sub, 6, r); },
+  spot(o, t, sub, r = 1.4) { Spot.show(o, t, sub, r); },
   spotOk() { return this.doneAt === null; }, // стоп-кадр ждёт и отпущенную рогатку (очередь Spot), после конца — не нужен
   viewR() { return A_VIEW; },
   hud() { return { title: '', sub: `T ≈ ${Math.round(30 + 120 * this.Ta) * 100} K`, lines: [], goal: '', laws: [] }; },

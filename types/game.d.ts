@@ -282,7 +282,7 @@ interface ParticlesState {
   wave?: Wave;
   annN?: number;
   /** исследование для текущего шага задания (кэш на кадр) */
-  _pk: string | null | undefined; starsShown: boolean; lepDone: boolean;
+  _pk: string | null | undefined; cxg: { sp: string, st: number, law?: string } | null; starsShown: boolean; lepDone: boolean;
 }
 
 /** Шаг задания эпохи (hudTask в core.js): t — заголовок, h — подсказка, d — выполнен, res — нужное исследование,

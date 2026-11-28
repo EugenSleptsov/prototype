@@ -835,7 +835,7 @@ const Mols = {
   buy(i) {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
-    if (this.bal() < it.c) { this.float(P.x, P.y - 10, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); return; }
+    if (this.bal() < it.c) { this.float(P.x, P.y - 10, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
     this.spent += it.c; this.res.add(it.f); this.autoCd = .3; Sfx.play('upgrade'); Uni.learn(this, it.f, it.f, it.about, UNI_LVL);
     this.float(P.x, P.y - 10, `Синтез ${it.f}: теперь это закон Вселенной`, GOLD, 16);
     this.spot({ x: P.x, y: P.y, R: 12 }, 'Синтез', `закон бросает за тебя куски, из которых выходит ${it.f}, — и только их. Строка закона справа: щелчок — выключить`);
@@ -989,7 +989,7 @@ const Mols = {
   },
   showCodex() { return false; },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub
-  spot(o, t, sub) { Spot.show(o, t, sub, 6, Math.max(o.R || 0, 6) * 2); },
+  spot(o, t, sub) { Spot.show(o, t, sub, Math.max(o.R || 0, 6) * 2); },
   spotOk() { return this.doneAt === null; },
   viewR() { return M_VIEW; },
   hud() { return { title: '', sub: `облако · T ≈ 30 K${this.starN ? ` · из твоих звёзд: ${this.starN}` : ''}`, lines: [], goal: '', laws: [] }; },

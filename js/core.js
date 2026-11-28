@@ -325,7 +325,8 @@ function pointAt(el, fromX, fromY) {
 
 // ---------- стоп-кадр со стрелкой: важное родилось на поле — время на миг стоит, вокруг темнеет ----------
 // Светлое пятно на цели, золотая стрелка к ней и короткая строка «что сделать» — для тех, кто не читает,
-// хватает стрелки. Сам уходит через dur с; клик, тап или клавиша — дальше (не раньше 0,5 с), потом миг замедления.
+// хватает стрелки. Сам не уходит (урок 63: пауза ждёт игрока) — клик, тап или клавиша «дальше» (не раньше 0,5 с; строка
+// «касание — дальше» внизу), потом миг замедления.
 // Новое понятие (горячая область, цветной вихрь) — тот же стоп-кадр: пятно размером с область (r — радиус в мире)
 // и объяснение в несколько строк (\n в sub).
 // Очередь (REVIEW_NEON_4, тема А): стоп-кадр не встаёт под лентой (Cine), посреди зажатия или с телом в рогатке, на переходе
@@ -333,18 +334,19 @@ function pointAt(el, fromX, fromY) {
 // погибла, уровень сменился или ok() сказал «уже не нужно» — снимается. Known — когда показан, а не когда встал в очередь.
 // Лента пришла поверх показанного — стоп-кадр возвращается в начало очереди (раньше — держал мир невидимым).
 /** @type {RGB} */ const SPOT_C = [255, 222, 120];
-/** @typedef {{ o: { x: number, y: number, dead?: boolean }, txt: string, sub: string, dur: number, r: number, k: string, of: Stage, ok: (() => boolean) | null }} SpotItem */
+/** цель: точка в мире или элемент страницы (sel — CSS-селектор: кодекс, кнопка лавки) @typedef {{ x: number, y: number, dead?: boolean, sel?: string }} SpotAt */
+/** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null }} SpotItem */
 const Spot = {
-  on: false, t: 0, dur: 0,
-  /** @type {{ x: number, y: number } | null} */ o: null,
+  on: false, t: 0,
+  /** @type {SpotAt | null} */ o: null,
   txt: '', sub: '', r: 0,
   /** @type {SpotItem[]} */ q: [],
   /** @type {SpotItem | null} */ cur: null,
-  /** @param {{ x: number, y: number }} o — цель в мире @param {string} txt @param {string} sub @param {number} [dur] @param {number} [r] радиус пятна в мире (0 — обычное) @param {(() => boolean) | null} [ok] ещё нужен? */
-  show(o, txt, sub, dur = 2.8, r = 0, ok = null) {
+  /** @param {SpotAt} o — цель в мире или элемент страницы ({ x: 0, y: 0, sel }) @param {string} txt @param {string} sub @param {number} [r] радиус пятна в мире (0 — обычное) @param {(() => boolean) | null} [ok] ещё нужен? */
+  show(o, txt, sub, r = 0, ok = null) {
     const k = 'spot:' + txt.replace(/\d+/g, '#');
     if (Known.has(k) || (this.on && this.txt === txt) || this.q.some(s => s.k === k)) return;
-    this.q.push({ o, txt, sub, dur, r, k, of: G.stage, ok });
+    this.q.push({ o, txt, sub, r, k, of: G.stage, ok });
     this.pump();
   },
   // можно ли сейчас остановить мир: ни ленты, ни зажатия, ни тела в рогатке, ни перехода; уровень не против
@@ -355,23 +357,36 @@ const Spot = {
   pump() {
     if (this.on) return;
     this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()));
-    if (!this.q.length || !this.free()) return;
-    const s = /** @type {SpotItem} */ (this.q.shift()); Known.add(s.k); this.cur = s;
-    this.on = true; this.t = 0; this.dur = s.dur; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; // карточка открытия поверх холста — не мешает
+    const i = this.free() ? this.q.findIndex(s => this.at(s.o)) : -1; if (i < 0) return; // элемент страницы ещё не на экране — ждёт, следующие идут
+    const s = this.q.splice(i, 1)[0]; Known.add(s.k); this.cur = s;
+    this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; // карточка открытия поверх холста — не мешает
   },
   /** время стоит, пока true @param {number} dt */
   tick(dt) {
     if (!this.on) { this.pump(); return this.on; }
     if (Cine.on && this.cur) { const s = this.cur; Known.forget(s.k); this.q.unshift(s); this.on = false; this.o = this.cur = null; return false; } // лента поверх — покажется после неё
-    if ((this.t += dt) >= this.dur) this.end();
+    this.t += dt; // без срока: снимает только игрок (skip)
     return this.on;
   },
   skip() { if (this.on && this.t > .5) this.end(); },
   end() { if (!this.on) return; this.on = false; this.o = this.cur = null; G.slowT = Math.max(G.slowT || 0, 1); },
   clear() { this.q = []; this.end(); },
+  /** где цель на экране: [x, y, радиус пятна в px] или null (элемента нет на экране) @param {SpotAt} o @returns {[number, number, number] | null} */
+  at(o) {
+    if (!o.sel) { const [x, y] = W2S(o.x, o.y); return [x, y, 0]; }
+    for (const q of o.sel.split(',')) { // несколько через запятую — первый видимый (кодекс: панель на ПК, кнопка ⚛ на телефоне)
+      const el = document.querySelector(q.trim()), r = el && el.getBoundingClientRect();
+      if (!r || !r.width) continue;
+      // широкая (кнопка лавки) — пятно на правой части, где «Сформировать закон · N ✦», размером с высоту
+      if (r.width > 2.5 * r.height) return [Math.min(r.right, G.W - 8) - Math.min(100, r.width / 4), r.top + r.height / 2, r.height * .75 + 6];
+      return [r.left + r.width / 2, r.top + r.height / 2, Math.hypot(r.width, r.height) / 2 + 6];
+    }
+    return null;
+  },
   draw() {
     if (!this.on || !this.o || Cine.on) return;
-    const [x, y] = W2S(this.o.x, this.o.y), a = smooth(0, .25, this.t) * (1 - smooth(this.dur - .3, this.dur, this.t)), R = Math.max(34, this.r * cam.z);
+    const pt = this.at(this.o); if (!pt) return;
+    const [x, y, Re] = pt, a = smooth(0, .25, this.t), R = Math.max(34, Re || this.r * cam.z);
     // объяснение — с переносом по ширине экрана (на телефоне длинная строка уходила за край, REVIEW_NEON_4 «Атомы» №9);
     // строк больше одной — блок текста выше
     const wrap = (/** @type {number} */ w) => this.sub.split('\n').flatMap(s => s ? wrapText(s, 15, 700, w) : ['']);
@@ -384,9 +399,12 @@ const Spot = {
     ring(x, y, R + 30 * p, SPOT_C, .5 * a * (1 - p), 2);
     // строка — над целью (у верха экрана — под ней), стрелка от строки к цели «кивает»
     // не под панелью задания: сверху места нет — строка под целью
-    const lo = Math.max(60, G.T - (G.taskAt ?? -9) < .3 ? G.taskY + 30 : 0), bot = Math.min(G.H - 65, aboveShop()), hi = bot - 15 - ex; // последняя строка — над лавкой (на телефоне уходила под неё)
+    const lo = Math.max(60, G.T - (G.taskAt ?? -9) < .3 ? G.taskY + 30 : 0), bot = Math.min(G.H - 65, aboveShop()) - 20, hi = bot - 15 - ex; // последняя строка (и «дальше» под ней) — над лавкой (на телефоне уходила под неё)
     const up = y > G.H * .35 && !(y - R - 96 - ex < lo && y + R + 96 <= hi), bob = 6 * Math.sin(this.t * 7);
-    let ty = clamp(up ? y - R - 96 - ex : y + R + 96, lo, hi), tx = clamp(x, 160, G.W - 160);
+    // строка не уходит за край: середина — не ближе к краю, чем половина самой широкой строки (было 160 px — длинная уходила)
+    ctx.font = '800 22px system-ui,sans-serif'; let hw = ctx.measureText(this.txt).width / 2; ctx.font = '700 15px system-ui,sans-serif';
+    for (const s of L) hw = Math.max(hw, ctx.measureText(s).width / 2); hw = Math.min(G.W / 2, hw + 14);
+    let ty = clamp(up ? y - R - 96 - ex : y + R + 96, lo, hi), tx = clamp(x, hw, G.W - hw);
     let ax0 = tx, ay0 = up ? ty + 30 + ex : ty - 30, ax1 = x, ay1 = up ? y - R - 10 - bob : y + R + 10 + bob;
     // пятно большое, а экран низкий: над и под ним места нет — строка сбоку, стрелка вбок (а не сквозь текст);
     // и сбоку нет — строка у дальнего края экрана, без стрелки (пятно видно и так)
@@ -405,8 +423,18 @@ const Spot = {
     }
     label(this.txt, tx, ty - 9, 22, [255, 255, 255], a, 800);
     L.forEach((s, i) => label(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
+    // ждёт игрока: под объяснением — как у кадра-паузы, чем снять (появляется, когда снять уже можно)
+    label(`${isTouch() ? 'касание' : 'клик или любая клавиша'} — дальше`, tx, ty + 15 + 19 * L.length + 2, 12, [238, 242, 250], .8 * smooth(.5, .9, this.t), 600);
   },
 };
+
+// Попытка не удалась — в первый раз объяснить стоп-кадром, почему (просьба 28.11: «не хватило — объясняем»;
+// дальше по той же причине — только надпись на месте: Spot показывает заголовок один раз за жизнь)
+/** лавка: на покупку не хватает ✦ @param {{ x: number, y: number }} at @param {number} cost @param {number} bal */
+function noFunds(at, cost, bal) {
+  Spot.show(at, 'Не хватает знаний ✦', `это стоит ${cost} ✦, а у тебя ${Math.max(0, Math.floor(bal))} ✦.\n✦ приносят открытия, снимки и шаги задания —
+набери и возвращайся в лавку`);
+}
 
 // ---------- ✦ летят в копилку: заработанное — искрами от места к счётчику «знания» ----------
 // Всплыла надпись «+N ✦» — от неё к счётчику наверху летят 1–5 маленьких ✦ (тихо, без звука).

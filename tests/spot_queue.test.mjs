@@ -35,7 +35,7 @@ test('стоп-кадр не встаёт посреди зажатия — жд
 
 test('лента пришла поверх показанного стоп-кадра — он возвращается в очередь и показывается после неё', () => {
   const g = started();
-  g.ev('Spot.show({ x: P.x, y: P.y }, "Понятие В", "", 5)'); g.play(1);
+  g.ev('Spot.show({ x: P.x, y: P.y }, "Понятие В", "")'); g.play(1);
   assert.equal(g.ev('Spot.on'), true);
   g.ev('Cine.show("лента", 1, 0, true)'); g.play(1);
   assert.equal(g.ev('Spot.on'), false); assert.equal(g.ev('Spot.q.length'), 1);
@@ -103,4 +103,16 @@ test('«Частицы»: «Щит и ядро» объясняется и то�
   g.ev('globalThis.__w = G.stage.wanted');
   assert.equal(ex(`S.ep = 2; S.chap = 8; S.tracks = []; S.wanted = () => false; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), null);
   assert.equal(ex(`S.wanted = __w; S.tracks = []; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), 'Вершина распада');
+});
+
+test('пауза ждёт игрока (урок 63): стоп-кадр и кадр-пауза сами не уходят — только клик/клавиша', () => {
+  const g = started();
+  g.ev('Spot.show({ x: P.x, y: P.y }, "Понятие Е", "объяснение")'); g.play(60 * 60);
+  assert.equal(g.ev('Spot.on && Spot.txt'), 'Понятие Е', 'минута — стоп-кадр на месте');
+  g.ev('Spot.skip()'); assert.equal(g.ev('Spot.on'), false);
+  g.ev('Cine.show("пауза", 2)'); g.play(60 * 60);
+  assert.equal(g.ev('Cine.stop'), true, 'минута — кадр-пауза на месте');
+  g.ev('Cine.skip()'); assert.equal(g.ev('Cine.on'), false);
+  g.ev('Cine.show("лента", 1, 0, true)'); g.play(90);
+  assert.equal(g.ev('Cine.on'), false, 'лента без паузы игру не держит — уходит сама');
 });

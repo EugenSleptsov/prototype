@@ -44,7 +44,7 @@ test('кадр-пауза: первый закон — пауза, следую�
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.r && it.r.k === 'ph'))`);
   assert.equal(g.ev('Cine.on'), true);
   assert.match(html(g), /Закон сформирован/);
-  g.ev('Cine.tick(99)');
+  g.ev('Cine.tick(99)'); assert.equal(g.ev('Cine.on'), true, 'кадр-пауза сама не уходит (урок 63)'); g.ev('Cine.skip()');
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.r))`);
   assert.equal(g.ev('Cine.on'), false);
 });

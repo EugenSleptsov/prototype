@@ -170,7 +170,7 @@ const Quarks = {
   // новое понятие — стоп-кадр (раз за игру), через очередь Spot: под лентой главы и с телом в руке ждёт без срока
   // (раньше своя очередь жила 6 с и сгорала под лентой 6,5 с — «Антикварк» и «Нуклон — шар» не показывались никогда)
   /** @param {any} o @param {string} t @param {string} sub */
-  spot(o, t, sub) { Spot.show(o, t, sub, 6, o.rad * 2.2); },
+  spot(o, t, sub) { Spot.show(o, t, sub, o.rad * 2.2); },
   spotOk() { return this.doneAt === null && !this.advanced; },
   // пропустить главы (чит и тесты механики): сразу экзамен — антикварки в плазме, остывание идёт
   skipChapters() { this.chap = CH_GOAL; this.addAnti(); this.mk11 = this.mk11 || { p: -1, n: -1 }; },
@@ -724,7 +724,7 @@ const Quarks = {
   buy(i) {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused || this.doneAt !== null) return;
-    if (this.bal() < it.c) { this.float(this.C.x, this.C.y - 1.5, `нужно ${it.c} ✦`, Q_NO, 13); Sfx.play('fizzle'); return; }
+    if (this.bal() < it.c) { this.float(this.C.x, this.C.y - 1.5, `нужно ${it.c} ✦`, Q_NO, 13); Sfx.play('fizzle'); noFunds(this.C, it.c, this.bal()); return; }
     if (it.k === 'gen') { this.spent += it.c; this.gen(); return; }
     this.spent += it.c; this.rs[it.k] = 1; this.autoCd = .5; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     fxRing(this.C.x, this.C.y, 1, GOLD, Q_R0, 1.4);
