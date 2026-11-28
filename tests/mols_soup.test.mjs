@@ -15,16 +15,19 @@ const J = (g, e) => JSON.parse(g.ev(`JSON.stringify(${e})`));
 // кусок для soupVal: элементы, связи [i, j] по одной на кратность, атомы звезды
 const mol = (el, b, star = []) => JSON.stringify({ atoms: el.map((e, i) => ({ el: e, star: star.includes(i) })), bonds: b });
 
-test('бульон: ценность растёт со сложностью; законом — вполовину; из твоей звезды — дороже', () => {
+test('бульон: ценность — тяжёлые × связи, сложное дороже газа; законом — так же; из твоей звезды — дороже', () => {
   const g = toStage('molecules');
   const v = (m, src = 'hand') => g.ev(`G.stage.soupVal(${m}, '${src}')`);
   const ch4 = mol(['C', 'H', 'H', 'H', 'H'], [[0, 1], [0, 2], [0, 3], [0, 4]]);
   const meoh = mol(['C', 'O', 'H', 'H', 'H', 'H'], [[0, 1], [0, 2], [0, 3], [0, 4], [1, 5]]);
   const hcn = mol(['C', 'N', 'H'], [[0, 1], [0, 1], [0, 1], [0, 2]]);
   const co2 = mol(['O', 'C', 'O'], [[0, 1], [0, 1], [1, 2], [1, 2]]);
-  assert.equal(v(ch4), 30); assert.equal(v(meoh), 90); assert.equal(v(hcn), 150); assert.equal(v(co2), 210);
-  assert.equal(v(meoh, 'auto'), 45, 'законом — вполовину');
-  assert.equal(v(mol(['C', 'O', 'H', 'H', 'H', 'H'], [[0, 1], [0, 2], [0, 3], [0, 4], [1, 5]], [0])), 135, 'углерод твоей звезды — ×1,5');
+  const n2 = mol(['N', 'N'], [[0, 1], [0, 1], [0, 1]]), o2 = mol(['O', 'O'], [[0, 1], [0, 1]]);
+  assert.equal(v(ch4), 60); assert.equal(v(meoh), 150); assert.equal(v(hcn), 120); assert.equal(v(co2), 180);
+  assert.equal(v(n2), 90); assert.equal(v(o2), 60);
+  assert.ok(v(meoh) > v(n2) && v(meoh) > v(co2) / 1.5, 'органика в несколько бросков — не дешевле газа в один (REVIEW_NEON_4 «Молекулы» №3)');
+  assert.equal(v(meoh, 'auto'), 150, 'законом — так же: выключать законы ради очков незачем');
+  assert.equal(v(mol(['C', 'O', 'H', 'H', 'H', 'H'], [[0, 1], [0, 2], [0, 3], [0, 4], [1, 5]], [0])), 225, 'углерод твоей звезды — ×1,5');
 });
 
 test('бульон: собранное идёт в бульон с ценностью, разобранное — уходит с ней; больше десяти не бывает', () => {

@@ -185,7 +185,7 @@ function touchBar() {
   // «✕ разжать» — пока держишь взятое (частицы): раньше это было касание вторым пальцем поверх ◉ — третий палец
   const busy = G.started && !G.paused && stCanDrop(); // что-то в руке: ✕ — внизу у пальца, звук и ×4 прячутся (не задеть)
   on('t-drop', busy); on('t-mute', !busy);
-  on('t-cx', G.started && (!s.showCodex || s.showCodex() !== null)); on('t-x', false);
+  on('t-cx', G.started && (!s.showCodex || s.showCodex() !== null));
   on('t-help', G.started && !G.ended && !G.paused); on('t-menu', G.started && !G.ended && !G.paused && !busy);
   // взятое само поворачивается по ходу броска; но у фрагмента из нескольких атомов к цели может встать не тот — ⟲ ⟳ (как Q / E)
   const rot = s.key === 'molecules' && G.started && !G.paused && !!(s.sl && s.sl.held && s.sl.held.atoms && s.sl.held.atoms.length >= 2);
@@ -243,6 +243,7 @@ function helpAgain() {
   if (!G.started || G.ended) return;
   const S = G.stage;
   Tips.again(S.key);
+  if (S.sl) S.sl.shots = 0; // показ броска курсором — «до первого броска»: «?» возвращает и его («Звёзды» №11)
   Known.forget('ctl:' + S.key); G.ctlT = G.T + CTL_T;
   const cur = S.steps ? S.steps().find(s => !s.d) : null; if (cur) Known.forget('step:' + cur.t.replace(/\d+/g, '#'));
   msg('Подсказки уровня — снова на экране', 2);
@@ -254,6 +255,7 @@ const Menu = {
   on: false, wasPaused: false, sure: false,
   open() {
     if (this.on || !G.started || G.ended) return;
+    if (G.stage.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок
     this.on = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false; mouse.clicked = false; this.sure = false;
     /** @type {HTMLElement} */ (document.getElementById('gmt')).textContent = G.stage.name || 'Меню';
     this.draw(); /** @type {HTMLElement} */ (document.getElementById('gm')).style.display = 'flex';

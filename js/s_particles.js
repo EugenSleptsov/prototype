@@ -920,11 +920,12 @@ const Particles = {
     if (mouse.clicked) { mouse.clicked = false; this.holding = true; this.hold = 0; }
     if (this.holding && !mouse.down) {
       // тап: отпустил быстро и поле не успело взять пару — снимок (тап пальцем по ◉ длится 0,1–0,3 с: раньше он часто становился полем)
-      this.holding = false; const f = this.focus, tap = !f || (f.cap.length < 2 && this.hold < TAP_MAX);
+      // эпоха 4: поднятый щит — всегда щит (отпустил — удар); было: 0,35–0,43 с — ни снимка, ни удара, а заряд потрачен
+      this.holding = false; const f = this.focus, tap = !f || (this.ep !== 3 && f.cap.length < 2 && this.hold < TAP_MAX);
       // зажал, но не поймал пару — жест ещё не освоен: сразу показать, как надо (подсказка и курсор-подсказка)
       if (f && !tap && this.ep !== 3 && !this.learn.smash && f.cap.filter(o => !o.dead).length < 2) { this.missT = this.t; this.coach.idle = COACH_IDLE; this.coach.kind = null; }
       this.release(); if (tap) this.snapshot();
-      if (this.ep === 3 && f && !f.off && f.t > .25 && !this.advanced) this.shieldPulse(); // отпустил поднятый щит — удар (разрядился сам — уже ударил)
+      if (this.ep === 3 && f && !f.off && !this.advanced) this.shieldPulse(); // отпустил поднятый щит — удар (разрядился сам — уже ударил)
     }
     if (this.holding) { this.hold += dt; if (this.hold > .18 && !this.focus && this.fieldOn()) this.focus = { cap: [], q: 0, E: 0, lv: 0, ang: Math.random() * TAU, t: 0 }; }
   },
@@ -1137,7 +1138,7 @@ const Particles = {
   /** @param {number} dt */
   tickShield(dt) {
     if (this.ep === 3) { // тройка сложилась — щит заряжается быстрее (развалилась — медленнее)
-      const n = Math.min(...this.colCnt());
+      const n = baryonTrios(this.stockQ); // тройки нуклонов, как у цели: uuu R·G·B — не тройка (REVIEW_NEON_4 «Частицы» №9)
       if (n > this.trioN && n <= SH_TRIO_N && !this.advanced) this.float(P.x, P.y + this.hr() + .5, `R·G·B: щит заряжается быстрее · +${Math.round(SH_TRIO * n * 100)} %`, SHIELD_C, 13, -.3);
       this.trioN = n;
     }
@@ -2242,9 +2243,12 @@ const Particles = {
       if (d > R || d < 1e-3) continue;
       o.dx = dx / d; o.dy = dy / d; o.v = 4.5; o.rep = 1.8; o.ej = true; n++;
     }
-    this.shield = Math.max(0, this.shield - .2 + (n >= SH_GOOD ? SH_BACK : 0)); // точный удар — часть заряда возвращается
+    // точный удар — часть заряда возвращается; «заряд +12 %» — только если вернулся (разрядился до нуля — удар без возврата:
+    // было «+12 %» при нуле, REVIEW_NEON_4 «Частицы» №9)
+    const was = this.shield, back = n >= SH_GOOD && was - .2 + SH_BACK > 0;
+    this.shield = Math.max(0, was - .2 + (n >= SH_GOOD ? SH_BACK : 0));
     fxRing(P.x, P.y, this.hr() * .5, SHIELD_C, R, .45); Sfx.play('throw');
-    if (n) { this.learn.pulse = true; this.float(P.x, P.y - this.hr() - .3, `удар щита ×${n}` + (n >= SH_GOOD ? ` · заряд +${Math.round(SH_BACK * 100)} %` : ''), SHIELD_C, 15); }
+    if (n) { this.learn.pulse = true; this.float(P.x, P.y - this.hr() - .3, `удар щита ×${n}` + (back ? ` · заряд +${Math.round(SH_BACK * 100)} %` : ''), SHIELD_C, 15); }
   },
   // Эпоха 4: из-за края приходят остатки — пары и редкие лишние кварки вещества
   /** @param {number} dt */
@@ -2334,7 +2338,7 @@ const Particles = {
         { t: `Поймать ${LAW_CATCH} γ нового света`, h: 'свет теперь генерируется по всей Вселенной: вспыхивает тут и там. Лови его — копи ⚡ и ✦. Сталкивать пока нечего', p: [Math.min(this.lawCaught, LAW_CATCH), LAW_CATCH], s: 'свет — закон Вселенной', d: this.lawCaught >= LAW_CATCH || this.rs.ph >= 2 || this.joinOk, ch: 3 },
         { t: 'Ещё больше света: улучшить закон «Свет»', h: `знания ✦ отдать ${buy('ph')}: «Свет II» зажжёт горячие источники — там свет рождается сам`, s: 'горячие источники', d: this.rs.ph >= 2 || this.joinOk, res: 'ph', ch: 4 },
         { t: `Поймать ${HZ_CATCH} γ у горячего источника`, h: 'источник — оранжевое пятно: там Вселенная горячее, и свет рождается прямо в нём, гуще и жёстче. Встань кругом в источник и лови', p: [Math.min(this.hzCaught, HZ_CATCH), HZ_CATCH], s: 'источник даёт свет', d: this.joinOk, ch: 4 },
-        { t: 'Соединить два фотона: электрон', h: `${touch ? 'держать ◉' : 'зажать'} у двух фотонов — поле возьмёт их, удар сразу на 1 ⚡. Отпустить: столкнутся, и родятся электрон и позитрон`, s: 'первое столкновение', d: this.pairs > 0, rx: this.rxOf('e'), ch: 5 },
+        { t: 'Соединить два фотона: электрон', h: `${touch ? 'держать ◉' : 'зажать'} у двух фотонов — поле возьмёт их, удар сразу на 1 ⚡. Отпустить: столкнутся, и родятся электрон и позитрон`, s: 'первое столкновение', d: this.pairs > 0 && (has('e') || this.p.some(o => !o.dead && o.sp === 'e')), rx: this.rxOf('e'), ch: 5 },
         { t: 'Снять электрон', h: `навести круг на e⁻ и ${tap}: снимок. Электрон и позитрон — частица и античастица: встретятся — снова станут светом`, s: 'электрон открыт', d: has('e'), ch: 5 },
         { t: `Зарядить сильнее: ${LV_N} ⚡ — глюон`, h: `зажать у двух фотонов и держать: ступени 1 → 2 → 3 → 4, каждая берёт 1 ⚡ со шкалы. На ${LV_N} ⚡ отпустить: три струи, одна — глюон. Снимок: ${tap} по глюону`, s: 'глюон создан', d: has('g'), rx: G4, ch: 6 },
         { t: 'Зарядить точно: 2 ⚡ — мюон', h: `сила решает, что родится: 1 ⚡ — электрон, 2 ⚡ — мюон, тяжёлый брат электрона. Отпустить ровно на второй ступени, затем снимок μ. Передумал — разжать: ⚡ вернутся`, s: 'мюон открыт', d: has('mu'), rx: this.rxOf('mu'), ch: 6 },
@@ -2430,7 +2434,9 @@ const Particles = {
     if (this.ep === 0 && !this.rs.ph) return;
     if (this.ep === 0 && !this.starsShown) {
       this.starsShown = true;
-      const dead = (/** @type {{ bad?: () => boolean }} */ s) => !!(s.bad && s.bad());
+      // решённое до показа — и проваленное, и уже выполненное (разогрев и жёсткий γ решает пролог): ★ без испытания — подарок
+      // (урок 40, REVIEW_NEON_4 «Частицы» №5) — заменяется ещё не решённой
+      const dead = (/** @type {{ bad?: () => boolean, ok?: () => boolean }} */ s) => !!(s.bad && s.bad()) || !!(s.ok && s.ok());
       if (this.stars.some(dead)) {
         const keep = this.stars.filter(s => !dead(s)), more = pickStars(this.starPool(0).filter(s => !dead(s) && !keep.some(k => k.t === s.t)), this.stars.length - keep.length);
         this.stars = [...keep, ...more];

@@ -106,7 +106,7 @@ test('глава 9: щит понятен — один круг держит и 
 
 test('глава 9: перезарядка щита зависит от игры, но мягко — тройки в ядре до +20 %, точный удар (3+) возвращает заряд', () => {
   const g = toEpoch(3);
-  const rate = n => g.ev(`(() => { const S = G.stage; S.stockQ = Array.from({ length: ${n} * 3 }, (_, i) => ({ fl: 'u', col: i % 3 })); S.stock = ${n} * 3; S.focus = null; S.shield = 0; S.tickShield(1); return S.shield; })()`);
+  const rate = n => g.ev(`(() => { const S = G.stage; S.stockQ = Array.from({ length: ${n} * 3 }, (_, i) => ({ fl: i % 3 === 2 ? 'd' : 'u', col: i % 3 })); /* тройки — нуклоны uud: uuu не тройка (REVIEW_NEON_4 №9) */ S.stock = ${n} * 3; S.focus = null; S.shield = 0; S.tickShield(1); return S.shield; })()`);
   const r0 = rate(0), r2 = rate(2), r9 = rate(9);
   assert.ok(Math.abs(r0 - .2) < 1e-9, `без троек — 5 с до полного: ${r0}`);
   assert.ok(Math.abs(r2 / r0 - 1.1) < 1e-9, `2 тройки — +10 %: ${r2 / r0}`);

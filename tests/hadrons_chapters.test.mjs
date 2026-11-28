@@ -51,12 +51,12 @@ test('главы «Адронов»: по шагам 10 → 15 — у каждо
   assert.ok(g.ev('Spot.q.some(s => s.txt === "Антикварк")'));
   assert.equal(g.ev('G.stage.cool'), 0, 'ещё горячо');
   g.ev('G.stage.st.mesons = MESON_N'); g.step(2);
-  // 13 «Холод»: плазма остывает, шар берётся, приток — в лавке, закона ещё нет
+  // 13 «Холод»: плазма остывает, шар берётся; лавка пуста — приток только после закона (клавиша 1 не переезжает)
   assert.equal(g.ev('G.stage.chap'), 13); assert.match(ribbon(g, 13), /Холод/);
   g.step(60);
   assert.ok(g.ev('G.stage.cool') > .9, 'остывает');
   assert.ok(g.ev('G.stage.bodies().some(o => o.kind === "p" || o.kind === "n")'), 'нуклон — шар');
-  assert.equal(g.ev('G.stage.shopItems().map(x => x.k).join()'), 'gen');
+  assert.equal(g.ev('G.stage.shopItems().map(x => x.k).join()'), '');
   g.ev('G.stage.st.cueQ = 1'); g.step(2);
   // 14 «Закон»: «Конфайнмент» в лавке
   assert.equal(g.ev('G.stage.chap'), 14); assert.match(ribbon(g, 14), /Закон/);

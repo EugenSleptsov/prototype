@@ -26,7 +26,7 @@ test('Частицы → Адроны: каждый сбережённый кв�
   assert.equal(g.ev('G.stage.nSaved'), 20);
   assert.equal(g.ev('G.stage.coolT'), g.ev('Q_COOL + Math.round(Math.min(HEAT_MAX, 20 * HEAT_PER))'));
   assert.ok(g.ev('G.stage.coolT') > g.ev('Q_COOL'), 'твоё вещество — дольше горячо');
-  assert.match(g.ev('G.stage.heatMsg'), /Из «Частиц»: 20 твоих кварков — плазма горячее: остынет за 2:30 \(\+30 с\)/);
+  assert.match(g.ev('G.stage.heatMsg'), /Из «Частиц»: 20 твоих кварков — плазма горячее: остынет за 2:15 \(\+15 с\)/);
   // на часах — тот же срок; плазма ещё горячая там, где без сбережённого уже остыла бы
   g.ev('G.stage.cool = Q_COOL');
   assert.ok(g.ev('G.stage.hotR()') > 0);
@@ -62,7 +62,7 @@ test('Частицы → Адроны: вымерзшие твои кварки 
   assert.equal(g.ev('G.stage.st.frozenMine'), 1, 'вымерз один твой');
   const rows = g.ev('JSON.stringify(G.stage.tally().rows)');
   assert.match(rows, /"вымерзло кварков · твоих","2 · 1"/);
-  assert.match(rows, /"тепло твоих кварков","6 → \+9 с"/);
+  assert.match(rows, /"тепло твоих кварков","6 → \+5 с"/);
 });
 
 test('бильярд после ревью: цветное в холоде рукой не взять — только нуклон-шар; прицел и подсказка это говорят', () => {

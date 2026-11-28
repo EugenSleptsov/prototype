@@ -76,6 +76,7 @@ const Codex = {
   isOpen: false, tab: 'sm', sel: null,
   open(tab) {
     if (this.isOpen) return;
+    if (G.stage && G.stage.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок («Звёзды» №5)
     this.isOpen = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false;
     this.tab = tab || (G.stage && CX_TAB_OF[G.stage.key]) || 'sm'; this.sel = null;
     const m = document.getElementById('cxm');
@@ -157,6 +158,13 @@ const molHow = (/** @type {{c: Record<string, number>, mb?: number, cc?: number}
   return `${els.length > 1 ? 'Нужны ' + els.slice(0, -1).join(', ') + ' и ' + els[els.length - 1] : 'Только ' + els[0]}, всего ${n} ${w}.` +
     (c.mb ? ` Нужна ${c.mb === 3 ? 'тройная' : 'двойная'} связь — бросить сильнее (засечки на дуге).` : '') +
     (c.cc === undefined ? '' : c.cc ? ' Углероды связаны между собой.' : ' Углероды не связаны: оба — на кислороде.'); // изомеры C₂H₆O
+};
+// строение по каркасу SK (s3_molecules.js): связи тяжёлых атомов — «–», «=», «≡»; водород — на остальных
+/** @param {string} f */
+const molSk = f => {
+  const sk = typeof SK === 'undefined' ? null : SK[f]; if (!sk) return '';
+  const [els, b] = sk, bs = ['', '–', '=', '≡'];
+  return (b.length ? b.map(([i, j, o]) => els[i] + bs[o] + els[j]).join(', ') : els[0]) + (f.includes('H') ? '; водород — на остальных связях' : '');
 };
 const MOL_FACT = {
   'H₂': 'Самая простая молекула: два водорода на общей паре электронов.',
@@ -276,7 +284,7 @@ const CX = {
     n: 'Молекулы', title: 'Молекулы', cols: 4, empty: 'Выбрать открытую молекулу.',
     items: () => COMP.map(c => ({
       k: 'm:' + c.f, sym: c.f, name: c.n, cls: 'mol', kind: 'молекула', st: Codex.st('m:' + c.f), sub: c.n, hint: '', how: molHow(c),
-      rows: [['состав', Object.keys(c.c).map(e => `${e} ×${c.c[e]}`).join(', ')]], fact: MOL_FACT[c.f],
+      rows: [['состав', Object.keys(c.c).map(e => `${e} ×${c.c[e]}`).join(', ')], ...(molSk(c.f) ? [['строение', molSk(c.f)]] : [])], fact: MOL_FACT[c.f],
     })),
   },
 };

@@ -123,7 +123,8 @@ const Stars = {
     const [[Z, N]] = j.r.out, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
     a.dead = b.dead = true;
     const o = this.mk(Z, N, x, y, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4); o.age = 1; o.nb = .8; o.mine = true;
-    if (Z === 4) o.life = BE_LIFE;
+    if (Z === 4) { o.life = BE_LIFE; this.spot(o, 'Тройная альфа', '⁸Be живёт миг — дуга вокруг. Успей бросить в него ещё ⁴He: выйдет ¹²C. Сильный удар ⁸Be разобьёт'); }
+    if (Z === 6 && N === 7) this.spot(o, 'Цикл CNO', '¹²C взял протон: через ¹³N вышел ¹³C. Ещё протон — ¹⁴N, азот. Протоны в недрах выгорают в гелий — не тяни');
     const k = nkey(o);
     if (ST_NEED[k] || k === '6,7') { if (hand) this.made.hand++; else this.made.auto++; }
     this.gain(o, src);
@@ -210,7 +211,10 @@ const Stars = {
     const n = this.near || 0;
     if (n > this.hi) { this.blow(w); return false; }
     if (n >= this.lo) { this.ignite(w.x, w.y, this.muOf(n)); return true; }
-    if (n >= this.lo * .4) { fxRing(w.x, w.y, ST_NEAR, [170, 200, 255], ST_NEAR * 2.2, .6); this.float(w.x, w.y - ST_NEAR, 'мало массы: давление разносит комок', [190, 210, 255], 13); }
+    if (n >= this.lo * .4) {
+      fxRing(w.x, w.y, ST_NEAR, [170, 200, 255], ST_NEAR * 2.2, .6); this.float(w.x, w.y - ST_NEAR, 'мало массы: давление разносит комок', [190, 210, 255], 13);
+      this.spot({ x: w.x, y: w.y }, 'Масса Джинса', 'комок легче золотой полосы давление газа разносит: держи яму дольше — дуга вокруг неё и есть масса. В полосе отпусти — звезда зажжётся', ST_NEAR * 1.5);
+    }
     return false;
   },
   blow(w) {
@@ -222,7 +226,7 @@ const Stars = {
     fxFlash(w.x, w.y, 3, [255, 210, 180], .6); fxRing(w.x, w.y, .5, [255, 120, 90], 7, .8);
     Sfx.play('fizzle');
     this.float(w.x, w.y - ST_NEAR - 1, 'перебор: свет протозвезды сдул газ', [255, 140, 110], 15);
-    tipMsg('stars:blow', 'Слишком тяжёлая протозвезда светит так ярко, что сдувает свой газ');
+    this.spot({ x: w.x, y: w.y }, 'Перебор', 'комок тяжелее золотой полосы: протозвезда светит так ярко, что сдувает свой газ. Отпускай, пока дуга в золоте', ST_NEAR * 1.5);
   },
   // облако без края: газ Вселенной приходит из-за края кадра, чужой вдали растворяется
   gasTide(dt) {
@@ -261,20 +265,22 @@ const Stars = {
       slots.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: randn() * .4, vy: randn() * .4, he: false, li: false, mine: false, age: -Math.random() });
     }
     // ⁴He в недрах — ровно доля heP (твоя Y с «Ядер»): гелием становятся прежде всего облачка гелия (и лития — он сгорает в гелий)
-    const nHe = Math.round(this.heP * slots.length), order = slots.map((q, i) => [q.m ? -9 : +(q.he || q.li) + Math.random() * .5, i]).sort((u, v) => v[0] - u[0]);
+    // (доля — среди H и He: пепел C, N, O — сверх них, а не вместо протонов; «Звёзды» №8)
+    const nLight = slots.filter(q => !q.m).length, nHe = Math.round(this.heP * nLight), order = slots.map((q, i) => [q.m ? -9 : +(q.he || q.li) + Math.random() * .5, i]).sort((u, v) => v[0] - u[0]);
     const isHe = new Set(order.slice(0, nHe).map(u => u[1]));
     slots.forEach((q, i) => {
       if (q.m) { const [Z, N] = q.m.split(',').map(Number), o = this.mk(Z, N, q.x, q.y, q.vx, q.vy); o.age = q.age; o.mine = true; return; } // пепел прошлой звезды
       const he = isHe.has(i), o = this.mk(he ? 2 : 1, he ? 2 : 0, q.x, q.y, q.vx, q.vy); o.age = q.age; o.mine = q.mine;
       if (q.li) this.float(q.x, q.y - .5, '⁷Li + p → 2 ⁴He', [210, 170, 255], 12); // литий в недрах не живёт: сгорает в гелий
     });
-    this.he0 = nHe / slots.length;
+    this.he0 = nHe / Math.max(1, nLight);
     const kind = mu < 1 / 3 ? 'лёгкая: живёт долго, но недра прохладнее' : mu > 2 / 3 ? 'тяжёлая: недра горячие, но сгорит быстро' : 'в жаре недр атомы снова голые ядра';
     msg(auto ? `Облако схлопнулось само: звезда ${this.Ms} M☉, лёгкая. До сверхновой ${fmtClock(this.life)}` : `Звезда ${this.Ms} M☉ зажглась: ${kind}. До сверхновой ${fmtClock(this.life)}`);
     this.float(x, y - 1.6, `${this.Ms} M☉`, this.col(1), 20);
     // итог «Ядер» — в недрах: сколько в них гелия на старте (мало — углерод позже: ждать, пока водород выгорит в гелий)
     this.float(x, y + 2.2, `${this.Yin !== null ? 'гелий из «Ядер»' : 'гелий облака'}: ${Math.round(this.heP * 100)} % → в ядре ⁴He ${Math.round(this.he0 * 100)} %`, [255, 225, 150], 15);
     this.floats[this.floats.length - 1].t = -1.4;
+    this.spot({ x, y }, 'Звезда горит', `масса решает: тяжёлая — горячие недра, но живёт мало; лёгкая — долго, но прохладно. До сверхновой — ${fmtClock(this.life)}, часы внизу: успей выковать C, N, O`, ST_CLUMP * U * .6);
   },
 
   // ---------- фаза 2: ядро звезды ----------
@@ -313,6 +319,7 @@ const Stars = {
         const c = centroid(four); four.forEach(p => p.dead = true);
         const he = this.mk(2, 2, c.x, c.y); he.age = .6;
         fxRing(c.x, c.y, .3, [255, 240, 180], 1.8, .6); this.float(c.x, c.y, '4p → ⁴He', [255, 230, 170], 12);
+        if (onScreen(...W2S(c.x, c.y), 0)) this.spot(he, 'Звезда жжёт водород', 'четыре протона — в ⁴He: гелия в недрах всё больше, протонов — всё меньше, а они нужны азоту');
       }
     }
     // гелий изредка слипается в ⁸Be сам — лови его (после того как первый ⁸Be ты слепил сам: первый раз — руками)
@@ -402,12 +409,12 @@ const Stars = {
     }
     fxFlash(cx, cy, 10, [255, 250, 230], 1.6); fxRing(cx, cy, 2, [255, 220, 160], 30, 2);
     Sfx.play('overheat'); Sfx.play('segment');
-    if (this.failed && !this.lastStar()) { msg('Звезда догорела, не накопив C, N, O: сверхновая! Её пепел — облако для новой звезды'); return; }
+    if (this.failed && !this.lastStar()) { this.offKeep = new Set(this.uniOff); msg('Звезда догорела, не накопив C, N, O: сверхновая! Её пепел — облако для новой звезды'); return; }
     if (this.failed) { // последняя звезда — уровень кончился без цели: ядра — атомам, чего нет — принесёт пыль
       this.tickStars(true);
       msg(`Звезда ${this.starN + 1} догорела, не накопив C, N, O: сверхновая! Звёзд больше не будет — выкованное разлетается к атомам, недостающее принесёт пыль соседних сверхновых`);
       return;
-    } // уровень не кончился: ★ ещё идут
+    }
     this.tickStars(true);
     if (!this.starN && !this.cheated) { this.first = true; addScore(ST_FIRST); this.float(P.x, P.y + 2.6, `с первой звезды: +${ST_FIRST} очков`, GOLD, 18); }
     msg('Миллионы лет спустя: звезда дожгла всё до железа, ядро схлопнулось — сверхновая! Выкованные ядра разлетаются по Вселенной');
@@ -415,7 +422,8 @@ const Stars = {
   // Не успел: выброс сверхновой — облако следующей звезды. Мир сжимается обратно к масштабу облака (на экране — без скачка),
   // ядра выброса — облачка газа там же: ⁴He — гелием, водород — водородом, ¹²C, ¹³C, ¹⁴N, ¹⁶O — пеплом (зелёные: во второй
   // звезде они снова ядра недр — цель ближе). Пепел богаче гелием: доля в облаке — между прежней и гелием недр.
-  // Знания (открытые ядра, закон) остаются; срок, масса, ★ — заново для новой звезды
+  // Знания (открытые ядра, закон, выключенный закон — выключен) остаются; срок и масса — заново для новой звезды,
+  // ★ — на весь уровень (решённые не переигрываются, «за 0:15» — о первой звезде)
   reborn() {
     const U = ST_CORE / ST_CLUMP, he = Math.min(ST_HEMAX, (this.heP + this.heCore()) / 2);
     rescale(1 / U, P.x, P.y, [this.gas, this.o, this.floats]);
@@ -429,6 +437,7 @@ const Stars = {
     this.ignAt = null; this.ignT = null; this.he0 = null; this.warned = false; this.well = null; this.near = 0; this.overT = 0; this.blowT = 0;
     this.Ms = null; this.mu = .5; this.hT = 0; this.beT = 2; this.autoCd = 1; this.heP = he; this.gasAt = this.clock; this.starN++;
     this.C = { x: P.x, y: P.y }; Sfx.play('segment');
+    if (this.offKeep) { this.uniOff = this.offKeep; this.offKeep = null; } // выключенный закон — выключен и у новой звезды («Звёзды» №9)
     msg(`Звезда ${this.starN + 1}: из пепла прошлой — собери облако снова. В нём уже её C, N, O и больше гелия (${Math.round(he * 100)} %)`);
     Spot.show({ x: P.x, y: P.y }, 'Новая звезда из пепла', 'не успел к сверхновой — собери облако снова: зелёный пепел — C, N, O прошлой звезды', 4, ST_NEAR * 2);
     if (this.lastStar()) { // предел кругов — новое понятие: стоп-кадр
@@ -460,6 +469,7 @@ const Stars = {
     if (this.bal() < it.c) { this.float(P.x, P.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); return; }
     this.spent += it.c; this.rs.syn = 1; this.autoCd = .4; Sfx.play('upgrade'); Uni.learn(this, 'syn', '✺', 'Звёздный синтез', UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1.5, '✺ Звёздный синтез', GOLD, 16);
+    this.spot({ x: P.x, y: P.y }, 'Звёздный синтез', 'закон бросает за тебя ⁴He в ⁸Be — куёт углерод. Кислород и азот — твоими бросками', 2);
   },
   renderShop: Nuclei.renderShop,
 
@@ -581,9 +591,13 @@ const Stars = {
     ctx.globalAlpha = 1;
   },
   showCodex() { return false; },
+  // закон работает в недрах: в облаке ковать нечего — ровный доход не идёт (после лупа платил в фазе газа, «Звёзды» №9)
+  uniOn() { return this.phase === 'core'; },
+  // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub @param {number} [r]
+  spot(o, t, sub, r) { Spot.show(o, t, sub, 6, r ?? Math.max(o.rad || 0, NU_R) * 2.4); },
   // стоп-кадр — когда камера доехала (после reborn() мир сжат, камера ещё едет с недр: пятно на пол-экрана, текст внутри)
   spotOk() { return Math.abs(Math.log(cam.z / zoomFor(this))) < .12; },
   // газ — широко; недра — ближе; сверхновая — камера отъезжает с выбросом к масштабу атомов
   viewR() { return this.phase === 'gas' ? ST_GR + 1 : this.doneAt === null ? ST_VIEW : lerp(ST_VIEW, A_VIEW, smooth(0, 1, 1 - this.boom / ST_BOOM)); },
-  hud() { return { title: '', sub: this.phase === 'gas' ? `атомы H, He · гелий ${Math.round(this.heP * 100)} %${this.Yin !== null ? ' с «Ядер»' : ''} · T ≈ 200 K` : `${this.Ms} M☉ · ⁴He в ядре ${Math.round(this.heCore() * 100)} % · T ≈ ${(1 + (this.mu ?? .5)).toFixed(1).replace('.', ',')}·10⁸ K`, lines: [], goal: '', laws: [] }; },
+  hud() { return { title: '', sub: this.phase === 'gas' ? `атомы H, He · гелий ${Math.round(this.heP * 100)} %${this.starN ? ' с пеплом' : this.Yin !== null ? ' с «Ядер»' : ''} · T ≈ 200 K` : `${this.Ms} M☉ · ⁴He в ядре ${Math.round(this.heCore() * 100)} % · T ≈ ${(1 + (this.mu ?? .5)).toFixed(1).replace('.', ',')}·10⁸ K`, lines: [], goal: '', laws: [] }; },
 };

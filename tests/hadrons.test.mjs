@@ -260,11 +260,11 @@ test('бильярд: от края плазмы шар отскакивает; 
   assert.equal(g.ev('G.stage.st.frozen'), 0);
 });
 
-test('приток плазмы: с главы «Холод» — в лавке, повторяемый; по 2 кварка каждого цвета (было 5), цена выше и растёт', () => {
+test('приток плазмы: после закона — в лавке, повторяемый; по 2 кварка каждого цвета (было 5), цена выше и растёт', () => {
   const g = hadrons();
-  g.ev('G.stage.chap = CH_COLD - 1');
-  assert.ok(!g.ev('G.stage.shopItems().some(x => x.k === "gen")'), 'пока плазма горячая — нет');
-  g.ev('G.stage.chap = CH_GOAL; G.stage.kn += 100');
+  g.ev('G.stage.chap = CH_GOAL');
+  assert.ok(!g.ev('G.stage.shopItems().some(x => x.k === "gen")'), 'пока закона нет — нет (клавиша 1 — закон)');
+  g.ev('G.stage.rs.conf = 1; G.stage.kn += 100');
   const it = g.ev('G.stage.shopItems()');
   const i = it.findIndex(x => x.k === 'gen');
   assert.ok(i >= 0 && it[i].opt, 'не для задания — по желанию');

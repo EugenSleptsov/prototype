@@ -50,7 +50,7 @@ class Sling {
       if (t2 && this.h.tap2 && this.h.tap2(mx, my)) { this.eat = true; this.was = down; return; }
       this.held = this.pick(mx, my);
       if (this.held) { this.p0 = [mx, my]; this.h.hold && this.h.hold(this.held); Sfx.play('grab'); }
-      else if (!this.h.noPan) this.pan = [mouse.x, mouse.y]; // мимо тела — тянем карту
+      else if (!this.h.noPan && !G.prev) this.pan = [mouse.x, mouse.y]; // мимо тела — тянем карту (на переходе — нет: карта уезжала, «Ядра» №9)
     }
     this.was = down;
     if (this.eat) { if (!down) this.eat = false; return; }

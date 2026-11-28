@@ -43,7 +43,7 @@ test('каталог: формамид и глицин опознаются по
   assert.deepEqual(r.X, ['CH₃NO', 0, null], 'формальдоксим — не формамид');
   assert.equal(r.G, 'NH₂CH₂COOH', 'NH₂–CH₂ садится на –C(=O)OH');
   assert.ok(r.sound, 'связи глицина смотрят на соседей');
-  assert.equal(r.vF, 180); assert.equal(r.vG, 300, 'глицин — вдесятеро против метана');
+  assert.equal(r.vF, 270); assert.equal(r.vG, 750, 'глицин — 750: 5 тяжёлых × 10 связей');
   assert.ok(r.org);
 });
 
@@ -76,7 +76,7 @@ test('стерика: не влез — кусок садится перевёр
   assert.ok(r.ok >= 40, `глицин собирается: ${r.ok} из 120 (остальное — свои логические тупики бота)`);
 });
 
-test('венец: первый глицин — сцена «Венец уровня», ★ «венец: глицин», в бульон за 300', () => {
+test('венец: первый глицин — сцена «Венец уровня», ★ «венец: глицин», в бульон за 750', () => {
   const g = toMols();
   g.ev(`(() => { const S = G.stage; S.res.add('H₂O'); S.stars = [S.starPool().find(s => s.t === 'венец: глицин'), S.starPool()[0]]; })()`);
   g.ev(`(() => { const { S } = __j; const M = __j.gly(); M.atoms[1].star = true; })()`);
@@ -85,18 +85,21 @@ test('венец: первый глицин — сцена «Венец уров
   assert.match(r.card, /Венец уровня/);
   g.step(2);
   assert.equal(g.ev(`G.stage.stars[0].st`), 1, '★ «венец: глицин» выполнена');
-  assert.equal(g.ev(`G.stage.soupList.find(x => x.f === CROWN).v`), 300, 'глицин в бульоне; звезда пришла уже после связи — ×1 (метка ставится до сборки)');
+  assert.equal(g.ev(`G.stage.soupList.find(x => x.f === CROWN).v`), 750, 'глицин в бульоне; звезда пришла уже после связи — ×1 (метка ставится до сборки)');
 });
 
 test('финал: портрет бульона (самое ценное — в центре), рекорд бульона, забег по уровням, итоги — внутри экрана конца', () => {
   const g = toMols();
   g.ev(`(() => { const S = G.stage; S.res.add('H₂O'); const M = __j.gly(); })()`);
   g.ev(`(() => { const S = G.stage, J = __j; let W = J.join(J.at('O', 700), 0, J.at('H', 730), 0); W = J.join(W, J.idx(W, 'O'), J.at('H', 760), 0); S.cheated = false; S.finish(true); })()`);
+  assert.equal(g.ev('G.ended'), false, 'экран конца ждёт сцену «Венец» (REVIEW_NEON_4 «Молекулы» №7)');
+  g.step(60 * 7);
+  assert.equal(g.ev('G.ended'), true);
   const r = J(g, `({ h: document.getElementById('endh').textContent, art: document.getElementById('endart').innerHTML, run: document.getElementById('endrun').innerHTML,
     tl: document.getElementById('endtl').innerHTML, txt: document.getElementById('endtext').textContent })`);
   assert.equal(r.h, 'Облако сжалось');
   assert.match(r.art, /<svg[^>]*aria-label="Портрет бульона: NH₂CH₂COOH, H₂O"/);
-  assert.match(r.art, /глицин NH₂CH₂COOH · 300/, 'в центре — самое ценное, с названием');
+  assert.match(r.art, /глицин NH₂CH₂COOH · 750/, 'в центре — самое ценное, с названием');
   assert.match(r.art, /первый бульон в этом браузере/);
   assert.match(r.run, /Молекулы/);
   assert.match(r.tl, /ВРЕМЯ ВЫШЛО/, 'итоги уровня — в экране конца');

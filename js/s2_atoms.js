@@ -221,7 +221,8 @@ const Atoms = {
   // знаменатель — не меньше A_SPARSE обычного числа ионов кадра: увёл камеру в пустоту, где пара нейтральных, —
   // это не «туманность прозрачна», недостающие ионы считаются голыми (игрок: «отодвинул где ничего нет — 100 %»)
   // возбуждённый атом ещё светится — нейтральным он станет, когда электрон спрыгнет на основную (ne − ex)
-  counted(i) { return !i.dead && (this.inNeb(i.x, i.y) || (i.thr && i.ne < i.Z)); },
+  // брошенный за край — в счёте и голым (не выбросить долг), и одетым до конца (раньше одетый выпадал — доля падала, «Атомы» №4)
+  counted(i) { return !i.dead && (this.inNeb(i.x, i.y) || !!i.thr); },
   /** в зоне счёта: прямоугольник кадра-эталона на входе вокруг места сверхновой и ещё A_REFM @param {number} x @param {number} y */
   inNeb(x, y) { return Math.abs(x - this.zc.x) < this.zh[0] + A_REFM && Math.abs(y - this.zc.y) < this.zh[1] + A_REFM; },
   neutral() { let n = 0, z = 0; for (const i of this.ions) if (this.counted(i)) { n += Math.min(i.ne - (i.ex || 0), i.Z); z += i.Z; } return n / Math.max(z, this.zFloor(), 1); },
@@ -240,7 +241,7 @@ const Atoms = {
     if (down && !this.was) { // нажал на атом — его берёт рогатка (sl), мимо — новый росчерк следа
       const [x, y] = S2W(mouse.x, mouse.y);
       this.trOn = !this.ionAt(x, y);
-      if (this.trOn) { this.stroke++; this.strokeN = 0; this.tr = []; this.dry = this.ink < INK_GO; }
+      if (this.trOn) { this.stroke++; this.strokeN = 0; this.strokeE = new Set(); this.tr = []; this.dry = this.ink < INK_GO; }
     }
     if (!down) this.trOn = false;
     this.was = down;
@@ -251,7 +252,7 @@ const Atoms = {
       } else if (!l) this.tr.push({ x, y, t: G.T });
       else { const d = Math.hypot(l.x - x, l.y - y);
         if (d > .12) { if (d <= this.ink) { this.ink -= d; this.tr.push({ x, y, t: G.T }); }
-          else { this.dry = true; this.strokeN = 0; this.once('ink', 'След иссяк: запас копится заново. Точный короткий росчерк поперёк электрона дешевле каракулей'); } } }
+          else { this.dry = true; this.strokeN = 0; this.strokeE = new Set(); this.spot({ x, y }, 'Запас следа', 'след иссяк — дуга у пальца пуста: запас копится заново, и след продолжится с разрывом. Точный короткий росчерк поперёк электрона дешевле каракулей', 1.2); } } }
     }
     this.tr = this.tr.filter(p => G.T - p.t < TR_LIFE);
   },
@@ -267,7 +268,7 @@ const Atoms = {
     e.vx *= ns / s; e.vy *= ns / s; e.slow = 4.5; e.brk = .6; e.by = by;
     fxFlash(e.x, e.y, .5, [255, 240, 170], .3);
     if (by === 'hand') {
-      this.st.brakes++; Tips.did('atoms:brake'); if (!this.grab) { this.strokeN = (this.strokeN || 0) + 1; this.st.best = Math.max(this.st.best, this.strokeN); } // «росчерк» — только след
+      this.st.brakes++; Tips.did('atoms:brake'); if (!this.grab && !(this.strokeE || (this.strokeE = new Set())).has(e)) { this.strokeE.add(e); this.strokeN = (this.strokeN || 0) + 1; this.st.best = Math.max(this.st.best, this.strokeN); } // «росчерк» — только след, и разные электроны («Атомы» №11)
       if (this.st.brakes === 1) tipMsg('atoms:brake', 'Электрон отдал энергию фотоном и замедлился. Теперь ион его поймает');
     }
   },
@@ -281,6 +282,7 @@ const Atoms = {
     if (live && this.origin && this.clock > 1.5 && !this.msgs.has('origin')) { this.msgs.add('origin'); msg(this.origin, 5); }
     if (live && this.eForge && this.clock > (this.origin ? 6.5 : 1.5)) this.once('forge', `Кузница частиц: +${this.eForge} холодных e⁻ из распадов μ и τ по законам «Лептоны II, III»`);
     if (live && this.doneAt === null) { this.dustTick(); if (this.huntList().length) this.once('hunt', 'Почти: ещё светятся отмеченные голые ионы, за краем кадра — стрелки к ним'); }
+    if (live && this.doneAt === null && !this.uvSpot && this.ph) { const u = this.ph.find(p => p.hard && !p.dead && inView(p.x, p.y, -.15)); if (u) { this.uvSpot = true; this.spot(u, 'Жёсткий УФ', 'яркий луч с длинным хвостом выбивает электроны из атомов. Перечеркни его следом, пока летит, — рассеется в безвредный свет', 1); } }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.6);
     this.tickTrail(live, dt);
@@ -429,6 +431,7 @@ const Atoms = {
     fxRing(io.x, io.y, .3, atCol(io.Z), 1.6, .5);
     Sfx.play('catch', Math.min(3, io.ne - 1));
     this.once('ex', 'Электрон пойман, но дрожит на внешней орбите, и свет легко его сбивает. Осадить его — провести следом через атом');
+    if (e.by === 'hand') this.spot(io, 'Возбуждённый атом', 'электрон пойман, но дрожит на внешней орбите — свет легко его сбивает. Осади: проведи следом через атом');
   },
   // электроны спрыгнули на основную орбиту: вспышка своей линии и фотон этой линии (how: 'hand' — след, 'casc' — фотон соседа, 'self' — сам)
   // by — фотон той же линии, что осадил атом (вынужденное излучение): он летит дальше, а новый — его копия рядом, тем же курсом
@@ -458,8 +461,10 @@ const Atoms = {
     this.float(io.x, io.y - .8, `${txt} +${pts} ✦`, big ? [255, 215, 110] : c, big ? 16 : 13);
   },
   ionize(io, p) {
-    const exc = io.ex > 0;
-    io.ne--; this.st.ionized++; if (exc) io.ex--; io.exH = Math.min(io.exH || 0, io.ex);
+    const exc = io.ex > 0, h0 = io.exH || 0;
+    io.ne--; this.st.ionized++; if (exc) io.ex--; io.exH = Math.min(h0, io.ex);
+    // выбит пойманный тобой — он больше не твой: ручная цена атома — по оставшимся («Атомы» №12)
+    if (exc ? io.exH < h0 : (io.hN || 0) > io.ne) io.hN = Math.max(0, (io.hN || 0) - 1);
     const a = Math.atan2(p.vy, p.vx) + randn() * .5, v = 12;
     this.el.push({ x: io.x, y: io.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: 1, slow: 0, brk: .5, by: null, age: 1 });
     fxFlash(io.x, io.y, .9, [255, 255, 255], .3);
@@ -654,6 +659,8 @@ const Atoms = {
     ctx.globalAlpha = 1;
   },
   showCodex() { return false; },
+  // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub @param {number} [r]
+  spot(o, t, sub, r = 1.4) { Spot.show(o, t, sub, 6, r); },
   spotOk() { return this.doneAt === null; }, // стоп-кадр ждёт и отпущенную рогатку (очередь Spot), после конца — не нужен
   viewR() { return A_VIEW; },
   hud() { return { title: '', sub: `T ≈ ${Math.round(30 + 120 * this.Ta) * 100} K`, lines: [], goal: '', laws: [] }; },

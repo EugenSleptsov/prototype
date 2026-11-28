@@ -71,7 +71,7 @@ const PAN_KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0,
 function panBy(dsx, dsy) { const dx = dsx / cam.z, dy = dsy / cam.z; P.x -= dx; P.y -= dy; cam.x -= dx; cam.y -= dy; }
 /** Клавиши карты; скорость — доля поля зрения в секунду, на любом масштабе одинаково @param {number} dt */
 function tickPan(dt) {
-  if (!G.started || G.paused || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; // печатают имя — не карта
+  if (!G.started || G.paused || G.prev || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; // печатают имя — не карта; на переходе карта стоит
   let x = 0, y = 0;
   for (const k of keys) { const v = /** @type {Record<string, number[]>} */ (PAN_KEYS)[k]; if (v) { x += v[0]; y += v[1]; } }
   const L = Math.hypot(x, y); if (!L) return;
