@@ -23,8 +23,10 @@ test('атомы: часы остывания не идут, пока до ох�
 
 test('атомы: застрял ниже 90 % — с A_LATE часы, стоп-кадр; вышли — остыла сама, без бонуса, дальше «Молекулы»', () => {
   const g = atoms();
+  assert.equal(g.ev('G.stage.huntList().length'), 0, 'ниже HUNT_AT и без часов — ионы не отмечены');
   g.ev('G.stage.clock = A_LATE + .1'); g.step(1);
   assert.ok(g.ev('G.stage.coolAt') !== null, 'часы пошли');
+  assert.ok(g.ev('G.stage.neutral()') < g.ev('HUNT_AT') && g.ev('G.stage.huntList().length') > 0, 'часы идут ниже HUNT_AT — голые ионы отмечены, к ним стрелки');
   assert.equal(g.ev('Spot.on'), true); assert.equal(g.ev('Spot.txt'), 'Туманность остывает');
   g.ev('Spot.end()');
   // на экране — сколько осталось
@@ -41,9 +43,11 @@ test('атомы: застрял ниже 90 % — с A_LATE часы, стоп-
   assert.equal(g.ev('G.stage.key'), 'molecules', 'уровень кончился — не бесконечный');
 });
 
-test('атомы: часы идут с охоты; успел к 90 % — пройден с бонусом', () => {
+test('атомы: часы идут с охоты, но не раньше A_EARLY; успел к 90 % — пройден с бонусом', () => {
   const g = atoms();
-  g.ev('globalThis.__n0 = G.stage.neutral; G.stage.neutral = () => .8'); g.step(1);
+  g.ev('globalThis.__n0 = G.stage.neutral; G.stage.neutral = () => .8'); g.step(60);
+  assert.equal(g.ev('G.stage.coolAt'), null, 'быстрый игрок: охота до A_EARLY часов не включает (REVIEW_NEON_4 §4 п. 9)');
+  g.ev('G.stage.clock = A_EARLY'); g.step(1);
   assert.ok(g.ev('G.stage.coolAt') !== null, 'выше HUNT_AT — часы');
   g.ev('G.stage.cheat()'); g.ev('G.stage.neutral = __n0'); g.step(1);
   assert.ok(g.ev('G.stage.doneAt') !== null);
@@ -57,7 +61,7 @@ const hud = g => g.ev(`(() => { const L = []; const f = label; label = (t, ...r)
 
 test('атомы: 92 %, но не одет C — часы и стоп-кадр так и говорят (не «успей до 90 %»)', () => {
   const g = atoms();
-  g.ev('globalThis.__n0 = G.stage.neutral; const S = G.stage; S.neutral = () => .92; S.st.brakes = S.st.relaxed = 1; S.rs.rec = 1; for (const Z of AT_NEED) if (Z !== 6) S.seenN.add(Z)');
+  g.ev('globalThis.__n0 = G.stage.neutral; const S = G.stage; S.clock = A_EARLY; S.neutral = () => .92; S.st.brakes = S.st.relaxed = 1; S.rs.rec = 1; for (const Z of AT_NEED) if (Z !== 6) S.seenN.add(Z)');
   g.play(2);
   assert.ok(g.ev('G.stage.coolAt') !== null);
   assert.equal(g.ev('G.stage.left()'), 'одеть C', 'доля уже есть — в списке её нет');

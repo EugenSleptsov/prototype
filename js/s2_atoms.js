@@ -41,8 +41,10 @@ const REC_TOP = .65; // «Рекомбинация» нейтрализует с
 const A_REFM = 4; // доля нейтральных — по ионам кадра-эталона и ещё на столько за его краем (там ионы есть, но не видны)
 const HUNT_AT = .75, HUNT_N = 4; // нейтральных больше — голые ионы в счёте доли отмечены (за краем кадра — стрелки, не больше HUNT_N)
 // уровень не бесконечный (игрок: «набрать 90 невозможно, остаюсь на 80»): с охоты (HUNT_AT) или с A_LATE с — часы A_COOL с,
-// потом туманность остывает сама — конец без бонуса уровня; цель 90 % та же, одетые атомы идут в «Молекулы», голые ионы — нет
-const A_LATE = 240, A_COOL = 90;
+// потом туманность остывает сама — конец без бонуса уровня; цель 90 % та же, одетые атомы идут в «Молекулы», голые ионы — нет.
+// Охота включает часы не раньше A_EARLY с (REVIEW_NEON_4 §4 п. 9, решение автора: быстрый игрок доходил до 75 % за 28–54 с,
+// и часы подгоняли именно его); пока часы идут, голые ионы отмечены и ниже HUNT_AT — со стрелками за край
+const A_LATE = 240, A_COOL = 90, A_EARLY = 120;
 // C, N, O не из твоей звезды — пыль соседних сверхновых: первая через DUST_T с, потом — доля DUST_K от своих;
 // пропала из виду, а элемент ещё не одет — следующая через DUST_GAP с (уровень проходим и без твоей звезды)
 const DUST_T = 25, DUST_K = .3, DUST_GAP = 15;
@@ -227,7 +229,7 @@ const Atoms = {
   sparse() { let z = 0; for (const i of this.ions) if (this.counted(i)) z += i.Z; return z < this.zFloor(); },
   // последние проценты — охота: голые (и недоодетые) ионы, что идут в долю, когда нейтральных больше HUNT_AT
   huntList() {
-    if (this.doneAt !== null || this.neutral() <= HUNT_AT) return [];
+    if (this.doneAt !== null || (this.neutral() <= HUNT_AT && this.coolAt === null)) return [];
     return this.ions.filter(i => i.ne < i.Z && this.counted(i));
   },
 
@@ -383,7 +385,7 @@ const Atoms = {
     const nE = this.el.filter(e => inView(e.x, e.y, 2)).length;
     if (this.doneAt === null) for (let i = 0; i < 2 && nE + i < Math.min(A_ECAP, free + 8); i++) this.spawnE(false);
     if (this.doneAt === null) this.tickStars(false);
-    if (this.doneAt === null && this.coolAt === null && (this.neutral() > HUNT_AT || this.clock > A_LATE) && !this.steps().every(s => s.d)) { // часы остывания — новое понятие: стоп-кадр
+    if (this.doneAt === null && this.coolAt === null && ((this.neutral() > HUNT_AT && this.clock >= A_EARLY) || this.clock > A_LATE) && !this.steps().every(s => s.d)) { // часы остывания — новое понятие: стоп-кадр
       this.coolAt = this.clock;
       const todo = this.left();
       msg(`Туманность остывает: через ${fmtClock(A_COOL)} она остынет сама`, 5);

@@ -59,3 +59,27 @@ test('успел с первой звезды — много очков свер
   assert.ok(g.ev('ST_FIRST') >= 2 * g.ev('LVL_BONUS'));
   assert.ok(g.ev('JSON.stringify(G.stage.tally().rows)').includes('с первой звезды'));
 });
+
+// REVIEW_NEON_4 §4 п. 9 (решение автора): звёзд — не больше ST_TRIES; последняя догорела без цели — «Атомы» без бонуса,
+// чего она не выковала, там приносит пыль соседних сверхновых (ветка урока 35 снова достижима)
+test('предел кругов: третья звезда догорела без C, N, O — уровень кончился без бонуса, недостающее в «Атомах» — пылью', () => {
+  const g = toStars();
+  assert.equal(g.ev('ST_TRIES'), 3);
+  const fail = () => { g.ev(IGN(.5)); g.ev('G.stage.life = G.stage.clock - G.stage.ignAt + .05'); g.step(10); assert.equal(g.ev('G.stage.failed'), true); g.step(60 * 3.5); };
+  fail(); assert.equal(g.ev('G.stage.starN'), 1);
+  g.ev('Spot.clear()');
+  fail(); assert.equal(g.ev('G.stage.starN'), 2, 'третья звезда');
+  assert.equal(g.ev('G.stage.lastStar()'), true);
+  assert.equal(g.ev('Spot.on || Spot.q.some(s => s.txt === "Последняя звезда")'), true, 'последняя звезда — стоп-кадр');
+  g.ev('Spot.clear()');
+  g.ev(IGN(.5)); g.ev(give('6,6', 1)); g.ev('G.stage.seen.add("6,6")');
+  g.ev('G.stage.life = G.stage.clock - G.stage.ignAt + .05'); g.step(10);
+  assert.equal(g.ev('G.stage.failed'), true);
+  const s0 = g.ev('G.score');
+  g.step(60 * 3.5);
+  assert.equal(g.ev('G.stage.key'), 'atoms', 'звёзд больше не будет — дальше, к атомам');
+  assert.ok(g.ev('G.score') - s0 < g.ev('LVL_BONUS'), 'без бонуса уровня');
+  assert.equal(g.ev('G.stage.fromStars'), true);
+  assert.ok(g.ev('G.stage.alien.length') >= 1, `чего звезда не выковала — придёт пылью: ${g.ev('JSON.stringify(G.stage.alien)')}`);
+  assert.match(g.ev('G.stage.origin'), /пыль соседних сверхновых/);
+});
