@@ -186,10 +186,16 @@ const AUTO_TRIO = 6, SAVE_CD = 2.2, HAND_CP = 2;
 // Эпоха 4 — битва. Ядро детектора (куда складываются кварки и где их съедает антивещество) не растёт с радиусом:
 // большой радиус — шире щит, а не уязвимее ядро. Антивещество идёт волнами (раз в WAVE_CD с, за WAVE_WARN с —
 // предупреждение и стрелка); отпущенный щит бьёт ударной волной. Глюонов мало: не больше G_MAX4 в мире.
-const CORE_R = 1.0, WAVE_CD = 8, WAVE_WARN = 2.4, WAVE_MAX_T = 10, G_MAX4 = 4;
-// скорость волны антивещества: от края кадра до ядра ~4 с (учебная — вдвое медленнее); щит: радиус — поле ×1,3 (держать и удар — один круг),
+// Волна не гаснет в пути (просьба 28.11: «можно просто ждать, и они умрут не долетев»): летит, пока не долетит или не отбита;
+// WAVE_MAX_T — лишь страховка от застрявших (было 10 с — на широком экране волна гасла, не долетев)
+const CORE_R = 1.0, WAVE_CD = 8, WAVE_WARN = 2.4, WAVE_MAX_T = 40, G_MAX4 = 4;
+// Пока «Асимметрия» не сформирована, каждая волна сложнее (просьба 28.11: «чтобы игрок не занимался собирательством
+// кварков»): +1 античастица (до WAVE_N_MAX), быстрее на WAVE_UP (до ×WAVE_UP_MAX), пауза между волнами короче (до WAVE_CD_MIN).
+// С законом — как раньше: не больше 8, скорость WAVE_V
+const WAVE_N_MAX = 14, WAVE_UP = .06, WAVE_UP_MAX = 1.5, WAVE_CD_MIN = 5;
+// скорость волны антивещества: от края кадра до ядра ~2 с (учебная — вдвое медленнее; просьба 28.11 — в 2,5 раза быстрее, было 2,3 и 1,1); щит: радиус — поле ×1,3 (держать и удар — один круг),
 // разряжается за 4 с удержания, заряжается за 5 с без него; меньше SH_MIN — не поднимается
-const WAVE_V = 2.3, WAVE_V_EDU = 1.1, SH_K = 1.3, SH_MIN = .2;
+const WAVE_V = 5.8, WAVE_V_EDU = 2.4, SH_K = 1.3, SH_MIN = .2;
 // перезарядка щита зависит от игры, но мягко: каждая тройка R·G·B в ядре — +SH_TRIO (до SH_TRIO_N троек, +20 %);
 // удар, отбросивший SH_GOOD и больше, возвращает SH_BACK заряда (дождаться, пока у стены соберутся, — выгоднее)
 const SH_TRIO = .05, SH_TRIO_N = 4, SH_GOOD = 3, SH_BACK = .12;
@@ -1974,7 +1980,7 @@ const Particles = {
     if (this.stock > 0 && !o.wave) { const d = Math.hypot(P.x - o.x, P.y - o.y); if (d < 6 && d < best + 1.5) { tx = P.x; ty = P.y; } }
     o.v = o.wave ? o.wv || WAVE_V : tx === null ? .22 : .45;
     if (tx === null || ty === null) return;
-    const d = Math.hypot(tx - o.x, ty - o.y) || 1, k = Math.min(1, dt * 2.5);
+    const d = Math.hypot(tx - o.x, ty - o.y) || 1, k = o.wave ? (d < 2.5 ? 1 : Math.min(1, dt * 12)) : Math.min(1, dt * 2.5); // волна быстрая: с мягким поворотом кружила бы вокруг ядра
     const nx = o.dx + ((tx - o.x) / d - o.dx) * k, ny = o.dy + ((ty - o.y) / d - o.dy) * k, l = Math.hypot(nx, ny) || 1;
     o.dx = nx / l; o.dy = ny / l;
   },
@@ -2297,36 +2303,39 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // Волна антивещества: предупреждение (стрелка и дуга с той стороны), потом 4–8 антикварков летят на детектор.
   // Отбита (+5 ✦) — если никто не съел кварк и щит отбросил хотя бы половину волны: увернуться без щита или
   // подставить пустое ядро — не победа (бот, уходивший вбок, «отбивал» 3/3 волны, REVIEW_NEON_4 «Частицы» №7).
-  // Не долетевшие за WAVE_MAX_T гаснут — не копятся в мире.
+  // Летят, пока не долетят: гаснут лишь застрявшие за WAVE_MAX_T. Без «Асимметрии» каждая следующая — сложнее (waveHard).
   /** @param {number} dt */
   tickWave(dt) {
     const W = this.wave; if (!W) return;
     if (W.cur) {
       const C = W.cur; C.list = C.list.filter(o => !o.dead); C.t += dt;
-      if (C.list.length && C.t < WAVE_MAX_T) return; // не долетевшие за 10 с (кружат) — волна всё равно кончилась
+      if (C.list.length && C.t < WAVE_MAX_T) return; // страховка: застрявшие за WAVE_MAX_T — волна всё равно кончилась
       for (const o of C.list) if (!o.ej && !(o.fade >= 0)) o.fade = 1; // и они гаснут
       const lost = this.st.eaten - C.eaten0, hit = C.all.filter(o => o.ej).length, nm = W.edu && W.n === 1 ? 'учебная волна' : 'волна ' + W.n;
       if (lost) this.float(P.x, P.y - this.hr() - .5, `волна ${W.n} прорвалась: −${lost} ◉`, [255, 130, 130], 15);
       else if (hit * 2 >= C.all.length) { this.kn += 5; this.st.waves++; Sfx.play('goal'); this.float(P.x, P.y - this.hr() - .5, `${nm} отбита ✓ +5 ✦`, [140, 235, 170], 16); }
       else this.float(P.x, P.y - this.hr() - .5, `${nm} ушла мимо щита — отбей её ударом: +5 ✦`, [200, 210, 225], 14);
-      W.cur = null; W.cd = WAVE_CD;
+      W.cur = null; W.cd = this.rs.cp ? WAVE_CD : Math.max(WAVE_CD_MIN, WAVE_CD - .3 * W.n);
       return;
     }
     if (W.dir == null) W.dir = Math.random() * TAU;
     if ((W.cd -= dt) > 0) return;
     W.n++;
-    const edu = W.edu && W.n === 1, N = edu ? 2 : Math.min(8, 3 + W.n), list = [];
+    const edu = W.edu && W.n === 1, hard = this.waveHard(), N = edu ? 2 : Math.min(hard.nMax, 3 + W.n), list = [];
     for (let k = 0; k < N; k++) {
       // от кадра-эталона, не от экрана: на ×2,2 волна рождалась в 4,8 ед. вместо 10,6 — до щита 0,8 с (REVIEW_NEON_4 №12);
       // отдалился — рождается за краем экрана (не на глазах), но не ближе, чем у всех
       const a = W.dir + rnd(-.4, .4), d = Math.min(Math.max(refRadius(), viewRadius()) * rnd(1, 1.3), torL(this) / 2 - .3); // дальше полустороны тора — уже ближе с той стороны
       const o = this.mk(pick(['u', 'd']), true, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, a + Math.PI, edu ? rnd(.04, .08) : rnd(.1, .3));
-      o.wave = true; o.wv = edu ? WAVE_V_EDU : WAVE_V; o.cd = 1.5; o.born = 1; list.push(o);
+      o.wave = true; o.wv = edu ? WAVE_V_EDU : WAVE_V * hard.v; o.cd = 1.5; o.born = 1; list.push(o);
     }
     if (edu) this.float(P.x, P.y - this.hr() - .6, 'учебная волна: зажми — щит оттолкнёт антикварки', SHIELD_C, 16);
     W.cur = { list, all: list.slice(), t: 0, eaten0: this.st.eaten }; W.dir = null;
     Sfx.play('fizzle');
   },
+  // сложность следующей волны: без «Асимметрии» растёт с номером волны
+  /** @returns {{ nMax: number, v: number }} */
+  waveHard() { const W = this.wave, n = W ? W.n : 0; return this.rs.cp ? { nMax: 8, v: 1 } : { nMax: WAVE_N_MAX, v: Math.min(WAVE_UP_MAX, 1 + WAVE_UP * Math.max(0, n - 1)) }; },
   waveWarn() { const W = this.wave; return W && !W.cur && W.dir != null && W.cd < WAVE_WARN && this.ep === 3 && !this.advanced; },
   // Отпустил щит — ударная волна: антикварки в поле отлетают прочь и уходят совсем (ej: летят прямо, пока не скроются за
   // кадром-эталоном; раньше через 1,8 с снова шли на ядро — на 16:9 и телефоне не успевали уйти и возвращались бумерангом)

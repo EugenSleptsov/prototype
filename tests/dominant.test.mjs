@@ -33,20 +33,23 @@ test('«Частицы»: на 16:9 и телефоне отброшенные �
   }
 });
 
-test('«Частицы»: волна, от которой увернулся без щита, — не «отбита»: ни +5 ✦, ни ★ «3 волны без потерь»; не долетевшие гаснут', () => {
+// просьба 28.11: «можно просто ждать, и они умрут не долетев» — волна летит, пока не долетит (и вдвое-втрое быстрее)
+test('«Частицы»: волна издалека не гаснет в пути — долетает до ядра и ест; не отбита щитом — ни +5 ✦, ни ★', () => {
   const g = ep4();
-  wave(g, 4, 30); // далеко: за 10 с не долетят
-  run(g, 11);
-  assert.equal(g.ev('G.stage.st.waves'), 0, 'раньше таймаут без потерь — «волна отбита ✓ +5 ✦»');
-  run(g, 2);
-  assert.equal(g.ev('G.stage.p.filter(o => !o.dead && o.wave).length'), 0, 'кружившие погасли, не копятся');
+  g.ev(`(() => { const S = G.stage; S.stockQ = [{ fl: 'u', col: 0 }, { fl: 'd', col: 1 }, { fl: 'u', col: 2 }, { fl: 'd', col: 0 }]; S.stock = 4; })()`);
+  wave(g, 4, 30); // далеко: раньше за 10 с не долетали и гасли
+  g.ev('globalThis.__W = G.stage.wave.cur.all.slice()');
+  run(g, 9, 'if (!G.stage.wave.cur) G.stage.wave.cd = 999');
+  assert.equal(g.ev('__W.filter(o => o.fade >= 0).length'), 0, 'ни одна не погасла в пути');
+  assert.ok(g.ev('G.stage.st.eaten') >= 1, 'долетели и съели кварк');
+  assert.equal(g.ev('G.stage.st.waves'), 0, 'не отбита');
 });
 
 test('«Частицы»: волна в пустое ядро — не «отбита»', () => {
   const g = ep4();
   g.ev('G.stage.stockQ = []; G.stage.stock = 0');
   wave(g, 4, 4);
-  run(g, 11);
+  run(g, 11, 'if (!G.stage.wave.cur) G.stage.wave.cd = 999');
   assert.equal(g.ev('G.stage.st.eaten'), 0);
   assert.equal(g.ev('G.stage.st.waves'), 0, 'раньше антикварки сгорали в пустом ядре, и волна считалась отбитой');
 });
@@ -57,10 +60,26 @@ test('«Частицы»: волна, отброшенная ударом щит
   wave(g, 4, 2.6);
   const kn = g.ev('G.stage.kn');
   g.ev('G.stage.shieldPulse()');
-  run(g, 11);
+  run(g, 11, 'if (!G.stage.wave.cur) G.stage.wave.cd = 999'); // следующая волна не мешает счёту
   assert.equal(g.ev('G.stage.st.eaten'), 0);
   assert.equal(g.ev('G.stage.st.waves'), 1);
   assert.ok(g.ev('G.stage.kn') >= kn + 5);
+});
+
+// просьба 28.11: «пока игрок не прокачивает асимметрию, каждая следующая волна сложнее — чтобы не занимался собирательством»
+test('«Частицы»: без «Асимметрии» каждая волна больше и быстрее, перерыв короче; с законом — как раньше', () => {
+  const g = ep4();
+  const next = () => g.ev(`(() => { const S = G.stage, W = S.wave; W.cur = null; W.cd = 0; W.dir = 0; S.tickWave(1 / 60);
+    const C = W.cur, r = [C.all.length, C.all[0].wv]; for (const o of C.all) o.dead = true; C.t = 0; S.tickWave(1 / 60); return [...r, W.cd]; })()`);
+  const L = []; for (let k = 0; k < 12; k++) L.push(next());
+  for (let k = 1; k < L.length; k++) {
+    assert.ok(L[k][0] >= L[k - 1][0] && L[k][1] >= L[k - 1][1] && L[k][2] <= L[k - 1][2], `волна ${k + 1} не легче ${k}: ${L[k]} / ${L[k - 1]}`);
+  }
+  assert.ok(L[11][0] > 8, `больше прежнего потолка 8: ${L[11][0]}`);
+  assert.ok(L[11][1] > g.ev('WAVE_V') * 1.4, 'быстрее');
+  g.ev('G.stage.rs.cp = 1');
+  const c = next();
+  assert.equal(c[0], 8); assert.equal(c[1], g.ev('WAVE_V')); assert.equal(c[2], g.ev('WAVE_CD'));
 });
 
 // ---------- «Ядра» ----------
