@@ -119,3 +119,24 @@ test('полоса сообщения держится 6,5 с; строка це
   const cur = g.ev('G.stage.steps().find(s => !s.d).t');
   assert.ok(said.some(t => t.startsWith('▸ ') && t.includes(cur.slice(0, 10))), said.join(' | '));
 });
+
+test('лестница «как»: шаг стоит 30 с — строка «как» и бывалому; 60 с — пауза «Как выполнить» один раз; продвинулся — заново', () => {
+  const g = lit();
+  const r = g.ev(`(() => {
+    const out = [], L = labelL; labelL = (t, ...a) => { out.push(String(t)); return L(t, ...a); };
+    const tk = {}, st = { t: 'Шаг-проба', h: 'короткое как', hx: 'подробное как', s: 'x', d: false, p: [0, 5] };
+    Known.add('step:Шаг-проба'); Cine.clear(); Spot.clear();
+    const draw = () => { out.length = 0; hudTask(1, tk, 'К', [st], []); return out.includes('короткое как'); };
+    const t0 = G.T, res = [];
+    res.push(draw()); // бывалый: строки «как» нет
+    G.T = t0 + 31; res.push(draw()); // 30 с без продвижения — есть
+    res.push(Cine.on); // паузы ещё нет
+    G.T = t0 + 61; draw(); res.push(Cine.on && document.getElementById('cinein').innerHTML.includes('подробное как'));
+    Cine.clear(); G.T = t0 + 200; draw(); res.push(Cine.on); // второй раз на тот же шаг — нет
+    st.p = [1, 5]; res.push(draw()); // продвинулся — строка снова скрыта, счёт заново
+    const w = { t: 'Ждать', h: 'идёт само', s: 'y', d: false, wait: true }, tw = {}; Known.add('step:Ждать');
+    hudTask(1, tw, 'К', [w], []); G.T += 99; out.length = 0; hudTask(1, tw, 'К', [w], []); res.push(out.includes('идёт само') || Cine.on);
+    labelL = L; return JSON.stringify(res);
+  })()`);
+  assert.equal(r, JSON.stringify([false, true, false, true, false, false, false]));
+});

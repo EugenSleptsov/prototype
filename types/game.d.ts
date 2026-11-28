@@ -26,7 +26,9 @@ interface Fx { x: number; y: number; r0: number; r1: number; t: number; dur: num
 /** Фишка в строке: [текст, [цвет фона, прозрачность], цвет текста, зачёркнуто] */
 type Chip = [string, [RGB, number], RGB, boolean?];
 /** Состояние панели задания у этапа (hudTask): прошлые галочки шагов и ★, вспышка «✓ …», когда закрыт шаг */
-interface TaskPanel { ds?: boolean[]; ss?: number[]; fl?: { txt: string; c: RGB; at: number }; doneAt?: number }
+interface TaskPanel { ds?: boolean[]; ss?: number[]; fl?: { txt: string; c: RGB; at: number }; doneAt?: number;
+  /** лестница «как»: ключ шага, с какого G.T стоит, лучшее p и галочки, шаги с показанной паузой «Как выполнить» */
+  hk?: string | null; hAt?: number; hp?: number; hi?: number; help?: string[] }
 /** Строка сводки «Законы Вселенной»: научено (lv раз), ровный доход rate ✦/мин (acc — накоплено до 1 ✦),
  *  сколько принесла ✦ и ⚡, событий n, когда научено t0, последняя выплата fl, выплаты [время, ✦] за минуту */
 interface UniRow { k: string; ic: string; name: string; lv: number; rate: number; acc: number; kn: number; en: number; n: number; t0: number; fl: number; log: [number, number][] }
@@ -288,4 +290,4 @@ interface ParticlesState {
 /** Шаг задания эпохи (hudTask в core.js): t — заголовок, h — подсказка, d — выполнен, res — нужное исследование,
  *  items — галочки, p — [сколько, из скольких], s — что написать по выполнении */
 /** Шаг задания; rx — рецепт значками (что с чем столкнуть и с какой силой) */
-interface Step { t: string; h?: string | null; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean][]; p?: [number, number]; rx?: Rx }
+interface Step { t: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean][]; p?: [number, number]; rx?: Rx }

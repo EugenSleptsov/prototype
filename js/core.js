@@ -646,6 +646,28 @@ function drawRecipe(rx, x, y, a, draw) {
   sign('→'); rx.r.forEach(chip);
   return x - x0;
 }
+// Лестница «как» (просьба 28.11: «задания слабо объяснены — короткое описание для бывалых»): шаг стоит без продвижения
+// (тот же шаг, p не вырос, новых галочек нет) HELP_T1 с — строка «как» снова в карточке (и бывалому, и целиком на узком
+// экране), рамка вспыхивает; HELP_T2 с — кадр-пауза «Как выполнить» (раз на шаг за уровень): рецепт и hx — подробнее, чем h.
+// Время G.T стоит под паузами, меню и кодексом — считается только игра. Шаги без очков (школа) и wait (идут сами) — без лестницы.
+const HELP_T1 = 30, HELP_T2 = 60;
+/** @param {TaskPanel} tk @param {number} i @param {Step | null} cur @returns {number} сколько секунд шаг стоит */
+function taskStuck(tk, i, cur) {
+  if (!cur || cur.np || cur.wait) { tk.hk = null; return 0; }
+  const k = i + ':' + cur.t.replace(/\d+/g, '#'), pv = cur.p ? cur.p[0] : 0, iv = cur.items ? cur.items.filter(x => x[1]).length : 0;
+  if (tk.hk !== k || pv > (tk.hp ?? 0) || iv > (tk.hi ?? 0)) { tk.hk = k; tk.hAt = G.T; tk.hp = pv; tk.hi = iv; } // p упал (распад) — не сброс
+  return G.T - (tk.hAt ?? G.T);
+}
+// кадр-пауза «Как выполнить»: не поверх другой паузы и не посреди зажатия (клик «дальше» отпустил бы удар)
+/** @param {TaskPanel} tk @param {Step} cur */
+function taskHelp(tk, cur) {
+  const k = tk.hk; if (!k || (tk.help ??= []).includes(k) || !(cur.hx || cur.h)) return;
+  if (Cine.on || Spot.on || Spot.q.length || mouse.down) return;
+  tk.help.push(k);
+  const its = cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
+  Cine.show(`<div class="ck">Задание · как выполнить</div><div class="cn">${cur.t}</div>${cur.rx ? rxHtml(cur.rx) : ''}` +
+    `<div class="cp">${cur.hx || cur.h}</div>${its}<div class="cg">Строка «как» останется в карточке задания. Все подсказки уровня снова — кнопка «?»${isTouch() ? '' : ' или H'}</div>`);
+}
 // Задание — одна карточка под часами (раньше — стопка: выполненные и следующий отвлекали). Шаг: {t: что сделать
 // словами, rx: рецепт значками, h: как (мелко), items: [[метка, есть]], p: [сколько, из], s: коротко — вспыхивает
 // «✓ s», d: сделано}. В шапке — полоска шагов; испытания ★ — фишками под карточкой.
@@ -678,15 +700,18 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const iw = W - pad * 2 - 30, tx = x0 + pad + 30;
   const title = wrapText(cur ? cur.t : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
   // строка «как» — пока этот шаг ни разу не сделан: потом игрок знает сам (подсказок — к нулю)
-  let hint = cur && cur.h && !Known.has('step:' + cur.t.replace(/\d+/g, '#')) ? wrapText(cur.h, 15, 500, iw) : [];
-  if (small && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
+  const stuck = taskStuck(tk, i, cur), open = stuck >= HELP_T1; // лестница «как»: стоит — раскрыть
+  if (cur && stuck >= HELP_T2) taskHelp(tk, cur);
+  let hint = cur && cur.h && (open || !Known.has('step:' + cur.t.replace(/\d+/g, '#'))) ? wrapText(cur.h, 15, 500, iw) : [];
+  if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
   const items = cur && cur.items ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];
   const ih = chipRows(items, tx, 0, iw, 13, false, a);
   const hasP = cur && cur.p, rx = cur && cur.rx;
   const h = 12 + title.length * 23 + (rx ? 28 : 0) + (hint.length ? 3 + hint.length * 19 : 0) + (ih ? 8 + ih : 0) + (hasP ? 16 : 0) + 10;
   ctx.fillStyle = rgb([14, 12, 26], .84 * a); ctx.beginPath(); ctx.roundRect(x0, y, W, h, 12); ctx.fill();
-  ctx.strokeStyle = rgb(cur ? GOLD : GREEN, .35 * a); ctx.lineWidth = 1; ctx.stroke();
+  const fl = open ? 1 - smooth(0, 2.5, stuck - HELP_T1) : 0; // раскрылась строка «как» — рамка вспыхивает
+  ctx.strokeStyle = rgb(cur ? GOLD : GREEN, (.35 + .55 * fl) * a); ctx.lineWidth = 1 + 1.5 * fl; ctx.stroke();
   // номер шага в кружке
   ctx.fillStyle = rgb(cur ? GOLD : [77, 232, 155], .95 * a); ctx.beginPath(); ctx.arc(x0 + pad + 11, y + 12 + 10.5, 11, 0, TAU); ctx.fill();
   label(cur ? String(i + 1) : '✓', x0 + pad + 11, y + 12 + 11, 13, [20, 16, 30], a, 800);
