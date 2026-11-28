@@ -288,7 +288,7 @@ const Atoms = {
     this.t += dt; this.Ta = Math.max(.1, 1 - this.t / 120);
     if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; P.vx = P.vy = 0; }
     // что из твоей звезды — каждый забег (не урок, а итог прошлого уровня); кузница — после этой строки
-    if (live && this.origin && this.clock > 1.5 && !this.msgs.has('origin')) { this.msgs.add('origin'); msg(this.origin, 5); }
+    if (live && this.origin && this.clock > 1.5 && !this.msgs.has('origin')) { this.msgs.add('origin'); msg(this.origin); }
     if (live && this.eForge && this.clock > (this.origin ? 6.5 : 1.5)) this.once('forge', `Кузница частиц: +${this.eForge} холодных e⁻ из распадов μ и τ по законам «Лептоны II, III»`);
     if (live && this.doneAt === null) { this.dustTick(); if (this.huntList().length) this.once('hunt', 'Почти: ещё светятся отмеченные голые ионы, за краем кадра — стрелки к ним'); }
     if (live && this.doneAt === null && !this.uvSpot && this.ph) { const u = this.ph.find(p => p.hard && !p.dead && inView(p.x, p.y, -.15)); if (u) { this.uvSpot = true; this.spot(u, 'Жёсткий УФ', 'яркий луч с длинным хвостом выбивает электроны из атомов. Перечеркни его следом, пока летит, — рассеется в безвредный свет', 1); } }
@@ -399,7 +399,7 @@ const Atoms = {
     if (this.doneAt === null && this.coolAt === null && ((this.neutral() > HUNT_AT && this.clock >= A_EARLY) || this.clock > A_LATE) && !this.steps().every(s => s.d)) { // часы остывания — новое понятие: стоп-кадр
       this.coolAt = this.clock;
       const todo = this.left();
-      msg(`Туманность остывает: через ${fmtClock(A_COOL)} она остынет сама`, 5);
+      msg(`Туманность остывает: через ${fmtClock(A_COOL)} она остынет сама`);
       Spot.show({ x: P.x, y: P.y }, 'Туманность остывает', `через ${fmtClock(A_COOL)} остынет сама — успей: ${todo}. Иначе уровень кончится без бонуса, а голые ионы так и останутся ионами — в молекулы не войдут`, 4);
     }
     if (this.doneAt === null && this.steps().every(s => s.d)) {

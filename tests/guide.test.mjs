@@ -107,3 +107,15 @@ test('лавка: закон поколения — только когда ег
   // пометка — в collide у удара игрока (не spont)
   assert.ok(g.ev('G.stage.collide.toString()').includes('if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; this.handSp.add(o.sp); }'));
 });
+
+// Просьбы 28.11: полоса сообщения — 6,5 с; цель — строкой у детектора; квантов на треть меньше
+test('полоса сообщения держится 6,5 с; строка цели у детектора рисуется; квантов меньше (N_QUANTA 15)', () => {
+  const g = lit();
+  g.ev(`msg('проверка')`);
+  assert.equal(g.ev('msgT'), 6.5);
+  assert.equal(g.ev('N_QUANTA'), 15);
+  const said = g.ev(`(() => { const S = G.stage, L = []; const f = label; globalThis.label = (t, ...r) => { L.push(t); return f(t, ...r); };
+    Spot.clear(); Cine.clear(); S.focus = null; S.drawGoal(200, 200, 40); globalThis.label = f; return L; })()`);
+  const cur = g.ev('G.stage.steps().find(s => !s.d).t');
+  assert.ok(said.some(t => t.startsWith('▸ ') && t.includes(cur.slice(0, 10))), said.join(' | '));
+});

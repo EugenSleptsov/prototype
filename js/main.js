@@ -83,6 +83,8 @@ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') {
     if (mpan) { panBy(e.clientX - mpan.x, e.clientY - mpan.y); mpan = { x: e.clientX, y: e.clientY }; }
+    // курсор над лавкой, кодексом, законами — детектор стоит (просьба 28.11: шёл к кнопке лавки — детектор уезжал вниз)
+    if (!mpan && !mouse.down && e.target !== cv) { mouse.idle = true; return; }
     mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; mouse.idle = false; return;
   }
   if (!ptrs.has(e.pointerId)) return;

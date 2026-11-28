@@ -662,11 +662,11 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   }
   tk.ds = ds; tk.ss = ss;
   const i = ds.indexOf(false), n = steps.length, cur = i < 0 ? null : steps[i], a = alpha, small = G.H < 720 || G.W < 520;
-  const W = Math.min(400, G.W - 24), x0 = (G.W - W) / 2, pad = 12, GOLD = [255, 210, 122], GREEN = [150, 240, 185];
+  const W = Math.min(440, G.W - 24), x0 = (G.W - W) / 2, pad = 12, GOLD = [255, 210, 122], GREEN = [150, 240, 185];
   let y = 46;
   ctx.globalAlpha = 1;
   // шапка: эпоха и полоска шагов
-  labelL(cur ? `${kicker} · ЗАДАНИЕ ${i + 1}/${n}` : `${kicker} · ✓ ВЫПОЛНЕНО`, x0 + 4, y + 8, 11, cur ? GOLD : GREEN, .9 * a, 800);
+  labelL(cur ? `${kicker} · ЗАДАНИЕ ${i + 1}/${n}` : `${kicker} · ✓ ВЫПОЛНЕНО`, x0 + 4, y + 8, 12, cur ? GOLD : GREEN, .9 * a, 800);
   const sw = Math.min(18, (W * .4) / n - 3);
   for (let k = 0; k < n; k++) {
     ctx.fillStyle = ds[k] ? rgb([77, 232, 155], .85 * a) : k === i ? rgb(GOLD, .95 * a) : rgb([255, 255, 255], .18 * a);
@@ -675,31 +675,31 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   y += 20;
   // текущий — раскрыт
   const iw = W - pad * 2 - 30, tx = x0 + pad + 30;
-  const title = wrapText(cur ? cur.t : after || 'Задание выполнено', 16, 800, iw);
+  const title = wrapText(cur ? cur.t : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
   // строка «как» — пока этот шаг ни разу не сделан: потом игрок знает сам (подсказок — к нулю)
-  let hint = cur && cur.h && !Known.has('step:' + cur.t.replace(/\d+/g, '#')) ? wrapText(cur.h, 13, 500, iw) : [];
+  let hint = cur && cur.h && !Known.has('step:' + cur.t.replace(/\d+/g, '#')) ? wrapText(cur.h, 15, 500, iw) : [];
   if (small && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
   const items = cur && cur.items ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];
-  const ih = chipRows(items, tx, 0, iw, 12, false, a);
+  const ih = chipRows(items, tx, 0, iw, 13, false, a);
   const hasP = cur && cur.p, rx = cur && cur.rx;
-  const h = 12 + title.length * 21 + (rx ? 28 : 0) + (hint.length ? 3 + hint.length * 17 : 0) + (ih ? 8 + ih : 0) + (hasP ? 16 : 0) + 10;
+  const h = 12 + title.length * 23 + (rx ? 28 : 0) + (hint.length ? 3 + hint.length * 19 : 0) + (ih ? 8 + ih : 0) + (hasP ? 16 : 0) + 10;
   ctx.fillStyle = rgb([14, 12, 26], .84 * a); ctx.beginPath(); ctx.roundRect(x0, y, W, h, 12); ctx.fill();
   ctx.strokeStyle = rgb(cur ? GOLD : GREEN, .35 * a); ctx.lineWidth = 1; ctx.stroke();
   // номер шага в кружке
   ctx.fillStyle = rgb(cur ? GOLD : [77, 232, 155], .95 * a); ctx.beginPath(); ctx.arc(x0 + pad + 11, y + 12 + 10.5, 11, 0, TAU); ctx.fill();
   label(cur ? String(i + 1) : '✓', x0 + pad + 11, y + 12 + 11, 13, [20, 16, 30], a, 800);
   let cy = y + 12 + 10.5;
-  title.forEach(l => { labelL(l, tx, cy, 16, [255, 255, 255], a, 800); cy += 21; });
+  title.forEach(l => { labelL(l, tx, cy, 18, [255, 255, 255], a, 800); cy += 23; });
   cy -= 10.5;
   if (rx) { drawRecipe(rx, tx, cy + 4, a, true); cy += 28; }
-  if (hint.length) { cy += 3; hint.forEach(l => { labelL(l, tx, cy + 8.5, 13, [200, 206, 228], .88 * a, 500); cy += 17; }); }
-  if (ih) { cy += 8; chipRows(items, tx, cy, iw, 12, true, a); cy += ih; }
+  if (hint.length) { cy += 3; hint.forEach(l => { labelL(l, tx, cy + 9.5, 15, [200, 206, 228], .88 * a, 500); cy += 19; }); }
+  if (ih) { cy += 8; chipRows(items, tx, cy, iw, 13, true, a); cy += ih; }
   if (hasP) {
     const [v, of] = hasP, k = of > 0 ? Math.min(1, v / of) : 0, bw = iw - 46;
     ctx.fillStyle = rgb([255, 255, 255], .12 * a); ctx.beginPath(); ctx.roundRect(tx, cy + 7, bw, 5, 2.5); ctx.fill();
     if (k > 0) { ctx.fillStyle = rgb(GOLD, .95 * a); ctx.beginPath(); ctx.roundRect(tx, cy + 7, Math.max(5, bw * k), 5, 2.5); ctx.fill(); }
-    labelL(`${v}/${of}`, tx + iw, cy + 9.5, 12, GOLD, .95 * a, 800, 'right');
+    labelL(`${v}/${of}`, tx + iw, cy + 9.5, 13, GOLD, .95 * a, 800, 'right');
   }
   y += h + 5;
   // испытания ★
@@ -707,7 +707,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
     /** @type {Chip[]} */
     const st = stars.map(s => s.st === 1 ? ['★ ' + s.t, [[255, 215, 110], .26], [255, 225, 140]]
       : s.st < 0 ? ['✗ ' + s.t, [[255, 255, 255], .05], [150, 150, 165], true] : ['☆ ' + s.t, [[10, 9, 18], .62], [225, 228, 240]]);
-    y += chipRows(st, x0, y + 1, W, 12, true, a) + 6;
+    y += chipRows(st, x0, y + 1, W, 13, true, a) + 6;
   }
   G.taskY = y; G.taskAt = G.T; // низ панели — заголовок эпохи встаёт ниже
   if (tk.fl) {
@@ -969,8 +969,10 @@ const Tips = {
 function tipMsg(key, text, dur) { if (Known.first('msg:' + key)) msg(text, dur); }
 
 let msgT = 0, lastMsg = '';
+// полоса сообщения держится MSG_T с (просьба 28.11: 3,8 с — не успевали прочесть); короче — только отклик на клавишу (звук, ×4)
+const MSG_T = 6.5;
 /** @param {string} t @param {number} [dur] */
-function msg(t, dur = 3.8) {
+function msg(t, dur = MSG_T) {
   const el = byId('msg');
   el.textContent = t; el.style.opacity = '1'; msgT = dur; lastMsg = t;
   el.style.top = Math.max(G.H * .2, (G.taskY || 0) + 14) + 'px'; // под панелью задания, не поверх

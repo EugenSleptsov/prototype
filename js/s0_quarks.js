@@ -556,7 +556,7 @@ const Quarks = {
       if (this.doneAt === null) this.clock += dt;
       const was = this.sl.was; this.sl.update();
       if (!was && this.sl.pan && !G.prev && this.doneAt === null) this.coldTap(); // нажал мимо тела
-      if (this.heatMsg && !this.warm() && this.cool > 2.5 && !G.prev) { msg(this.heatMsg, 4.5); this.heatMsg = null; } // чем «Частицы» отозвались здесь — когда плазма начала остывать
+      if (this.heatMsg && !this.warm() && this.cool > 2.5 && !G.prev) { msg(this.heatMsg); this.heatMsg = null; } // чем «Частицы» отозвались здесь — когда плазма начала остывать
       P.vx = P.vy = 0;
     }
     if (run && !this.warm()) this.cool += dt; // остывает — с главы «Холод»

@@ -349,7 +349,7 @@ const Nuclei = {
   update(dt, act) {
     const live = act && G.started;
     this.t += dt;
-    if (live && this.npMsg && this.clock > 2.5 && !G.prev) { msg(this.npMsg, 4.5); this.npMsg = null; } // чем «Адроны» отозвались здесь
+    if (live && this.npMsg && this.clock > 2.5 && !G.prev) { msg(this.npMsg); this.npMsg = null; } // чем «Адроны» отозвались здесь
     if (live) {
       this.banner += dt;
       if (this.doneAt === null && !G.prev) this.clock += dt; // на переходе из «Адронов» синтез ещё не начался

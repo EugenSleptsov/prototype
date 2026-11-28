@@ -28,7 +28,8 @@
      ✦ (до трёх сразу, клавиши 1–7) только после того, как сделал это руками; автоматическое в кодексе помечено ⟳. Пойманный фотон измерен: класс по энергии
      (мягкий — обычный, жёсткий — редкий) и ⚡ по классу.
    Текста минимум: подсказка в одну строку у детектора, пока действие не освоено. */
-const C_LIGHT = 1.2, WORLD_R = 12, T_START = 1000, N_QUANTA = 22, PAIR_T = .8, VERT_T = 2.6, CHARGE_T = 3;
+// N_QUANTA: было 22 — квантов на экране слишком много (просьба 28.11: «сделаем меньше фотонов и глюонов»), на треть меньше
+const C_LIGHT = 1.2, WORLD_R = 12, T_START = 1000, N_QUANTA = 15, PAIR_T = .8, VERT_T = 2.6, CHARGE_T = 3;
 // Детектор — один и тот же всю игру (прокачки нет: она путала и отвлекала от главного — законов Вселенной):
 // r — радиус, sh — перезарядка снимка (с), pow — сила поля (Emax = 2·T·pow), fr — захват полем (× радиуса)
 /** @type {Record<string, number>} */
@@ -99,6 +100,8 @@ const phHi = c => (c < PH_TOP ? PH_CLS[c + 1].x : PH_XMAX);
 const RES_COST = { ph: [10, 25], g: [40], cp: [40] };
 // «Свет II» не куплен, хотя ✦ хватает, NUDGE_T с — золотая стрелка к кнопке и просьба нажать (без паузы, просьба 28.11)
 const NUDGE_T = 10;
+// строка цели над детектором: размер шрифта
+const GOAL_PX = 15;
 /** «Кварки I–III» и «Лептоны I–III»: тяжелее поколение — чуть дороже (без роста за каждую покупку) @type {Record<string, number>} */
 const LAW_COST = { q1: 20, q2: 28, q3: 36, e: 20, mu: 24, ta: 28 };
 // что закон делает сразу: ◉ в запас u/d (кварки), e⁻ к атомам (лептоны II–III), пар своего вида в кадре
@@ -705,7 +708,7 @@ const Particles = {
     document.body.classList.remove('tut');
     this.inf.idle = 0;
     fxRing(P.x, P.y, .2, [200, 215, 255], this.hr() * 3, 1.2); Sfx.play('segment');
-    if (!done) msg('Школа жестов пропущена. Кнопка «?» вернёт подсказки', 2.5);
+    if (!done) msg('Школа жестов пропущена. Кнопка «?» вернёт подсказки');
   },
   /** @returns {Step[]} */
   schoolSteps() {
@@ -2023,7 +2026,7 @@ const Particles = {
       // запас: u и d, что Вселенная накопила за прошлые эпохи, сразу в детекторе — цвета поровну, чтобы сложились тройки
       // сверх UD_MAX — выкованное кузницей: в детектор не ложится (задание эпохи — твоё), уходит прямо в «Адроны»
       this.forgedQ = this.udRes.slice(UD_MAX); this.udRes = this.udRes.slice(0, UD_MAX);
-      if (this.forgedQ.length) msg(`Кузница: ещё ${this.forgedQ.length} ◉ из распадов тяжёлых поколений ждут в «Адронах»`, 4);
+      if (this.forgedQ.length) msg(`Кузница: ещё ${this.forgedQ.length} ◉ из распадов тяжёлых поколений ждут в «Адронах»`);
       if (this.udRes.length) {
         let u = this.udRes.filter(f => f === 'u').length, d = this.udRes.length - u;
         const order = [];
@@ -3101,6 +3104,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     ring(sx, sy, 3, [255, 255, 255], .8, 1.5);
     this.drawEnergy(sx, sy, r);
     this.drawHint(sx, sy, r);
+    this.drawGoal(sx, sy, r);
     this.drawCoach();
     this.drawNudge();
     this.drawCursorHint();
@@ -3290,6 +3294,16 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   spent1() { this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, E_CAP - 1), t: 0 }); },
   // фотонов в мире (не гаснущих): глава «Свет» — собрать весь
   phLeft() { let n = 0; for (const o of this.p) if (!o.dead && o.sp === 'ph' && !(o.fade >= 0)) n++; return n; },
+  // Цель — у детектора (просьба 28.11: «задания наверху, а игра посередине — расфокус»): над кругом строка текущего шага
+  // с прогрессом, тихо; вся карточка (как, рецепт, шаги) — по-прежнему наверху. Пока держишь поле — там пойманное (capTag)
+  /** @param {number} sx @param {number} sy @param {number} r */
+  drawGoal(sx, sy, r) {
+    if (!G.started || G.paused || this.school || !this.lit || this.advanced || this.inVoid || (this.focus && this.focus.cap.length) || Spot.on || Cine.stop) return;
+    const cur = this.steps().find(g => !g.d); if (!cur) return;
+    const p = cur.p ? ` · ${Math.min(cur.p[0], cur.p[1])}/${cur.p[1]}` : '';
+    const t = fitText(cur.t, GOAL_PX, 700, Math.min(460, G.W - 40) - (p ? 60 : 0)) + p;
+    label('▸ ' + t, sx, sy - r - 30, GOAL_PX, GOLD, .72, 700);
+  },
   // Подсказка в одну строку — пока действие не освоено
   /** @param {number} sx @param {number} sy @param {number} r */
   drawHint(sx, sy, r) {
