@@ -115,3 +115,21 @@ test('«Собрать весь свет»: каждый фотон за кад�
   const m = g.ev(`(() => { let n = 0; const f = edgeArrows; globalThis.edgeArrows = (pts, k, sc) => { if (sc < 1) n += pts.length; return f(pts, k, sc); }; G.stage.drawArrows(); globalThis.edgeArrows = f; return n; })()`);
   assert.equal(m, 0, 'свет собран — мелких стрелок нет');
 });
+
+// Просьба 28.11: «нет подсказки, что надо поехать и заснять новые частицы; игрок повторяет удары, но никто не показывает»
+test('новое родилось и не снято: строка «навести круг — снимок» (за кадром — «догнать по стрелке»); второй удар — стоп-кадр', () => {
+  const g = lit();
+  const sp = g.ev(`G.stage.need0.find(sp => !Codex.has(sp) && SM[sp].kind !== 'boson')`);
+  assert.ok(sp, 'есть неоткрытое для задания');
+  const hint = () => g.ev(`(() => { const L = [], f = label; globalThis.label = (t, ...r) => { L.push(t); return f(t, ...r); }; G.stage.focus = null; G.stage.drawHint(300, 300, 40); globalThis.label = f; return L.join(' | '); })()`);
+  g.ev(`${clear} Spot.clear(); globalThis.__u = G.stage.mk('${sp}', false, P.x + 1, P.y, 0, .1); __u.born = 1`);
+  assert.match(hint(), /новая частица .+: навести на неё круг/);
+  g.ev(`__u.x = P.x + 60`);
+  assert.match(hint(), /за кадром: догнать по стрелке/);
+  g.ev(`G.stage.unsnapHits = 0; G.stage.unsnapHit()`);
+  assert.equal(g.ev('Spot.q.length + (Spot.on ? 1 : 0)'), 0, 'первый удар — без остановки');
+  g.ev(`G.stage.unsnapHit()`);
+  assert.ok(g.ev(`Spot.q.some(it => it.txt === 'Сначала сними новое') || Spot.txt === 'Сначала сними новое'`), 'второй удар, а новое не снято — стоп-кадр');
+  g.ev(`Spot.clear(); __u.dead = true`);
+  assert.doesNotMatch(hint(), /новая частица/);
+});

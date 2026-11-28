@@ -208,6 +208,9 @@ const SH_TRIO = .05, SH_TRIO_N = 4, SH_GOOD = 3, SH_BACK = .12;
 // COACH_AGAIN: жест показан, а игрок его так и не сделал — показать снова, если COACH_AGAIN с не зажимал (просьба 28.11:
 // «я не зажал между двумя фотонами, и подсказка больше не показывается — вдруг я не понимаю»; было — раз за всю игру)
 const COACH_IDLE = 5, COACH_T = 2.8, COACH_AGAIN = 20;
+// жест удара освоен после SMASH_LEARN ударов (первый мог выйти случайно — просьба 28.11); UNSNAP_HITS-й удар, пока новое не
+// снято, — стоп-кадр «Сначала сними новое»
+const SMASH_LEARN = 2, UNSNAP_HITS = 2;
 // Обучение — отдельный короткий забег до игры: четыре жеста по одному (такт → снимок → сбор света → столкновения
 // разной силы). Без очков, часов и рекордов; пропустить можно на старте и в любой момент (кнопка или Esc).
 // До частиц — школа жестов (пролог): сцены по порядку; сгустков в сцене «вести»; через сколько секунд без дела — призрачный жест
@@ -375,7 +378,7 @@ const Particles = {
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
     this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.joinOk = false; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
-    this.learn = {}; this.nudgeT = 0; this.coach = { idle: 0, t: 0, kind: null }; this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
+    this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
     this.ep = 0; this.epDone = false; this.epGap = 0; this.gapFl = null; this.bannerFor = -1; this.banner = 99; this.epT = 0;
     this.pairs = 0; this.handSp = new Set(); this.tries = {}; this.decSeen = new Set(); this._pk = null; this.starsShown = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
@@ -1162,7 +1165,8 @@ const Particles = {
     a.mate = b; b.mate = a;
     // первый удар забега — стоп-кадр на шкале: удар стоил ⚡ (зарядка тратит энергию — подсветить, просьба 28.11)
     if (!this.learn.smash && this.ep === 0 && f.spent) Spot.show({ x: P.x, y: P.y }, 'Удар стоит энергии', `этот удар забрал ${Math.round(f.spent)} ⚡ — смотри на шкалу под кругом.\nЧем дольше держишь, тем сильнее удар\nи тем больше ⚡ он берёт.\nШкалу пополняет пойманный свет`, this.hr() * 1.5);
-    this.learn.smash = true; this.acted();
+    this.learn.smash = true; this.smashN++; this.acted();
+    this.unsnapHit();
     if (Math.hypot(a.x - b.x, a.y - b.y) < HIT_R) this.smash(a, b);
   },
   // Столкновение по воле игрока: кванты — рождают пары, частица + античастица — аннигилируют
@@ -1463,7 +1467,7 @@ const Particles = {
       const n = this.seenN[sp] = (this.seenN[sp] || 0) + 1, v = this.value(sp) * Math.max(.05, 1 / (1 + n / 3)) * combo;
       gain += v;
     }
-    if (fresh) this.learn.snapNew = true;
+    if (fresh) { this.learn.snapNew = true; this.unsnapHits = 0; }
     gain = Math.round(gain * 10) / 10;
     this.kn += gain;
     if (gain > 0) this.float(P.x, P.y - R0, `+${gain} ✦` + (combo > 1 ? ` ×${combo}` : ''), [140, 220, 255], 16);
@@ -2623,7 +2627,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (!this.learn.buy) { const b = /** @type {HTMLElement | null} */ (document.querySelector('#shop button.pri.ok') || document.querySelector('#shop button.res.ok')); if (b && b.offsetParent) return { kind: 'shop', el: b }; }
     if (dry && !this.learn.absorb) { const o = near(o => o.sp === 'ph'); if (o) return { kind: 'sweep', o }; }
     if (!this.learn.snapNew && !dry) { const o = near(o => !Codex.has(o.sp) && o.sp !== 'ph' && SM[o.sp].kind !== 'nu'); if (o) return { kind: 'snap', o }; } // свет снимком не берут: он ловится кругом
-    if (this.fieldOn() && !this.learn.smash) {
+    if (this.fieldOn() && this.smashN < SMASH_LEARN && !this.unsnap()) {
       const a = near(o => this.isQ(o)), b = a && near(o => o !== a && this.isQ(o), a);
       if (b && Math.hypot(a.x - b.x, a.y - b.y) < this.fr() * 1.6) return { kind: 'hold', o: a, o2: b };
     }
@@ -3298,6 +3302,22 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   spent1() { this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, E_CAP - 1), t: 0 }); },
   // фотонов в мире (не гаснущих): глава «Свет» — собрать весь
   phLeft() { let n = 0; for (const o of this.p) if (!o.dead && o.sp === 'ph' && !(o.fade >= 0)) n++; return n; },
+  // рождённое ударом новое (нужно для задания, в кодексе нет), ещё живое — ближайшее; эпохи 1–2
+  /** @returns {Q | null} */
+  unsnap() {
+    if (this.ep > 1) return null;
+    /** @type {Q | null} */
+    let b = null, bd = 1e9;
+    for (const o of this.p) if (!o.dead && !(o.fade >= 0) && !o.cap && !this.isQ(o) && !Codex.has(o.sp) && this.wanted(o.sp, o)) { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; b = o; } }
+    return b;
+  },
+  // ещё удар, а новое так и не снято: на UNSNAP_HITS-й — стоп-кадр на частице (раз за жизнь, дальше — строка у детектора)
+  unsnapHit() {
+    const u = this.unsnap(); if (!u) return;
+    if (++this.unsnapHits < UNSNAP_HITS) return;
+    const tap = isTouch() ? 'нажать ◉' : 'кликнуть', sym = SM[u.sp].sym;
+    Spot.show(u, 'Сначала сними новое', `${sym} родился от твоего удара, но ещё не снят —\nв кодексе его нет, и задание ждёт.\nНовые удары его не откроют:\nнавести на него круг и ${tap}`, 0, () => !u.dead && !Codex.has(u.sp));
+  },
   // два кванта у детектора рядом друг с другом — есть что столкнуть
   twoNear() {
     const L = this.p.filter(o => !o.dead && this.isQ(o) && !(o.fade >= 0) && Math.hypot(o.x - P.x, o.y - P.y) < this.fr() * 2.2);
@@ -3322,6 +3342,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     /** @type {boolean | undefined} */
     let hot; // holdrel: сейчас — «зажми» (раскачка: пока шарик не в руке)
     let must = false; // главное действие ещё ни разу не сделано — строка не выгорает по таймеру Tips (просьба 28.11)
+    /** @type {Q | null} */
+    let un = null;
     if (this.school) [t, g] = this.schoolHint();
     else if (this.ep === 3) {
       [t, g] = !this.learn.shield ? ['зажать: щит', 'hold']
@@ -3338,7 +3360,12 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       else if (this.madeCls().length < PH_CLS.length) t = 'размах у края — жёсткий свет: нужны оба класса';
     }
     else if (this.ep === 0 && this.lit && !this.rs.ph && this.shopOk()) { t = this.bal() >= RES_COST.ph[0] ? 'кнопка «Сформировать закон» внизу: свет станет законом' : null; g = 'shop'; }
-    else if (!this.learn.smash && this.fieldOn() && (this.t - this.missT < 5 || this.twoNear())) { t = isTouch() ? 'для столкновения: держать ◉ у двух квантов, затем отпустить' : 'для столкновения: зажать у двух квантов и отпустить'; g = 'holdrel'; must = true; }
+    else if (this.ep < 2 && this.lit && (un = this.unsnap())) {
+      const sym = SM[un.sp].sym, [ux, uy] = W2S(un.x, un.y), tap = isTouch() ? 'нажать ◉' : 'кликнуть';
+      [t, g] = onScreen(ux, uy, -20) ? [`новая частица ${sym}: навести на неё круг и ${tap} — снимок`, 'click'] : [`новая частица ${sym} за кадром: догнать по стрелке у края и снять`, 'move'];
+      must = true; // новое не снято — строка не выгорает (просьба 28.11: «повторяет удары, но никто не показывает»)
+    }
+    else if (this.smashN < SMASH_LEARN && this.fieldOn() && (this.t - this.missT < 5 || this.twoNear())) { t = isTouch() ? 'для столкновения: держать ◉ у двух квантов, затем отпустить' : 'для столкновения: зажать у двух квантов и отпустить'; g = 'holdrel'; must = true; }
     else if (this.ep === 0 && !Codex.has('g') && this.p.some(o => !o.dead && o.sp === 'g' && onScreen(...W2S(o.x, o.y), 0)))
       [t, g] = this.canShot() ? [`глюон: навести круг и ${isTouch() ? 'нажать ◉' : 'кликнуть'} для снимка`, 'click'] : ['глюон: для снимка нужна ⚡ из фотонов', 'move'];
     else if (this.ep === 0 && Codex.has('g') && !this.gOn) [t, g] = this.bal() < RES_COST.g[0] ? [`глюон открыт · ✦ на закон глюонов: ${this.bal()}/${RES_COST.g[0]}`, 'move']

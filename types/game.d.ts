@@ -249,7 +249,7 @@ interface ParticlesState {
   chap: number;
   inVoid: boolean; voidT: number;
   focus: Focus | null; holding: boolean; hold: number; shield: number;
-  learn: Learn; coach: Coach; nudgeT: number;
+  learn: Learn; coach: Coach; nudgeT: number; smashN: number; unsnapHits: number;
   /** что уже показано стоп-кадром (Spot) в этом забеге; когда жест «зажми у двух» не вышел */
   spotted: Set<string>; missT: number;
   /** энергия детектора ⚡ */
