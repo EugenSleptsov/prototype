@@ -90,7 +90,7 @@ test('частицы: свет рождается в основном в гор�
     let n = 0, nZ = 0;
     for (let i = 0; i < 60 * 20; i++) { update(1 / 60); if (i < 60 * 8 || i % 30) continue;
       const ph = S.p.filter(o => !o.dead && o.sp === 'ph' && !(o.fade >= 0)); n += ph.length; nZ += ph.filter(o => Math.hypot(o.x - z.x, o.y - z.y) < z.r).length; }
-    const zA = Math.PI * z.r ** 2, wA = Math.PI * S.wr() ** 2;
+    const zA = Math.PI * z.r ** 2, wA = torL() ** 2; // мир — тор
     // жёсткость: квант из области против обычного
     const avg = hp => { let s = 0, n = 0; for (let i = 0; i < 3000; i++) { const k = S.p.length; S.spawnQuantum(true, hp); const o = S.p[k]; if (o && o.sp === 'ph') { s += o.p; n++; } } return s / n; };
     return { share: nZ / n, area: zA / wA, pIn: avg([z.x, z.y]), pOut: avg(null) }; })()`);
@@ -130,7 +130,7 @@ const czShare = seed => {
     let n = 0, nZ = 0;
     for (let i = 0; i < 60 * 20; i++) { update(1 / 60); if (i < 60 * 8 || i % 30) continue;
       const gl = S.p.filter(o => !o.dead && o.sp === 'g' && !(o.fade >= 0)); n += gl.length; nZ += S.cz.length ? gl.filter(o => S.cz.some(q => Math.hypot(o.x - q.x, o.y - q.y) < q.r)).length : 0; }
-    const zA = Math.PI * HZ_R ** 2, wA = Math.PI * S.wr() ** 2;
+    const zA = Math.PI * HZ_R ** 2, wA = torL() ** 2; // мир — тор
     return { share: nZ / n, area: zA / wA, n, law, any, apart }; })()`);
   return { ...r, before, g };
 };

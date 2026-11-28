@@ -19,7 +19,7 @@ const spots = g => g.ev('Spot.q.map(s => s.txt).concat(Spot.on ? [Spot.txt] : []
 
 test('«Атомы» №4: брошенный за край ион в счёте и голым, и одетым до конца', () => {
   const g = toStage('atoms');
-  const r = J(g, `(() => { const S = G.stage, io = S.ion(6, S.zc.x + 9e3, S.zc.y, 1); S.ions.push(io); io.thr = true;
+  const r = J(g, `(() => { const S = G.stage, io = S.ion(6, S.zc.x + torL() * .5, S.zc.y, 1); S.ions.push(io); io.thr = true;
     const bare = S.counted(io); io.ne = 6; return { bare, full: S.counted(io), out: S.inNeb(io.x, io.y) }; })()`);
   assert.deepEqual(r, { bare: true, full: true, out: false });
 });

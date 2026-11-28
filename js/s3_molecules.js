@@ -207,6 +207,12 @@ const Mols = {
     if (!this.brought) for (const el in M_START) for (let i = 0; i < M_START[el]; i++) { const m = put(el, true); if (m) m.mine = true; }
     // остальное — газ Вселенной за краем кадра (с нуля — и в кадре): водород; C, N, O — только твои (или стартовый набор)
     for (let k = 0; this.m.length < want && k < want * 3; k++) put(this.mixEl(), !prev);
+    // мир — тор: водород по плотности M_DENS во всём торе, за кадром масштаба z1 (камера отъедет — не на глазах)
+    const L = torL(this), [fw, fh] = halfView(z1);
+    for (let n = torWant(M_DENS, L) - this.m.length; n > 0; n--) {
+      let x = cam.x, y = cam.y; for (let k = 0; k < 24; k++) { x = cam.x + rnd(-L / 2, L / 2); y = cam.y + rnd(-L / 2, L / 2); if (Math.abs(x - cam.x) > fw + 12 || Math.abs(y - cam.y) > fh + 12) break; }
+      const mol = this.newMol(this.mixEl(), x, y); mol.vx = randn() * 4; mol.vy = randn() * 4; mol.age = 1;
+    }
     this.stars = pickStars(this.starPool());
     this.sl = new Sling(this);
   },
@@ -325,10 +331,10 @@ const Mols = {
   },
   // газ Вселенной — водород (C, N, O в нём — следы; их приносит только редкий приток, needEl)
   mixEl() { return 'H'; },
-  // Вселенная вокруг: не хватает в кадре — водород из-за края; тяжёлого не хватает — один атом раз в M_DRIP с
-  // (часы идут, только пока не хватает: израсходовал своё — следующий придёт не сразу); чужое вдали растворяется
+  // Вселенная вокруг — тор: не хватает в кадре — далёкий водород течёт к краю и внутрь; тяжёлого не хватает — один атом
+  // раз в M_DRIP с (часы идут, только пока не хватает: израсходовал своё — следующий придёт не сразу). Ничего не
+  // растворяется: ушёл кругом — вернулся к своему
   tide(dt) {
-    for (const m of this.m) if (!m.mine && !m.held && !(m.hand > 0) && farOff(m, 1.6)) m.dead = true;
     this.m = this.m.filter(m => !m.dead);
     if (this.doneAt !== null) return;
     // z — чей край: тяжёлый — у края кадра-эталона (needEl и «Синтез» считают по нему; от края экрана на ×0,55 он падал
@@ -339,9 +345,14 @@ const Mols = {
     if (!need) this.dripT = Math.max(this.dripT, M_DRIP);
     else if ((this.dripT -= dt) <= 0) { rim(need, refZ()); this.m[this.m.length - 1].gift = this.t; this.dripT = M_DRIP; }
     const have = this.m.filter(m => inView(m.x, m.y, 10)).length;
-    if (have < popWant(M_DENS, M_CAP) && Math.random() < dt * 3) rim(this.mixEl());
-    haloFill(this.m, M_DENS, M_CAP, dt, (x, y) => { const mol = this.newMol(this.mixEl(), x, y); mol.vx = randn() * 3; mol.vy = randn() * 3; mol.age = 0; }, 2);
+    if (have < popWant(M_DENS, M_CAP) && Math.random() < dt * 3) {
+      const mol = torFeed(this.m, m => m.atoms.length === 1 && m.atoms[0].el === this.mixEl() && !m.held && !(m.hand > 0) && !(m.auto > 0), 14, rnd(4, 8));
+      if (mol) { mol.vx += randn() * 3; mol.vy += randn() * 3; mol.age = 0; mol.wp = mol.atoms.map((_, i) => this.wpos(mol, i)); }
+    }
   },
+  // тор: молекулы (с точками атомов wp) и надписи — в образ у камеры
+  /** @param {number} L */
+  wrap(L) { torWrap(this.m, L, (m, dx, dy) => torTrail(m.wp, dx, dy)); torWrap(this.floats, L); },
   recompute(mol) {
     let M = 0, cx = 0, cy = 0;
     for (const a of mol.atoms) { const mm = CHEM[a.el].m; M += mm; cx += a.lx * mm; cy += a.ly * mm; }

@@ -982,5 +982,15 @@ const Quarks = {
     ctx.globalAlpha = 1;
   },
   viewR() { return QK_VIEW; },
+  // тор: горячий диск C — в образ у камеры, тела у диска — в образ у диска (шов, проходя через далёкий диск, не рвёт его:
+  // расстояния до C — обычные), прочие тела, следы, пионы и надписи — в образ у камеры
+  /** @param {number} L */
+  wrap(L) {
+    torWrap([this.C], L);
+    const C = this.C, R = Q_R0 + 3, near = [], far = [];
+    for (const o of this.o) (Math.hypot(torD(o.x - C.x, L), torD(o.y - C.y, L)) < R ? near : far).push(o);
+    const sub = (/** @type {any} */ o, /** @type {number} */ dx, /** @type {number} */ dy) => torTrail(o.tr, dx, dy);
+    torWrap(near, L, sub, C.x, C.y); torWrap(far, L, sub); torWrap(this.pi, L); torWrap(this.floats, L);
+  },
   hud() { return { title: '', sub: `T ≈ ${fmtGeV(.19 - .04 * clamp(this.cool / this.coolT, 0, 1))} · плазма ${this.warm() ? 'горячая' : 'остывает'}`, lines: [], goal: '', laws: [] }; },
 };

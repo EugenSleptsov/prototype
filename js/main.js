@@ -330,6 +330,7 @@ function update(dt) {
   Tally.tick(dt); Hint.tick(dt); Fly.tick(dt);
   if (G.stage.sling) tickPan(dt);
   G.stage.update(dt, true);
+  if (G.stage.wrap) G.stage.wrap(torL()); // тор: всё — в образ, ближайший к камере (шов — за краем экрана)
   payMilestones(G.stage); // очки — за вехи (шаг задания, ★), не за ✦; забег кончен — счёт стоит
   if (G.started && !G.ended) Uni.tick(G.stage, dt * (G.stage.ff > 1 ? G.stage.ff : 1)); // чему научил — приносит ✦ само (на ×4 — вчетверо, как и всё время уровня)
   // принесённые с прошлого уровня ✦ — искрами к счётчику, как только он на виду

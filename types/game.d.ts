@@ -80,6 +80,9 @@ interface Stage {
   enter(prev?: Stage | null): void;
   update(dt: number, active: boolean): void;
   viewR(): number;
+  /** тор: сторона мира (по умолчанию — от viewR, core.js torL) и перенос всего вещества в образ у камеры (каждый кадр) */
+  torL?(): number;
+  wrap?(L: number): void;
   draw(alpha: number): void;
   drawPlayer(alpha: number): void;
   overlay?(alpha: number): void;

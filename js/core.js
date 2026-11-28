@@ -151,6 +151,57 @@ function haloFill(list, dens, cap, dt, make, n = 3) {
 /** Чужое далеко за краем растворяется (dead), своё и занятое (keep) — нет @template {{ x: number, y: number, mine?: boolean, dead?: boolean }} T
  * @param {T[]} arr @param {(o: T) => boolean} [keep] */
 function dissolveFar(arr, keep) { for (const o of arr) if (!o.mine && !o.dead && farOff(o) && !(keep && keep(o))) o.dead = true; }
+// ---------- завёрнутая карта (тор) ----------
+// Мир уровня конечен и замкнут: квадрат со стороной torL(), края склеены — ушёл вправо, пришёл слева, ушёл кругом —
+// вернулся к своему. Сторона — вдвое больше видимого на наибольшем отдалении (ZOOM_MIN), по площади кадра 16:9 (TOR_K):
+// мир — от масштаба этапа (viewR), а не от экрана. Тела каждый кадр перекладываются в образ, ближайший к камере
+// (torWrap): шов всегда за краем экрана, и расстояния у игрока — обычные, без поправок в физике.
+const TOR_K = 2 * 2 * Math.sqrt(16 / 9);
+/** сторона тора этапа в мире @param {Stage} [st] */
+const torL = (st = G.stage) => { const S = /** @type {any} */ (st); return S.torL ? S.torL() : TOR_K * S.viewR() / ZOOM_MIN; };
+/** сдвиг на целое число сторон, переносящий d в [−L/2, L/2] @param {number} d @param {number} L */
+const torShift = (d, L) => -L * Math.round(d / L);
+/** разность по тору (ближайший образ) @param {number} d @param {number} [L] */
+const torD = (d, L = torL()) => d + torShift(d, L);
+/** Переложить тела в образ, ближайший к (cx, cy); sub(o, dx, dy) — сдвинуть и то, что к телу привязано (след, точки)
+ * @template {{ x: number, y: number }} T @param {T[]} list @param {number} L @param {(o: T, dx: number, dy: number) => void} [sub]
+ * @param {number} [cx] @param {number} [cy] */
+function torWrap(list, L, sub, cx = cam.x, cy = cam.y) {
+  const h = L / 2;
+  for (const o of list) {
+    if (!o) continue;
+    const ex = o.x - cx, ey = o.y - cy;
+    if (ex <= h && ex >= -h && ey <= h && ey >= -h) continue; // почти всегда: тело и так в образе у камеры
+    const dx = torShift(ex, L), dy = torShift(ey, L);
+    if (dx || dy) { o.x += dx; o.y += dy; if (sub) sub(o, dx, dy); }
+  }
+}
+/** след из точек [x, y] — сдвинуть вместе с телом @param {number[][] | null | undefined} tr @param {number} dx @param {number} dy */
+const torTrail = (tr, dx, dy) => { if (tr) for (const p of tr) { p[0] += dx; p[1] += dy; } };
+/** сколько тел во всём торе при плотности dens @param {number} dens @param {number} [L] */
+const torWant = (dens, L = torL()) => Math.round(dens * L * L);
+/** Точка тора, равномерно; не в кадре (с запасом m), если не anywhere — туда Вселенная кладёт вещество, не на глазах
+ * @param {number} m @param {boolean} [anywhere] @param {number} [L] @returns {[number, number]} */
+function torPos(m, anywhere, L = torL()) {
+  let x = cam.x, y = cam.y;
+  for (let i = 0; i < 24; i++) {
+    x = cam.x + rnd(-L / 2, L / 2); y = cam.y + rnd(-L / 2, L / 2);
+    if (anywhere || !inView(x, y, m)) break;
+  }
+  return [x, y];
+}
+/** Поток к кадру в конечном мире: далёкое чужое тело (за кадром с запасом far, не твоё, ok) переносится к краю кадра
+ * и летит внутрь со скоростью sp. Вещество не рождается и не исчезает — Вселенная тора та же, просто течёт к тебе.
+ * @template {{ x: number, y: number, vx: number, vy: number, dead?: boolean, mine?: boolean }} T
+ * @param {T[]} list @param {(o: T) => boolean} ok @param {number} m — запас за краем @param {number} sp @param {number} [z] @returns {T | null} */
+function torFeed(list, ok, m, sp, z) {
+  const far = viewRadius() * .6;
+  const c = list.filter(o => !o.dead && !o.mine && ok(o) && !inView(o.x, o.y, far) && !inRef(o.x, o.y, far));
+  if (!c.length) return null;
+  const o = c[Math.floor(Math.random() * c.length)], r = rimPos(m, z);
+  o.x = r.x; o.y = r.y; o.vx = r.nx * sp + randn() * sp * .25; o.vy = r.ny * sp + randn() * sp * .25;
+  return o;
+}
 /** Смена масштаба: мир вокруг (cx, cy) растягивается в U раз, а камера — в 1/U, и на экране ничего не прыгает;
  * дальше камера плавно едет к масштабу этапа. Уходящий этап рисуется в своих прежних единицах (G.prevU)
  * @param {number} U @param {number} cx @param {number} cy @param {Array<Array<{ x: number, y: number, vx?: number, vy?: number }>>} lists */

@@ -34,7 +34,7 @@ test('№8: пепел в недрах не вытесняет протоны �
   const g = toStars();
   g.ev(`(() => { const S = G.stage; for (let i = 0; i < 8; i++) S.gas.push({ x: P.x + rnd(-.5, .5), y: P.y + rnd(-.5, .5), vx: 0, vy: 0, he: true, li: false, m: '6,6', age: 1, s: 1, mine: true, src: null }); S.heP = .44; })()`);
   g.ev(IGN(.5));
-  const r = JSON.parse(g.ev(`JSON.stringify({ he: G.stage.o.filter(o => nkey(o) === '2,2').length, p: G.stage.o.filter(o => nkey(o) === '1,0').length, c: G.stage.o.filter(o => nkey(o) === '6,6').length, he0: G.stage.he0 })`));
+  const r = JSON.parse(g.ev(`(() => { const C = G.stage.o.filter(o => Math.hypot(o.x - P.x, o.y - P.y) < ST_CORE * 1.05); return JSON.stringify({ he: C.filter(o => nkey(o) === '2,2').length, p: C.filter(o => nkey(o) === '1,0').length, c: C.filter(o => nkey(o) === '6,6').length, he0: G.stage.he0 }); })()`));
   assert.ok(r.c >= 1, 'пепел — в недрах');
   assert.ok(Math.abs(r.he / (r.he + r.p) - .44) < .05, JSON.stringify(r));
   assert.ok(Math.abs(r.he0 - r.he / (r.he + r.p)) < 1e-9, 'строка — та же доля');

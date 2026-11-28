@@ -102,7 +102,7 @@ const Atoms = {
   },
 
   enter(prev) {
-    this.t = 0; this.clock = 0; this.Ta = 1; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
+    this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
     this.advanced = false; this.cheated = false; this.seenN = new Set(); this.phT = 0; this.was = false; this.stroke = 0; this.grab = null; this.trOn = false; this.ink = INK_MAX; this.dry = false;
@@ -131,9 +131,14 @@ const Atoms = {
     // (с титула звезды не было — набор по умолчанию, чужих нет)
     this.own = this.fromStars ? [6, 7, 8].filter(Z => this.ions.some(i => i.mine && i.Z === Z)) : [6, 7, 8];
     this.alien = [6, 7, 8].filter(Z => !this.own.includes(Z));
-    // ионы Вселенной — за краем кадра; каждого нужного атома — хотя бы по одному (чужой тяжёлый — нет: он придёт пылью)
-    const z1 = zoomFor(this), want = popWant(A_DENS, A_CAP, z1);
+    // ионы Вселенной — за краем кадра; каждого нужного атома — хотя бы по одному (чужой тяжёлый — нет: он придёт пылью).
+    // Мир — тор: ионы по плотности A_DENS во всём торе, за кадром масштаба z1 (камера отъедет — не на глазах)
+    const z1 = zoomFor(this), want = popWant(A_DENS, A_CAP, z1), L = torL(this), [fw, fh] = halfView(z1);
     for (let k = 0; this.ions.length < want && k < want * 3; k++) { const at = beyondPos(z1, 1, false); if (at) this.ions.push(this.ion(this.cosmicZ(), at[0], at[1], 1)); }
+    for (let n = torWant(A_DENS, L) - this.ions.length; n > 0; n--) {
+      let x = cam.x, y = cam.y; for (let k = 0; k < 24; k++) { x = cam.x + rnd(-L / 2, L / 2); y = cam.y + rnd(-L / 2, L / 2); if (Math.abs(x - cam.x) > fw + 1 || Math.abs(y - cam.y) > fh + 1) break; }
+      this.ions.push(this.ion(this.cosmicZ(), x, y, 1));
+    }
     for (const Z of AT_NEED) if (!this.alien.includes(Z) && !this.ions.some(i => i.Z === Z)) { const at = beyondPos(z1, 1, false) || [P.x + rnd(-8, 8), P.y + rnd(-8, 8)]; this.ions.push(this.ion(Z, at[0], at[1], 1)); }
     this.Zsum = this.ions.reduce((s, i) => s + i.Z, 0);
     // строка на старте — что из твоей звезды (с титула звезды не было — молчим)
@@ -201,21 +206,25 @@ const Atoms = {
     else { const r = rimPos(.5); x = r.x; y = r.y; h = Math.atan2(r.ny, r.nx) + randn() * .5; }
     this.el.push({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, k: rnd(.8, 1.2), slow: 0, brk: 0, by: null, age: any ? 1 : 0 });
   },
-  // Вселенная вокруг: ионов в кадре не хватает — приходят из-за края (после «Рекомбинации» — часто уже нейтральными); чужое вдали растворяется
+  // Вселенная вокруг — тор: ничего не рождается и не растворяется (увёл карту кругом — вернулся к той же туманности).
+  // Далёкое остывает так же, как твой кадр: ион за кадром и вне счёта одет по доле нейтральных (inflow) — приплывёт
+  // из-за края таким же; ионов в кадре не хватает — далёкий течёт к краю кадра и внутрь
   tide(dt) {
-    dissolveFar(this.ions, i => this.counted(i)); // туманность, где считается доля, не растворяется никогда: увёл карту далеко и вернулся — она та же (раньше доля падала в 0 %)
     this.ions = this.ions.filter(i => !i.dead);
     if (this.doneAt !== null) return;
+    if ((this.deepT -= dt) <= 0) {
+      this.deepT = .5; const n = this.neutral();
+      for (const i of this.ions) if (!i.mine && !i.dust && Math.abs(n - (i.farN ?? -1)) > .04 && !inView(i.x, i.y, 2) && !this.counted(i)) { this.inflow(i); i.ex = 0; i.farN = n; }
+    }
     const have = this.ions.filter(i => inView(i.x, i.y, 1)).length;
     if (have < popWant(A_DENS, A_CAP) && Math.random() < dt * 3) {
-      const r = rimPos(1), io = this.inflow(this.ion(this.cosmicZ(), r.x, r.y, 0)), sp = rnd(.6, 1.4);
-      io.vx += r.nx * sp; io.vy += r.ny * sp;
-      this.ions.push(io);
+      const io = torFeed(this.ions, i => !this.counted(i) && !i.dust, 1, rnd(.6, 1.4));
+      if (io) io.age = 0;
     }
-    haloFill(this.ions, A_DENS, A_CAP, dt, (x, y) => { // и за краем — сдвинул карту, там то же
-      this.ions.push(this.inflow(this.ion(this.cosmicZ(), x, y, 0)));
-    }, 2);
   },
+  // тор: сторона — от кадра «Атомов» (A_VIEW); ионы, электроны, свет, след и надписи — в образ у камеры
+  /** @param {number} L */
+  wrap(L) { for (const a of [this.ions, this.el, this.ph, this.tr, this.floats]) torWrap(a, L); },
   // доля нейтральных — по ионам в кадре и рядом: электроны живут только здесь, и улетевшие далеко ядра сверхновой не держат уровень
   recOn() { return !!this.rs.rec && !Uni.off(this, 'rec'); },
   // знаменатель — не меньше A_SPARSE обычного числа ионов кадра: увёл камеру в пустоту, где пара нейтральных, —
@@ -224,7 +233,7 @@ const Atoms = {
   // брошенный за край — в счёте и голым (не выбросить долг), и одетым до конца (раньше одетый выпадал — доля падала, «Атомы» №4)
   counted(i) { return !i.dead && (this.inNeb(i.x, i.y) || !!i.thr); },
   /** в зоне счёта: прямоугольник кадра-эталона на входе вокруг места сверхновой и ещё A_REFM @param {number} x @param {number} y */
-  inNeb(x, y) { return Math.abs(x - this.zc.x) < this.zh[0] + A_REFM && Math.abs(y - this.zc.y) < this.zh[1] + A_REFM; },
+  inNeb(x, y) { return Math.abs(torD(x - this.zc.x)) < this.zh[0] + A_REFM && Math.abs(torD(y - this.zc.y)) < this.zh[1] + A_REFM; }, // по тору: ушёл кругом — та же туманность
   neutral() { let n = 0, z = 0; for (const i of this.ions) if (this.counted(i)) { n += Math.min(i.ne - (i.ex || 0), i.Z); z += i.Z; } return n / Math.max(z, this.zFloor(), 1); },
   zFloor() { return A_SPARSE * Math.min(A_CAP, Math.round(A_DENS * 4 * this.zh[0] * this.zh[1])); },
   sparse() { let z = 0; for (const i of this.ions) if (this.counted(i)) z += i.Z; return z < this.zFloor(); },

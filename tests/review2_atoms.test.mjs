@@ -42,17 +42,17 @@ test('№12: выше REC_TOP ион из-за края одет на долю �
   assert.ok(r.recAll && Math.abs(r.recN - .5) < .08, `с законом ниже REC_TOP — целиком одет с долей нейтральных: ${r.recN}`);
 });
 
-test('№12: набранные ~90 % дрейф из-за края не откатывает (ободок доливается одетыми ионами)', () => {
+test('№12: набранные ~90 % дрейф из-за края не откатывает (далёкое остывает так же — одето на долю кадра)', () => {
   const g = toStage('atoms'); g.step(240);
-  g.ev(`(() => { const S = G.stage; S.phT = -1e9; S.ph = []; S.el = []; for (const i of S.ions) { i.ne = i.Z; i.ex = 0; }
-    let k = 0; for (const i of S.ions) if (!inView(i.x, i.y) || ++k > 20) i.dead = true; // ободок пуст, в кадре — 20: Вселенная дольёт
-    S.ions = S.ions.filter(i => !i.dead); globalThis.__old = new Set(S.ions); })()`);
+  // в счёте все одеты, за кадром — голые: тор их одевает на долю нейтральных, приплывут уже такими
+  g.ev(`(() => { const S = G.stage; S.phT = -1e9; S.ph = []; S.el = []; for (const i of S.ions) { if (S.counted(i)) { i.ne = i.Z; i.ex = 0; } else i.ne = 0; }
+    globalThis.__far = S.ions.filter(i => !i.mine && !i.dust && !S.counted(i) && !inView(i.x, i.y, 3)); })()`);
   const n0 = g.ev('G.stage.neutral()');
   g.step(120);
-  const r = g.ev(`(() => { const S = G.stage, nw = S.ions.filter(i => !i.dead && !__old.has(i));
+  const r = g.ev(`(() => { const S = G.stage, nw = __far.filter(i => !i.dead);
     return { k: nw.length, share: nw.reduce((s, i) => s + i.ne, 0) / Math.max(1, nw.reduce((s, i) => s + i.Z, 0)), n: S.neutral() }; })()`);
-  assert.ok(r.k >= 5, `приплыло ${r.k}`);
-  assert.ok(r.share > .85, `приплывшие одеты на ${Math.round(r.share * 100)} %`);
+  assert.ok(r.k >= 50, `за кадром ${r.k}`);
+  assert.ok(r.share > .85, `далёкие одеты на ${Math.round(r.share * 100)} %`);
   assert.ok(r.n > n0 - .06 && r.n > .85, `доля ${n0} → ${r.n}`);
 });
 

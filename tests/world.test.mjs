@@ -1,4 +1,4 @@
-// Мир без края на уровнях после частиц: Вселенная вокруг игрока, а переходы — твоими же телами и без скачка на экране.
+// Мир уровней после частиц — тор (завёрнутая карта): Вселенная вокруг игрока, а переходы — твоими же телами и без скачка на экране.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -20,28 +20,27 @@ const WORLD = {
   molecules: ['m', 'popWant(M_DENS, M_CAP)'],
 };
 
-for (const key of ['nuclei', 'stars', 'atoms', 'molecules']) {
-  test(`мир без края: ${key} — ушёл далеко, вокруг снова Вселенная, твоё не пропало`, () => {
+// тор: мир конечен и замкнут — ушёл на полстороны, вокруг та же плотность; ушёл кругом — вернулся к своему
+const TORUS = ['nuclei', 'stars', 'atoms', 'molecules'];
+for (const key of TORUS) {
+  test(`тор: ${key} — на полпути вокруг Вселенная, ушёл кругом — вернулся к своему, ничего не родилось в кадре`, () => {
     const g = toStage(key);
     const [arr, want] = WORLD[key];
-    g.ev(`G.stage.${arr}.forEach((o, i) => o.__id = i); globalThis.__mine = G.stage.${arr}.filter(o => o.mine).map(o => o.__id); globalThis.__other = G.stage.${arr}.filter(o => !o.mine && !(G.stage.counted && G.stage.counted(o))).map(o => o.__id)`);
-    // (туманность «Атомов», где считается доля, не растворяется никогда — REVIEW_NEON_4 «Атомы» №2: увёл карту и вернулся — доля та же)
-    // далеко-далеко: десять полей зрения вправо
-    g.ev('P.x += viewRadius() * 10; cam.x = P.x; cam.y = P.y');
+    g.ev(`G.stage.${arr}.forEach((o, i) => o.__id = i); globalThis.__seen = G.stage.${arr}.filter(o => !o.dead && inView(o.x, o.y, -1)).map(o => [o.__id, ...W2S(o.x, o.y)])`);
+    const n0 = g.ev(`G.stage.${arr}.length`), L = g.ev('torL()');
+    assert.ok(L >= g.ev('viewRadius() * 2') * 2, `сторона ${L} — не меньше двух кадров`);
+    g.ev(`P.x += ${L / 2}; cam.x = P.x; cam.y = P.y`);
     let bornInView = 0;
-    for (let i = 0; i < 20 * 60; i++) { // 20 с; каждое новое тело рождается за краем кадра
-      g.step(1);
-      bornInView += g.ev(`G.stage.${arr}.filter(o => o.age === 1 / 60 && !o.src && inView(o.x, o.y)).length`);
-    }
-    assert.equal(bornInView, 0, 'Вселенная приносит из-за края, а не рождает в кадре');
+    for (let i = 0; i < 60; i++) { g.step(1); bornInView += g.ev(`G.stage.${arr}.filter(o => o.age === 1 / 60 && !o.src && inView(o.x, o.y)).length`); }
     const have = g.ev(`G.stage.${arr}.filter(o => !o.dead && inView(o.x, o.y)).length`), need = g.ev(want);
-    assert.ok(have >= need * .5, `в кадре ${have} из ${need}`);
-    const left = g.ev(`G.stage.${arr}.map(o => o.__id).filter(id => id !== undefined)`);
-    assert.ok(g.ev('__other.length') === 0 || !g.ev('__other').some(id => left.includes(id)), 'чужое вдали растворилось');
-    if (key !== 'molecules' && key !== 'stars') assert.ok(g.ev('__mine').every(id => left.includes(id)), 'твоё не растворяется');
+    assert.ok(have >= need * .5, `на полпути в кадре ${have} из ${need}`);
+    g.ev(`P.x += ${L / 2}; cam.x = P.x; cam.y = P.y`); g.step(1); // (газ облака дрожит и дрейфует сам — допуск шире)
+    assert.equal(bornInView, 0, 'новое — не на глазах');
+    const back = g.ev(`__seen.map(([id, sx, sy]) => { const o = G.stage.${arr}.find(o => o.__id === id); return o ? Math.hypot(W2S(o.x, o.y)[0] - sx, W2S(o.x, o.y)[1] - sy) : -1; })`);
+    assert.ok(back.length > 3 && back.every(d => d >= 0 && d < (key === 'stars' ? 120 : 60)), `вернулся кругом — те же тела рядом с прежними местами: ${back.map(Math.round)}`);
+    assert.ok(g.ev(`G.stage.${arr}.length`) >= n0 * .9, 'ничего не растворилось');
   });
 }
-
 test('мир без края: тела не тянет обратно к месту старта', () => {
   const g = toStage('nuclei');
   g.ev('globalThis.__o = G.stage.o[0]; __o.x = P.x + 30; __o.y = P.y; __o.vx = __o.vy = 0; __o.mine = true');

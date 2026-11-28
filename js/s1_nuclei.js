@@ -36,11 +36,11 @@ const SYN_TOP = .17;
 // доля растёт ступенями: ⁴He — 4 нуклона пробы, +HE_STEP %; закон доводит до SYN_END — первой ступени не ниже SYN_TOP
 // (подписи «до 17 %», «из 25 %» ступеням не совпадали, REVIEW_NEON_4 «Ядра» №3)
 const HE_STEP = Math.round(400 / Y_B), SYN_END = Math.ceil(SYN_TOP * 100 / HE_STEP) * HE_STEP;
-// Запас нейтронов Вселенной — N_BUD · Y_B · nFrac сверх тех, что были на входе: водил карту — открывал свежую Вселенную
-// со свежими нейтронами без конца (бот с картой — Y 80–100 %, стоящий — 10–50 %, REVIEW_NEON_4 «Ядра» №1).
-// Нейтрон, растворившийся вдали, возвращается в запас; распался или ушёл в ядро — из запаса ушёл.
-// Нейтроны приходят по кадру-эталону (N_NT — не чаще), пока их в нём меньше доли nFrac·e^(−t/150) — и когда кадр
-// забит протонами: прилив по числу тел у стоящего игрока не шёл вовсе
+// Мир — тор (core.js torL): Вселенная конечна, ничего не растворяется вдали — ушёл кругом, вернулся к своему.
+// Протоны — по плотности N_DENS во всём торе; нейтроны — те, что в кадре на входе, и запас Вселенной N_BUD · Y_B · nFrac:
+// он приходит по кадру-эталону (N_NT — не чаще), пока нейтронов в нём меньше доли nFrac·e^(−t/150). Водил карту —
+// свежих нейтронов не больше запаса (бесконечный подвоз давал Y 80–100 %, REVIEW_NEON_4 «Ядра» №1); стоящему прилив
+// их приносит, когда кадр забит протонами
 const N_BUD = 1.5, N_NT = 1.5;
 const NU_R = .42, N_WIN = 120, N_PAR = 75, N_VIEW = 9, N_DENS = .075, N_CAP = 60, N_FLY = 1.3, N_REACH = 11, N_SPD = 1.75, N_VMAX = 15 * N_SPD, SYN_COST = 30, Y_GOAL = .25;
 const NUC_NAME = {
@@ -102,6 +102,12 @@ const Nuclei = {
     if (this.o.filter(o => o.N).length < 3) for (let i = 0; i < 3; i++) { const at = beyondPos(z1, .5, true); if (at) this.mk(0, 1, at[0], at[1]).age = prev ? 1 : -Math.random(); }
     this.nB = this.o.length; this.nN = this.o.filter(o => o.N).length;
     this.nBud = Math.round(N_BUD * Y_B * this.nFrac); this.nCd = N_NT;
+    // и весь тор за кадром — протоны по плотности (нейтроны — запасом, приливом)
+    const L = torL(this), [fw, fh] = halfView(z1);
+    for (let i = 0, n = torWant(N_DENS, L) - this.o.length; i < n; i++) {
+      let x = 0, y = 0; for (let k = 0; k < 24; k++) { x = cam.x + rnd(-L / 2, L / 2); y = cam.y + rnd(-L / 2, L / 2); if (Math.abs(x - cam.x) > fw + 1 || Math.abs(y - cam.y) > fh + 1) break; }
+      this.mk(1, 0, x, y, randn() * .4, randn() * .4).age = 1;
+    }
     for (const o of this.o) if (o.N) o.life = rnd(70, 100);
     for (const o of this.o) { this.seen.add(nkey(o)); Codex.note('n:' + nkey(o)); }
     this.stars = pickStars(this.starPool());
@@ -118,36 +124,21 @@ const Nuclei = {
     if (isN) o.life = rnd(60, 100);
     return o;
   },
-  // Вселенная вокруг: не хватает в кадре — приходит из-за края; чужое далеко за краем растворяется
+  // прилив нейтронов из запаса — по кадру-эталону, из-за края того, что дальше (эталона или экрана): не на глазах и не от зума
   tide(dt) {
-    const keep = (/** @type {any} */ o) => o.held || o.fly > 0 || this.heOf(o) > 0; // гелий в счёте не растворяется: уехал от него — он всё равно твой
-    for (const o of this.o) if (this.isN(o) && !o.mine && farOff(o) && !keep(o)) this.nBud++; // растворился вдали — вернулся в запас Вселенной
-    dissolveFar(this.o, keep);
-    this.el = this.el.filter(e => !farOff(e));
     if (this.doneAt !== null) return;
-    const have = this.o.filter(o => !o.dead && inView(o.x, o.y, 1)).length;
-    if (have < popWant(N_DENS, N_CAP) && Math.random() < dt * 6) {
-      const r = rimPos(.6), sp = rnd(1, 2.2);
-      this.inflow(r.x, r.y, r.nx * sp + randn() * .4, r.ny * sp + randn() * .4);
-    }
-    // нейтроны — по кадру-эталону, из-за края того, что дальше (эталона или экрана): не на глазах и не от зума
     const nIn = this.o.filter(o => this.isN(o) && inRef(o.x, o.y)).length;
     if (this.nBud > 0 && nIn < Math.round(popWant(N_DENS, N_CAP, refZ()) * this.nFrac * Math.exp(-this.t / 150)) && (this.nCd -= dt) <= 0) {
       this.nCd = N_NT; this.nBud--;
       const r = rimPos(.6, Math.min(cam.z, refZ())), sp = rnd(1.5, 2.5), o = this.mk(0, 1, r.x, r.y, r.nx * sp + randn() * .4, r.ny * sp + randn() * .4);
       o.life = rnd(60, 100);
     }
-    haloFill(this.o, N_DENS, N_CAP, dt, (x, y) => { this.inflow(x, y, randn() * .4, randn() * .4); }); // и за краем — сдвинул карту, там то же
   },
+  // тор: всё вещество — в образ у камеры; электроны распада — украшение: далеко — гаснут
+  /** @param {number} L */
+  wrap(L) { torWrap(this.o, L); torWrap(this.g, L); this.el = this.el.filter(e => !farOff(e)); torWrap(this.floats, L); },
   /** @param {any} o свободный нейтрон */
   isN(o) { return !o.dead && o.Z === 0 && o.N === 1; },
-  /** вещество из-за края во время игры — без нейтронов: они приходят только приливом по кадру-эталону, из запаса
-   * (иначе кольцо за краем кадра держало нейтроны для того, кто водит карту) @param {number} x @param {number} y @param {number} vx @param {number} vy */
-  inflow(x, y, vx, vy) {
-    const o = this.cosmic(x, y, vx, vy); o.age = 0;
-    if (this.isN(o)) { o.Z = 1; o.N = 0; o.lay[0].t = 'p'; o.life = Infinity; }
-    return o;
-  },
   // ядро: Z протонов, N нейтронов; нуклоны уложены спиралью
   mk(Z, N, x, y, vx = 0, vy = 0) {
     const A = Z + N, parts = [];
@@ -431,8 +422,8 @@ const Nuclei = {
     for (const o of this.o) { const k = nkey(o); if (k === '0,1') c.n++; else if (k === '1,0') c.p++; else if (k === '2,2') c.he++; else if (N_BIND[k]) { c.mid++; if (k === '2,1') c.he3++; } }
     return c;
   },
-  // гелию больше не из чего взяться: нет свободных нейтронов, ²H, ³H и пары ³He — и Вселенная почти не приносит нейтронов
-  // (запас нейтронов ещё есть — прилив принесёт; ⁷Li + p — две альфы и без нейтрона: не тупик, REVIEW_NEON_4 «Ядра» №5)
+  // гелию больше не из чего взяться: во всём торе нет свободных нейтронов, ²H, ³H и пары ³He, и запас пуст
+  // (⁷Li + p — две альфы и без нейтрона: не тупик, REVIEW_NEON_4 «Ядра» №5)
   stuck() {
     const c = this.counts();
     return this.clock > 60 && c.n === 0 && c.mid - c.he3 === 0 && c.he3 < 2 && this.nBud <= 0 && !this.o.some(o => !o.dead && o.Z === 3 && o.N === 4);

@@ -59,7 +59,7 @@ const Stars = {
     this.o = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.advanced = false; this.cheated = false;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.seen = new Set(); this.tk = {};
     this.st = { bounce: 0, shat: 0 }; this.made = { hand: 0, auto: 0 }; this.phase = 'gas'; this.igT = 0; this.ignAt = null;
-    this.hT = 0; this.beT = 2; this.flowT = 0; this.autoCd = 1; this.boom = 0; this.well = null;
+    this.hT = 0; this.beT = 2; this.deepT = 0; this.flowT = 0; this.autoCd = 1; this.boom = 0; this.well = null;
     this.st.blow = 0; this.overT = 0; this.blowT = 0; this.near = 0; this.mu = .5; this.Ms = null; this.life = lerp(ST_LIFE[0], ST_LIFE[1], .5); this.bf = lerp(ST_BF[0], ST_BF[1], .5);
     this.hTau = lerp(ST_HTAU[0], ST_HTAU[1], .5); this.warned = false; this.he0 = null;
     this.starN = 0; this.first = false; this.gasAt = 0; // сколько звёзд догорело зря; успел с первой; когда начался сбор облака
@@ -79,11 +79,25 @@ const Stars = {
     for (let k = 0; this.gas.length < want && k < want * 3; k++) {
       const at = beyondPos(z1, .3, !prev); if (at) this.gas.push(this.puff(at[0], at[1], randn() * .6, randn() * .6, prev ? 1 : -Math.random()));
     }
+    this.gasFill(z1);
     this.ignN = clamp(Math.round(want * ST_IGN), 45, 80); // столько газа сгрести в комок
     this.lo = Math.round(this.ignN * ST_LO); this.hi = Math.round(this.ignN * ST_HI); // полоса зажигания
     this.stars = pickStars(this.starPool());
     this.sl = new Sling(this);
   },
+  // тор: облако конечно — газ по плотности ST_GAS_D во всём торе, за кадром масштаба z1 (камера отъедет — не на глазах)
+  /** @param {number} z1 */
+  gasFill(z1) {
+    const L = torL(this), [fw, fh] = halfView(z1), n = torWant(ST_GAS_D, L) - this.gas.filter(g => !g.dead).length;
+    for (let i = 0; i < n; i++) {
+      let x = 0, y = 0; for (let k = 0; k < 24; k++) { x = cam.x + rnd(-L / 2, L / 2); y = cam.y + rnd(-L / 2, L / 2); if (Math.abs(x - cam.x) > fw + .5 || Math.abs(y - cam.y) > fh + .5) break; }
+      this.gas.push(this.puff(x, y, randn() * .6, randn() * .6, 1));
+    }
+  },
+  // сторона тора: облако — по кадру облака, недра — по кадру недр (мир растягивается при зажигании — тор свой)
+  torL() { return TOR_K * (this.phase === 'gas' ? ST_GR + 1 : ST_VIEW) / ZOOM_MIN; },
+  /** @param {number} L */
+  wrap(L) { if (this.phase === 'gas') torWrap(this.gas, L); else torWrap(this.o, L); torWrap(this.floats, L); },
   // облачко газа Вселенной: нейтральные атомы водорода и гелия; гелия — доля heP (Y с «Ядер»). Упрощение: доля по числу
   // облачков равна доле по массе (честно атомов He было бы вчетверо меньше) — так твоя Y видна глазом
   puff(x, y, vx, vy, age) { return { x, y, vx, vy, he: Math.random() < this.heP, li: false, age, s: 1, mine: false, src: null }; },
@@ -160,7 +174,8 @@ const Stars = {
   tickGas(dt, live) {
     // центр — газа в кадре-эталоне (там, где ты собираешь), а не всего мира: после сдвига карты звезда зажигалась в 7 ед.
     // от камеры, и пепел терялся (REVIEW_NEON_4 «Звёзды» №10)
-    const vis = this.gas.filter(g => inRef(g.x, g.y, .5)), c = vis.length ? centroid(vis) : { x: cam.x, y: cam.y };
+    const [rw, rh] = halfView(refZ()), inR = (/** @type {{ x: number, y: number }} */ g, /** @type {number} */ m) => Math.abs(g.x - cam.x) < rw + m && Math.abs(g.y - cam.y) < rh + m;
+    const vis = this.gas.filter(g => inR(g, .5)), c = vis.length ? centroid(vis) : { x: cam.x, y: cam.y };
     let w = null;
     if (live && mouse.down && !G.paused) { const [wx, wy] = S2W(mouse.x, mouse.y); w = { x: wx, y: wy }; this.learn.grab = true; }
     const was = this.well, cancel = !w && mouse.cancel; // второй палец (щипок) — отмена, а не «отпустил»
@@ -170,9 +185,12 @@ const Stars = {
     if (was && !w && live && !cancel && this.release(was)) return; // отпустил в золотой полосе — звезда зажглась
     const hold = (this.blowT -= dt) > 0 ? .25 : 1; // свет перебора ещё дует — яма держит слабо
     let near = 0;
+    const [vw, vh] = halfView(), fw = Math.max(rw, vw) + 3, fh = Math.max(rh, vh) + 3, kFar = Math.exp(-dt * .5);
     for (const g of this.gas) {
       g.age += dt;
-      if (inRef(g.x, g.y, .5)) { g.vx += (c.x - g.x) * .05 * dt; g.vy += (c.y - g.y) * .05 * dt; } // газ в кадре стягивается сам — медленно; за краем — свой
+      // далеко за кадром (тор — тысячи облачков) облако только плывёт: дрожь, стяжение и яма — у кадра, их некому видеть
+      if (!g.src && !w && (Math.abs(g.x - cam.x) > fw || Math.abs(g.y - cam.y) > fh)) { g.vx *= kFar; g.vy *= kFar; g.x += g.vx * dt; g.y += g.vy * dt; continue; }
+      if (inR(g, .5)) { g.vx += (c.x - g.x) * .05 * dt; g.vy += (c.y - g.y) * .05 * dt; } // газ в кадре стягивается сам — медленно; за краем — свой
       if (w) {
         const dx = w.x - g.x, dy = w.y - g.y, d = Math.hypot(dx, dy) || 1e-6;
         if (d < 6) { const f = (9 * (1 - d / 6) + 2) * hold; g.vx += dx / d * f * dt; g.vy += dy / d * f * dt; }
@@ -185,14 +203,14 @@ const Stars = {
     }
     this.pressure(dt);
     this.near = near;
-    this.gasTide(dt);
+    this.gas = this.gas.filter(g => !g.dead);
     // перебор: держишь комок тяжелее полосы — протозвезда засветилась, и её свет сдувает газ
     if (w && near > this.hi) { if ((this.overT += dt) > ST_OVER) this.blow(w); } else this.overT = 0;
     if (live && this.clock - (this.gasAt || 0) > ST_AUTO && this.phase === 'gas') this.ignite(c.x, c.y, 0, true); // не зажёг — облако схлопнулось само: звезда лёгкая
   },
   // тепловое давление: облачка ближе ST_PH расталкивают друг друга — густой комок без ямы расплывается (сетка ячеек ST_PH)
   pressure(dt) {
-    const h = ST_PH, cells = new Map(), vis = this.gas.filter(g => inRef(g.x, g.y, 1)), key = (/** @type {number} */ i, /** @type {number} */ j) => i * 1e6 + j;
+    const [rw, rh] = halfView(refZ()), h = ST_PH, cells = new Map(), vis = this.gas.filter(g => Math.abs(g.x - cam.x) < rw + 1 && Math.abs(g.y - cam.y) < rh + 1), key = (/** @type {number} */ i, /** @type {number} */ j) => i * 1e6 + j;
     for (const g of vis) { const k = key(Math.floor(g.x / h), Math.floor(g.y / h)); let cl = cells.get(k); if (!cl) cells.set(k, cl = []); cl.push(g); }
     for (const g of vis) {
       const i = Math.floor(g.x / h), j = Math.floor(g.y / h);
@@ -227,14 +245,6 @@ const Stars = {
     Sfx.play('fizzle');
     this.float(w.x, w.y - ST_NEAR - 1, 'перебор: свет протозвезды сдул газ', [255, 140, 110], 15);
     this.spot({ x: w.x, y: w.y }, 'Перебор', 'комок тяжелее золотой полосы: протозвезда светит так ярко, что сдувает свой газ. Отпускай, пока дуга в золоте', ST_NEAR * 1.5);
-  },
-  // облако без края: газ Вселенной приходит из-за края кадра, чужой вдали растворяется
-  gasTide(dt) {
-    dissolveFar(this.gas);
-    this.gas = this.gas.filter(g => !g.dead);
-    const have = this.gas.filter(g => inView(g.x, g.y, .5)).length, want = popWant(ST_GAS_D, ST_GAS_CAP);
-    for (let i = 0; i < 3 && have + i < want && Math.random() < dt * 30; i++) { const r = rimPos(.3); this.gas.push(this.puff(r.x, r.y, r.nx * 1.2 + randn() * .5, r.ny * 1.2 + randn() * .5, 0)); }
-    haloFill(this.gas, ST_GAS_D, ST_GAS_CAP, dt, (x, y) => { this.gas.push(this.puff(x, y, randn() * .6, randn() * .6, 0)); }, 4); // и за краем — сдвинул карту, там то же
   },
   // Звезда зажглась: камера ныряет в комок. Мир вокруг него растягивается в U раз (на экране — без скачка),
   // газ комка становится ядрами недр на тех же местах (твой — первым), остальной газ комка растворяется в свечении.
@@ -280,6 +290,12 @@ const Stars = {
     // итог «Ядер» — в недрах: сколько в них гелия на старте (мало — углерод позже: ждать, пока водород выгорит в гелий)
     this.float(x, y + 2.2, `${this.Yin !== null ? 'гелий из «Ядер»' : 'гелий облака'}: ${Math.round(this.heP * 100)} % → в ядре ⁴He ${Math.round(this.he0 * 100)} %`, [255, 225, 150], 15);
     this.floats[this.floats.length - 1].t = -1.4;
+    // тор недр: остальные ядра — по плотности ST_CORE_D за кадром, состав — как в недрах (доля ⁴He — he0)
+    const Lc = torL(this), [cw, chh] = halfView(zoomFor(this)), nC = torWant(ST_CORE_D, Lc) - this.o.length, nCHe = Math.round(this.he0 * nC);
+    for (let i = 0; i < nC; i++) {
+      let px = x, py = y; for (let k = 0; k < 24; k++) { px = x + rnd(-Lc / 2, Lc / 2); py = y + rnd(-Lc / 2, Lc / 2); if (Math.abs(px - x) > cw + 1 || Math.abs(py - y) > chh + 1) break; }
+      const he = i < nCHe; this.mk(he ? 2 : 1, he ? 2 : 0, px, py, randn() * .4, randn() * .4).age = 1;
+    }
     this.spot({ x, y }, 'Звезда горит', `масса решает: тяжёлая — горячие недра, но живёт мало; лёгкая — долго, но прохладно. До сверхновой — ${fmtClock(this.life)}, часы внизу: успей выковать C, N, O`, ST_CLUMP * U * .6);
   },
 
@@ -325,7 +341,7 @@ const Stars = {
     // гелий изредка слипается в ⁸Be сам — лови его (после того как первый ⁸Be ты слепил сам: первый раз — руками)
     if (this.seen.has('4,4') && (this.beT -= dt) <= 0) {
       this.beT = lerp(ST_BE[0], ST_BE[1], this.mu ?? .5);
-      const al = this.o.filter(o => nkey(o) === '2,2' && this.free(o) && o.age > 1);
+      const al = this.o.filter(o => nkey(o) === '2,2' && this.free(o) && o.age > 1 && inRef(o.x, o.y));
       if (al.length >= 4 && this.cnt('4,4') < 2) {
         let best = null, bd = 3.2;
         for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const d = Math.hypot(al[i].x - al[j].x, al[i].y - al[j].y); if (d < bd) { bd = d; best = [al[i], al[j]]; } }
@@ -354,19 +370,29 @@ const Stars = {
     a.vx = b.vx + tx / L * v; a.vy = b.vy + ty / L * v; a.fly = t + .5; a.thrown = 'auto';
   },
 
-  // недра без края: конвекция подносит p и ⁴He из-за края кадра — того, чего вокруг меньше; чужое вдали растворяется
+  // недра — тор: конвекция подносит p и ⁴He из глубины недр (далёкое за кадром — к краю кадра) — того, чего вокруг
+  // меньше; ничего не рождается и не растворяется. Остаток облака позади гаснет: ты уже внутри звезды
   coreTide(dt) {
-    dissolveFar(this.o, o => o.held || o.fly > 0);
-    for (const g of this.gas) if (farOff(g)) g.dead = true; // остаток облака позади — и твой: ты уже внутри звезды
+    for (const g of this.gas) if (farOff(g)) g.dead = true;
     if (this.doneAt !== null) return;
+    // глубина горит так же, как недра у тебя: доля ⁴He за кадром догоняет heCore() (водород выгорает в гелий и там)
+    if ((this.deepT -= dt) <= 0) {
+      this.deepT = .5;
+      const far = this.o.filter(o => !o.dead && this.free(o) && !inView(o.x, o.y, 2) && (nkey(o) === '1,0' || nkey(o) === '2,2'));
+      const ps = far.filter(o => o.Z === 1);
+      for (let n = far.length - ps.length, want = Math.round(far.length * this.heCore()); n < want && ps.length; n++) {
+        const p = ps.splice(Math.random() * ps.length | 0, 1)[0]; p.dead = true; this.mk(2, 2, p.x, p.y, p.vx, p.vy).age = 1;
+      }
+    }
     const vis = this.o.filter(o => !o.dead && inView(o.x, o.y, 1));
     if (vis.length < popWant(ST_CORE_D, ST_CORE_CAP) && Math.random() < dt * 4) {
       // подносит то, чего вокруг меньше, чем в составе недр (доля ⁴He — heCore(): с Y «Ядер» и растёт, пока горит водород)
       const nP = vis.filter(o => nkey(o) === '1,0').length, nA = vis.filter(o => nkey(o) === '2,2').length, hs = this.heCore();
-      const he = nA + nP ? nA < (nA + nP + 1) * hs : Math.random() < hs, r = rimPos(1), sp = rnd(1.2, 2.2);
-      this.mk(he ? 2 : 1, he ? 2 : 0, r.x, r.y, r.nx * sp + randn() * .4, r.ny * sp + randn() * .4).age = 0;
+      const he = nA + nP ? nA < (nA + nP + 1) * hs : Math.random() < hs;
+      // из глубины — p или ⁴He; глубина горит так же: нужен ⁴He, а там протон — он уже выгорел в гелий
+      const o = torFeed(this.o, q => (nkey(q) === '1,0' || nkey(q) === '2,2') && this.free(q), 1, rnd(1.2, 2.2));
+      if (o && (o.Z === 2) !== he) { o.dead = true; this.mk(he ? 2 : 1, he ? 2 : 0, o.x, o.y, o.vx, o.vy).age = 0; } else if (o) o.age = 0;
     }
-    haloFill(this.o, ST_CORE_D, ST_CORE_CAP, dt, (x, y) => { const he = Math.random() < this.heCore(); this.mk(he ? 2 : 1, he ? 2 : 0, x, y, randn() * .4, randn() * .4).age = 0; }, 2);
   },
 
   update(dt, act) {
@@ -402,6 +428,9 @@ const Stars = {
     this.doneAt = this.clock; this.endCd = ST_BOOM; this.boom = ST_BOOM; this.sl.held = null;
     const cx = P.x, cy = P.y, R = viewRadius();
     this.C = { x: cx, y: cy };
+    // выброс — то, что вокруг тебя (кадр с запасом); недра тора дальше — не твоя история: атомам и следующему облаку не идут
+    for (const o of this.o) if (!o.mine && !inView(o.x, o.y, 2)) o.dead = true;
+    this.o = this.o.filter(o => !o.dead);
     for (const o of this.o) {
       o.held = false; o.fly = 0; o.thrown = null;
       const dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy) || 1, v = 1.5 + 5 * Math.min(1.4, d / R * 1.6) + rnd(-.5, .5);
@@ -435,8 +464,9 @@ const Stars = {
     }
     this.o = []; this.phase = 'gas'; this.doneAt = null; this.endCd = -1; this.boom = 0; this.failed = false;
     this.ignAt = null; this.ignT = null; this.he0 = null; this.warned = false; this.well = null; this.near = 0; this.overT = 0; this.blowT = 0;
-    this.Ms = null; this.mu = .5; this.hT = 0; this.beT = 2; this.autoCd = 1; this.heP = he; this.gasAt = this.clock; this.starN++;
+    this.Ms = null; this.mu = .5; this.hT = 0; this.beT = 2; this.deepT = 0; this.autoCd = 1; this.heP = he; this.gasAt = this.clock; this.starN++;
     this.C = { x: P.x, y: P.y }; Sfx.play('segment');
+    this.gasFill(cam.z); // облако новой звезды — снова весь тор (выброс и газ вокруг), за кадром
     if (this.offKeep) { this.uniOff = this.offKeep; this.offKeep = null; } // выключенный закон — выключен и у новой звезды («Звёзды» №9)
     msg(`Звезда ${this.starN + 1}: из пепла прошлой — собери облако снова. В нём уже её C, N, O и больше гелия (${Math.round(he * 100)} %)`);
     Spot.show({ x: P.x, y: P.y }, 'Новая звезда из пепла', 'не успел к сверхновой — собери облако снова: зелёный пепел — C, N, O прошлой звезды', 4, ST_NEAR * 2);
@@ -562,7 +592,7 @@ const Stars = {
     if (G.started && !G.paused && !G.prev && this.doneAt === null) {
       if (this.phase === 'gas' && !this.well && Tips.ok('stars:gas')) { label('зажать и вести: газ сгребается в комок, отпустить в золотой полосе', G.W / 2, G.H * .62, 15, [255, 255, 255], (.75 + .2 * Math.sin(G.T * 4)) * al, 700); ghostSweep(G.W / 2, G.H * .62 - 80, al); }
       if (this.phase === 'core' && this.sl.shots === 0 && !this.sl.held) {
-        const be = this.o.find(o => o.Z === 4) || this.o.find(o => nkey(o) === '2,2' && o.age > .3);
+        const be = this.o.find(o => o.Z === 4 && inView(o.x, o.y)) || this.o.find(o => nkey(o) === '2,2' && o.age > .3 && inView(o.x, o.y));
         if (!be) label('гелия в ядре пока нет: водород выгорает в гелий (4p → ⁴He) — жди', G.W / 2, G.H * .62, 14, [255, 225, 150], .8 * al, 700);
         if (be && Tips.ok('stars:sling')) { const [sx, sy] = W2S(be.x, be.y), r = be.rad * cam.z + 8 + 3 * Math.sin(G.T * 5); ring(sx, sy, r, GOLD, .8 * al, 2); label(be.Z === 4 ? 'бросить в ⁸Be ещё ⁴He' : 'зажать ⁴He, оттянуть, отпустить в другой', sx, sy + r + 16, 13, [255, 255, 255], .85 * al, 700);
           // курсор сам бросает ⁴He: в ⁸Be (если он есть) или в соседний ⁴He

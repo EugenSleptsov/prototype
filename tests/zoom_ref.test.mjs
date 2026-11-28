@@ -31,10 +31,11 @@ test('«Атомы»: поворот телефона не поворачива�
 
 test('«Атомы»: увёл карту далеко и вернулся — туманность, где считается доля, на месте', () => {
   const g = to('atoms');
-  const n0 = g.ev('G.stage.neutral()'), k0 = g.ev('G.stage.ions.filter(i => G.stage.counted(i)).length');
+  const n0 = g.ev('G.stage.neutral()'), k0 = g.ev('(globalThis.__k = G.stage.ions.filter(i => G.stage.counted(i))).length');
   assert.ok(k0 > 5);
-  g.ev('P.x += viewRadius() * 10; cam.x = P.x'); g.step(120);
-  assert.equal(g.ev('G.stage.ions.filter(i => G.stage.counted(i)).length'), k0, 'не растворилась');
+  // самое далёкое место тора — полстороны (дальше — уже ближе с другой стороны)
+  g.ev('P.x += torL() * .5; cam.x = P.x'); g.step(120);
+  assert.ok(g.ev('__k.every(i => !i.dead && G.stage.ions.includes(i))'), 'не растворилась');
   g.ev('P.x = G.stage.zc.x; cam.x = P.x'); g.step(1);
   assert.ok(Math.abs(g.ev('G.stage.neutral()') - n0) < .05, 'доля та же (раньше — 0 % и после возврата)');
 });
@@ -44,7 +45,7 @@ test('«Частицы»: волна антивещества рождается
   zoom(g, g.ev('ZOOM_MAX'));
   assert.ok(g.ev('viewRadius() < refRadius() * .6'), 'приблизил');
   g.ev('G.stage.wave = { n: 1, cd: 0, dir: 0, cur: null, edu: false }; G.stage.tickWave(1 / 60)');
-  const d = g.ev('Math.min(...G.stage.wave.cur.list.map(o => Math.hypot(o.x - P.x, o.y - P.y)))'), want = g.ev('Math.min(refRadius(), G.stage.wr() - .3)');
+  const d = g.ev('Math.min(...G.stage.wave.cur.list.map(o => Math.hypot(o.x - P.x, o.y - P.y)))'), want = g.ev('Math.min(refRadius(), torL() / 2 - .3)');
   assert.ok(d >= want - 1e-6, `волна в ${d.toFixed(1)} — нужно не ближе ${want.toFixed(1)}`);
 });
 

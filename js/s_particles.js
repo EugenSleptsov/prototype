@@ -397,17 +397,26 @@ const Particles = {
   up(k) { const v = DET[k]; if (v == null) throw new Error(`нет свойства детектора ${k}`); return v; },
   hr() { return this.up('r'); },
   fr() { return this.hr() * this.up('fr'); }, // радиус захвата полем
-  wr() { return Math.max(WORLD_R, refRadius() + 1); }, // мир — по кадру-эталону: отдалил зум — квантов и событий не больше
-  nQ() { return Math.round(N_QUANTA * (this.wr() / WORLD_R) ** 2 * this.heat); }, // горячее разогрев — больше квантов
-  /** @param {boolean} outside @returns {[number, number]} */
+  // радиус событий у детектора (горячие источники, цветные вихри, кольца вспышек) — по кадру-эталону: отдалил зум — событий не больше.
+  // Сам мир — тор (сторона torL(), края склеены): квантов — по плотности N_QUANTA на круг WORLD_R, во всём торе
+  wr() { return Math.max(WORLD_R, refRadius() + 1); },
+  nQ() { return Math.round(N_QUANTA * torL(this) ** 2 / (Math.PI * WORLD_R ** 2) * this.heat); }, // горячее разогрев — больше квантов
+  /** точка тора (outside — за краем кадра или кадра-эталона, что меньше: не на глазах), не у самого детектора @param {boolean} outside @returns {[number, number]} */
   randPos(outside) {
-    for (let i = 0; i < 8; i++) {
-      const a = Math.random() * TAU, d = outside ? rnd(Math.min(viewRadius(), refRadius()) * .9, this.wr()) : Math.sqrt(Math.random()) * this.wr();
-      const x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d;
-      if (Math.hypot(x - P.x, y - P.y) > this.hr() * 1.5) return [x, y];
+    const L = torL(this);
+    for (let i = 0; i < 12; i++) {
+      const x = cam.x + rnd(-L / 2, L / 2), y = cam.y + rnd(-L / 2, L / 2);
+      if (Math.hypot(x - P.x, y - P.y) <= this.hr() * 1.5 || (outside && inView(x, y, .3) && inRef(x, y, .3))) continue;
+      return [x, y];
     }
-    return [P.x + this.wr() * .8, P.y];
+    return [cam.x + L * .4, cam.y];
   },
+  // области горят только у детектора (в круге событий wr), а пополняется весь тор: их доля пополнения — по площади, как
+  // была в круге мира, — иначе свет всего тора рождался бы у тебя (доход ✦ вырос в 1,5 раза)
+  srcK() { return Math.min(1, Math.PI * this.wr() ** 2 / torL(this) ** 2); },
+  // тор: кванты (со следами), события и надписи — в образ у камеры
+  /** @param {number} L */
+  wrap(L) { torWrap(this.p, L, (o, dx, dy) => torTrail(o.trail, dx, dy)); for (const a of [this.tracks, this.floats, this.hz, this.cz, this.hot, this.ripples]) torWrap(a, L); },
   // точка в кадре (не у самого детектора): закон «Свет» только что сформирован — генерацию видно глазами
   /** @returns {[number, number]} */
   viewPos() {
@@ -816,7 +825,7 @@ const Particles = {
     if (!K.includes('ph') && !gOk) return;
     if (want && !(want === 'g' ? gOk : K.includes('ph'))) return;
     const sp = want || (!K.includes('ph') ? 'g' : !gOk ? 'ph' : this.ep === 3 ? (Math.random() < .3 ? 'g' : 'ph') : (any ? Math.random() < .5 : ng < nph) ? 'g' : 'ph');
-    if (fromZone && Math.random() < (sp === 'g' ? G_SRC : PH_SRC)) hp = sp === 'g' ? this.czPos() : this.hzPos(); // свет — чаще в горячих, глюоны — почти всегда в цветных вихрях
+    if (fromZone && Math.random() < (sp === 'g' ? G_SRC : PH_SRC) * this.srcK()) hp = sp === 'g' ? this.czPos() : this.hzPos(); // свет — чаще в горячих, глюоны — почти всегда в цветных вихрях
     const [x, y] = hp || this.randPos(!any);
     const o = this.mk(sp, false, x, y, Math.random() * TAU, 0);
     o.p = o.sp === 'ph' ? this.phP() : this.thermalP(this.T);
@@ -1227,7 +1236,7 @@ const Particles = {
   },
   // Эпохи 1–3: частица и её античастица, сблизившись, аннигилируют сами (не в поле и не брошенные).
   // Только сходящиеся: только что рождённая пара разлетается и друг друга не трогает; вернуть их друг к другу
-  // может магнитное поле камеры (заряды закручиваются в разные стороны) или край мира.
+  // может магнитное поле камеры (заряды закручиваются в разные стороны) или завёрнутый мир (ушла за край — вернулась с той стороны).
   annihilateMet() {
     const f = this.p.filter(o => !o.dead && !this.isQ(o) && !o.cap && !(o.flung > 0) && o.cd <= 0 && o.born > .5 && SM[o.sp].kind !== 'nu' && SM[o.sp].kind !== 'boson');
     for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
@@ -1795,7 +1804,7 @@ const Particles = {
       this.tickFocus(dt0);
     }
     // есть источник — квант вне него остывает: свет — вне горячих областей, глюон — вне цветных вихрей
-    const WR = this.wr(), ep4 = act && this.ep === 3, phLife = act && this.hzOn() && this.hz.some(z => this.hzK(z) > .5), gLife = act && this.czOn() && this.cz.some(z => this.hzK(z) > .5);
+    const ep4 = act && this.ep === 3, phLife = act && this.hzOn() && this.hz.some(z => this.hzK(z) > .5), gLife = act && this.czOn() && this.cz.some(z => this.hzK(z) > .5);
     for (const o of this.p) {
       if (o.dead) continue;
       if (!o.cap) o.p *= red;
@@ -1824,10 +1833,6 @@ const Particles = {
       if (!act) continue;
       const ox = o.x - P.x, oy = o.y - P.y, d = Math.hypot(ox, oy);
       if ((o.rep > 0 || o.ej) && d > refRadius() + .5) { o.dead = true; this.ejected++; continue; }
-      if (d > WR && !o.cap) {
-        o.x = P.x - ox * .95; o.y = P.y - oy * .95; o.born = 0; o.vis = 0; if (o.trail) o.trail = [];
-        const w = rnd(-.6, .6), c = Math.cos(w), s = Math.sin(w), x = o.dx; o.dx = x * c - o.dy * s; o.dy = x * s + o.dy * c; // не по той же линии
-      }
       if (ep4 && !this.advanced && (o.sp === 'u' || o.sp === 'd') && d < this.coreR() * (o.anti ? .55 : .75)) this.store(o);
       if (o.sp === 'ph' && this.ep !== 3 && G.started && this.enOn() && !this.focus && d < this.hr() && !o.cap && !(o.flung > 0) && o.born > .5 && o.cd <= 0) this.absorb(o);
       if (ep4 && o.sp === 'g' && !this.advanced && d < this.coreR() * .9 && o.born > .5) this.recolor(o);
@@ -2224,7 +2229,7 @@ const Particles = {
     for (let k = 0; k < N; k++) {
       // от кадра-эталона, не от экрана: на ×2,2 волна рождалась в 4,8 ед. вместо 10,6 — до щита 0,8 с (REVIEW_NEON_4 №12);
       // отдалился — рождается за краем экрана (не на глазах), но не ближе, чем у всех
-      const a = W.dir + rnd(-.4, .4), d = Math.min(Math.max(refRadius(), viewRadius()) * rnd(1, 1.3), this.wr() - .3); // дальше края мира — перенесло бы на ту сторону
+      const a = W.dir + rnd(-.4, .4), d = Math.min(Math.max(refRadius(), viewRadius()) * rnd(1, 1.3), torL(this) / 2 - .3); // дальше полустороны тора — уже ближе с той стороны
       const o = this.mk(pick(['u', 'd']), true, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, a + Math.PI, edu ? rnd(.04, .08) : rnd(.1, .3));
       o.wave = true; o.wv = edu ? WAVE_V_EDU : WAVE_V; o.cd = 1.5; o.born = 1; list.push(o);
     }
