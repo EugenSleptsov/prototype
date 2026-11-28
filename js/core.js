@@ -538,19 +538,20 @@ function hudBanner(b, kicker, name, sub, alpha, why) {
   if (why) wrapText(why, 15, 700, maxW).forEach((l, k) => label(l, G.W / 2, y + 44 + ls.length * 20 + k * 20, 15, [255, 215, 120], .95 * a * smooth(.8, 1.3, b), 700));
 }
 // Стрелки у края экрана к целям за кадром: pts = [[x, y, подпись или цвет]]; не больше n ближайших
-/** @param {[number, number, (string | RGB)?][]} pts @param {number} n */
-function edgeArrows(pts, n) {
+// sc — размер (меньше 1 — мелкие стрелки «всё, что осталось», без подписи; альфа тише)
+/** @param {[number, number, (string | RGB)?][]} pts @param {number} n @param {number} [sc] */
+function edgeArrows(pts, n, sc = 1) {
   const m = 34, cx = G.W / 2, cy = G.H / 2, off = pts.filter(([wx, wy]) => !onScreen(...W2S(wx, wy), -m));
   off.sort((u, v) => Math.hypot(u[0] - P.x, u[1] - P.y) - Math.hypot(v[0] - P.x, v[1] - P.y));
   for (const [wx, wy, t] of off.slice(0, n)) {
     const [x, y] = W2S(wx, wy), c = Array.isArray(t) ? t : [255, 226, 106];
     const dx = x - cx, dy = y - cy, k = Math.min((cx - m) / Math.abs(dx || 1e-9), (cy - m) / Math.abs(dy || 1e-9));
     const ax = cx + dx * k, ay = cy + dy * k, an = Math.atan2(dy, dx);
-    ctx.globalAlpha = 1; ctx.fillStyle = rgb(c, .9); ctx.beginPath();
-    ctx.moveTo(ax + Math.cos(an) * 12, ay + Math.sin(an) * 12);
-    ctx.lineTo(ax + Math.cos(an + 2.4) * 10, ay + Math.sin(an + 2.4) * 10);
-    ctx.lineTo(ax + Math.cos(an - 2.4) * 10, ay + Math.sin(an - 2.4) * 10); ctx.fill();
-    if (typeof t === 'string' && t) label(t, ax - Math.cos(an) * 16, ay - Math.sin(an) * 16, 12, c, .95, 800);
+    ctx.globalAlpha = 1; ctx.fillStyle = rgb(c, sc < 1 ? .7 : .9); ctx.beginPath();
+    ctx.moveTo(ax + Math.cos(an) * 12 * sc, ay + Math.sin(an) * 12 * sc);
+    ctx.lineTo(ax + Math.cos(an + 2.4) * 10 * sc, ay + Math.sin(an + 2.4) * 10 * sc);
+    ctx.lineTo(ax + Math.cos(an - 2.4) * 10 * sc, ay + Math.sin(an - 2.4) * 10 * sc); ctx.fill();
+    if (typeof t === 'string' && t && sc >= 1) label(t, ax - Math.cos(an) * 16, ay - Math.sin(an) * 16, 12, c, .95, 800);
   }
 }
 

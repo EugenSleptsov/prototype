@@ -102,6 +102,7 @@ const RES_COST = { ph: [10, 25], g: [40], cp: [40] };
 const NUDGE_T = 10;
 // строка цели над детектором: размер шрифта
 const GOAL_PX = 15;
+/** @type {RGB} мелкие стрелки к свету за кадром (глава «Собрать весь свет») */ const PH_ARROW_C = [255, 236, 170];
 /** «Кварки I–III» и «Лептоны I–III»: тяжелее поколение — чуть дороже (без роста за каждую покупку) @type {Record<string, number>} */
 const LAW_COST = { q1: 20, q2: 28, q3: 36, e: 20, mu: 24, ta: 28 };
 // что закон делает сразу: ◉ в запас u/d (кварки), e⁻ к атомам (лептоны II–III), пар своего вида в кадре
@@ -204,7 +205,9 @@ const WAVE_V = 5.8, WAVE_V_EDU = 2.4, SH_K = 1.3, SH_MIN = .2;
 const SH_TRIO = .05, SH_TRIO_N = 4, SH_GOOD = 3, SH_BACK = .12;
 // Подсказки без обучения (эпоха 1): после COACH_IDLE с без полезного действия призрачный курсор сам показывает
 // следующий жест на ближайшем подходящем объекте (COACH_T — длина показа). Освоил жест — этот показ больше не нужен.
-const COACH_IDLE = 5, COACH_T = 2.8;
+// COACH_AGAIN: жест показан, а игрок его так и не сделал — показать снова, если COACH_AGAIN с не зажимал (просьба 28.11:
+// «я не зажал между двумя фотонами, и подсказка больше не показывается — вдруг я не понимаю»; было — раз за всю игру)
+const COACH_IDLE = 5, COACH_T = 2.8, COACH_AGAIN = 20;
 // Обучение — отдельный короткий забег до игры: четыре жеста по одному (такт → снимок → сбор света → столкновения
 // разной силы). Без очков, часов и рекордов; пропустить можно на старте и в любой момент (кнопка или Esc).
 // До частиц — школа жестов (пролог): сцены по порядку; сгустков в сцене «вести»; через сколько секунд без дела — призрачный жест
@@ -2626,9 +2629,6 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     }
     return null;
   },
-  // показ жеста вне обучения — один раз за всю игру на каждый вид
-  /** @returns {CoachPick | null} */
-  coachOnce() { const p = this.coachPick(); return p && Known.first('coach:' + p.kind) ? p : null; },
   /** @param {number} dt */
   tickCoach(dt) {
     const C = this.coach;
@@ -2636,7 +2636,11 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (!this.coachOn() || this.focus || this.holding) { C.kind = null; C.t = 0; if (this.focus || this.holding) C.idle = 0; return; }
     if ((C.idle += dt) < COACH_IDLE) return;
     if (!C.kind || C.t > COACH_T) {
-      const p = this.coachOnce(); C.t = 0; C.kind = p ? p.kind : null; C.o = p && p.o; C.o2 = p && p.o2; C.el = p && p.el;
+      // впервые — сразу; уже показанный (игрок так и не сделал: coachPick берёт только не освоенное) — через COACH_AGAIN с
+      const p = this.coachPick(), again = !!p && Known.has('coach:' + p.kind);
+      if (again && C.idle < COACH_AGAIN) { C.kind = null; return; }
+      if (p) { Known.add('coach:' + p.kind); if (again) C.idle = COACH_IDLE; } // повтор — следующий снова через COACH_AGAIN
+      C.t = 0; C.kind = p ? p.kind : null; C.o = p && p.o; C.o2 = p && p.o2; C.el = p && p.el;
       if (!p) C.idle = COACH_IDLE - 1; // показать нечего — посмотрим через секунду
     } else if ((C.o && C.o.dead) || (C.o2 && C.o2.dead) || (C.el && !C.el.isConnected)) C.kind = null;
     else C.t += dt;
@@ -3294,6 +3298,11 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   spent1() { this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, E_CAP - 1), t: 0 }); },
   // фотонов в мире (не гаснущих): глава «Свет» — собрать весь
   phLeft() { let n = 0; for (const o of this.p) if (!o.dead && o.sp === 'ph' && !(o.fade >= 0)) n++; return n; },
+  // два кванта у детектора рядом друг с другом — есть что столкнуть
+  twoNear() {
+    const L = this.p.filter(o => !o.dead && this.isQ(o) && !(o.fade >= 0) && Math.hypot(o.x - P.x, o.y - P.y) < this.fr() * 2.2);
+    return L.some((a, i) => L.some((b, j) => j > i && Math.hypot(a.x - b.x, a.y - b.y) < this.fr() * 1.6));
+  },
   // Цель — у детектора (просьба 28.11: «задания наверху, а игра посередине — расфокус»): над кругом строка текущего шага
   // с прогрессом, тихо; вся карточка (как, рецепт, шаги) — по-прежнему наверху. Пока держишь поле — там пойманное (capTag)
   /** @param {number} sx @param {number} sy @param {number} r */
@@ -3312,6 +3321,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     let t = null, g = ''; // g — что показать вместо чтения: значок жеста (hold, release, click, move, holdrel) или shop — стрелка к кнопке лавки
     /** @type {boolean | undefined} */
     let hot; // holdrel: сейчас — «зажми» (раскачка: пока шарик не в руке)
+    let must = false; // главное действие ещё ни разу не сделано — строка не выгорает по таймеру Tips (просьба 28.11)
     if (this.school) [t, g] = this.schoolHint();
     else if (this.ep === 3) {
       [t, g] = !this.learn.shield ? ['зажать: щит', 'hold']
@@ -3328,7 +3338,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       else if (this.madeCls().length < PH_CLS.length) t = 'размах у края — жёсткий свет: нужны оба класса';
     }
     else if (this.ep === 0 && this.lit && !this.rs.ph && this.shopOk()) { t = this.bal() >= RES_COST.ph[0] ? 'кнопка «Сформировать закон» внизу: свет станет законом' : null; g = 'shop'; }
-    else if (!this.learn.smash && this.fieldOn() && this.t - this.missT < 5) { t = isTouch() ? 'для столкновения: держать ◉ у двух квантов, затем отпустить' : 'для столкновения: зажать у двух квантов и отпустить'; g = 'holdrel'; }
+    else if (!this.learn.smash && this.fieldOn() && (this.t - this.missT < 5 || this.twoNear())) { t = isTouch() ? 'для столкновения: держать ◉ у двух квантов, затем отпустить' : 'для столкновения: зажать у двух квантов и отпустить'; g = 'holdrel'; must = true; }
     else if (this.ep === 0 && !Codex.has('g') && this.p.some(o => !o.dead && o.sp === 'g' && onScreen(...W2S(o.x, o.y), 0)))
       [t, g] = this.canShot() ? [`глюон: навести круг и ${isTouch() ? 'нажать ◉' : 'кликнуть'} для снимка`, 'click'] : ['глюон: для снимка нужна ⚡ из фотонов', 'move'];
     else if (this.ep === 0 && Codex.has('g') && !this.gOn) [t, g] = this.bal() < RES_COST.g[0] ? [`глюон открыт · ✦ на закон глюонов: ${this.bal()}/${RES_COST.g[0]}`, 'move']
@@ -3352,7 +3362,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     else if (!this.learn.hold && this.ep === 0 && this.fieldOn()) [t, g] = ['зажать: притянуть кванты', 'holdrel'];
     else if (this.ep === 0 && this.pairs > 0 && !this.rs.coll && this.canBuy()) [t, g] = ['из сделанного вручную можно сформировать закон: лавка внизу', 'shop'];
     else if (!this.learn.buy && this.canBuy()) [t, g] = ['хватает знаний ✦ на закон: лавка внизу', 'shop'];
-    if (t && !this.school && !Tips.ok(t)) t = null; // строка живёт TIP_T секунд за всю игру (в школе жестов — пока сцена)
+    if (t && !this.school && !must && !Tips.ok(t)) t = null; // строка живёт TIP_T секунд за всю игру (в школе жестов — пока сцена)
     if (!t) { pointAt(this.nudgeEl()); return; }
     if (!this.learn.snap && this.lit || (!this.lit && this.ep === 0 && !this.inf.go)) { const ph = (G.T % 1.4) / 1.4; ring(sx, sy, r * (1 + .25 * ph), [255, 255, 255], .5 * (1 - ph), 2); }
     const two = this.focus && this.focus.cap.length === 2 && this.isQ(this.focus.cap[0]); // под шкалой ступеней — ниже
@@ -3376,6 +3386,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (this.waveWarn()) { const d = viewRadius() * 1.2, an = /** @type {number} */ (/** @type {Wave} */ (this.wave).dir); pts.unshift([P.x + Math.cos(an) * d, P.y + Math.sin(an) * d, [255, 90, 90]]); }
     // горячие области — когда звать больше некуда
     if (pts.length < 2) for (const z of this.hz) if (this.hzK(z) > .5) pts.push([z.x, z.y, HZ_C]);
+    // глава «Собрать весь свет»: каждый оставшийся фотон за кадром — мелкой стрелкой у края (просьба 28.11), сверх трёх больших
+    if (this.ep === 0 && this.lit && this.outAt < 0 && !this.rs.ph) edgeArrows(this.p.filter(o => !o.dead && o.sp === 'ph' && !(o.fade >= 0)).map(o => [o.x, o.y, PH_ARROW_C]), 99, .6);
     // не больше трёх ближайших — чтобы край экрана не превратился в ёлку
     edgeArrows(pts, 3);
   },
