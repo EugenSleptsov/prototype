@@ -74,7 +74,7 @@ const Nuclei = {
   enter(prev) {
     this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.autoCd = 1;
-    this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.selfSeen = new Set(); this.tk = {}; this.cosSpot = this.coolSpot = false; this.failWhy = '';
+    this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.selfSeen = new Set(); this.tk = {}; this.cosSpot = this.coolSpot = false; this.cosCd = 1; this.failWhy = '';
     this.st = { decayed: 0, broken: 0, bounce: 0, shat: 0 }; this.he = { hand: 0, auto: 0 };
     this.hr = prev && prev.hr != null ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
     P.vx = P.vy = 0;
@@ -133,6 +133,18 @@ const Nuclei = {
       const r = rimPos(.6, refZ()), // край эталона всегда: иначе при отдалении счёт не растёт и запас высыпается (REVIEW_FABLE_5, «Ядра» №7)
          sp = rnd(1.5, 2.5), o = this.mk(0, 1, r.x, r.y, r.nx * sp + randn() * .4, r.ny * sp + randn() * .4);
       o.life = rnd(60, 100); o.age = cam.z < refZ() ? -.6 : 0; // край эталона на виду — проявляется
+    }
+    // фоновый гелий — картинка «синтез идёт повсюду»: при живом законе часть чужих протонов вдали (вне экрана и эталона)
+    // становится бледным ⁴He той же доли, что у тебя. В счёт не идёт (heOf), Y не меняет (REVIEW_FABLE_5, «Ядра» №9)
+    if (this.rs.syn && !Uni.off(this, 'syn') && (this.cosCd -= dt) <= 0) {
+      this.cosCd = 1;
+      const far = o => !o.dead && !inView(o.x, o.y, 2) && !inRef(o.x, o.y, 2);
+      const ps = this.o.filter(o => far(o) && o.Z === 1 && o.N === 0 && !o.mine && !o.cos && this.free(o) && !o.thrown);
+      const cos = this.o.filter(o => far(o) && o.cos).length, Y = this.Y();
+      for (let k = Math.round((ps.length + cos) * Y / (4 - 3 * Y)) - cos, i = 0; k > 0 && i < 3 && ps.length; k--, i++) {
+        const p = ps.splice(Math.floor(Math.random() * ps.length), 1)[0]; p.dead = true;
+        const h = this.mk(2, 2, p.x, p.y, p.vx, p.vy); h.cos = true; h.age = 1;
+      }
     }
   },
   // тор: всё вещество — в образ у камеры; электроны распада — украшение: далеко — гаснут
@@ -409,7 +421,7 @@ const Nuclei = {
     if (!live) return;
     if (this.doneAt === null) this.tickStars(false);
     // фоновый гелий и остывание — тоже понятия: стоп-кадр при первой встрече
-    if (this.doneAt === null && this.rs.syn && !this.cosSpot) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.cosSpot = true; this.spot(c, 'Фоновый гелий', 'бледный, пунктиром — гелий Вселенной издалека: не твой и не в счёте доли. Что из него вырастет — тоже фон'); } }
+    if (this.doneAt === null && this.rs.syn && !this.cosSpot) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.cosSpot = true; this.spot(c, 'Фоновый гелий', 'полупрозрачный, с пунктиром: гелий Вселенной издалека. Он не твой и не в счёте доли, и что из него вырастет, тоже фон'); } }
     if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; Spot.show(REST_AT, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не стало гелием, останется водородом. Эта строка считает, сколько осталось`); }
     const goal = this.steps().every(s => s.d);
     this.stuckT = this.doneAt === null && this.stuck() ? (this.stuckT || 0) + dt : 0;
@@ -520,7 +532,7 @@ const Nuclei = {
       const c = o.thrown === 'hand' ? GOLD : [150, 205, 255];
       line(sx, sy, sx - o.vx * .12 * z, sy - o.vy * .12 * z, c, .5 * a, Math.max(2, o.rad * z * .8));
     }
-    if (o.cos) a *= .45; // фоновый гелий — бледный, без ореола и с пунктиром: он не твой и не в счёте
+    if (o.cos) a *= .35; // фоновый гелий — полупрозрачный, без ореола и с пунктиром: он не твой и не в счёте
     ctx.globalAlpha = a;
     const c = Math.cos(o.rot), s = Math.sin(o.rot), A = o.Z + o.N, hc = nucHalo(o.Z);
     if (A === 1) drawNucleon(sx, sy, NU_R * zs, o.lay[0].t, G.T * .8); // одиночный протон или нейтрон — как был, с кварками
