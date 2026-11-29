@@ -2,9 +2,42 @@
 const STAGES = [Particles, Quarks, Nuclei, Stars, Atoms, Mols];
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Протоклетки', 'Клетки', 'Организмы'];
 const TRANS_DUR = 3, CTL_T = 15; // CTL_T — сколько секунд в первый визит видна строка управления
-// Управление на заставке: значок жеста и что он делает, каждый жест в своей строке
-document.getElementById('gdesk').innerHTML = [[GEST.move(), 'Мышь: вести детектор'], [GEST.click(), 'Клик: снимок'], [GEST.hold(), 'Зажать: притянуть кванты'],
+// Управление — окном по кнопке (заставка: «Управление» сверху; игра: ☰ → «Управление», K), а не списком на заставке
+// (просьба игрока 29.11: на первом экране — только «Начать» и уровни). Детектор «Частиц» — значок жеста и что он делает
+const GDESK = [[GEST.move(), 'Мышь: вести детектор'], [GEST.click(), 'Клик: снимок'], [GEST.hold(), 'Зажать: притянуть кванты'],
   [GEST.release(), 'Отпустить: столкнуть'], [GEST.rclick(), 'Правая кнопка или X: разжать без удара'], [GEST.wheel(), 'Колесо: зум'], [GEST.key('M'), 'M: звук']].map(([s, l]) => gestItem(s, l)).join('');
+const GTOUCH = ['Палец на экране: вести детектор', 'Тап по кнопке ◉: снимок', 'Держать ◉: притянуть кванты', 'Отпустить ◉: столкнуть', 'Провести палец с ◉ на ✕: разжать без удара', 'Два пальца: зум'];
+// строки жестов уровня: по предмету · по пустому · карта (один словарь на игру) — и внизу экрана, и в окне «Управление»
+/** @param {any} S */
+function gestRows(S) {
+  const gs = S.gest ? S.gest() : null, mapT = gs && (gs.map ?? (!S.sling ? '' : isTouch() ? 'два пальца' : 'WASD или правая кнопка'));
+  const gRow = (/** @type {string} */ k, /** @type {string | undefined} */ v) => v ? `<div><b>${k}</b>${v}</div>` : '';
+  return gs ? gRow('по предмету', gs.obj) + gRow('по пустому', gs.empty) + gRow('карта', mapT || undefined) : '';
+}
+const Ctl = {
+  on: false, wasPaused: false,
+  open() {
+    if (this.on) return;
+    const S = G.stage, inRun = G.started && !G.ended, det = !inRun || S.key === 'particles', t = isTouch();
+    if (inRun && S.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок
+    this.on = true; this.wasPaused = G.paused; if (inRun) G.paused = true; mouse.down = false; mouse.clicked = false;
+    const rows = inRun ? gestRows(S) : '';
+    const keysL = t ? ['☰: меню и пауза', '⚛: Кодекс', '?: подсказки уровня снова', '🔊: звук'] : ['Esc: меню и пауза', 'C: Кодекс', 'H: подсказки уровня снова', 'M: звук', 'X или правая кнопка: разжать, отменить бросок', 'Колесо: зум'];
+    /** @type {HTMLElement} */ (document.getElementById('ctlb')).innerHTML =
+      (rows ? `<h4>Сейчас: ${S.name}</h4><div class="lv">${rows}</div>` : '') +
+      (det ? `<h4>Детектор (уровень «Частицы»)</h4><div class="mo gests">${GDESK}</div><ul class="to gl">${GTOUCH.map(l => `<li>${l}</li>`).join('')}</ul>` : '') +
+      (!det || inRun ? '' : '<h4>Уровни 2–6</h4><div class="lv"><div><b>по предмету</b>зажать, оттянуть, отпустить — рогатка</div><div><b>по пустому</b>тянуть: карта</div></div>') +
+      `<h4>Всегда</h4><ul class="gl">${keysL.filter(l => !det || t || !/^(M|Колесо|X или)/.test(l)).map(l => `<li>${l}</li>`).join('')}</ul>`; // у детектора M, колесо и X уже есть
+    /** @type {HTMLElement} */ (document.getElementById('ctlm')).style.display = 'flex';
+  },
+  close() {
+    if (!this.on) return;
+    this.on = false; if (G.started) G.paused = this.wasPaused; mouse.down = false; mouse.clicked = false;
+    /** @type {HTMLElement} */ (document.getElementById('ctlm')).style.display = 'none';
+  },
+};
+/** @type {HTMLElement} */ (document.getElementById('ctlm')).onclick = e => { const t = /** @type {HTMLElement} */ (e.target); if (t.id === 'ctlm' || t.closest('#ctlx')) Ctl.close(); };
+document.getElementById('ctl').onclick = () => Ctl.open();
 // Путь Вселенной на заставке: где ты сейчас и куда идёшь (дальше «Молекул» — ещё в разработке)
 // путь Вселенной в заставке; готовые уровни можно нажать — забег начнётся с него (проверить уровень, не проходя всё заново)
 G.fromI = 0;
@@ -224,8 +257,10 @@ addEventListener('keydown', e => {
   if (Spot.on && e.code !== 'KeyM') { e.preventDefault(); Spot.skip(); return; }
   // кодекс: C — открыть / закрыть, Esc — закрыть; пока открыт, игра стоит и клавиши не доходят до этапа
   if (Codex.isOpen) { if (e.code === 'KeyC' || e.code === 'Escape') Codex.close(); return; }
-  if (Menu.on) { if (e.code === 'Escape') Menu.close(); else if (e.code === 'KeyH') { Menu.close(); helpAgain(); } else if (e.code === 'KeyC') { Menu.close(); Codex.open(); } return; }
+  if (Ctl.on) { if (e.code === 'Escape' || e.code === 'KeyK') Ctl.close(); return; }
+  if (Menu.on) { if (e.code === 'Escape') Menu.close(); else if (e.code === 'KeyK') { Menu.close(); Ctl.open(); } else if (e.code === 'KeyH') { Menu.close(); helpAgain(); } else if (e.code === 'KeyC') { Menu.close(); Codex.open(); } return; }
   if (e.code === 'KeyC' && G.started && document.activeElement !== pname) { Codex.open(); return; }
+  if (e.code === 'KeyK' && document.activeElement !== pname && !Cine.stop) { Ctl.open(); return; }
   if (!G.started) return;
   if (e.code === 'Escape' && G.stage.school) { if (G.stage.endSchool) G.stage.endSchool(false); return; }
   if (G.stage.sling && /^Arrow/.test(e.code)) e.preventDefault(); // стрелки двигают карту, а не страницу
@@ -281,6 +316,7 @@ const Menu = {
   if (t.id === 'gm' || id === 'gm-go') Menu.close();
   else if (id === 'gm-help') { Menu.close(); helpAgain(); }
   else if (id === 'gm-cx') { Menu.close(); Codex.open(); }
+  else if (id === 'gm-ctl') { Menu.close(); Ctl.open(); }
   else if (id === 'gm-mute') { Sfx.toggle(); Menu.draw(); }
   else if (id === 'gm-home') Menu.home();
 };
@@ -291,17 +327,14 @@ addEventListener('keyup', e => keys.delete(e.code));
 const pname = document.getElementById('pname');
 let savedName = ''; try { savedName = localStorage.getItem('proto.name') || ''; } catch (e) { /* без хранилища */ }
 pname.value = savedName;
-// Заставка по шагам. Новому игроку — по центру крупно вся линия жизни Вселенной, она уезжает вниз; остаются
-// управление и кнопки. Имя на входе не спрашиваем (разбор ревью: экран до первого действия): его можно вписать
-// фишкой «Игрок ✎» или на финальном экране — до того результаты для общей таблицы ждут (Online.pending).
+// Заставка по шагам (просьба игрока 29.11): первый запуск — экран имени; дальше по центру только «Начать»,
+// внизу уровни, сверху «Управление» и чип с именем (сменить). Вернулся с именем — сразу «Начать».
 const intro = document.getElementById('intro');
-const tutSeen0 = () => { try { return !!localStorage.getItem('proto.tut'); } catch (e) { return true; } }; // уже играл — заставку не тянуть
-/** @param {'name' | 'line' | 'ready'} s */
+/** @param {'name' | 'ready'} s */
 function introSt(s) {
-  intro.classList.remove('st-name', 'st-line', 'st-ready'); intro.classList.add('st-' + s);
+  intro.classList.remove('st-name', 'st-ready'); intro.classList.add('st-' + s);
   if (s === 'name') { intro.classList.remove('quick'); try { pname.focus(); pname.select(); } catch (e) { /* заглушка */ } }
 }
-let lineT = 0;
 function nameDone() {
   const v = pname.value.trim();
   if (!v) { pname.classList.remove('need'); void pname.offsetWidth; pname.classList.add('need'); return false; }
@@ -313,10 +346,8 @@ function nameDone() {
 }
 document.getElementById('nameform').onsubmit = e => { e.preventDefault(); nameDone(); };
 document.getElementById('who').onclick = () => introSt('name');
-intro.onclick = e => { if (intro.classList.contains('st-line') && !/** @type {HTMLElement} */ (e.target).closest('#path')) { clearTimeout(lineT); introSt('ready'); } }; // клик — не ждать
 document.getElementById('whon').textContent = savedName || 'Игрок';
-if (savedName || tutSeen0()) { intro.classList.add('quick'); introSt('ready'); } // вернулся — всё уже на местах, без полёта
-else { introSt('line'); drawPath(); lineT = setTimeout(() => introSt('ready'), 3200); } // впервые: линия жизни, потом она уезжает вниз
+if (savedName) { intro.classList.add('quick'); introSt('ready'); } else introSt('name'); // вернулся — всё уже на местах, без полёта
 function startRun() {
   const v = pname.value.trim(); if (v && v !== savedName) nameDone(); // вписал и не нажал «Дальше» — тоже имя
   document.getElementById('intro').style.display = 'none'; G.started = true; G.runT0 = Date.now(); G.run = (G.run || 0) + 1; G.lv = [];
@@ -428,11 +459,9 @@ function hud() {
   const S = G.stage, pan = !S.sling ? '' : isTouch() ? 'два пальца: сдвинуть карту' : 'WASD или правая кнопка: сдвинуть карту';
   // словарь жестов — один на всю игру (разбор дизайна: 8 схем на 6 уровней): по предмету · по пустому · карта;
   // уровень меняет только смысл, строки и порядок те же
-  const gs = S.gest ? S.gest() : null, mapT = gs && (gs.map ?? (!S.sling ? '' : isTouch() ? 'два пальца' : 'WASD или правая кнопка'));
-  const gRow = (/** @type {string} */ k, /** @type {string | undefined} */ v) => v ? `<div><b>${k}</b>${v}</div>` : '';
-  const ctlHtml = gs ? gRow('по предмету', gs.obj) + gRow('по пустому', gs.empty) + gRow('карта', mapT || undefined) : [S.controls, pan].filter(Boolean).join(' · ');
+  const ctlHtml = S.gest ? gestRows(S) : [S.controls, pan].filter(Boolean).join(' · ');
   // строка управления внизу — только при первом визите на уровень и первые CTL_T секунд (потом игрок знает сам)
-  const ctlOn = !Known.has('ctl:' + S.key) && (S.clock ?? S.t ?? 0) < CTL_T || G.T < (G.ctlT || 0); // ctlT — «?» вернул строку
+  const ctlOn = G.started && (!Known.has('ctl:' + S.key) && (S.clock ?? S.t ?? 0) < CTL_T || G.T < (G.ctlT || 0)); // ctlT — «?» вернул строку; до старта — пусто (лежала бы на уровнях заставки)
   const hb = document.getElementById('help'); if (hb) hb.style.display = G.started && !G.ended && !G.paused ? '' : 'none';
   const mb = document.getElementById('menu'); if (mb) mb.style.display = G.started && !G.ended && !G.paused ? '' : 'none';
   if (G.started && !ctlOn && (S.clock ?? S.t ?? 0) >= CTL_T) Known.add('ctl:' + S.key);

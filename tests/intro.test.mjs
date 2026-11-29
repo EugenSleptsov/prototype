@@ -1,20 +1,48 @@
-// Заставка по шагам: линия жизни Вселенной (уезжает вниз) → управление и «Начать»; имя — не на входе.
+// Заставка по шагам (просьба игрока 29.11): первый запуск — имя; дальше по центру только «Начать», внизу уровни;
+// управление — окном по кнопке «Управление» (и в игре: ☰ → «Управление», K).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadGame, PREP } from './harness.mjs';
 
-const st = g => g.ev(`['name', 'line', 'ready'].filter(s => document.getElementById('intro').classList.contains('st-' + s)).join()`);
+const st = g => g.ev(`['name', 'ready'].filter(s => document.getElementById('intro').classList.contains('st-' + s)).join()`);
 
-test('заставка: новый игрок — имя не спрашиваем: линия жизни, клик — управление и «Начать»; имя — фишкой сверху', () => {
+test('заставка: первый запуск — экран имени; «Дальше» — по центру только «Начать», внизу уровни', () => {
   const g = loadGame({ seed: 1 });
-  assert.equal(st(g), 'line', 'линия жизни крупно в центре — без экрана имени');
-  assert.match(g.ev(`document.getElementById('path').innerHTML`), /Частицы.*Адроны.*Организмы/);
-  assert.equal(g.ev(`document.getElementById('whon').textContent`), 'Игрок');
-  g.ev(`document.getElementById('intro').onclick({ target: { closest: () => null } })`);
-  assert.equal(st(g), 'ready', 'линия внизу, по центру — управление и кнопки');
+  assert.equal(st(g), 'name', 'встречает экран имени');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const ready = html.match(/<section id="ready">([\s\S]*?)<\/section>/)[1].replace(/<[^>]+>/g, '').trim();
+  assert.equal(ready, 'Начать', 'в центре — только «Начать», без списка жестов');
+  const intro = html.match(/<div id="intro"[\s\S]*?<div id="ctlm">/)[0];
+  assert.ok(!/class="[^"]*(gests|gl)/.test(intro), 'управления на заставке нет — оно в окне «Управление»');
+  g.ev(`document.getElementById('pname').value = 'Ева'`);
+  g.ev(`document.getElementById('nameform').onsubmit({ preventDefault() {} })`);
+  assert.equal(st(g), 'ready');
+  assert.match(g.ev(`document.getElementById('path').innerHTML`), /Частицы.*Адроны.*Организмы/, 'уровни — внизу');
+  assert.equal(g.ev(`localStorage.getItem('proto.name')`), 'Ева');
   g.ev(`document.getElementById('go').onclick()`);
   assert.equal(g.ev('G.started'), true);
-  assert.equal(g.ev(`localStorage.getItem('proto.name')`), null, 'имя «Игрок» не записано как выбранное');
+});
+
+test('«Управление»: окно с заставки и из игры (☰ → Управление, K); в игре держит паузу', () => {
+  const g = loadGame({ seed: 1, storage: { 'proto.name': 'Боб' } });
+  assert.notEqual(g.ev(`document.getElementById('ctlm').style.display`), 'flex', 'закрыто');
+  g.ev(`document.getElementById('ctl').onclick()`);
+  assert.equal(g.ev(`document.getElementById('ctlm').style.display`), 'flex');
+  assert.match(g.ev(`document.getElementById('ctlb').innerHTML`), /вести детектор/, 'жесты детектора');
+  g.ev(`document.getElementById('ctlm').onclick({ target: { id: 'ctlm', closest: () => null } })`);
+  assert.equal(g.ev('Ctl.on'), false);
+  g.ev(PREP.start);
+  g.ev('Menu.open()');
+  g.ev(`document.getElementById('gm').onclick({ target: { id: '', closest: () => ({ id: 'gm-ctl' }) } })`);
+  assert.equal(g.ev('Ctl.on && !Menu.on && G.paused'), true, 'из меню — окно, игра стоит');
+  assert.match(g.ev(`document.getElementById('ctlb').innerHTML`), /Сейчас: Частицы/);
+  const esc = () => g.ev(`dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }))`);
+  esc();
+  assert.equal(g.ev('!Ctl.on && !G.paused'), true, 'Esc — закрыть, игра идёт');
+  g.ev(`dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK' }))`);
+  assert.equal(g.ev('Ctl.on && G.paused'), true, 'K — открыть');
+  esc();
 });
 
 test('имя позже: пока его нет, общая таблица ждёт; вписал — свои строки переименованы, ждавшее ушло под именем', () => {
@@ -31,14 +59,14 @@ test('имя позже: пока его нет, общая таблица жд�
   assert.equal(g.ev(`LB.best('run.x').n`), 'Аня', 'строка браузера — под новым именем');
 });
 
-test('заставка: имя уже было — сразу управление и «Начать», линия жизни внизу; сменить имя — по кнопке сверху', () => {
+test('заставка: имя уже было — сразу «Начать» и уровни внизу; сменить имя — по кнопке сверху', () => {
   const g = loadGame({ seed: 1, storage: { 'proto.name': 'Боб' } });
   assert.equal(st(g), 'ready');
   assert.equal(g.ev(`document.getElementById('whon').textContent`), 'Боб');
   g.ev(`document.getElementById('who').onclick()`);
   assert.equal(st(g), 'name');
   g.ev(`document.getElementById('pname').value = 'Вера'; nameDone()`);
-  assert.equal(st(g), 'ready', 'смена имени — без повторного показа линии');
+  assert.equal(st(g), 'ready');
   assert.equal(g.ev(`localStorage.getItem('proto.name')`), 'Вера');
 });
 
