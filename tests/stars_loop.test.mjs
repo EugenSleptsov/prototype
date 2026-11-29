@@ -18,6 +18,8 @@ const IGN = mu => `(() => { const S = G.stage; S.gas = S.gas.filter(q => q.m || 
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.2; S.gas.push(S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1)); }
   S.ignite(P.x, P.y, ${mu}); })()`;
 const give = (k, n) => `(() => { const S = G.stage, [Z, N] = '${k}'.split(',').map(Number); for (let i = 0; i < ${n}; i++) { const o = S.mk(Z, N, P.x + rnd(-2, 2), P.y + rnd(-2, 2)); o.age = 1; o.mine = true; } })()`;
+// вся цель сверхновой (ST_NEED: ¹²C, ¹⁶O, ¹⁴N) — ядрами у P
+const NEED = `(() => { const S = G.stage; for (const [k, n] of Object.entries(ST_NEED)) { const [Z, N] = k.split(',').map(Number); for (let i = 0; i < n; i++) { const o = S.mk(Z, N, P.x + rnd(-2, 2), P.y + rnd(-2, 2)); o.age = 1; o.mine = true; } } })()`;
 
 test('не успел к сверхновой — новая звезда из пепла: снова сбор облака, C прошлой — в облаке и в недрах новой', () => {
   const g = toStars();
@@ -38,7 +40,7 @@ test('не успел к сверхновой — новая звезда из �
   g.ev(IGN(.5));
   assert.equal(g.ev('G.stage.phase'), 'core');
   assert.ok(g.ev('G.stage.cnt("6,6")') >= 1, 'углерод прошлой звезды — в недрах новой');
-  g.ev(give('6,6', 2)); g.ev(give('8,8', 2)); g.ev(give('7,7', 1)); g.ev('G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.seen.add("7,7"); G.stage.seen.add("4,4"); G.stage.rs.syn = 1');
+  g.ev(NEED); g.ev('G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.seen.add("7,7"); G.stage.seen.add("4,4"); G.stage.rs.syn = 1');
   g.step(5);
   assert.equal(g.ev('G.stage.failed'), false); assert.notEqual(g.ev('G.stage.doneAt'), null);
   assert.equal(g.ev('G.stage.first'), false, 'не с первой — без бонуса');
@@ -51,7 +53,7 @@ test('успел с первой звезды — много очков свер
   const g = toStars();
   g.ev(IGN(.5));
   const s0 = g.ev('G.score');
-  g.ev(give('6,6', 2)); g.ev(give('8,8', 2)); g.ev(give('7,7', 1)); g.ev('G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.seen.add("7,7"); G.stage.seen.add("4,4"); G.stage.rs.syn = 1');
+  g.ev(NEED); g.ev('G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.seen.add("7,7"); G.stage.seen.add("4,4"); G.stage.rs.syn = 1');
   g.step(5);
   assert.equal(g.ev('G.stage.first'), true);
   const mile = g.ev('G.stage.mile.st * STEP_PTS + G.stage.mile.star * STAR_PTS');

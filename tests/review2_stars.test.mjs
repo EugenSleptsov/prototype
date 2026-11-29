@@ -1,6 +1,8 @@
 // Второе ревью, «Звёзды»: №6б — доля гелия Y с «Ядер» задаёт долю ⁴He в недрах на старте (раньше недра сами доводили её
 // до ~55 %, и Y ничего не решала): больше гелия — углерод раньше, с Y = 0 уровень проходим (водород выгорает в гелий);
-// №8а — выбор массы честный: тяжёлая горячая, но живёт ~50 с (цейтнот), лёгкая спокойная (~130 с), но недра прохладнее.
+// №8а — выбор массы честный: тяжёлая горячая, но живёт мало (цейтнот), лёгкая спокойная, но недра прохладнее.
+// Цель 5, 5, 3 (было 2, 2, 1 — владелец: «очень мало»): сроки 50 → 75 с и 130 → 170 с, профиль тот же — обычный успевает
+// на обеих, на тяжёлой быстрее; медленный на тяжёлой не успевает.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -17,7 +19,7 @@ const IGN = (mu, Y) => `(() => { const S = G.stage; S.heP = ${Y}; S.gas = S.gas.
   const n = Math.round(lerp(S.lo, S.hi, ${mu}));
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.2; S.gas.push(S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1)); }
   S.ignite(P.x, P.y, ${mu}); })()`;
-// бот недр: раз в gap с (±30 %) бросает по заданию — смотрит пунктир (predict) и бросает только то, что попадёт в цель;
+// бот недр: раз в gap с (±30 %) бросает по заданию (сколько O и N — по ST_NEED) — смотрит пунктир (predict) и бросает только то, что попадёт в цель;
 // скорость — середина окна слияния с ошибкой sig·vmax, направление — с ошибкой ang рад; покупает закон, как только хватает ✦.
 // gap 3 — обычный игрок, gap 6 — медленный. stopC — остановиться на первом углероде
 const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
@@ -39,9 +41,9 @@ const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
       if (S.shopItems().length && S.bal() >= ST_COST) S.buy(0);
       const cC = S.cnt('6,6'), cO = S.cnt('8,8'), cN = S.cnt('7,7'), c13 = S.o.filter(o => ok(o) && nkey(o) === '6,7').length;
       let pair = null;
-      if (c13 && cN < 1) pair = pick('6,7', '1,0');
-      if (!pair && cC && cO < 2) pair = pick('6,6', '2,2');
-      if (!pair && cC && cN + c13 < 1) pair = pick('6,6', '1,0');
+      if (c13 && cN < ST_NEED['7,7']) pair = pick('6,7', '1,0');
+      if (!pair && cC && cO < ST_NEED['8,8']) pair = pick('6,6', '2,2');
+      if (!pair && cC && cN + c13 < ST_NEED['7,7']) pair = pick('6,6', '1,0');
       if (!pair) pair = pick('4,4', '2,2');
       if (!pair && !(S.rs.syn && S.cnt('4,4'))) pair = pick('2,2', '2,2');
       if (pair) {
@@ -120,8 +122,8 @@ test('ревью-2 №6б: с Y = 0 уровень проходим — обыч
   }
 });
 
-test('ревью-2 №8а: тяжёлая — горячо, но цейтнот (~50 с), лёгкая — спокойно (~130 с)', () => {
-  assert.ok(toStars().ev('ST_LIFE[1] >= 45 && ST_LIFE[1] <= 60 && ST_LIFE[0] >= 120'), 'сроки жизни');
+test('ревью-2 №8а: тяжёлая — горячо, но цейтнот (~75 с), лёгкая — спокойно (~170 с)', () => {
+  assert.ok(toStars().ev('ST_LIFE[1] >= 60 && ST_LIFE[1] <= 90 && ST_LIFE[0] >= 2 * ST_LIFE[1]'), 'сроки жизни');
   // обычный игрок успевает на обеих, на тяжёлой — быстрее; медленный успевает на лёгкой, а тяжёлая догорает раньше
   // восемь сидов и большинство, а не один сид: бот хаотичен — 28.11 сид 5 после правок чужих уровней (иной расход
   // случайных чисел до «Звёзд») поменял исход 31/54 с на 41/37; на сидах 1–8 тяжёлая быстрее в 5 из 8, в сумме 229 с против 352
@@ -147,13 +149,13 @@ test('ревью-2 №8а: тяжёлая — горячо, но цейтнот 
 test('ревью-2 №8а: время видно — весы показывают срок жизни массы, внизу — «сверхновая через …», за 20 с — предупреждение', () => {
   const g = toStars();
   g.ev(`globalThis.__lbl = []; const L0 = label; label = (t, ...a) => { __lbl.push(String(t)); return L0(t, ...a); }`);
-  // весы: комок у верха полосы — тяжёлая, «живёт 0:50»
+  // весы: комок у верха полосы — тяжёлая, «живёт 1:15»
   g.ev(`(() => { const S = G.stage; S.well = { x: P.x, y: P.y }; S.near = S.hi; S.drawGauge(1); })()`);
   assert.ok(g.ev(`__lbl.some(t => t === 'тяжёлая: горячо, но живёт ' + fmtClock(ST_LIFE[1]))`), g.ev('__lbl.join(" | ")'));
   g.ev(`__lbl.length = 0; (() => { const S = G.stage; S.near = S.lo; S.drawGauge(1); })()`);
   assert.ok(g.ev(`__lbl.some(t => t === 'лёгкая: живёт ' + fmtClock(ST_LIFE[0]) + ', но кислород трудно')`));
   g.ev(`G.stage.well = null; ${IGN(1, .25)}; __lbl.length = 0; G.stage.overlay(1)`);
-  assert.ok(g.ev(`__lbl.some(t => t === 'звезда 100 M☉ · сверхновая через 0:50')`), g.ev('__lbl.join(" | ")'));
+  assert.ok(g.ev(`__lbl.some(t => t === 'звезда 100 M☉ · сверхновая через ' + fmtClock(ST_LIFE[1]))`), g.ev('__lbl.join(" | ")'));
   g.ev('G.stage.clock = G.stage.ignAt + ST_LIFE[1] - 19.5'); g.step(1);
   assert.ok(g.ev(`G.stage.floats.some(f => /звезде осталось 20 с/.test(f.txt))`), 'предупреждение');
   g.ev('__lbl.length = 0; G.stage.overlay(1)');

@@ -59,17 +59,17 @@ test('атомы: часы идут с охоты, но не раньше A_EARL
 // REVIEW_NEON_4 §4 п. 2: часы называют всё несделанное; после провала туманность застыла; шкала — вниз
 const hud = g => g.ev(`(() => { const L = []; const f = label; label = (t, ...r) => { L.push(t); }; G.stage.overlay(1); label = f; return L.join('|'); })()`);
 
-test('атомы: 92 %, но не одет C — часы и стоп-кадр так и говорят (не «успей до 90 %»)', () => {
+test('атомы: 92 %, но не одет последний C — часы и стоп-кадр так и говорят (не «успей до 90 %»)', () => {
   const g = atoms();
-  g.ev('globalThis.__n0 = G.stage.neutral; const S = G.stage; S.clock = A_EARLY; S.neutral = () => .92; S.st.brakes = S.st.relaxed = 1; S.rs.rec = 1; for (const Z of AT_NEED) if (Z !== 6) S.seenN.add(Z)');
+  g.ev('globalThis.__n0 = G.stage.neutral; const S = G.stage; S.clock = A_EARLY; S.neutral = () => .92; S.st.brakes = S.st.relaxed = 1; S.rs.rec = 1; for (const Z of AT_NEED) { S.seenN.add(Z); S.dressed[Z] = S.need[Z] - +(Z === 6); }');
   g.play(2);
   assert.ok(g.ev('G.stage.coolAt') !== null);
-  assert.equal(g.ev('G.stage.left()'), 'одеть C', 'доля уже есть — в списке её нет');
-  assert.match(g.ev('Spot.on && Spot.sub'), /успей: одеть C/);
+  assert.equal(g.ev('G.stage.left()'), 'одеть ещё 1 C', 'доля уже есть — в списке её нет; сколько не хватает — числом');
+  assert.match(g.ev('Spot.on && Spot.sub'), /успей: одеть ещё 1 C/);
   g.ev('Spot.end()');
-  assert.match(hud(g), /остынет сама через 1:\d\d · осталось: одеть C/);
+  assert.match(hud(g), /остынет сама через 1:\d\d · осталось: одеть ещё 1 C/);
   g.ev('G.stage.neutral = () => .8966');
-  assert.equal(g.ev('G.stage.left()'), 'одеть C · 89 % → 90 %');
+  assert.equal(g.ev('G.stage.left()'), 'одеть ещё 1 C · 89 % → 90 %');
   assert.equal(g.ev('JSON.stringify(G.stage.steps()[4].p)'), '[89,90]', '89,66 % — это 89, не «90 из 90»');
   g.ev('G.stage.neutral = __n0');
 });

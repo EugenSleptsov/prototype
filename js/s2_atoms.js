@@ -59,6 +59,12 @@ const atCol = Z => (AT_EL[Z] || [0, [220, 220, 230]])[1];
 // символ с зарядом: O, O⁺, O³⁺
 const ionSym = (Z, ne) => { const Q = Z - ne; return atSym(Z) + (Q > 0 ? (Q > 1 ? sup(Q) : '') + '⁺' : ''); };
 const AT_NEED = [1, 2, 6, 7, 8]; // какие атомы собрать: H, He, C, N, O
+// сколько одеть (владелец: «5/5 — очень мало, хочется больше взаимодействий, больше результатов»; было по одному атому):
+// H и He — AT_HHE; C, N, O — сколько их принесла твоя звезда, но не меньше цели «Звёзд» (ST_NEED) и не больше AT_HMAX.
+// Не выковала или выковала меньше — недостающие несёт пыль соседних сверхновых (dustTick); с титула — цель «Звёзд»
+const AT_HHE = /** @type {Record<number, number>} */ ({ 1: 10, 2: 5 }), AT_HMAX = 8, AT_SPARE = 3;
+/** цель «Звёзд» по элементу (C, N, O) @param {number} Z */
+const atStarNeed = Z => ST_NEED[`${Z},${Z}`] || 1;
 // доля в процентах — вниз: 89,66 % — это 89, не «90 из 90» при незасчитанном шаге (REVIEW_NEON_4 «Атомы» №7)
 /** @param {number} n */
 const aPct = n => Math.floor(n * 100 + 1e-9);
@@ -105,7 +111,7 @@ const Atoms = {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
-    this.advanced = false; this.cheated = false; this.seenN = new Set(); this.phT = 0; this.was = false; this.stroke = 0; this.grab = null; this.trOn = false; this.ink = INK_MAX; this.dry = false;
+    this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.grab = null; this.trOn = false; this.ink = INK_MAX; this.dry = false;
     this.sl = new Sling(this);
     this.st = { brakes: 0, ionized: 0, best: 0, relaxed: 0, cascade: 0, cut: 0, shield: 0, held: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set();
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
@@ -124,13 +130,16 @@ const Atoms = {
       this.ions.push(Object.assign(this.ion(o.Z, o.x, o.y, 1), { vx: o.vx, vy: o.vy, mine: true, src: o }));
     }
     // с нуля — набор по умолчанию в кадре
-    if (!prev) for (const Z of [6, 6, 7, 8, 8, 2, 2, 2, ...Array(14).fill(1)]) {
+    if (!prev) for (const Z of [...[6, 7, 8].flatMap(Z => Array(atStarNeed(Z)).fill(Z)), 2, 2, 2, ...Array(14).fill(1)]) { // тяжёлых — по цели «Звёзд»
       const at = beyondPos(zoomFor(this), 0, true); if (at) this.ions.push(this.ion(Z, at[0], at[1], -Math.random()));
     }
     // C, N, O, что выковала твоя звезда (mine); прочие тяжёлые — чужие: придут пылью соседних сверхновых, позже и реже
     // (с титула звезды не было — набор по умолчанию, чужих нет)
     this.own = this.fromStars ? [6, 7, 8].filter(Z => this.ions.some(i => i.mine && i.Z === Z)) : [6, 7, 8];
     this.alien = [6, 7, 8].filter(Z => !this.own.includes(Z));
+    // сколько одеть: тяжёлых — сколько принесла звезда (ownN), в пределах [цель «Звёзд», AT_HMAX]; H и He — AT_HHE
+    this.ownN = /** @type {Record<number, number>} */ ({}); for (const Z of [6, 7, 8]) this.ownN[Z] = this.fromStars ? this.ions.filter(i => i.mine && i.Z === Z).length : 0;
+    this.need = /** @type {Record<number, number>} */ ({ ...AT_HHE }); for (const Z of [6, 7, 8]) this.need[Z] = clamp(this.ownN[Z], atStarNeed(Z), AT_HMAX);
     // ионы Вселенной — за краем кадра; каждого нужного атома — хотя бы по одному (чужой тяжёлый — нет: он придёт пылью).
     // Мир — тор: ионы по плотности A_DENS во всём торе, за кадром масштаба z1 (камера отъедет — не на глазах)
     const z1 = zoomFor(this), want = popWant(A_DENS, A_CAP, z1), L = torL(this), [fw, fh] = halfView(z1);
@@ -140,9 +149,16 @@ const Atoms = {
       this.ions.push(this.ion(this.cosmicZ(), x, y, 1));
     }
     for (const Z of AT_NEED) if (!this.alien.includes(Z) && !this.ions.some(i => i.Z === Z)) { const at = beyondPos(z1, 1, false) || [P.x + rnd(-8, 8), P.y + rnd(-8, 8)]; this.ions.push(this.ion(Z, at[0], at[1], 1)); }
+    // H и He — в зоне счёта не меньше цели с запасом AT_SPARE: ион из-за края приходит одетым, как туманность вокруг (inflow),
+    // и одеть его нельзя — голые H и He на счёт должны быть здесь с начала (C, N, O сверх своих — пылью, dustTick)
+    for (const Z of [1, 2]) for (let k = this.ions.filter(i => i.Z === Z && this.inNeb(i.x, i.y)).length; k < this.need[Z] + AT_SPARE; k++) {
+      let x = this.zc.x, y = this.zc.y;
+      for (let t = 0; t < 24; t++) { x = this.zc.x + rnd(-1, 1) * (this.zh[0] + A_REFM * .8); y = this.zc.y + rnd(-1, 1) * (this.zh[1] + A_REFM * .8); if (!inView(x, y, .5)) break; }
+      this.ions.push(this.ion(Z, x, y, 1));
+    }
     this.Zsum = this.ions.reduce((s, i) => s + i.Z, 0);
     // строка на старте — что из твоей звезды (с титула звезды не было — молчим)
-    const own = this.own.map(atSym).join(', '), alien = this.alien.map(atSym).join(', ');
+    const own = this.own.map(Z => `${atSym(Z)} ×${this.ownN[Z]}`).join(', '), alien = this.alien.map(atSym).join(', ');
     this.origin = !this.fromStars ? '' : !alien ? `Из твоей звезды: ${own}. Тяжёлые атомы из своей звезды ценятся вдвое`
       : own ? `Из твоей звезды: ${own} (✦ вдвое). ${alien} она не выковала — их принесёт пыль соседних сверхновых: позже и реже`
         : 'Твоя звезда не выковала C, N, O — их принесёт пыль соседних сверхновых: позже и реже';
@@ -184,19 +200,28 @@ const Atoms = {
     io.kDone = io.Z > 2 && io.ne >= 2; // K-оболочку закрыл не ты — награды за неё нет
     return io;
   },
-  // пыль соседних сверхновых: чужой C, N, O, которого ты ещё не одел и которого нет рядом, — из-за края, раз в DUST_GAP
+  // пыль соседних сверхновых: C, N, O, которых не хватает до счёта (одетые и ещё не одетые рядом — меньше нужного), —
+  // из-за края, по одному на элемент раз в DUST_GAP. Чужие (звезда не выковала) и недостающие свои — так же
   dustTick() {
-    if (!this.alien.length || this.clock < DUST_T) return;
-    const m = haloM(), got = [];
-    for (const Z of this.alien) {
-      if (this.seenN.has(Z) || this.clock - (this.dustAt[Z] ?? -1e9) < DUST_GAP) continue;
-      if (this.ions.some(i => !i.dead && i.Z === Z && inView(i.x, i.y, m))) continue;
+    if (this.clock < DUST_T) return;
+    const got = [];
+    for (const Z of [6, 7, 8]) {
+      if (this.clock - (this.dustAt[Z] ?? -1e9) < DUST_GAP || this.shortOf(Z) <= 0) continue;
       const r = rimPos(1), io = this.inflow(this.ion(Z, r.x, r.y, 0)), sp = rnd(.9, 1.4);
       io.ne = Math.min(io.ne, Z - 1); io.kDone = io.ne >= 2; io.dust = true; // хоть один электрон — поймать тебе: иначе атом не засчитать
       io.vx += r.nx * sp; io.vy += r.ny * sp; this.ions.push(io); this.dustAt[Z] = this.clock; got.push(atSym(Z));
     }
     if (got.length && !this.msgs.has('dust')) { this.msgs.add('dust'); msg(`Пыль соседних сверхновых: ${got.join(', ')} — чужие ядра, их мало`); }
   },
+  // сколько атомов Z ещё не хватает до счёта, если одеть все неодетые ионы Z рядом (в кадре с ободком или в счёте доли)
+  /** @param {number} Z */
+  shortOf(Z) {
+    const m = haloM(), near = this.ions.filter(i => !i.dead && i.Z === Z && !i.dn && i.ne - (i.ex || 0) < i.Z && (inView(i.x, i.y, m) || this.counted(i))).length;
+    return this.need[Z] - this.dressed[Z] - near;
+  },
+  /** одето атомов Z из нужных: [сколько, из скольки] @param {number} Z */
+  dressN(Z) { return [Math.min(this.dressed[Z] || 0, this.need[Z]), this.need[Z]]; },
+  dressDone() { return AT_NEED.every(Z => (this.dressed[Z] || 0) >= this.need[Z]); },
   vth() { return 4.5 + 6 * this.Ta; },
   // электрон: any — где угодно в кадре (начало), иначе — из-за края кадра, внутрь
   spawnE(any) {
@@ -423,10 +448,10 @@ const Atoms = {
   },
   // что ещё не сделано — для часов остывания: раньше «успей до 90 %», а провал и при 99 % (не одет C или O, №1)
   left() {
-    const L = [], miss = AT_NEED.filter(Z => !this.seenN.has(Z)).map(atSym), n = this.neutral();
+    const L = [], miss = AT_NEED.filter(Z => (this.dressed[Z] || 0) < this.need[Z]).map(Z => `${this.need[Z] - this.dressed[Z]} ${atSym(Z)}`), n = this.neutral();
     if (!this.st.brakes) L.push('затормозить электрон');
     if (!this.st.relaxed) L.push('осадить электрон');
-    if (miss.length) L.push(`одеть ${miss.join(', ')}`);
+    if (miss.length) L.push(`одеть ещё ${miss.join(', ')}`);
     if (!this.rs.rec) L.push('закон «Рекомбинация»');
     if (n < A_GOAL) L.push(`${aPct(n)} % → 90 %`);
     return L.join(' · ');
@@ -462,6 +487,8 @@ const Atoms = {
     if (io.ne >= io.Z) { // нейтральный атом — своими руками дороже
       Codex.note('a:' + io.Z); pts += me && (io.hN || 0) * 2 >= io.Z ? 4 : 2; if (!txt || how === 'self') txt = s; // ручная цена — если хотя бы половину электронов поймал ты
       if (!this.seenN.has(io.Z)) { this.seenN.add(io.Z); pts += 10; txt = `НОВЫЙ АТОМ ${s} · ${elemOf(io.Z)[1].toLowerCase()}`; big = true; Sfx.play('fresh'); }
+      // счёт шага «Одеть ядра»: каждый ион — раз (выбил свет и одел снова — не второй атом); сколько из скольки — в надписи
+      if (!io.dn && io.Z in this.dressed) { io.dn = true; this.dressed[io.Z]++; if (io.mine && io.Z >= 6) this.dnOwn++; const [d, n] = [this.dressed[io.Z], this.need[io.Z]]; if (d <= n) txt += ` · ${s} ${d}/${n}`; }
       fxFlash(io.x, io.y, 1.4, atCol(io.Z), .6);
       if (io.mine && io.Z >= 6) { pts *= 2; txt += ' · из своей звезды ×2'; } // выкованное тобой вещество — дороже: переждать «Звёзды» не то же самое
     }
@@ -526,13 +553,14 @@ const Atoms = {
 
   // ---------- задание ----------
   steps() {
-    const n = this.neutral(), touch = isTouch(), wait = this.alien.filter(Z => !this.seenN.has(Z)).map(atSym).join(', ');
+    const n = this.neutral(), touch = isTouch(), wait = this.alien.filter(Z => (this.dressed[Z] || 0) < this.need[Z]).map(atSym).join(', ');
     const dust = wait ? ` · ${wait} — не из твоей звезды: ${this.clock < DUST_T ? `пыль соседних сверхновых через ${Math.ceil(DUST_T - this.clock)} с` : 'их приносит пыль соседних сверхновых, она редкая'}` : '';
     const hunt = this.huntList().length;
     return [
       { t: 'Затормозить электрон', h: `${touch ? 'провести пальцем' : 'зажать мышь и провести'} поперёк его пути`, s: 'электрон замедлился', d: this.st.brakes > 0 },
       { t: 'Осадить пойманный электрон', h: 'он дрожит на внешней орбите: провести следом через атом', s: 'спектральная линия', d: this.st.relaxed > 0 },
-      { t: 'Одеть ядра электронами', h: 'заторможенные электроны садятся на ион; ион — рогаткой под них · гелий и закрытую K-оболочку жёсткий свет не берёт' + dust, items: AT_NEED.map(Z => [atSym(Z), this.seenN.has(Z)]), s: 'H, He, C, N, O', d: AT_NEED.every(Z => this.seenN.has(Z)) },
+      { t: 'Одеть ядра электронами', h: `заторможенные электроны садятся на ион; ион — рогаткой под них · ${this.fromStars && this.own.length ? 'C, N, O: сколько выковала твоя звезда' : 'C, N, O: сколько нужно звезде к сверхновой'} · гелий и закрытую K-оболочку жёсткий свет не берёт` + dust,
+        items: AT_NEED.map(Z => { const [d, n] = this.dressN(Z); return [`${atSym(Z)} ${d}/${n}`, d >= n]; }), s: 'H, He, C, N, O', d: this.dressDone() },
       { t: 'Сформировать закон «Рекомбинация»', h: `${touch ? 'в лавке' : 'клавиша 1'} за ${A_COST} ✦`, s: 'рекомбинация', d: this.rs.rec > 0, res: 'rec' },
       { t: 'Погасить свечение туманности', h: this.sparse() ? 'в кадре пусто — это не туманность: вернись туда, где ионы' : hunt ? `осталось одеть голые ионы (${hunt}): они отмечены, за краем кадра — стрелки к ним` : `голые ионы и свободные электроны светятся и греют газ — молекулам в нём не выжить: нейтрализовать 90 %${this.rs.rec ? `. Закон «Рекомбинация» даёт до ${REC_TOP * 100} %, остальное следом` : ''}`, p: [Math.min(90, aPct(this.nEnd ?? n)), 90], s: 'газ нейтральный', d: !this.failed && (this.nEnd ?? n) >= A_GOAL },
     ];
@@ -550,9 +578,9 @@ const Atoms = {
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 1, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   tally() {
     const n = this.caps.hand + this.caps.auto, [at, all] = this.aEnd ?? this.atomsN(); // те же атомы, что в доле, и на тот же миг
-    return { name: 'Атомы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['доля нейтральных', `${aPct(this.nEnd ?? this.neutral())} % из 90`], ['нейтральных атомов', `${at} из ${all}`], ['электроны следом', this.caps.hand], ['электроны от Вселенной', this.caps.auto], ['осажено следом · каскадом', `${this.st.relaxed} · ${this.st.cascade}`], ['УФ перечёркнуто', this.st.cut]], auto: [this.caps.auto, n], stars: this.stars };
+    return { name: 'Атомы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['доля нейтральных', `${aPct(this.nEnd ?? this.neutral())} % из 90`], ['нейтральных атомов', `${at} из ${all}`], ['одето H · He · C · N · O', AT_NEED.map(Z => this.dressed[Z] || 0).join(' · ')], ...(this.dnOwn ? [['C, N, O своей звезды', this.dnOwn]] : []), ['электроны следом', this.caps.hand], ['электроны от Вселенной', this.caps.auto], ['осажено следом · каскадом', `${this.st.relaxed} · ${this.st.cascade}`], ['УФ перечёркнуто', this.st.cut]], auto: [this.caps.auto, n], stars: this.stars };
   },
-  cheat() { this.cheated = true; for (const io of this.ions) { io.ne = io.Z; io.ex = 0; this.seenN.add(io.Z); } for (const Z of AT_NEED) this.seenN.add(Z); this.st.brakes++; this.st.relaxed++; this.rs.rec = 1; },
+  cheat() { this.cheated = true; for (const io of this.ions) { io.ne = io.Z; io.ex = 0; this.seenN.add(io.Z); } for (const Z of AT_NEED) { this.seenN.add(Z); this.dressed[Z] = Math.max(this.dressed[Z] || 0, this.need[Z]); } this.st.brakes++; this.st.relaxed++; this.rs.rec = 1; },
 
   // ---------- рисование ----------
   draw(al) {
