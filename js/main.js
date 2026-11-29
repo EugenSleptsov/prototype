@@ -265,13 +265,12 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && G.started && document.activeElement !== pname) { Codex.open(); return; }
   if (e.code === 'KeyK' && document.activeElement !== pname && !Cine.stop) { Ctl.open(); return; }
   if (!G.started) return;
-  // школа: Esc с чем-то в руке — «разжать» (как в игре); с пустой рукой — пропуск школы («Частицы» №8)
-  if (e.code === 'Escape' && G.stage.school) { if (!stDrop() && G.stage.endSchool) G.stage.endSchool(false); return; }
   if (G.stage.sling && /^Arrow/.test(e.code)) e.preventDefault(); // стрелки двигают карту, а не страницу
   if (e.code === 'Space' && !G.paused) { e.preventDefault(); G.stage.dash && G.stage.dash(); }
   if (!G.paused && (e.code === 'Enter' || e.code === 'NumpadEnter')) G.stage.enterKey && G.stage.enterKey();
   if (e.code === 'KeyX' && !G.paused) { if (G.stage.detach) G.stage.detach(); else stDrop(); }
-  if (e.code === 'Escape' && !G.paused && !stDrop()) Menu.open(); // в руке ничего — Esc открывает меню
+  // Esc везде одно: разжать, иначе главное меню (и в школе; пропуск школы — её кнопкой, ответ автора на REVIEW_FABLE_5 §5 в. 7)
+  if (e.code === 'Escape' && !G.paused && !stDrop()) Menu.open();
   if (e.code === 'KeyH' && !G.paused) helpAgain();
   if (/^Digit[1-9]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (G.paused) G.stage.pick && G.stage.pick(i); else G.stage.buy && G.stage.buy(i); }
   if (G.paused && (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); G.stage.closeCard && G.stage.closeCard(); return; }
@@ -360,7 +359,7 @@ function startRun() {
   jumpTo(G.fromI);
 }
 document.getElementById('go').onclick = startRun;
-// Школа жестов — пролог «Частиц» (до частиц, в поле инфляции): кнопка внизу и Esc — пропустить
+// Школа жестов — пролог «Частиц» (до частиц, в поле инфляции): кнопка внизу — пропустить
 document.getElementById('tutskip').onclick = () => { const S = G.stage; if (S.endSchool) S.endSchool(false); };
 
 // ---------- цикл ----------

@@ -990,7 +990,8 @@ const Quarks = {
     if (!G.prev) hudTask(al, this.tk, `УРОВЕНЬ 2 · ГЛАВА ${hChap(Math.max(CH_COLOR, this.chapOf()))} ИЗ ${HCH_N}`, this.steps(), this.stars, `К ядрам: ${p} p⁺ · ${n} n⁰`);
     if (!G.prev && this.doneAt === null) {
       const rest = Math.max(0, this.coolT - this.cool), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
-      label(this.warm() ? `белое ${Math.round(this.white() * 100)} % · плазма горячая: держит всё` : `${this.chap >= CH_GOAL ? `своих ${Math.min(this.ownN(), OWN_N)}/${OWN_N}` : `белое ${Math.round(this.white() * 100)} %`} · нуклонов ${p + n}/${GOAL_N} · остынет через ${fmtClock(rest)}`, G.W / 2, aboveShop(), 13, this.warm() ? [255, 205, 170] : c, .85 * al, 700);
+      // «белое %» — пока учат цвет (тёплые главы); с «Холода» — то, что считает цель (ответ автора, REVIEW_FABLE_5 §5 в. 7)
+      label(this.warm() ? `белое ${Math.round(this.white() * 100)} % · плазма горячая: держит всё` : `${this.chap >= CH_GOAL ? `своих ${Math.min(this.ownN(), OWN_N)}/${OWN_N} · ` : ''}нуклонов ${p + n}/${GOAL_N} · остынет через ${fmtClock(rest)}`, G.W / 2, aboveShop(), 13, this.warm() ? [255, 205, 170] : c, .85 * al, 700);
     }
     hudBanner(this.banner, 'УРОВЕНЬ 2 · 10⁻⁶ с', 'Адроны', this.nSaved ? `${this.nSaved} сбережённых кварков: всё должно стать белым` : 'всё должно стать белым: три цвета или цвет и антицвет', al, 'из кварков → протоны и нейтроны → без них не будет ни одного ядра');
     ctx.globalAlpha = 1;

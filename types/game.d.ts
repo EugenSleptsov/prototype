@@ -135,6 +135,10 @@ interface Q {
   flung: number; p0?: number; qt?: number; ql?: number; v?: number; thrown?: boolean; thrHit?: boolean; sib?: Q | null; mate?: Q | null;
   /** ступень удара при отпускании (действует 3 с с lvAt) */
   lv: number | null; lvAt: number;
+  /** первая пара e⁻ e⁺ рукой: летит прямо, не аннигилирует */
+  calm?: boolean;
+  /** струя первого глюона, которую не исследовать: гаснет */
+  veil?: boolean;
   /** гаснет (−1 — нет); «твоё» на виду, секунды; отброшен щитом; втягивается щитом */
   fade: number; mine: number; rep: number; /** отброшен ударом щита — уходит насовсем */ ej?: boolean; pull: number;
   /** рождена самой Вселенной (исследованное «Генерация X»), а не тобой */

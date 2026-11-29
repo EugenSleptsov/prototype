@@ -26,14 +26,14 @@ test('звёзды: «Звёздный синтез» куёт только уг
   assert.equal(be, 1, '⁸Be + ⁴He → ¹²C — закон куёт');
 });
 
-test('молекулы: после «Синтеза» собранное рогаткой тоже идёт в «Первичный бульон»', () => {
+test('молекулы: собранное рогаткой идёт в «Первичный бульон» с первой молекулы, и после «Синтеза» тоже', () => {
   const g = toStage('molecules');
   g.ev(`(() => { const S = G.stage; S.freeSlots = () => 0; S.counts = () => ({ H: 2, O: 1 }); })()`);
   g.ev(`G.stage.afterMerge(G.stage.m[0], 'hand', 0, 0)`);
-  assert.equal(g.ev('G.stage.st.soup'), 0, 'до исследования рогатка в бульон не идёт');
+  assert.equal(g.ev('G.stage.st.soup'), 1, 'рогаткой — в бульон и до закона (ответ автора, урок 72)');
   g.ev(`G.stage.res.add('H₂O'); G.stage.afterMerge(G.stage.m[0], 'hand', 0, 0); G.stage.afterMerge(G.stage.m[0], 'auto', 0, 0)`);
-  assert.equal(g.ev('G.stage.st.soup'), 2);
-  assert.equal(g.ev(`G.stage.steps().find(s => s.t.startsWith('Первичный бульон')).p[0]`), 2);
+  assert.equal(g.ev('G.stage.st.soup'), 3);
+  assert.equal(g.ev(`G.stage.steps().find(s => s.t.startsWith('Первичный бульон')).p[0]`), 3);
 });
 
 test('лавка частиц: пункт «для задания» не отрезается, даже если исследований много', () => {

@@ -445,11 +445,11 @@ const Mols = {
     // в бульон — чья молекула: рукой хотя бы половина связей; начатое тобой и достроенное законом сверх его доли — твоё
     const hb = host.hb || 0; let own = !src ? src : hb * 2 >= hb + (host.ab || 0) ? 'hand' : 'auto';
     if (own === 'auto' && hb > 0 && this.st.soupU >= M_SOUP_UNI) own = 'hand';
-    if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' ? this.res.size > 0 : this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `молекула с C, N или O — в бульон: ценность — тяжёлые атомы × связи. ${M_SOUP} — бульон готов; законы сварят не больше ${M_SOUP_UNI}`);
+    if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `молекула с C, N или O — в бульон: ценность — тяжёлые атомы × связи. ${M_SOUP} — бульон готов; законы сварят не больше ${M_SOUP_UNI}`);
     if (heavy(cp) && own === 'auto' && this.st.soupU < M_SOUP_UNI && this.st.soup < M_SOUP) {
       this.st.soupU++; sv = this.toSoup(host, cp, 'auto');
       if (this.st.soupU === M_SOUP_UNI) tipMsg('mols:soupU', `Законы сварили ${M_SOUP_UNI} из ${M_SOUP}: остальное бульону — рогаткой`);
-    } else if (heavy(cp) && own === 'hand' && this.res.size && this.st.soup < M_SOUP) sv = this.toSoup(host, cp, 'hand');
+    } else if (heavy(cp) && own === 'hand' && this.st.soup < M_SOUP) sv = this.toSoup(host, cp, 'hand'); // рукой — в бульон с первой молекулы, и до закона (ответ автора, REVIEW_FABLE_5 §5 в. 6)
     Codex.note('m:' + cp.f);
     if (!this.found.includes(cp.f)) {
       this.found.push(cp.f); this.kn += 15; Sfx.play('fresh');
