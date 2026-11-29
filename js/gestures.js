@@ -48,11 +48,15 @@ const gestItem = (svg, label) => `<span class="gest">${svg}<span>${label}</span>
 // тот же значок — на холсте (подсказки у детектора): картинка из SVG, собирается один раз
 /** @type {Record<string, HTMLImageElement>} */
 const gestImgs = {};
-/** @param {'move' | 'click' | 'hold' | 'release' | 'wheel'} k @param {number} x @param {number} y — центр @param {number} h — высота, px @param {number} a */
+// k — значок GEST ('move', 'click', 'hold', 'release', 'rclick', 'wheel') или клавиша 'key:X'
+/** @param {string} k @param {number} x @param {number} y — центр @param {number} h — высота, px @param {number} a */
 function gestDraw(k, x, y, h, a) {
   if (typeof Image === 'undefined') return;
   let im = gestImgs[k];
-  if (!im) { im = gestImgs[k] = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(GEST[k]()); }
+  if (!im) {
+    const [g, arg] = k.split(':'), f = /** @type {Record<string, (t?: string) => string>} */ (/** @type {unknown} */ (GEST))[g]; if (!f) return;
+    im = gestImgs[k] = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(f(arg));
+  }
   if (!im.complete || !im.naturalWidth) return;
   const w = h * im.naturalWidth / im.naturalHeight;
   ctx.globalAlpha = a; ctx.drawImage(im, x - w / 2, y - h / 2, w, h); ctx.globalAlpha = 1;

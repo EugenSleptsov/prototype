@@ -8,8 +8,8 @@ test('школа жестов пройдена — дальше раскачка
   const g = loadGame({ seed: 1 });
   g.ev(`document.getElementById('go').onclick(); __step(110); mouse.clicked = true; mouse.down = true; __step(1); mouse.down = false;`);
   assert.equal(g.ev('!!G.stage.school'), true, 'новичок — в школе жестов');
-  g.ev(`(() => { const S = G.stage; S.school.i = SCHOOL.length - 1; S.schoolSpawn(); S.schoolOk(); })()`); // последняя сцена сдана
-  g.play(240);
+  g.ev(`(() => { const S = G.stage; S.school.i = SCH_I('fin'); S.schoolSpawn(); })()`); // последняя сцена — «Обучение пройдено»
+  g.play(60); g.ev('mouse.clicked = true'); g.play(240); // клик — дальше
   assert.equal(g.ev('!!G.stage.school'), false, 'школа кончилась');
   assert.equal(g.ev('G.stage.epDone'), false, 'эпоха 1 не засчитана');
   g.ev(PREP.pump());

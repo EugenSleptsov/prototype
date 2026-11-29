@@ -1,0 +1,146 @@
+// Школа жестов, 29.11 (игрок: «пауз почти нет, а это самый важный этап»; «раскидал два круга — как собрать?»; «разжать без
+// удара: не справляется — явно показать паузой»; «переход к рогатке резкий — картинками, чему научился»; «шарик всё падает —
+// резинку туже, только в обучении»; «после рогатки — завершающий экран»; «жесты невозможно перепройти»). Урок GDD 68.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame } from './harness.mjs';
+
+const sch = (g, e) => JSON.parse(g.ev(`JSON.stringify(${e})`));
+// начать забег и войти в школу (первое нажатие проявляет поле)
+const toSchool = (opts = {}) => {
+  const g = loadGame(opts);
+  g.ev(`document.getElementById('go').onclick()`); g.step(110);
+  g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1);
+  return g;
+};
+const scene = g => g.ev('G.stage.school && SCHOOL[G.stage.school.i]');
+const to = (g, k) => g.ev(`G.stage.school.i = SCH_I('${k}') - 1; G.stage.schoolNext()`);
+const spot = g => g.ev('Spot.on ? Spot.txt : null');
+// стоп-кадр показан — снять (клик «дальше»)
+const skip = g => { g.ev('Spot.t = 1; Spot.skip()'); g.play(1); };
+
+test('школа: каждый жест начинается стоп-кадром со сценкой жеста; пока стоп-кадр, сцена стоит', () => {
+  const g = toSchool();
+  assert.equal(scene(g), 'move');
+  g.play(150);
+  assert.equal(spot(g), 'Круг: это ты');
+  assert.ok(g.ev('typeof Spot.o.anim === "function"'), 'в пятне — сценка: курсор сам ведёт круг');
+  g.play(30, true); g.ev('render()'); // сценка рисуется без ошибок
+  assert.doesNotMatch(g.ev('Spot.sub'), /—/, 'без длинного тире');
+  skip(g);
+  for (const [k, t] of [['look', 'Посмотреть'], ['join', 'Свести два'], ['drop', 'Разжать без удара'], ['sling', 'Рогатка']]) {
+    to(g, k); g.play(150);
+    assert.equal(spot(g), t, `сцена ${k}`);
+    g.ev('render()');
+    skip(g);
+  }
+});
+
+test('школа: картинки «Ты научился» перед рогаткой и «Обучение пройдено» после; панели приглушены; клик — дальше', () => {
+  const g = toSchool();
+  to(g, 'sum'); g.play(2);
+  assert.equal(spot(g), null, 'на картинках стоп-кадра нет');
+  assert.ok(g.ev(`document.body.classList.contains('spotting')`), 'панели страницы приглушены');
+  g.ev('render()');
+  g.step(60); g.ev('mouse.clicked = true'); g.step(1);
+  assert.equal(scene(g), 'sling');
+  g.play(150); assert.equal(spot(g), 'Рогатка'); skip(g);
+  assert.ok(!g.ev(`document.body.classList.contains('spotting')`), 'картинки ушли — панели снова видны');
+  to(g, 'fin'); g.ev('render()');
+  g.step(60); g.ev('mouse.clicked = true'); g.step(1);
+  assert.equal(g.ev('G.stage.school'), null, 'обучение пройдено — дальше раскачка');
+  assert.equal(g.ev(`Known.has('gest:school')`), true);
+});
+
+test('школа: Esc на последней картинке — школа пройдена, а не пропущена', () => {
+  const g = toSchool();
+  to(g, 'fin');
+  g.ev(`globalThis.__m = []; const f = msg; msg = t => { __m.push(t); return f(t); }`);
+  g.ev('G.stage.endSchool(false)');
+  assert.ok(!sch(g, '__m').some(t => /пропущена/.test(t)));
+});
+
+test('школа: разжатая пара улетает, но через миг сходится обратно к кругу — её снова можно свести', () => {
+  const g = toSchool();
+  to(g, 'join');
+  g.ev('(() => { const S = G.stage.school; for (const b of S.fl) { b.x = P.x + (b.x - P.x) * .3; b.y = P.y + (b.y - P.y) * .3; } })()');
+  g.ev('mouse.clicked = true; mouse.down = true'); g.step(30);
+  assert.equal(g.ev('G.stage.school.cap && G.stage.school.cap.length'), 2);
+  assert.equal(g.ev('stDrop()'), true);
+  g.step(60);
+  const far = g.ev('Math.max(...G.stage.school.fl.map(b => Math.hypot(b.x - P.x, b.y - P.y)))');
+  assert.ok(far > g.ev('G.stage.fr()') * .7, 'разлетелись: ' + far);
+  g.step(60 * 5);
+  const back = sch(g, 'G.stage.school.fl.map(b => Math.hypot(b.x - P.x, b.y - P.y))');
+  for (const d of back) assert.ok(d < g.ev('G.stage.fr()'), 'вернулись в поле круга: ' + back);
+});
+
+test('школа «Разжать»: отпустил вместо правой кнопки — стоп-кадр «как»; держишь пару — у круга значок правой кнопки', () => {
+  const g = toSchool();
+  to(g, 'drop'); g.play(150); skip(g);
+  g.ev('(() => { const S = G.stage.school; for (const b of S.fl) { b.x = P.x + (b.x - P.x) * .3; b.y = P.y + (b.y - P.y) * .3; } })()');
+  g.ev('mouse.clicked = true; mouse.down = true'); g.step(30);
+  assert.equal(g.ev('G.stage.schoolHint()[1]'), 'rclick', 'значок жеста: правая кнопка');
+  assert.doesNotMatch(g.ev('G.stage.schoolHint()[0]'), /—/);
+  g.ev('render()');
+  g.ev('mouse.down = false'); g.step(2);
+  assert.equal(g.ev('G.stage.school.miss'), 1);
+  g.play(150);
+  assert.equal(spot(g), 'Отпустил: это удар');
+  assert.match(g.ev('Spot.sub'), /правую/);
+});
+
+test('школа «Рогатка»: резинка тугая только в школе; вывалился дважды — стоп-кадр; четыре слабых броска — «Сильнее»', () => {
+  const g = toSchool();
+  to(g, 'sling'); g.play(150); skip(g);
+  assert.equal(g.ev('G.stage.school.bw.stiff'), true);
+  assert.ok(!g.ev('G.stage.inf.stiff'), 'в прологе резинка обычная');
+  // слабые броски
+  for (let i = 0; i < 4; i++) {
+    g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
+    g.ev(`mouse.x = G.stage.school.bw.p0[0] - .3 * slingFullPx()`); g.step(1); g.ev('mouse.down = false'); g.step(60 * 3);
+  }
+  assert.equal(g.ev('G.stage.school.thr'), 4);
+  g.play(2);
+  assert.equal(spot(g), 'Сильнее');
+  skip(g);
+  // вывалился дважды (резинку делаем обычной: тугой со дна не перетянуть)
+  for (let i = 0; i < 2; i++) {
+    g.step(60 * 6);
+    g.ev('G.stage.school.bw.stiff = false; G.stage.school.bw.kS = undefined');
+    g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
+    g.ev(`mouse.x = G.stage.school.bw.p0[0] + slingFullPx()`); g.step(1); g.ev('mouse.down = false'); g.step(60 * 2);
+  }
+  assert.equal(g.ev('G.stage.school.miss'), 2);
+  g.play(2);
+  assert.equal(spot(g), 'Шарик вывалился');
+  // тугая резинка рисуется (дрожит, пунктир до курсора)
+  g.ev('G.stage.school.bw.stiff = true'); skip(g);
+  g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
+  g.ev(`mouse.x = G.stage.school.bw.p0[0] + slingFullPx()`); g.step(1, true);
+  assert.equal(g.ev('G.stage.school.bw.tight'), true);
+  assert.equal(g.ev('G.stage.schoolHint()[0]'), 'туго: отпускай');
+});
+
+test('«Жесты» на пути уровней: школу можно пройти заново, хоть она и пройдена', () => {
+  const g = loadGame({ storage: { 'proto.known': JSON.stringify(['gest:school']) } });
+  g.ev(`document.getElementById('path').onclick({ target: { closest: () => ({ dataset: { i: '-1' } }) } })`);
+  assert.equal(g.ev('G.gest'), true);
+  assert.equal(g.ev(`document.getElementById('go').textContent`), 'Начать: Жесты');
+  g.ev(`document.getElementById('go').onclick()`); g.step(110);
+  g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1);
+  assert.ok(g.ev('!!G.stage.school'), 'школа снова');
+  g.ev('G.stage.endSchool(false)');
+  assert.equal(g.ev('G.gest'), false, 'один раз: следующий забег — как обычно');
+  // другой уровень на пути снимает «Жесты»
+  g.ev(`document.getElementById('path').onclick({ target: { closest: () => ({ dataset: { i: '-1' } }) } })`);
+  g.ev(`document.getElementById('path').onclick({ target: { closest: () => ({ dataset: { i: '2' } }) } })`);
+  assert.equal(g.ev('G.gest'), false); assert.equal(g.ev('G.fromI'), 2);
+});
+
+test('школа: тексты без длинного тире и без слов о месте на экране', () => {
+  const g = toSchool();
+  const T = sch(g, `Object.values(schTxt(false)).concat(Object.values(schTxt(true))).flat()`);
+  const steps = sch(g, 'G.stage.schoolSteps().flatMap(s => [s.t, s.h, s.s])');
+  for (const t of [...T, ...steps]) { assert.doesNotMatch(t, /—/, t); assert.doesNotMatch(t, /справа|слева|внизу|сверху/, t); }
+});

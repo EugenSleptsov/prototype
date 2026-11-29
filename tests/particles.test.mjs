@@ -282,7 +282,7 @@ const sling = (g, k) => { g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.d
 // пройти «Рогатку»: дважды довести размах почти до края — шарик лежит на дне или замер на краю хода: поймать,
 // оттянуть (по прицелу) до 0,93 и отпустить
 const passSling = g => {
-  for (let t = 0; t < 60 * 20 && g.ev('!!G.stage.school && G.stage.school.i === 4'); t++) {
+  for (let t = 0; t < 60 * 20 && g.ev(`!!G.stage.school && G.stage.school.i === SCH_I('sling')`); t++) {
     const B = sch(g, '(B => ({ u: B.u, v: B.v, A: B.A, out: B.out }))(G.stage.school.bw)');
     if (!g.ev('G.stage.school.done') && !B.out && (B.A < .02 || Math.abs(B.v) < .3 && Math.abs(B.u) > .5)) {
       g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
@@ -293,6 +293,8 @@ const passSling = g => {
     g.step(1, true);
   }
 };
+// картинки школы («Ты научился», «Обучение пройдено»): клик — дальше, не раньше 0,8 с
+const card = g => { g.step(60); g.ev('mouse.clicked = true'); g.step(1); };
 test('школа жестов: впервые пролог учит жесты игры — вести, посмотреть, свести, разжать, рогатка; без очков; потом раскачка, во второй раз — сразу она', () => {
   const g = loadGame();
   g.ev(`document.getElementById('go').onclick()`); g.step(110);
@@ -335,8 +337,14 @@ test('школа жестов: впервые пролог учит жесты �
   assert.equal(g.ev('stCanDrop()'), true, '✕ на сенсоре видна: есть что разжать');
   assert.equal(g.ev('stDrop()'), true);
   g.step(90, true);
-  assert.equal(g.ev('G.stage.school.i'), 4, 'разжать — освоено; дальше рогатка');
+  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sum', 'разжать — освоено; дальше картинки: чему научился');
+  g.ev('mouse.clicked = true'); g.step(1);
+  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sum', 'сразу клик не уводит: картинки видны хотя бы миг');
+  card(g);
+  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sling', 'дальше рогатка');
   passSling(g);
+  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'fin', 'рогатка освоена: «Обучение пройдено»');
+  card(g);
   assert.equal(g.ev('G.stage.school'), null, 'жесты освоены — дальше раскачка');
   assert.equal(g.ev('G.score'), score0, 'школа очков не даёт: её проходят не все');
   assert.ok(!g.ev(`document.body.classList.contains('tut')`));
@@ -365,8 +373,8 @@ test('школа «Рогатка»: та же чаша, что в пролог�
   const g = loadGame();
   g.ev(`document.getElementById('go').onclick()`); g.step(110);
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1, true);
-  g.ev(`G.stage.school.i = 3; G.stage.schoolNext()`);
-  assert.equal(g.ev('G.stage.school.i'), 4);
+  g.ev(`G.stage.school.i = SCH_I('sum'); G.stage.schoolNext()`);
+  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sling');
   assert.equal(g.ev('G.stage.finger'), true, 'рогатка — пальцем, как в прологе');
   const p0 = sch(g, '[P.x, P.y]');
   g.step(120, true);
@@ -380,8 +388,15 @@ test('школа «Рогатка»: та же чаша, что в пролог�
   for (let i = 1; i < tops.length; i++) assert.ok(tops[i] < tops[i - 1], 'размах тает: ' + tops);
   assert.equal(g.ev('G.stage.school.n'), 0);
   assert.deepEqual(sch(g, '[P.x, P.y]'), p0, 'круг стоит: чаша неподвижна');
-  // перетянул: прицел красный, шарик вываливается, новый — на дне
+  // тугая резинка (только в школе): с полной резинкой со дна шарик не вываливается — дальше доли kS она тянется туже
   g.step(60 * 6, true);
+  g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1); g.ev(`mouse.x = G.stage.school.bw.p0[0] + slingFullPx()`); g.step(1);
+  assert.equal(g.ev('G.stage.school.bw.tight'), true, 'туго');
+  assert.ok(g.ev('G.stage.bowlAim(G.stage.school.bw)') < 1, 'со дна не перетянуть');
+  assert.ok(g.ev('G.stage.bowlAim(G.stage.school.bw)') >= .85, 'туго — значит у края');
+  g.ev('G.stage.bowlCancel(G.stage.school.bw)'); g.step(1);
+  // перетянул (резинка обычная, как в игре): прицел красный, шарик вываливается, новый — на дне
+  g.ev('G.stage.school.bw.stiff = false; G.stage.school.bw.kS = undefined');
   const aim = sling(g, 1);
   assert.ok(aim > 1, 'прицел: за край — ' + aim);
   g.step(60, true);
@@ -391,6 +406,8 @@ test('школа «Рогатка»: та же чаша, что в пролог�
   assert.equal(g.ev('G.stage.school.bw.out'), 0); assert.equal(g.ev('G.stage.school.bw.u'), 0, 'новый шарик — на дне');
   // освоить: размах почти до края дважды
   passSling(g);
+  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'fin');
+  card(g);
   assert.equal(g.ev('G.stage.school'), null, 'рогатка освоена — школа кончилась');
   assert.equal(g.ev(`Known.has('gest:school')`), true);
 });

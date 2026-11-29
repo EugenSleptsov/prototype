@@ -42,15 +42,17 @@ document.getElementById('ctl').onclick = () => Ctl.open();
 // путь Вселенной в заставке; готовые уровни можно нажать — забег начнётся с него (проверить уровень, не проходя всё заново)
 G.fromI = 0;
 function drawPath() {
-  document.getElementById('path').innerHTML = LADDER.map((n, i) => (i ? `<i style="animation-delay:${i * .12}s">→</i>` : '') +
-    `<span data-i="${i}" class="${i === G.fromI ? 'on ' : ''}${i < STAGES.length ? 'pick' : i === LADDER.length - 1 ? 'goal' : 'soon'}" style="animation-delay:${i * .12}s"${i < STAGES.length ? ` title="начать с уровня «${n}»"` : ''}>${n}</span>`).join('') +
-    `<span class="from">${G.fromI ? `начать с уровня «${LADDER[G.fromI]}»: счёт не пойдёт в общую таблицу` : 'уровень можно выбрать: забег начнётся с него'}</span>`;
-  document.getElementById('go').textContent = G.fromI ? `Начать: ${LADDER[G.fromI]}` : 'Начать';
+  // «Жесты» — школа жестов перед «Частицами»: пройти её заново (игрок 29.11: «невозможно перепройти»)
+  document.getElementById('path').innerHTML = `<span data-i="-1" class="pick school${G.gest ? ' on' : ''}" title="пройти школу жестов заново">Жесты</span><i>→</i>` +
+    LADDER.map((n, i) => (i ? `<i style="animation-delay:${i * .12}s">→</i>` : '') +
+    `<span data-i="${i}" class="${i === G.fromI && !G.gest ? 'on ' : ''}${i < STAGES.length ? 'pick' : i === LADDER.length - 1 ? 'goal' : 'soon'}" style="animation-delay:${i * .12}s"${i < STAGES.length ? ` title="начать с уровня «${n}»"` : ''}>${n}</span>`).join('') +
+    `<span class="from">${G.gest ? 'забег начнётся со школы жестов: все жесты игры по одному' : G.fromI ? `начать с уровня «${LADDER[G.fromI]}»: счёт не пойдёт в общую таблицу` : 'уровень можно выбрать: забег начнётся с него'}</span>`;
+  document.getElementById('go').textContent = G.gest ? 'Начать: Жесты' : G.fromI ? `Начать: ${LADDER[G.fromI]}` : 'Начать';
 }
 drawPath();
 document.getElementById('path').onclick = e => {
   const el = /** @type {HTMLElement} */ (e.target).closest('span.pick'); if (!el) return;
-  G.fromI = +el.dataset.i; drawPath();
+  const i = +(el.dataset.i || 0); G.gest = i < 0; G.fromI = Math.max(0, i); drawPath();
   document.getElementById('path').querySelectorAll('span, i').forEach(s => { s.style.animation = 'none'; }); // без повторного въезда
 };
 // забег не с начала: сразу нужный уровень (каждый умеет начаться и без предыдущего)
