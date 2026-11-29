@@ -379,6 +379,8 @@ const Cine = {
 const CINE_K = new Set(['ph', 'H']);
 function showCard(k, first, extra, rx) {
   const s = SM[k], el = document.getElementById('card');
+  const st = /** @type {any} */ (G.stage);
+  if (st && st.teachCard && st.teachCard(k)) return; // уровень объясняет сам, стоп-кадрами (первый свет)
   // впервые в жизни: первый свет и поле Хиггса — кадр-пауза на весь экран; остальное — сцена без остановки (с замедлением)
   if (first && !CINE_K.has(k)) {
     showScene(`<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +

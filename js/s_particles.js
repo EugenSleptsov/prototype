@@ -237,6 +237,50 @@ const schTxt = tc => ({
   slingOut: ['Шарик вывалился', 'резинка была слишком длинной.\nТяни, пока она не станет тугой, и сразу отпускай'],
   slingWeak: ['Сильнее', 'шарик не долетел до золотого края.\nТяни дальше, пока резинка не станет тугой, и отпускай'],
 });
+// Законы вещества впервые в лавке (29.11, игрок: «каждое новое понятие должно быть объяснено: Лептоны I, II, Кварки I.
+// Хотя бы первый уровень. Может прямо с кодексом»): сначала стоп-кадр с сеткой поколений, как в кодексе, потом — на кнопке
+// закона, что он даёт. Каждый забег, пока такой закон не сформирован хоть раз (Known 'done:gen', 'done:<закон>').
+/** @type {Record<string, string>} */
+const LAW_TXT = {
+  q1: 'закон на кварки первого поколения, u и d.\nС ним u и d рождаются сами:\nиз них потом сложатся протоны и нейтроны',
+  q2: 'закон на кварки второго поколения, c и s.\nОни тяжелее u и d и быстро распадаются',
+  q3: 'закон на кварки третьего поколения, t и b:\nсамые тяжёлые кварки',
+  e: 'закон на лептон первого поколения: электрон e.\nС ним электроны рождаются сами:\nпотом они войдут в атомы',
+  mu: 'закон на лептон второго поколения: мюон μ.\nОн как электрон, только в 200 раз тяжелее,\nи быстро распадается',
+  ta: 'закон на лептон третьего поколения: тау τ,\nсамый тяжёлый лептон',
+};
+// Сетка поколений, как в кодексе: столбцы I, II, III, строки u c t · d s b · e μ τ. hl — 'q' (кварки) или 'l' (лептоны):
+// эта группа ярче, её клетка поколения gen пульсирует золотом
+/** @param {number} t @param {number} x @param {number} y @param {number} R @param {string} hl @param {number} gen */
+function genGrid(t, x, y, R, hl, gen) {
+  const W = 1.62 * R, H = 1.2 * R, x0 = x - W / 2, y0 = y - H / 2, lw = Math.max(.44 * R, 70), cw = (W - lw - 10) / 3, hh = .24 * R, rh = (H - hh - 30) / 3;
+  ctx.fillStyle = rgb([6, 8, 18], 1); ctx.beginPath(); ctx.roundRect(x0 - 8, y0 - 8, W + 16, H + 16, 14); ctx.fill();
+  const rows = [['u', 'c', 't'], ['d', 's', 'b'], ['e', 'mu', 'ta']], pu = .5 + .5 * Math.sin(t * 5);
+  for (let g = 0; g < 3; g++) label(GEN_N[g + 1], x0 + lw + cw * (g + .5), y0 + hh / 2, 15, g + 1 === gen ? GOLD : [200, 205, 225], 1, 800);
+  for (let r = 0; r < 3; r++) {
+    const grp = r < 2 ? 'q' : 'l', on = grp === hl, cy = y0 + hh + rh * r;
+    for (let g = 0; g < 3; g++) {
+      const sp = rows[r][g], cx = x0 + lw + cw * g;
+      ctx.fillStyle = rgb(KIND_C[SM[sp].kind], on ? .95 : .3); ctx.beginPath(); ctx.roundRect(cx + 3, cy + 3, cw - 6, rh - 6, 7); ctx.fill();
+      label(SM[sp].sym, cx + cw / 2, cy + rh / 2 + .5, 16, [255, 255, 255], on ? 1 : .4, 800);
+      if (on && g + 1 === gen) { ctx.strokeStyle = rgb(GOLD, .55 + .45 * pu); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(cx + 1, cy + 1, cw - 2, rh - 2, 8); ctx.stroke(); }
+    }
+  }
+  label('кварки', x0 + lw / 2, y0 + hh + rh, 13, hl === 'q' ? [225, 190, 255] : [150, 150, 170], 1, 800);
+  label('лептоны', x0 + lw / 2, y0 + hh + rh * 2.5, 13, hl === 'l' ? [170, 235, 190] : [150, 150, 170], 1, 800);
+  label('легче  →  тяжелее', x0 + lw + (W - lw) / 2, y0 + H - 12, 13, [210, 215, 235], .85, 700);
+}
+/** сценка «Лови свет»: круг сам идёт через три фотона, пойманный — вспышка и «+⚡ ✦» @param {number} t @param {number} x @param {number} y @param {number} s */
+function phCatchDemo(t, x, y, s) {
+  const T = 3.6, k = (t % T) / T, p = smooth(.05, .9, k), dr = s * .3, at = (/** @type {number} */ q) => [x - s * .65 + s * 1.3 * q, y + s * .25 * Math.sin(q * TAU + 1)];
+  const [cx, cy] = at(p);
+  for (const q of [.2, .5, .8]) {
+    const [bx, by] = at(q);
+    if (p < q - .04) wavePacket(bx, by, .7, -.7, s * .32, 7, 4, -t * 14, PH_C, 1, 2.5);
+    else if (p < q + .3) { const w = (p - q + .04) / .34; glow(bx, by, s * .12, PH_C, .5 * (1 - w)); label('+⚡  +✦', bx, by - s * .16 - 18 * w, 18, PH_C, 1 - w * w, 800); }
+  }
+  ring(cx, cy, dr, [200, 230, 255], .85, 2); ghostCursor(cx, cy, false, .9);
+}
 // Сценка жеста — стоп-кадр в начале сцены школы и картинки итога: курсор (на сенсоре палец) сам делает жест.
 // kind — жест, t — время, (x, y) — центр, s — полуразмер, px; al — прозрачность
 /** @param {string} kind @param {number} t @param {number} x @param {number} y @param {number} s @param {number} al */
@@ -1825,6 +1869,7 @@ const Particles = {
   /** @param {Research} r */
   research(r) {
     const k = r.k, gain = this.uniGain(k), l = this.rs[k] = this.rLvl(k) + 1; Sfx.play('upgrade');
+    if (LAW_TXT[k]) { Known.add('done:' + k); Known.add('done:gen'); } // закон вещества сформирован: объяснять его больше не нужно
     if (k === 'ph' && l === 1) { this.autoT = 0; Codex.auto.add('ph'); fxRing(P.x, P.y, .5, PH_C, this.wr(), 2.5); fxFlash(P.x, P.y, this.hr() * 2, [255, 240, 200], .5); }
     else if (k === 'g') { Codex.auto.add('g'); this.unlockGluons(); }
     else if (k === 'cp') this.saveCd = .8;
@@ -1879,9 +1924,38 @@ const Particles = {
     const nm = SM[o.sp].kind === 'quark' ? 'кварк' : SM[o.sp].name.split(' (')[0], who = nm.charAt(0).toUpperCase() + nm.slice(1) + ' ' + lab; // «Электрон e⁻», «Кварк u»
     const cur = this.steps().find(s => !s.d), off = this.ep === 0 && cur && cur.sp && cur.sp !== o.sp;
     const why = kk ? `${who} родился от удара в ${kk} ⚡.` : `${who} родился от твоего удара.`;
-    const L = [why, `Наведи на него круг и ${tap}: снимок откроет его в кодексе.`];
+    const what = /** @type {Record<string, string>} */ (SM_PLAIN)[o.sp];
+    const L = [why, ...(what ? [what] : []), `Наведи на него круг и ${tap}: снимок откроет его в кодексе.`]; // что это — словами (урок 69)
     if (off && cur) L.push(`Шаг задания пока другой: «${cur.t}».`);
     Spot.show(o, o.sp === 'g' ? 'Третья струя: глюон' : `Новая частица: ${lab}`, L.join('\n'), 0, () => !Codex.has(o.sp));
+  },
+  // Первый свет (29.11, игрок: «Новое знание / поле → фотон: непонятно, что мне показали»): вместо ленты «Новое знание» —
+  // три стоп-кадра: фотон на поле, как ловить свет (сценка), где кодекс. Каждый забег, пока свет не собран хоть раз
+  // (Known 'done:light'). true — карточку открытия не показывать.
+  /** @param {string} k */
+  teachCard(k) {
+    if (k !== 'ph' || this.ep !== 0 || Known.has('done:light')) return false;
+    /** @type {Q | null} */ let ph0 = null;
+    const mx = Math.max(60, Math.min(110, G.W * .26)), seen = (/** @type {Q} */ o) => { const [sx, sy] = W2S(o.x, o.y); return sx > mx && sx < G.W - mx && sy > 120 && sy < G.H - 160; }; // не у края: там кнопки
+    const pick = () => {
+      if (ph0 && !ph0.dead && seen(ph0)) return ph0;
+      let b = null, bd = Infinity;
+      for (const o of this.p) if (!o.dead && o.sp === 'ph' && seen(o)) { const [sx, sy] = W2S(o.x, o.y), d = Math.hypot(sx - G.W / 2, sy - G.H / 2); if (d < bd) { bd = d; b = o; } }
+      return (ph0 = b);
+    };
+    const one = /** @type {SpotAt} */ ({ x: 0, y: 0,
+      scr: () => { const o = pick(); if (!o) return [G.W / 2, G.H * .5, 60]; const [sx, sy] = W2S(o.x, o.y); return [sx, sy, 44]; },
+      anim: (t, x, y, R) => {
+        if (pick()) return; // в пятне настоящий фотон: подпись не нужна, к нему ведёт стрелка
+        ctx.fillStyle = 'rgba(4,6,13,.85)'; ctx.beginPath(); ctx.arc(x, y, R + 8, 0, TAU); ctx.fill(); wavePacket(x, y, 1, 0, R * 1.4, 14, 8, -t * 12, PH_C, 1, 3);
+        label('γ', x, y + R * .55, 16, PH_C, 1, 800);
+      } });
+    Spot.show(one, 'Фотон γ: частица света', 'вспышка родила свет: это фотоны.\nКаждый летит волной, как этот.\nЗначок фотона: γ');
+    const two = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2, G.H * .55, clamp(Math.min(G.W, G.H) * .22, 80, 130)],
+      anim: (t, x, y, R) => { ctx.fillStyle = rgb([6, 8, 18], 1); ctx.beginPath(); ctx.arc(x, y, R + 9, 0, TAU); ctx.fill(); ring(x, y, R + 9, SPOT_C, .9, 2.5); phCatchDemo(t, x, y, R * .95); } });
+    Spot.show(two, 'Лови свет кругом', `наведи круг на фотон, ${isTouch() ? 'нажимать' : 'кликать'} не нужно.\nФотон даёт энергию ⚡ для ударов\nи знания ✦ для законов`);
+    Spot.show({ x: 0, y: 0, sel: '#codex, #t-cx' }, 'Кодекс: всё, что открыто', `фотон γ теперь в кодексе: открой его${isTouch() ? '' : ' (клик или клавиша C)'}.\nЗапись «поле → γ γ» значит: из поля родились два фотона`);
+    return true;
   },
   // стоп-кадр (очередь Spot) ждёт: не в школе жестов, не посреди зажатия поля и не после конца уровня
   spotOk() {
@@ -1910,13 +1984,23 @@ const Particles = {
     const html = items.map((x, k) => {
       const { r, c } = x, sec = !x.pri && (anyPri || k > 0 && items.length > 2), ab = r.about(this.rLvl(r.k)), tip = `${ab} · и понемногу +${fmtPm(this.uniGain(r.k))} ✦/мин`;
       const gn = QGEN[r.k] ? ` g${r.k[1]}` : SM[r.k] && SM[r.k].kind !== 'boson' ? ` g${SM[r.k].gen}` : ''; // поколение: I — зелёный, II — жёлтый, III — красный
-      return `<button data-i="${k}" class="res ${b >= c ? 'ok' : 'no'}${x.pri ? ' pri' : sec ? ' sec' : ''}${gn}" title="${r.name}: ${tip}">${x.pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
+      return `<button data-i="${k}" data-k="${r.k}" class="res ${b >= c ? 'ok' : 'no'}${x.pri ? ' pri' : sec ? ' sec' : ''}${gn}" title="${r.name}: ${tip}">${x.pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
         `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${ab}</i><em>${x.pri ? 'Сформировать закон · ' : ''}${c} ✦</em></button>`;
     }).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     el.classList.toggle('nokeys', !this.learn.buy);
     if (!el.onclick) el.onclick = e => { const bt = /** @type {HTMLElement} */ (e.target).closest('button'); const S = G.stage; if (bt && S && S.buy) S.buy(Number(bt.dataset.i)); };
     el.style.display = 'flex';
+    for (const x of items) if (LAW_TXT[x.r.k]) this.teachLaw(x.r.k, x.r.name);
+  },
+  // закон вещества впервые в лавке: сетка поколений (раз), потом кнопка закона — что он даёт (см. LAW_TXT)
+  /** @param {string} k @param {string} name */
+  teachLaw(k, name) {
+    if (Known.has('done:' + k) || Known.has('spot:' + name + ': что это')) return;
+    const gen = QROM[k] ? +k[1] : SM[k].gen || 1, hl = QGEN[k] ? 'q' : 'l';
+    if (!Known.has('done:gen')) Spot.show({ x: 0, y: 0, scr: () => [G.W / 2, G.H * .5, clamp(Math.min(G.W * .42, G.H * .26), 95, 150)], anim: (t, x, y, R) => genGrid(t, x, y, R, hl, gen) },
+      'Три поколения вещества', 'вещество бывает трёх поколений: I, II, III.\nII и III: те же частицы, только тяжелее.\nКварки I: u и d.\nЛептоны I: электрон e. Лептоны II: мюон μ');
+    Spot.show({ x: 0, y: 0, sel: `#shop button[data-k="${k}"]` }, name + ': что это', LAW_TXT[k], 0, () => !this.rs[k]);
   },
   // ---------- Вселенная сама рождает то, что уже открыто ----------
   /** @param {number} dt */
@@ -2073,7 +2157,7 @@ const Particles = {
         }
       }
       if (!this.full && this.enOn() && this.en >= E_CAP) this.full = true;
-      if (this.ep === 0 && this.lit && this.litT > 3 && this.outAt < 0 && !this.rs.ph && !this.phLeft()) this.outAt = this.t; // свет вспышки собран (или ушёл): кончился
+      if (this.ep === 0 && this.lit && this.litT > 3 && this.outAt < 0 && !this.rs.ph && !this.phLeft()) { this.outAt = this.t; Known.add('done:light'); } // свет вспышки собран (или ушёл): кончился; объяснять свет больше не нужно
       if (this.ep === 0 && !this.joinOk && this.rs.ph >= 2 && this.hzCaught >= HZ_CATCH) this.joinOk = true;
       this.spontaneous(dt);
       this.attractE(dt);
@@ -2501,7 +2585,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) { const s = Math.hypot(q[i].x - q[j].x, q[i].y - q[j].y); if (s < .7 || s > this.fr() * 1.6) continue; const d = s + .3 * Math.hypot(q[i].x - P.x, q[i].y - P.y); if (d < bd) { bd = d; best = [q[i], q[j]]; } }
       if (best) {
         const [a, b] = best;
-        this.explain({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(a.x - b.x, a.y - b.y) / 2 + .5 }, 'Соединение', `${isTouch() ? 'держи ◉' : 'зажми'} рядом с двумя фотонами:\nполе возьмёт их и начнёт заряжать удар.\nОтпусти — они столкнутся.\nУдар тратит энергию ⚡`);
+        this.explain({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(a.x - b.x, a.y - b.y) / 2 + .5 }, 'Соединение', `${isTouch() ? 'держи ◉' : 'зажми'} рядом с двумя фотонами:\nполе возьмёт их и начнёт заряжать удар.\nОтпусти: они столкнутся.\nУдар тратит энергию ⚡.\nФотон и глюон зовутся квантами: из их ударов рождается вещество`);
       }
     }
     if (this.annAt) {
@@ -3710,8 +3794,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // Заголовок эпохи: всплывает и гаснет, игру не останавливает
   /** @param {number} alpha */
   drawBanner(alpha) {
-    if (this.inVoid) return;
-    if (this.school) return Spot.on ? undefined : hudBanner(this.banner, 'УРОВЕНЬ 1 · 10⁻³⁶ с', 'Жесты', 'Частиц ещё нет, только поле. На его сгустках учат все жесты игры', alpha);
+    if (this.inVoid || Spot.on) return; // под стоп-кадром заголовок не ложится на его сценку
+    if (this.school) return hudBanner(this.banner, 'УРОВЕНЬ 1 · 10⁻³⁶ с', 'Жесты', 'Частиц ещё нет, только поле. На его сгустках учат все жесты игры', alpha);
     if (!this.lit && !this.ep) return hudBanner(this.banner, 'УРОВЕНЬ 1 · ГЛАВА 1 · 10⁻³² с', 'Разогрев', 'Раскачать поле: каждый проход дна генерирует свет. Каким он будет, таким и останется во Вселенной', alpha, 'свет → частицы → из частиц будет сделано всё');
     const E = EPOCHS[this.ep];
     hudBanner(this.banner, `УРОВЕНЬ 1 · ${E.when}`, E.name, this.ep ? E.line : `Разогрев ${this.inf.pick ? this.inf.pick.n : ''}: ${fmtGeV(this.T0)}, света ×${this.heat.toFixed(1)}`, alpha);

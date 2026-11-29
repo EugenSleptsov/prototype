@@ -444,7 +444,7 @@ function render() {
   if (G.stage.overlay) G.stage.overlay(k);
   ctx.globalAlpha = 1;
   if (!G.stage.showLadder || G.stage.showLadder()) drawLadder(k); // путь Вселенной — когда он уже что-то значит
-  Hint.draw();
+  if (!Spot.on) Hint.draw(); // под стоп-кадром плашка подсказки не просвечивает сквозь его текст
   Fly.draw(); // ✦ летят к счётчику — поверх всего на холсте
   Spot.draw();
 }

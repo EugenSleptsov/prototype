@@ -79,7 +79,7 @@ test('«Свет II»: через 10 с шага — стрелка к кноп�
   g.ev(`(() => { const b = { cls: new Set(), offsetParent: {}, classList: { add: c => b.cls.add(c), remove: c => b.cls.delete(c) },
     getBoundingClientRect: () => ({ left: 300, top: 600, right: 500, bottom: 640, width: 200, height: 40 }) };
     globalThis.BTN = b; document.querySelector = q => q === '#shop button.pri.ok' ? b : null; })()`);
-  g.ev(`const S = G.stage; S.outAt = 1; S.rs.ph = 1; S.lawCaught = 15; S.joinOk = false; S.nudgeT = 0; Cine.clear(); Spot.clear()`);
+  g.ev(`const S = G.stage; S.outAt = 1; S.rs.ph = 1; S.lawCaught = 15; S.joinOk = false; S.nudgeT = 0; Known.add("done:light"); Cine.clear(); Spot.clear()`); // свет объяснён (урок 69): стоп-кадры фотона не крадут время
   assert.equal(g.ev('G.stage.taskRes()'), 'ph');
   const run = s => { for (let i = 0; i < s * 2; i++) { g.play(30); g.ev('Cine.clear(); Spot.clear()'); } }; // карточка главы — мимо
   run(9);

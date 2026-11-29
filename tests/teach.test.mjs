@@ -36,7 +36,7 @@ test('тексты законов — без «без тебя»', () => {
 
 test('стоп-кадр: глюон третьей струи впервые в жизни — время стоит, стрелка к нему; второй раз — нет', () => {
   const g = lit({ protoCodex: JSON.stringify(['ph', 'e']) });
-  g.ev(`G.stage.pairs = 1; Codex.see('e'); Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии')`); // источник и трата ⚡ — не этот урок (их стоп-кадры ждали бы в очереди первыми)
+  g.ev(`G.stage.pairs = 1; Codex.see('e'); Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии'); Known.add('done:light'); Spot.clear()`); // источник и трата ⚡ — не этот урок (их стоп-кадры ждали бы в очереди первыми)
   const r = g.ev(`__hit('ph', 'ph', LV_N)`);
   assert.ok(r.born.includes('g'), `родилось: ${r.born}`);
   assert.equal(g.ev('Spot.on'), true);

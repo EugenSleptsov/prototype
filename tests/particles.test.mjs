@@ -127,7 +127,7 @@ test('круг заряда пары квантов: ступень 1 — пус
 
 test('новое понятие — пауза и объяснение: первый горячий источник в кадре ставит стоп-кадр с его описанием (раз за игру), не поверх ленты; до «Света II» источников нет', () => {
   const g = loadGame();
-  g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Cine.tick(99)');
+  g.ev(PREP.start); g.ev("Known.add('done:light')"); g.ev(PREP.pump()); g.ev('Cine.clear(); Cine.tick(99)'); // свет объяснён (урок 69)
   g.ev('G.stage.tickChapter = () => {}'); g.step(60 * 5);
   assert.equal(g.ev('G.stage.chap'), 1); assert.equal(g.ev('G.stage.hz.length'), 0, 'до закона источников нет');
   g.ev('G.stage.chap = 3; G.stage.rs.ph = 1; G.stage.hzCd = 0'); g.step(60 * 5);
