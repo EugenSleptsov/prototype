@@ -190,11 +190,14 @@ const Mols = {
       for (const io of prev.ions) {
         const el = atSym(io.Z); if (!CHEM[el] || !CHEM[el].s.length || io.dead || io.ne < io.Z) continue; // в химию идут только нейтральные атомы: голый ион — не реагент; благородный газ (He) — тоже нет
         const m = this.newMol(el, P.x + (io.x - P.x) * M_U, P.y + (io.y - P.y) * M_U);
-        m.vx = io.vx * M_U; m.vy = io.vy * M_U; m.age = 1; m.mine = true; m.src = io;
+        m.vx = io.vx * M_U; m.vy = io.vy * M_U; m.age = 1; m.src = io;
+        // твоё — то, что одел на счёт (io.dn), и ядра своей звезды; остальное туманность одела сама; H — не «твой»: искра только у C, N, O,
+        // а «свой» H притоку недоступен (REVIEW_FABLE_5, «Атомы» №7, «Молекулы» №6)
+        m.mine = el !== 'H' && (!!io.dn || (io.mine && io.Z >= 6));
         // выкован в твоей звезде — золотая метка, в бульоне дороже. Только C, N, O: «Атомы» помечают своими все ядра со
         // «Звёзд», и H с такой искрой делал H₂O за 45 вместо 30 (REVIEW_NEON_4 «Молекулы» №2)
         if (io.mine && io.Z >= 6) { m.atoms[0].star = true; this.starN++; }
-        if (this.brought && el in this.brought) this.brought[el]++;
+        if (this.brought && el in this.brought && m.mine) this.brought[el]++;
       }
     }
     // с титула «Атомов» не было — стартовый набор, как средний их итог (иначе первые полминуты не из чего строить)
@@ -346,9 +349,10 @@ const Mols = {
     const need = this.needEl();
     if (!need) this.dripT = Math.max(this.dripT, M_DRIP);
     else if ((this.dripT -= dt) <= 0) { rim(need, refZ()); this.m[this.m.length - 1].gift = this.t; this.dripT = M_DRIP; }
-    const have = this.m.filter(m => inView(m.x, m.y, 10)).length;
-    if (have < popWant(M_DENS, M_CAP) && Math.random() < dt * 3) {
-      const mol = torFeed(this.m, m => m.atoms.length === 1 && m.atoms[0].el === this.mixEl() && !m.held && !(m.hand > 0) && !(m.auto > 0), 14, rnd(4, 8));
+    // по одиночным атомам кадра-эталона: готовые молекулы приток не глушат, зум — только для глаз («Молекулы» №6)
+    const have = this.m.filter(m => m.atoms.length === 1 && inRef(m.x, m.y, 10)).length;
+    if (have < popWant(M_DENS, M_CAP, refZ()) && Math.random() < dt * 3) {
+      const mol = torFeed(this.m, m => m.atoms.length === 1 && m.atoms[0].el === this.mixEl() && !m.held && !(m.hand > 0) && !(m.auto > 0), 14, rnd(4, 8), refZ());
       if (mol) { mol.vx += randn() * 3; mol.vy += randn() * 3; mol.age = 0; mol.wp = mol.atoms.map((_, i) => this.wpos(mol, i)); }
     }
   },
@@ -783,7 +787,7 @@ const Mols = {
       this.tide(dt);
       this.tickStars(false);
       if ((this.st.bonds > 0 || this.clock > 30) && !this.cloudSpot) { // по событию, а не на 8-й секунде до первой связи («Молекулы» №8)
-        this.cloudSpot = true; this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', `через ${fmtClock(this.rest())} оно станет звездой, и её свет порвёт молекулы. Пунктир у края — граница облака`); Spot.show(REST_AT, 'Часы облака', 'эта полоска тает: столько осталось, пока облако не стало звездой. Успей сварить бульон'); }
+        this.cloudSpot = true; this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', `через ${fmtClock(this.rest())} оно станет звездой: не успеешь, и уровень кончится без бонуса. Сваренное останется`); Spot.show(REST_AT, 'Часы облака', 'эта полоска тает: столько осталось, пока облако не стало звездой. Успей сварить бульон'); }
       if (!this.warned && this.rest() < M_WARN) { this.warned = true; this.float(cam.x, cam.y - 8, `облако сожмётся через ${Math.ceil(this.rest())} с: дальше — звезда`, [255, 140, 110], 16); Sfx.play('fizzle'); }
       if (this.steps().every(s => s.d)) this.finish(false);
       else if (this.rest() <= 0) this.finish(true);

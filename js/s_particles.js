@@ -192,7 +192,7 @@ const AUTO_TRIO = 6, SAVE_CD = 2.2, HAND_CP = 2, SAVE_BREACH = 8;
 // предупреждение и стрелка); отпущенный щит бьёт ударной волной. Глюонов мало: не больше G_MAX4 в мире.
 // Волна не гаснет в пути (просьба 28.11: «можно просто ждать, и они умрут не долетев»): летит, пока не долетит или не отбита;
 // WAVE_MAX_T — лишь страховка от застрявших (было 10 с — на широком экране волна гасла, не долетев)
-const CORE_R = 1.0, WAVE_CD = 8, WAVE_WARN = 2.4, WAVE_MAX_T = 40, G_MAX4 = 4;
+const CORE_R = 1.0, WAVE_CD = 8, WAVE_WARN = 2.4, WAVE_MAX_T = 15, G_MAX4 = 4;
 // Пока «Асимметрия» не сформирована, каждая волна сложнее (просьба 28.11: «чтобы игрок не занимался собирательством
 // кварков»): +1 античастица (до WAVE_N_MAX), быстрее на WAVE_UP (до ×WAVE_UP_MAX), пауза между волнами короче (до WAVE_CD_MIN).
 // С законом — как раньше: не больше 8, скорость WAVE_V
@@ -984,7 +984,7 @@ const Particles = {
     if (this.epDone || this.advanced || (this.ep ? this.epT < 4.5 : !this.lit || this.litT < 4)) return;
     const ch = this.chapOf(); if (ch <= this.chap) return;
     this.chap = ch; const C = CHAPTERS[ch]; if (!C) return;
-    const seen = Known.has('chap:' + ch); Known.add('chap:' + ch);
+    const seen = Known.has('chap:' + ch) || Known.has(learntK('chap:' + ch)); Known.add('chap:' + ch); G.taught.push(learntK('chap:' + ch)); // знакомая глава — коротко, без паузы
     Cine.show(`<div class="ck">Глава ${ch} из ${CH_N}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : C.stop ? CH_T + 2 : CH_T, 0, seen || !C.stop);
   },
   // лавка ✦ — с главы «Закон»: раньше знания копятся, а тратить их ещё не на что
@@ -2282,7 +2282,8 @@ const Particles = {
     if (i === 1) this.higgsOn();
     if (i === 2) this.need2 = this.reachNeed2();
     if (i === 3) {
-      const edu = !Known.has('chap:9'); this.wave = { n: 0, cd: edu ? 11 : 8, dir: null, cur: null, edu }; // впервые первая волна — учебная, и позже: сначала лента главы
+      // глава 9 знакома в этом забеге или усвоена (шаг в ней сделан) — первая волна не учебная
+      const edu = !Known.has('chap:9') && !Known.has(learntK('chap:9')); this.wave = { n: 0, cd: edu ? 11 : 8, dir: null, cur: null, edu }; // впервые первая волна — учебная, и позже: сначала лента главы
       let ng = 0; for (const o of this.p) if (o.sp === 'g' && ++ng > G_MAX4) o.fade = 1; // глюоны прошлых эпох уходят
       // остатки Вселенной: кварки и антикварки почти поровну — с небольшим перевесом вещества
       for (const o of this.p) if (!this.isQ(o)) o.fade = 1;
@@ -2620,7 +2621,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       const C = W.cur; C.list = C.list.filter(o => !o.dead); C.t += dt;
       if (C.list.length && C.t < WAVE_MAX_T) return; // страховка: застрявшие за WAVE_MAX_T — волна всё равно кончилась
       for (const o of C.list) if (!o.ej && !(o.fade >= 0)) o.fade = 1; // и они гаснут
-      const lost = this.st.eaten - C.eaten0, hit = C.all.filter(o => o.ej).length, nm = W.edu && W.n === 1 ? 'учебная волна' : 'волна ' + W.n;
+      const lost = C.lost || 0, hit = C.all.filter(o => o.ej).length, nm = W.edu && W.n === 1 ? 'учебная волна' : 'волна ' + W.n;
       // прорвалась — «Асимметрия» сбивается: SAVE_BREACH с не сберегает (иначе цель главы 9 бралась без единой отбитой волны, REVIEW_FABLE_5, «Частицы» №5)
       if (lost) { const cp = this.rs.cp && !Uni.off(this, 'cp'); if (cp) this.saveCd = Math.max(this.saveCd, SAVE_BREACH); this.float(P.x, P.y - this.hr() - .5, `волна ${W.n} прорвалась: −${lost} ◉${cp ? `, сбережение стоит ${SAVE_BREACH} с` : ''}`, [255, 130, 130], 15); }
       else if (hit * 2 >= C.all.length) { this.kn += 5; this.st.waves++; Sfx.play('goal'); this.float(P.x, P.y - this.hr() - .5, `${nm} отбита ✓ +5 ✦`, [140, 235, 170], 16); }
@@ -2640,7 +2641,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       o.wave = true; o.wv = edu ? WAVE_V_EDU : WAVE_V * hard.v; o.cd = 1.5; o.born = 1; list.push(o);
     }
     if (edu) this.float(P.x, P.y - this.hr() - .6, 'учебная волна: зажми — щит оттолкнёт антикварки', SHIELD_C, 16);
-    W.cur = { list, all: list.slice(), t: 0, eaten0: this.st.eaten }; W.dir = null;
+    W.cur = { list, all: list.slice(), t: 0, eaten0: this.st.eaten, lost: 0 }; W.dir = null;
     Sfx.play('fizzle');
   },
   // сложность следующей волны: без «Асимметрии» растёт с номером волны
@@ -2720,6 +2721,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       const i = this.stockQ.map(s => s.fl).lastIndexOf(o.sp); this.stockQ.splice(i, 1);
       fxFlash(P.x, P.y, this.hr(), [255, 120, 120], .5);
       this.float(P.x, P.y, '−1 ◉', [255, 130, 130], 15); this.st.eaten++;
+      const W = this.wave && this.wave.cur; if (W && W.all.includes(o)) W.lost++; // потери волны — только её антикварки, не «суп» («Частицы» №4)
     } else fxFlash(P.x, P.y, .6, [255, 255, 255], .3);
   },
   // Сколько пройдено в уровне частиц (0..1) — для шкалы внизу: пролог — по времени жизни поля, дальше — по шагам эпох
@@ -2872,7 +2874,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   checkGoals() {
     // шаги школы жестов — не задание эпохи: пройденная школа засчитывала эпоху 1, и после вспышки сразу начинался Хиггс (глава 7)
     if (this.epDone || this.school || !this.steps().every(g => g.d)) return;
-    this.epDone = true; this.epGap = this.ep < 3 && !Known.has('chap:' + (7 + this.ep)) ? GAP_NEW : GAP; this.kn += 15; this.doneAt = this.epClock;
+    this.epDone = true; this.epGap = this.ep < 3 && !Known.has('chap:' + (7 + this.ep)) && !Known.has(learntK('chap:' + (7 + this.ep))) ? GAP_NEW : GAP; this.kn += 15; this.doneAt = this.epClock;
     this.release(); this.holding = false;
     if (this.ep < EPOCHS.length - 1) { this.tickStars(true); this.showResult(); }
     else this.float(P.x, P.y - this.hr() - .5, '✓ +15 ✦', [255, 215, 110], 17);

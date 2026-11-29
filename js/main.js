@@ -265,7 +265,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && G.started && document.activeElement !== pname) { Codex.open(); return; }
   if (e.code === 'KeyK' && document.activeElement !== pname && !Cine.stop) { Ctl.open(); return; }
   if (!G.started) return;
-  if (e.code === 'Escape' && G.stage.school) { if (G.stage.endSchool) G.stage.endSchool(false); return; }
+  // школа: Esc с чем-то в руке — «разжать» (как в игре); с пустой рукой — пропуск школы («Частицы» №8)
+  if (e.code === 'Escape' && G.stage.school) { if (!stDrop() && G.stage.endSchool) G.stage.endSchool(false); return; }
   if (G.stage.sling && /^Arrow/.test(e.code)) e.preventDefault(); // стрелки двигают карту, а не страницу
   if (e.code === 'Space' && !G.paused) { e.preventDefault(); G.stage.dash && G.stage.dash(); }
   if (!G.paused && (e.code === 'Enter' || e.code === 'NumpadEnter')) G.stage.enterKey && G.stage.enterKey();
@@ -285,6 +286,7 @@ function helpAgain() {
   Tips.again(S.key);
   if (S.sl) S.sl.shots = 0; // показ броска курсором — «до первого броска»: «?» возвращает и его («Звёзды» №11)
   Known.forget('ctl:' + S.key); G.ctlT = G.T + CTL_T;
+  Known.forgetAll(learntK('')); for (const k of [...Known.r]) if (k.startsWith('spot:')) Known.r.delete(k); // стоп-кадры и ленты уровня — снова, как новичку («Адроны» №7)
   const cur = S.steps ? S.steps().find(s => !s.d) : null; if (cur) Known.forget('step:' + cur.t.replace(/\d+/g, '#'));
   msg('Подсказки уровня — снова на экране', 2);
 }

@@ -48,7 +48,7 @@ test('второе ревью № 6: твои C, N, O из «Атомов» — 
   const g = toAtoms();
   // все ионы «Атомов» голые, кроме девяти нейтральных у тебя: C ×3, N ×2, O ×4
   g.ev(`(() => { const S = G.stage; for (const i of S.ions) i.ne = 0; let k = 0;
-    for (const [Z, n] of [[6, 3], [7, 2], [8, 4]]) for (let j = 0; j < n; j++, k++) S.ions.push(Object.assign(S.ion(Z, P.x + (k % 3 - 1) * 1.2, P.y + ((k / 3 | 0) - 1) * 1.2, 1), { ne: Z })); })()`);
+    for (const [Z, n] of [[6, 3], [7, 2], [8, 4]]) for (let j = 0; j < n; j++, k++) S.ions.push(Object.assign(S.ion(Z, P.x + (k % 3 - 1) * 1.2, P.y + ((k / 3 | 0) - 1) * 1.2, 1), { ne: Z, mine: true })); })()`);
   g.ev('advance(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'molecules');
   assert.deepEqual(J(g, 'G.stage.brought'), { C: 3, N: 2, O: 4 });

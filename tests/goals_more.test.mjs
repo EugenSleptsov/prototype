@@ -66,7 +66,7 @@ test('атомы: «Одеть ядра» — счётчики; C, N, O — ск
   assert.deepEqual(J(g, 'G.stage.need'), { 1: 10, 2: 5, 6: 6, 7: 3, 8: 8 }, 'C — свои 6; N — не меньше цели «Звёзд» 3; O — не больше AT_HMAX');
   assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×6, N ×2, O ×10\./);
   assert.deepEqual(J(g, 'G.stage.steps()[3].items'), [['H 0/10', false], ['He 0/5', false], ['C 0/6', false], ['N 0/3', false], ['O 0/8', false]]);
-  assert.match(g.ev('G.stage.steps()[3].h'), /сколько выковала твоя звезда/);
+  assert.match(g.ev('G.stage.steps()[3].h'), /что выковала твоя звезда/);
   // голых H и He на счёт — в зоне счёта с запасом: из-за края ион приходит одетым, как туманность
   for (const Z of [1, 2]) assert.ok(g.ev(`G.stage.ions.filter(i => i.Z === ${Z} && i.ne === 0 && G.stage.inNeb(i.x, i.y)).length`) >= g.ev(`G.stage.need[${Z}] + AT_SPARE`), `Z ${Z}`);
 });

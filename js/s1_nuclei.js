@@ -74,7 +74,7 @@ const Nuclei = {
   enter(prev) {
     this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.autoCd = 1;
-    this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.tk = {};
+    this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.selfSeen = new Set(); this.tk = {}; this.cosSpot = this.coolSpot = false; this.failWhy = '';
     this.st = { decayed: 0, broken: 0, bounce: 0, shat: 0 }; this.he = { hand: 0, auto: 0 };
     this.hr = prev && prev.hr != null ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
     P.vx = P.vy = 0;
@@ -101,7 +101,7 @@ const Nuclei = {
     }
     if (this.o.filter(o => o.N).length < 3) for (let i = 0; i < 3; i++) { const at = beyondPos(z1, .5, true); if (at) this.mk(0, 1, at[0], at[1]).age = prev ? 1 : -Math.random(); }
     this.nB = this.o.length; this.nN = this.o.filter(o => o.N).length;
-    this.nBud = Math.round(N_BUD * Y_B * this.nFrac); this.nCd = N_NT;
+    this.nBud = Math.round(N_BUD * Y_B * this.nFrac); this.nCd = N_NT; this.nBud0 = this.nBud;
     // и весь тор за кадром — протоны по плотности (нейтроны — запасом, приливом)
     const L = torL(this), [fw, fh] = halfView(z1);
     for (let i = 0, n = torWant(N_DENS, L) - this.o.length; i < n; i++) {
@@ -267,10 +267,10 @@ const Nuclei = {
     if (!nm || o.Z + o.N < 2) return;
     Codex.note('n:' + k);
     let pts = 0, txt = '';
-    if (!this.seen.has(k)) { this.seen.add(k); pts += 10; txt = `НОВОЕ ${nm[0]} ${nm[1]}`; }
+    if (!this.seen.has(k)) { if (src) this.seen.add(k); pts += 10; txt = `НОВОЕ ${nm[0]} ${nm[1]}`; }
     if (k === '2,2') pts += src === 'hand' ? 8 : 5; else if (o.Z >= 3) pts += 15;
     if (!pts) return;
-    if (!src) { if (txt) this.float(o.x, o.y - .3 * i, txt, [255, 215, 110], 15); return; } // слиплось само: новое — в кодекс, но ✦ — за броски
+    if (!src) { if (txt && !this.selfSeen.has(k)) this.selfSeen.add(k), this.float(o.x, o.y - .3 * i, txt, [255, 215, 110], 15); return; } // слиплось само: новое — в кодекс, но ✦ — за броски
     if (src === 'auto') Uni.pay(this, 'syn', pts); else this.kn += pts; // ядра Вселенной — в сводку
     this.float(o.x, o.y - .3 * i, `${txt || nm[0]} +${pts} ✦`, txt ? [255, 215, 110] : [140, 220, 255], txt ? 16 : 14);
   },
@@ -414,7 +414,7 @@ const Nuclei = {
     const goal = this.steps().every(s => s.d);
     this.stuckT = this.doneAt === null && this.stuck() ? (this.stuckT || 0) + dt : 0;
     if (this.doneAt === null && (goal || this.stuckT > 4 || this.clock > N_WIN)) {
-      this.doneAt = this.clock; this.endCd = 2; this.sl.held = null; this.failed = !goal; this.yEnd = this.Y(); // очки и гелий «Звёзд» — по доле на финише, а не через 2 с
+      this.doneAt = this.clock; this.endCd = 2; this.sl.held = null; this.failed = !goal; this.yEnd = this.Y(); if (!goal && this.clock <= N_WIN) this.failWhy = 'нейтронов'; // очки и гелий «Звёзд» — по доле на финише, а не через 2 с
       for (const o of this.o) o.held = false;
       if (!goal) this.float(P.x, P.y - 2, this.clock > N_WIN ? 'остывание: синтез окончен' : 'нейтронов больше нет, синтез окончен', [200, 210, 240], 16);
       this.tickStars(true);
@@ -486,7 +486,7 @@ const Nuclei = {
       { t: 'без разбитых ядер', bad: () => st.shat > 0, atEnd: true },
       { t: `быстрее ${fmtClock(N_PAR)}`, bad: () => this.clock > N_PAR, atEnd: true },
       { t: 'получить литий или бериллий', ok: () => ['3,3', '3,4', '4,3'].some(k => this.seen.has(k)), can: () => this.nN >= 3 },
-      { t: 'гелий 25 % без закона', ok: () => this.byHand(), bad: () => this.rs.syn > 0, can: () => this.nN * 2 / this.nB >= .3 }, // руками до цели — закон не нужен, уровень кончается
+      { t: 'гелий 25 % без закона', ok: () => this.byHand(), bad: () => this.rs.syn > 0, can: () => (this.nN + this.nBud0) * 2 >= Y_GOAL * Y_B * 1.2 }, // руками до цели — закон не нужен, уровень кончается
     ];
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 2, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
@@ -506,7 +506,7 @@ const Nuclei = {
     const at = i => { const r = 1.5 + Math.sqrt(i) * 1.1, a = i * 2.4; return [cam.x + Math.cos(a) * r, cam.y + Math.sin(a) * r]; };
     for (let i = 0; i < nHe; i++) { const [x, y] = at(i); this.made(this.mk(2, 2, x, y), 0); }
     for (let i = 0; i < nP; i++) { const [x, y] = at(nHe + i); this.mk(1, 0, x, y); }
-    this.seen.add('1,1'); this.seen.add('1,2'); this.rs.syn = 1; this.he.hand += nHe;
+    this.seen.add('1,1'); this.seen.add('1,2'); this.seen.add('2,2'); this.rs.syn = 1; this.he.hand += nHe;
   },
 
   // ---------- рисование ----------
@@ -592,5 +592,5 @@ const Nuclei = {
   },
   showCodex() { return false; },
   viewR() { return N_VIEW; },
-  hud() { return { title: '', sub: `T ≈ ${(this.T() * 1.2).toFixed(1)}·10⁹ K`, lines: [], goal: '', laws: [] }; },
+  hud() { return { title: '', sub: `T ≈ ${(this.T() * 1.2).toFixed(1).replace('.', ',')}·10⁹ K`, lines: [], goal: '', laws: [] }; },
 };

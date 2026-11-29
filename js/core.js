@@ -7,7 +7,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   stage: /** @type {Stage} */ (/** @type {unknown} */ (null)), prev: /** @type {Stage | null} */ (null), trans: 1,
   started: false, ended: false, paused: false, /** замедление времени (сцена открытия), с */ slowT: 0, fx: /** @type {Fx[]} */ ([]), score: 0,
   /** низ панели задания и когда она рисовалась (заголовки встают ниже) */
-  taskY: 0, taskBox: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
+  taskY: 0, taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
   zoom: 1, runT0: 0, run: 0, ctlT: 0, /** «Жесты» на пути уровней: в этом забеге — школа жестов, хоть и пройдена */ gest: false,
   /** очки каждого уровня этого забега (индекс — уровень; матрица рекордов в конце) */ lv: /** @type {(number | null)[]} */ ([]),
@@ -337,6 +337,10 @@ function pointAt(el, fromX, fromY) {
 /** цель: точка в мире или элемент страницы (sel — CSS-селектор: кодекс, кнопка лавки) @typedef {{ x: number, y: number, dead?: boolean, sel?: string, scr?: () => [number, number, number], anim?: (t: number, x: number, y: number, R: number) => void }} SpotAt */
 // anim — своя сценка в пятне (повтор аннигиляции замедленно): рисуется поверх темноты, пока стоп-кадр на экране
 // Часы уровня (hudClock, сверху по центру) — цель стоп-кадра: показываем, где они, а не пишем «часы — внизу» (урок 66)
+// Обучение «пока не сделал» (REVIEW_FABLE_5 тема Д): стоп-кадр понятия и лента главы — каждый забег, пока игрок хоть раз
+// не сделал шаг, на котором их показали; потом — «усвоено» на всю жизнь имени (`learnt:<уровень>:…`). «?» забывает усвоенное уровня
+/** @param {string} k */
+const learntK = k => 'learnt:' + (G.stage ? G.stage.key : '') + ':' + k;
 const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - 88, 24, 30] });
 // строка остатка над лавкой («сверхновая через», «облако сожмётся через», «остынет через»): часы сверху идут вперёд,
 // поэтому стоп-кадр про остаток показывает сюда (REVIEW_FABLE_5, «Звёзды» №2, «Молекулы» №3, «Ядра» №3)
@@ -353,7 +357,7 @@ const Spot = {
   /** @param {SpotAt} o — цель в мире или элемент страницы ({ x: 0, y: 0, sel }) @param {string} txt @param {string} sub @param {number} [r] радиус пятна в мире (0 — обычное) @param {(() => boolean) | null} [ok] ещё нужен? */
   show(o, txt, sub, r = 0, ok = null) {
     const k = 'spot:' + txt.replace(/\d+/g, '#');
-    if (Known.has(k) || (this.on && this.txt === txt) || this.q.some(s => s.k === k)) return;
+    if (Known.has(k) || Known.has(learntK(k)) || (this.on && this.txt === txt) || this.q.some(s => s.k === k)) return;
     this.q.push({ o, txt, sub, r, k, of: G.stage, ok });
     this.pump();
   },
@@ -366,7 +370,7 @@ const Spot = {
     if (this.on) return;
     this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()));
     const i = this.free() ? this.q.findIndex(s => this.at(s.o)) : -1; if (i < 0) return; // элемент страницы ещё не на экране — ждёт, следующие идут
-    const s = this.q.splice(i, 1)[0]; Known.add(s.k); this.cur = s;
+    const s = this.q.splice(i, 1)[0]; Known.add(s.k); this.cur = s; G.taught.push(learntK(s.k)); // усвоено — когда сделан шаг, на котором показан
     this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; this.dim(true); // карточка открытия поверх холста — не мешает
   },
   /** время стоит, пока true @param {number} dt */
@@ -703,7 +707,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const pd = tk.ds, ps = tk.ss || [];
   if (pd) {
     const j = ds.findIndex((d, k) => d && !pd[k]);
-    if (j >= 0) { tk.fl = { txt: '✓ ' + steps[j].s, c: [140, 235, 170], at: G.T }; tk.doneAt = G.T; Sfx.play('goal'); Known.add('step:' + steps[j].t.replace(/\d+/g, '#')); }
+    if (j >= 0) { tk.fl = { txt: '✓ ' + steps[j].s, c: [140, 235, 170], at: G.T }; tk.doneAt = G.T; Sfx.play('goal'); Known.add('step:' + steps[j].t.replace(/\d+/g, '#')); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
     const w = ss.findIndex((v, k) => v === 1 && ps[k] !== 1);
     if (w >= 0) { tk.fl = { txt: '★ ' + stars[w].t, c: [255, 215, 110], at: G.T }; Sfx.play('star'); }
   }
@@ -809,12 +813,13 @@ const Tally = {
     if (uk > 0) rows.push(['✦ от Вселенной', uk]);
     // последний уровень — нести ✦ некуда: строки «с собой» нет
     const carry = G.stageI < STAGES.length - 1 ? carryOf(st) : 0; if (carry > 0) rows.push([`✦ с собой (остаток ÷ ${CARRY_DIV})`, '+' + carry, 'tb']);
-    rows.push(won ? ['уровень пройден', '+' + LVL_BONUS, 'tb'] : ['цель не выполнена', 'без бонуса', 'tx']);
+    const fw = /** @type {any} */ (st).failWhy; // уровень знает, чего не хватило («Адроны» №5)
+    rows.push(won ? ['уровень пройден', '+' + LVL_BONUS, 'tb'] : [fw ? `не хватило: ${fw}` : 'цель не выполнена', 'без бонуса', 'tx']);
     const m = st.paidRun === G.run && st.mile || { st: 0, star: 0 };
     if (m.st) rows.push([`шаги задания × ${m.st}`, '+' + m.st * STEP_PTS, 'tb']);
     if (m.star) rows.push([`испытания ★ × ${m.star}`, '+' + m.star * STAR_PTS, 'tb']);
     rows.push(['очки за уровень', fmtScore(lvl), 'tl'], ['всего', fmtScore(G.score), 'tt']);
-    this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, '', auto);
+    this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ЦЕЛЬ НЕ ВЗЯТА' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, '', auto);
   },
   // любая сводка сбоку: шапка, имя, строки [подпись, значение, класс], ★, место в таблице, сноска, доля Вселенной
   /** @param {string} kick @param {string} name @param {TallyData['rows']} rows @param {Star[]} stars @param {number | null} place @param {string} [foot] @param {number | null} [auto] */
@@ -1038,6 +1043,8 @@ const Known = {
   first(k) { if (this.has(k)) return false; this.add(k); return true; },
   /** забыть (кнопка «?») @param {string} k */
   forget(k) { const s = this.of(k); if (s.delete(k) && s === this.s) saveJ(Who.key('proto.known'), [...s]); },
+  /** забыть всё с началом pre (кнопка «?»: усвоенное уровня) @param {string} pre */
+  forgetAll(pre) { const n = this.s.size; for (const k of [...this.s]) if (k.startsWith(pre)) this.s.delete(k); if (this.s.size !== n) saveJ(Who.key('proto.known'), [...this.s]); },
 };
 // Подсказки: сколько на экране — на забег (в новом забеге снова), сколько раз сделал — на всю жизнь игрока
 const Tips = {

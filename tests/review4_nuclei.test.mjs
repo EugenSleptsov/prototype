@@ -78,7 +78,7 @@ test('№12: слиплось само — без ✦; разбил бросок
   const g = nuclei(); empty(g);
   const kn = g.ev('G.stage.kn');
   g.ev(`(() => { const S = G.stage; const a = S.mk(1, 1, P.x, P.y), b = S.mk(0, 1, P.x + .5, P.y); a.age = b.age = 9; S.collide(b, a, 1, null); })()`);
-  assert.ok(g.ev(`G.stage.seen.has('1,2')`), 'тритий родился');
+  assert.ok(g.ev(`G.stage.selfSeen.has('1,2') && !G.stage.seen.has('1,2')`), 'тритий родился, но «НОВОЕ» ждёт сборки рукой (REVIEW_FABLE_5, «Ядра» №10)');
   assert.equal(g.ev('G.stage.kn'), kn, 'само — без ✦');
   g.ev(`(() => { const S = G.stage; S.floats = []; const a = S.mk(1, 1, P.x + 3, P.y), b = S.mk(0, 1, P.x + 3.5, P.y); a.age = b.age = 9; S.collide(b, a, 60, 'auto'); })()`);
   const fl = g.ev('G.stage.floats.map(f => f.txt)');
