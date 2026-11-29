@@ -22,6 +22,7 @@ test('первая пара e⁻ e⁺ рукой: летят прямо и жи�
   for (let i = 0; i < 20; i++) { g.step(30); g.ev('Spot.clear(); Cine.clear()'); }
   assert.equal(g.ev(`G.stage.p.filter(o => !o.dead && o.sp === 'e').length`), 2, 'не аннигилировали');
   assert.equal(dirs(), d0, 'не закрутились');
+  assert.equal(g.ev(`G.stage.p.filter(o => !o.dead && o.sp === 'e').some(o => { P.x = o.x; P.y = o.y; o.born = 1; return G.stage.pickNext(null) === o; })`), false, 'поле их не берёт: не столкнуть рукой');
 });
 
 test('первый глюон рукой: кварки гаснут, в лавку и снимок не идут', () => {

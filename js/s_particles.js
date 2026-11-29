@@ -1249,7 +1249,8 @@ const Particles = {
     /** @type {Q | null} */
     let best = null, bd = R, cd = Infinity;
     for (const o of this.p) {
-      if (o.dead || o.cap || !this.grabbable(o) || o.born < .5 || o.fade >= 0 || o.flung > 0) continue;
+      // первая пара e⁻ e⁺ (calm) полю не даётся: иначе следующее нажатие рядом сталкивало их в аннигиляцию (живая игра 29.11)
+      if (o.dead || o.cap || o.calm || !this.grabbable(o) || o.born < .5 || o.fade >= 0 || o.flung > 0) continue;
       // к кванту — только квант; к частице — только её античастица
       if (f0 && (this.isQ(f0) ? !this.isQ(o) : !this.antiPair(f0, o))) continue;
       const d = Math.hypot(o.x - P.x, o.y - P.y), sc = d;
