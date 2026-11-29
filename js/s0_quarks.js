@@ -56,6 +56,8 @@ const HCHAP = {
   14: { n: 'Закон', line: 'Белое ты собрал руками — отдай знания ✦ закону «Конфайнмент», и Вселенная станет собирать сама' },
   15: { n: 'Вещество для ядер', line: `Экзамен: ${GOAL_N} нуклонов, среди них нейтроны и ${OWN_N} сложенных твоими руками уже сейчас, — пока плазма не остыла. Из них будут ядра` },
 };
+// на экране главы уровня — с 1 (урок 65: глава нумеруется в своём уровне); в коде и Known — сквозные 10–15
+const HCH_N = Object.keys(HCHAP).length, hChap = (/** @type {number} */ ch) => ch - CH_COLOR + 1;
 // «Адронный зоопарк» — ключи кодекса 'h:…'
 const HADRON = {
   p: ['p⁺', 'протон', 'uud'], n: ['n⁰', 'нейтрон', 'udd'], delta: ['Δ', 'дельта-барион', 'uuu (Δ⁺⁺) или ddd (Δ⁻)'], meson: ['π', 'пион', 'u d̄ (π⁺) · d ū (π⁻) · u ū, d d̄ (π⁰)'],
@@ -163,7 +165,7 @@ const Quarks = {
     if (ch === CH_COLD) { const nu = this.nearBody(o => isNuc(o) && o.byHand, this.C.x, this.C.y); if (nu) this.spot(nu, 'Нуклон — шар', 'зажми готовый нуклон и бей: собьёт кварк в пару, в барион или из холода обратно в тепло'); }
     const C = HCHAP[ch]; if (!C) return;
     const seen = Known.has('chap:' + ch); Known.add('chap:' + ch);
-    Cine.show(`<div class="ck">Глава ${ch}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : CH_T, 0, true);
+    Cine.show(`<div class="ck">Глава ${hChap(ch)} из ${HCH_N}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : CH_T, 0, true);
   },
   // плазма ещё горячая (до «Холода»): не остывает, край держит и цветное, ничего не вымерзает
   warm() { return this.chap < CH_COLD; },
@@ -973,7 +975,7 @@ const Quarks = {
     if (!G.started || this.advanced) return;
     const left = this.doneAt !== null ? '✓ ' + fmtClock(this.doneAt) : fmtClock(this.clock), { p, n } = this.liveNP();
     hudClock(al, left, this.doneAt !== null ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, `УРОВЕНЬ 2 · ГЛАВА ${Math.max(CH_COLOR, this.chapOf())}`, this.steps(), this.stars, `К ядрам: ${p} p⁺ · ${n} n⁰`);
+    if (!G.prev) hudTask(al, this.tk, `УРОВЕНЬ 2 · ГЛАВА ${hChap(Math.max(CH_COLOR, this.chapOf()))} ИЗ ${HCH_N}`, this.steps(), this.stars, `К ядрам: ${p} p⁺ · ${n} n⁰`);
     if (!G.prev && this.doneAt === null) {
       const rest = Math.max(0, this.coolT - this.cool), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
       label(this.warm() ? `белое ${Math.round(this.white() * 100)} % · плазма горячая: держит всё` : `белое ${Math.round(this.white() * 100)} % · нуклонов ${p + n}/${GOAL_N} · остынет через ${fmtClock(rest)}`, G.W / 2, aboveShop(), 13, this.warm() ? [255, 205, 170] : c, .85 * al, 700);

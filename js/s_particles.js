@@ -232,6 +232,9 @@ const CHAPTERS = {
 };
 // лента главы: впервые — дольше, в повторном забеге — коротко (главу уже знаешь)
 const CH_T = 6.5, CH_T_KNOWN = 3;
+// словарь игрока (урок 65): уровень → глава → шаг; «эпоха» — только в коде (физический период), на экране её нет.
+// Глава 1 — пролог «Разогрев» (плашка), 2–6 — эпоха 1, 7–9 — эпохи 2–4
+const CH_N = 9;
 // Пустота — шаг ноль: игра начинается с ничего. Строки предыстории проявляются по одной, «зажми» — с VOID_MIN с;
 // первое нажатие проявляет поле и сразу становится первым толчком.
 const VOID_MIN = .3, VOID_STEP = 1.3; // .3 — только чтобы нажатие «Начать» не стало толчком: дальше старт по первому нажатию (разбор ревью)
@@ -797,7 +800,7 @@ const Particles = {
     const ch = this.chapOf(); if (ch <= this.chap) return;
     this.chap = ch; const C = CHAPTERS[ch]; if (!C) return;
     const seen = Known.has('chap:' + ch); Known.add('chap:' + ch);
-    Cine.show(`<div class="ck">Глава ${ch}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : C.stop ? CH_T + 2 : CH_T, 0, seen || !C.stop);
+    Cine.show(`<div class="ck">Глава ${ch} из ${CH_N}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : C.stop ? CH_T + 2 : CH_T, 0, seen || !C.stop);
   },
   // лавка ✦ — с главы «Закон»: раньше знания копятся, а тратить их ещё не на что
   shopOk() { return this.ep > 0 || this.rs.ph > 0 || this.chap >= 3; },
@@ -1507,7 +1510,7 @@ const Particles = {
   role(sp) {
     if (sp === 'H') return 'всплески поля генерируют H';
     if (sp === 'e') return 'e⁺e⁻ гаснут в γγ: +1 ✦ +1 ⚡';
-    if (sp === 'u' || sp === 'd') { const o = sp === 'u' ? 'd' : 'u'; return `запас к эпохе 4: ${this.udRes.length}/${this.udCap()} ◉` + (Codex.auto.has(o) ? '' : ` · тройке нужен и ${o}`); }
+    if (sp === 'u' || sp === 'd') { const o = sp === 'u' ? 'd' : 'u'; return `запас к «Аннигиляции»: ${this.udRes.length}/${this.udCap()} ◉` + (Codex.auto.has(o) ? '' : ` · тройке нужен и ${o}`); }
     const fg = FORGE_Q.includes(sp) ? ` · кузница: распад → u/d в запас (потолок ${this.udCap(sp)})` : FORGE_L.includes(sp) ? ' · кузница: распад → e⁻ к атомам' : '';
     if (sp === 't') return `t Вселенной в кадре: ⚡ полный (раз в ${T_CD} с)${fg}`;
     if (DEC_PAY.includes(sp)) return `снятый распад +${this.decPay(sp)} ✦${fg}`;
@@ -1528,7 +1531,7 @@ const Particles = {
   // зачем закон поколения: тут — и что он даст в «Адронах»
   /** @param {string} k */
   qRole(k) {
-    if (k === 'q1') return `запас u/d к эпохе 4: ${this.udRes.length}/${this.udCap()} ◉ · в «Адронах» эти кварки есть с первой секунды`;
+    if (k === 'q1') return `запас u/d к «Аннигиляции»: ${this.udRes.length}/${this.udCap()} ◉ · в «Адронах» эти кварки есть с первой секунды`;
     if (k === 'q2') return `кузница c, s → u/d (потолок ${this.udCap('c')}) · в «Адронах»: странные ▲ и очарованные ■ кварки, гипероны Λ, Σ, Ξ и Λc`;
     return `t в кадре: ⚡ полный · кузница b (потолок ${this.udCap('b')}) · в «Адронах»: прелестный ⬢, Λb и каскад b → c → s → u`;
   },
@@ -2052,7 +2055,7 @@ const Particles = {
     const total = pts, won = starsWon(this.stars);
     this.lvlTotal += total;
     const place = this.cheated ? null : LB.add('e' + i, { n: LB.name(), s: total, p: pts, t: t === null ? null : Math.floor(t), d: Date.now() }).place;
-    Tally.note(`ЭПОХА ${i + 1} · ВЫПОЛНЕНА`, EPOCHS[i].name, [['⏱ эпоха', fmtClock(t)], ['✦ добыто', pts], ['итог', total, 'tl']],
+    Tally.note(i ? `ГЛАВА ${6 + i} · ПРОЙДЕНА` : 'ГЛАВЫ 1–6 · ПРОЙДЕНЫ', EPOCHS[i].name, [[i ? '⏱ глава' : '⏱ главы 1–6', fmtClock(t)], ['✦ добыто', pts], ['итог', total, 'tl']],
       this.stars, place, '');
     Sfx.play('segment');
   },
@@ -2461,7 +2464,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
           items: this.need0.map(sp => [sym(sp), has(sp)]), s: 'частицы открыты', d: this.need0.every(has), rx: next0 ? this.rxOf(next0) : undefined, ch: 6 },
       ];
       case 1: return [
-        { t: 'Поле Хиггса застывает', h: 'частицы тяжелеют и замедляются: у них появляется масса. Часы эпохи пока стоят', s: 'у частиц есть масса', d: this.hig >= 1, wait: true },
+        { t: 'Поле Хиггса застывает', h: 'частицы тяжелеют и замедляются: у них появляется масса. Часы пока стоят', s: 'у частиц есть масса', d: this.hig >= 1, wait: true },
         { t: 'Столкнуть два глюона в полную силу: генерация бозона Хиггса', h: `затем ${tap} по нему: снимок`, s: 'бозон Хиггса',
           hx: `найти два глюона g рядом и ${hold} у них: поле возьмёт оба. Держать, пока ступени не дойдут до ${LV_N} ⚡ — полной силы (⚡ берутся со шкалы под кругом; не хватает — поймать ещё свет). Отпустить: родится H. Он тяжёлый и живёт миг — сразу навести на него круг и ${tap}: снимок`, d: has('H'), rx: { l: [['g', 'boson'], ['g', 'boson']], r: [['H', 'boson']], k: LV_N } },
         { t: 'Удержать вещество', h: 'с массой его можно поймать: создать пару столкновением и взять полем частицу и её античастицу', s: 'вещество в поле',
@@ -3427,7 +3430,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {number} alpha */
   drawClock(alpha) {
     if (!G.started || this.inVoid) return;
-    if (this.school) return hudTask(alpha, this.tk, 'ДО ЧАСТИЦ · ЖЕСТЫ', this.steps(), [], 'Жесты освоены');
+    if (this.school) return hudTask(alpha, this.tk, 'УРОВЕНЬ 1 · ЖЕСТЫ', this.steps(), [], 'Жесты освоены');
     const done = this.doneAt !== null;
     /** @type {string} */
     let left, col = [255, 255, 255];
@@ -3435,7 +3438,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     else { const r = this.coolLeft(); left = `⏳ ${fmtClock(r)}`; col = done ? [140, 235, 170] : r < 20 ? [255, 140, 120] : col; } // эпоха 4 — обратный отсчёт остывания
     if (this.lit || this.ep) hudClock(alpha, left, col, this.bal(), []); // в прологе часов и знаний ещё нет
     const stars = this.ep === 0 && !this.rs.ph ? [] : this.stars; // в начале — только задание, испытания появятся позже
-    if (!this.advanced) hudTask(alpha, this.tk, !this.lit && !this.ep ? 'ПРОЛОГ · ГЛАВА 1' : `ЭПОХА ${this.ep + 1} · ГЛАВА ${this.chapOf()}`, this.steps(), stars,
+    if (!this.advanced) hudTask(alpha, this.tk, `УРОВЕНЬ 1 · ГЛАВА ${!this.lit && !this.ep ? 1 : this.chapOf()} ИЗ ${CH_N}`, this.steps(), stars,
       this.ep === 3 ? 'Остывание. Больше кварков сейчас, больше барионов на следующем уровне' : 'Готово!');
     if (this.ep === 3 && !this.advanced && !done) { // цейтнот виден внизу: сколько троек и сколько осталось
       const r = this.coolLeft(), c = r < 20 ? [255, 140, 120] : [205, 200, 230];
@@ -3447,10 +3450,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {number} alpha */
   drawBanner(alpha) {
     if (this.inVoid) return;
-    if (this.school) return hudBanner(this.banner, 'ДО ЧАСТИЦ · 10⁻³⁶ с', 'Жесты', 'Частиц ещё нет — только поле. На его сгустках — все жесты игры', alpha);
-    if (!this.lit && !this.ep) return hudBanner(this.banner, 'ПРОЛОГ · 10⁻³² с', 'Разогрев', 'Раскачать поле: каждый проход дна генерирует свет. Каким он будет, таким и останется во Вселенной', alpha, 'свет → частицы → из частиц будет сделано всё');
+    if (this.school) return hudBanner(this.banner, 'УРОВЕНЬ 1 · 10⁻³⁶ с', 'Жесты', 'Частиц ещё нет — только поле. На его сгустках — все жесты игры', alpha);
+    if (!this.lit && !this.ep) return hudBanner(this.banner, 'УРОВЕНЬ 1 · ГЛАВА 1 · 10⁻³² с', 'Разогрев', 'Раскачать поле: каждый проход дна генерирует свет. Каким он будет, таким и останется во Вселенной', alpha, 'свет → частицы → из частиц будет сделано всё');
     const E = EPOCHS[this.ep];
-    hudBanner(this.banner, `ЭПОХА ${this.ep + 1} · ${E.when}`, E.name, this.ep ? E.line : `Разогрев ${this.inf.pick ? this.inf.pick.n : ''}: ${fmtGeV(this.T0)}, света ×${this.heat.toFixed(1)}`, alpha);
+    hudBanner(this.banner, `УРОВЕНЬ 1 · ${E.when}`, E.name, this.ep ? E.line : `Разогрев ${this.inf.pick ? this.inf.pick.n : ''}: ${fmtGeV(this.T0)}, света ×${this.heat.toFixed(1)}`, alpha);
   },
   // Шкала разогрева внизу: сколько света набрано; три оценки — слабый, хороший, отличный (лучше — правее); над ней — сколько живёт поле
   /** @param {number} alpha */

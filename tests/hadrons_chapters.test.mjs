@@ -1,4 +1,4 @@
-// «Адроны» — главы 10–15, как эпоха 1 «Частиц» (просьба игрока: уровень пролетал за минуту и ничему не учил):
+// «Адроны» — главы 10–15 (на экране 1–6), как эпоха 1 «Частиц» (просьба игрока: уровень пролетал за минуту и ничему не учил):
 // одна мысль на главу, лента без паузы, новое понятие — стоп-кадр. До «Холода» плазма горячая и держит всё,
 // антикварки приходят в «Антицвете», нуклон-шар и приток — с «Холода», закон — в «Законе», экзамен — 15.
 import test from 'node:test';
@@ -14,8 +14,8 @@ function hadrons(storage) {
   return g;
 }
 const html = g => g.ev(`document.getElementById('cinein').innerHTML`);
-// лента главы ch — в показе или в очереди
-const ribbon = (g, ch) => g.ev(`[document.getElementById('cinein').innerHTML, ...Cine.q.map(x => x.html)].find(h => h.includes('Глава ${ch}')) || ''`);
+// лента главы ch (в коде 10–15, на экране — «Глава 1–6 из 6», урок 65) — в показе или в очереди
+const ribbon = (g, ch) => g.ev(`[document.getElementById('cinein').innerHTML, ...Cine.q.map(x => x.html)].find(h => h.includes('Глава ${ch - 9} из 6')) || ''`);
 // нуклон рогаткой: p — ● ● ◆, n — ● ◆ ◆
 const nuc = (g, k) => g.ev(`(() => { const S = G.stage, o = S.mk(${JSON.stringify(k === 'p' ? ['u', 'u', 'd'] : ['u', 'd', 'd'])}.map((fl, col) => ({ col, fl, anti: false })), S.C.x, S.C.y); o.age = 9; o.byHand = o.mine = true; S.nucleon(o, 'hand'); })()`);
 
@@ -65,7 +65,7 @@ test('главы «Адронов»: по шагам 10 → 15 — у каждо
   // 15 — экзамен; шапка задания — номер главы
   assert.equal(g.ev('G.stage.chap'), 15); assert.match(ribbon(g, 15), /Вещество для ядер/);
   const kick = g.ev(`(() => { let k = ''; const f = hudTask; hudTask = (a, tk, kicker, ...r) => { k = kicker; }; G.stage.overlay(1); hudTask = f; return k; })()`);
-  assert.equal(kick, 'УРОВЕНЬ 2 · ГЛАВА 15');
+  assert.equal(kick, 'УРОВЕНЬ 2 · ГЛАВА 6 ИЗ 6', 'глава — своя у уровня (урок 65)');
   assert.ok(!g.ev('G.stage.starPool().some(s => /быстрее/.test(s.t))'), 'норматива нет');
 });
 
@@ -77,7 +77,7 @@ test('главы «Адронов»: шар — шаг «Холода»: нук�
   g.step(30);
   assert.equal(g.ev('G.stage.st.cueQ'), 1);
   const g2 = hadrons({ 'proto.known': JSON.stringify(['gest:school', 'chap:10']) });
-  assert.equal(g2.ev('Cine.q.concat(Cine.on ? [{ dur: Cine.dur, html: document.getElementById("cinein").innerHTML }] : []).find(x => x.html.includes("Глава 10")).dur'), g2.ev('CH_T_KNOWN'));
+  assert.equal(g2.ev('Cine.q.concat(Cine.on ? [{ dur: Cine.dur, html: document.getElementById("cinein").innerHTML }] : []).find(x => x.html.includes("Глава 1 из 6")).dur'), g2.ev('CH_T_KNOWN'));
 });
 
 test('главы «Адронов»: новое понятие — стоп-кадр: первая пара рогаткой — «Пара — ещё не белое», когда руки свободны', () => {

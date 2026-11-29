@@ -17,7 +17,7 @@ const toEpoch = (i, storage) => {
 const ribbon = g => { for (let k = 0; k < 60 * 8; k++) { g.step(1); g.ev('if (Cine.stop) { Cine.t = 1; Cine.skip(); }'); if (g.ev('Cine.on && Cine.free && /Глава/.test(document.getElementById("cinein").innerHTML)')) return html(g); } return ''; };
 
 for (const [i, ch, name] of [[1, 7, 'Хиггс'], [2, 8, 'Распады'], [3, 9, 'Аннигиляция']]) {
-  test(`глава ${ch} «${name}»: эпоха ${i + 1} — лента после плашки эпохи, без паузы; шапка «ЭПОХА ${i + 1} · ГЛАВА ${ch}»; в повторном забеге лента короче`, () => {
+  test(`глава ${ch} «${name}»: эпоха ${i + 1} — лента после плашки эпохи, без паузы; шапка «УРОВЕНЬ 1 · ГЛАВА ${ch} ИЗ 9»; в повторном забеге лента короче`, () => {
     const g = toEpoch(i);
     assert.equal(g.ev('G.stage.chapOf()'), ch);
     g.step(60 * 2);
@@ -34,10 +34,10 @@ for (const [i, ch, name] of [[1, 7, 'Хиггс'], [2, 8, 'Распады'], [3,
   });
 }
 
-test('шапка задания: эпохи 2–4 — «ЭПОХА N · ГЛАВА M»', () => {
+test('шапка задания: «УРОВЕНЬ 1 · ГЛАВА M ИЗ 9» — эпохи на экране нет (урок 65)', () => {
   const g = toEpoch(1);
   const kick = g.ev(`(() => { let k = ''; const f = hudTask; hudTask = (a, tk, kicker, ...r) => { k = kicker; }; G.stage.drawClock(1); hudTask = f; return k; })()`);
-  assert.equal(kick, 'ЭПОХА 2 · ГЛАВА 7');
+  assert.equal(kick, 'УРОВЕНЬ 1 · ГЛАВА 7 ИЗ 9');
 });
 
 test('норматива нет: в итогах эпохи нет строки «быстрее», ★ «быстрее» нет ни в одной эпохе', () => {
@@ -114,4 +114,14 @@ test('глава 9: перезарядка щита зависит от игры
   const pulse = n => g.ev(`(() => { const S = G.stage; S.p.forEach(o => { if (o.anti) o.dead = true; }); for (let k = 0; k < ${n}; k++) { const o = S.mk('u', true, P.x + Math.cos(k) * 2, P.y + Math.sin(k) * 2, 0, .1); o.born = 1; } S.shield = .6; S.shieldPulse(); return S.shield; })()`);
   assert.ok(Math.abs(pulse(1) - .4) < 1e-9, 'удар по одному — −20 %');
   assert.ok(Math.abs(pulse(3) - .52) < 1e-9, 'точный удар по трём — −8 %');
+});
+
+test('словарь игрока (урок 65): уровень → глава → шаг; «эпоха» и «этап» на экран не выходят, главы считаются в своём уровне', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = ['js/s_particles.js', 'js/s0_quarks.js', 'js/core.js', 'js/main.js', 'index.html'].map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
+  const shown = src.split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).map(l => l.replace(/\/\/.*$/, '')).join('\n');
+  for (const re of [/['`"][^'`"\n]*ЭПОХ/, /['`"][^'`"\n]*\b[Ээ]пох[а-я]*\b[^'`"\n]*['`"]/, /[Зз]аконы этапа/, /ПРОЛОГ ·|ДО ЧАСТИЦ ·/]) assert.ok(!re.test(shown), String(re));
+  const g = loadGame({ seed: 1 });
+  g.ev(PREP.start);
+  assert.equal(g.ev('hChap(CH_COLOR) + "/" + HCH_N'), '1/6', '«Адроны»: главы 1–6, а не 10–15');
 });

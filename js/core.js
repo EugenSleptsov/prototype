@@ -689,7 +689,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   let y = 46;
   ctx.globalAlpha = 1;
   // шапка: эпоха и полоска шагов
-  labelL(cur ? `${kicker} · ЗАДАНИЕ ${i + 1}/${n}` : `${kicker} · ✓ ВЫПОЛНЕНО`, x0 + 4, y + 8, 12, cur ? GOLD : GREEN, .9 * a, 800);
+  labelL(cur ? `${kicker} · ШАГ ${i + 1}/${n}` : `${kicker} · ✓ ВЫПОЛНЕНО`, x0 + 4, y + 8, 12, cur ? GOLD : GREEN, .9 * a, 800);
   const sw = Math.min(18, (W * .4) / n - 3);
   for (let k = 0; k < n; k++) {
     ctx.fillStyle = ds[k] ? rgb([77, 232, 155], .85 * a) : k === i ? rgb(GOLD, .95 * a) : rgb([255, 255, 255], .18 * a);
@@ -933,10 +933,10 @@ const Uni = {
     const rows = L.map(r => {
       const pm = this.perMin(S, r), dis = this.off(S, r.k); tot += pm;
       const got = `+${Math.floor(r.kn)} ✦` + (r.en >= 1 ? ` <s>+${Math.round(r.en)} ⚡</s>` : '');
-      const how = dis ? 'выключен' : pm ? `${fmtPm(pm)} ✦ в минуту` : 'в эту эпоху не работает';
+      const how = dis ? 'выключен' : pm ? `${fmtPm(pm)} ✦ в минуту` : 'сейчас не работает';
       return `<div data-k="${r.k}" class="ur${G.T - r.fl < .6 ? ' fl' : ''}${pm ? '' : ' off'}${dis ? ' dis' : ''}${fin ? '' : ' tg'}" title="${r.name}: ${how} · принесла ${Math.floor(r.kn)} ✦${fin ? '' : ` · щелчок: ${dis ? 'включить' : 'выключить'}`}">` +
         `<span class="ic">${r.ic}</span><b>${r.name}${r.lv > 1 ? ` <small>×${r.lv}</small>` : ''}</b><em>${got}</em><u class="sw${dis ? '' : ' on'}"></u>` +
-        `<i>${dis ? 'выключен (щелчок включает)' : pm ? fmtPm(pm) + '/мин' : 'не в эту эпоху'}</i></div>`;
+        `<i>${dis ? 'выключен (щелчок включает)' : pm ? fmtPm(pm) + '/мин' : 'не сейчас'}</i></div>`;
     }).join('');
     const html = `<div class="uh" title="Законы Вселенной"><span>Законы Вселенной</span><span class="un">Законы · ${L.length}</span><em>${afk() ? 'ждут тебя' : `+${fmtPm(tot)} ✦/мин`}</em></div>` + rows;
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
