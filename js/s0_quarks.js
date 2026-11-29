@@ -389,6 +389,7 @@ const Quarks = {
     // paid — кварк уже был в оплаченной паре, saved — уже спасён за ✦: «сложил → разбил нуклоном → сложил» ✦ не печатает
     const o = this.mk([...b.m, ...a.m].map(q => ({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved })), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4);
     o.age = 9; o.nb = .5; o.rot = b.rot; o.mine = a.mine || b.mine || hand; o.byHand = hand || a.byHand || b.byHand;
+    o.hc = hand ? this.chap : Math.max(a.hc ?? -1, b.hc ?? -1); // глава последней работы руками: пара из «Антицвета» + закон на экзамене — не «своя» (REVIEW_FABLE_5, «Адроны» №1)
     o.cold = Math.min(a.cold, b.cold); o.src = src;
     a.dead = b.dead = true; this.place(o);
     fxFlash(o.x, o.y, .7, isWhite(o) ? [255, 255, 255] : j.c, .35);
@@ -426,7 +427,7 @@ const Quarks = {
     const hand = src === 'hand' || o.byHand, conf = this.rs.conf && !Uni.off(this, 'conf');
     this.made[o.kind]++; if (!o.fromD && !o.fromH) this.pure[o.kind]++;
     const pts = o.fromD ? DELTA_PTS : 10;
-    if (hand) o.hc = this.chap; // в какой главе сложен рукой: «свои» экзамена — с главы 15 (ownN)
+    if (src === 'hand' && o.hc === undefined) o.hc = this.chap; // «свои» экзамена — где руки работали с главы 15 (ownN); hc ставит collide
     if (hand) { this.handN++; Tips.did('quarks:pair'); this.kn += pts; this.learn.bar = true; if (this.handN === 1) this.spot(o, 'Белое!', 'три цвета вместе — бесцветное: сжалось в одно ядрышко. Белое переживёт остывание'); }
     else if (conf) { this.autoN++; Uni.pay(this, 'conf', 3); }
     this.zoo(o.kind, o.x, o.y - .5);
@@ -800,9 +801,9 @@ const Quarks = {
       { t: 'Протон и нейтрон', h: `теперь — зная формы: ● u, ◆ d. Протон — ● ● ◆, нейтрон — ● ◆ ◆${this.gen2 ? `; тяжёлые ▲ s, ■ c${this.gen3 ? ', ⬢ b' : ''} дают гиперон` : ''}`,
         items: [['p⁺ = ● ● ◆', fl.p], ['n⁰ = ● ◆ ◆', fl.n]], s: 'протон и нейтрон', d: fl.p && fl.n, ch: CH_FLAV },
       { t: 'Погасить антикварк', h: 'полый — антикварк: бросить его в кварк своего цвета (или кварк в него). Мезон тоже белый', p: [Math.min(this.st.mesons, MESON_N), MESON_N], s: 'мезон', d: this.st.mesons >= MESON_N, ch: CH_ANTI },
-      { t: 'Нуклон — шар: сбить кварк', h: 'зажать готовый нуклон, оттянуть, отпустить в цветное: собьёт его в пару, в барион или из холода обратно в тепло', s: 'бильярд', d: this.st.cueQ > 0, ch: CH_COLD },
+      { ht: [15, 30], t: 'Нуклон — шар: сбить кварк', h: 'зажать готовый нуклон, оттянуть, отпустить в цветное: собьёт его в пару, в барион или из холода обратно в тепло', s: 'бильярд', d: this.st.cueQ > 0, ch: CH_COLD },
       { t: 'Сформировать закон «Конфайнмент»', h: `${touch || !this.keyOf('conf') ? 'в лавке' : `клавиша ${this.keyOf('conf')}`} за ${CONF_COST} ✦`, s: 'конфайнмент', d: this.rs.conf > 0, ch: CH_LAW },
-      { t: 'Вещество для ядер', ch: CH_GOAL, h: `${GOAL_N} нуклонов, пока плазма не остыла: не меньше ${GOAL_NN} нейтронов и ${OWN_N} своих — сложенных рогаткой уже сейчас (прежние — урок, не экзамен). Доля нейтронов перейдёт во Вселенную «Ядер»: больше n⁰ — легче гелий`, p: [Math.min(N, GOAL_N), GOAL_N],
+      { ht: [15, 30], pr: N + own, t: 'Вещество для ядер', ch: CH_GOAL, h: `${GOAL_N} нуклонов, пока плазма не остыла: не меньше ${GOAL_NN} нейтронов и ${OWN_N} своих — сложенных рогаткой уже сейчас (прежние — урок, не экзамен). Доля нейтронов перейдёт во Вселенную «Ядер»: больше n⁰ — легче гелий`, p: [Math.min(N, GOAL_N), GOAL_N],
         items: [[`≥ ${GOAL_NN} n⁰`, np.n >= GOAL_NN], [`своих ${Math.min(own, OWN_N)}/${OWN_N}`, own >= OWN_N]], s: 'вещество для ядер готово', d: N >= GOAL_N && np.n >= GOAL_NN && own >= OWN_N },
     ];
   },

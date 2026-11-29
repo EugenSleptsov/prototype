@@ -7,7 +7,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   stage: /** @type {Stage} */ (/** @type {unknown} */ (null)), prev: /** @type {Stage | null} */ (null), trans: 1,
   started: false, ended: false, paused: false, /** замедление времени (сцена открытия), с */ slowT: 0, fx: /** @type {Fx[]} */ ([]), score: 0,
   /** низ панели задания и когда она рисовалась (заголовки встают ниже) */
-  taskY: 0, taskAt: /** @type {number | undefined} */ (undefined),
+  taskY: 0, taskBox: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
   zoom: 1, runT0: 0, run: 0, ctlT: 0, /** «Жесты» на пути уровней: в этом забеге — школа жестов, хоть и пройдена */ gest: false,
   /** очки каждого уровня этого забега (индекс — уровень; матрица рекордов в конце) */ lv: /** @type {(number | null)[]} */ ([]),
@@ -338,6 +338,11 @@ function pointAt(el, fromX, fromY) {
 // anim — своя сценка в пятне (повтор аннигиляции замедленно): рисуется поверх темноты, пока стоп-кадр на экране
 // Часы уровня (hudClock, сверху по центру) — цель стоп-кадра: показываем, где они, а не пишем «часы — внизу» (урок 66)
 const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - 88, 24, 30] });
+// строка остатка над лавкой («сверхновая через», «облако сожмётся через», «остынет через»): часы сверху идут вперёд,
+// поэтому стоп-кадр про остаток показывает сюда (REVIEW_FABLE_5, «Звёзды» №2, «Молекулы» №3, «Ядра» №3)
+const REST_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2, aboveShop() - 2, Math.min(140, G.W * .3)] });
+// карточка текущего шага (hudTask): цель стоп-кадра, когда тело, о котором он, за экраном (REVIEW_FABLE_5, «Ядра» №6)
+const TASK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => G.taskBox || [G.W / 2, 120, 80] });
 /** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null }} SpotItem */
 const Spot = {
   on: false, t: 0,
@@ -673,7 +678,7 @@ const HELP_T1 = 30, HELP_T2 = 60;
 /** @param {TaskPanel} tk @param {number} i @param {Step | null} cur @returns {number} сколько секунд шаг стоит */
 function taskStuck(tk, i, cur) {
   if (!cur || cur.np || cur.wait) { tk.hk = null; return 0; }
-  const k = i + ':' + cur.t.replace(/\d+/g, '#'), pv = cur.p ? cur.p[0] : 0, iv = cur.items ? cur.items.filter(x => x[1]).length : 0;
+  const k = i + ':' + cur.t.replace(/\d+/g, '#'), pv = (cur.p ? cur.p[0] : 0) + (cur.pr ?? 0), iv = cur.items ? cur.items.filter(x => x[1]).length : 0; // pr — продвижение без полоски (REVIEW_FABLE_5 тема Д)
   if (tk.hk !== k || pv > (tk.hp ?? 0) || iv > (tk.hi ?? 0)) { tk.hk = k; tk.hAt = G.T; tk.hp = pv; tk.hi = iv; } // p упал (распад) — не сброс
   return G.T - (tk.hAt ?? G.T);
 }
@@ -719,8 +724,9 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const iw = W - pad * 2 - 30, tx = x0 + pad + 30;
   const title = wrapText(cur ? cur.t : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
   // строка «как» — пока этот шаг ни разу не сделан: потом игрок знает сам (подсказок — к нулю)
-  const stuck = taskStuck(tk, i, cur), open = stuck >= HELP_T1; // лестница «как»: стоит — раскрыть
-  if (cur && stuck >= HELP_T2) taskHelp(tk, cur);
+  const [t1, t2] = cur && cur.ht || [HELP_T1, HELP_T2]; // шаг под часами — свои пороги
+  const stuck = taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть
+  if (cur && stuck >= t2) taskHelp(tk, cur);
   let hint = cur && cur.h && (open || !Known.has('step:' + cur.t.replace(/\d+/g, '#'))) ? wrapText(cur.h, 15, 500, iw) : [];
   if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
@@ -729,7 +735,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const hasP = cur && cur.p, rx = cur && cur.rx;
   const h = 12 + title.length * 23 + (rx ? 28 : 0) + (hint.length ? 3 + hint.length * 19 : 0) + (ih ? 8 + ih : 0) + (hasP ? 16 : 0) + 10;
   ctx.fillStyle = rgb([14, 12, 26], .84 * a); ctx.beginPath(); ctx.roundRect(x0, y, W, h, 12); ctx.fill();
-  const fl = open ? 1 - smooth(0, 2.5, stuck - HELP_T1) : 0; // раскрылась строка «как» — рамка вспыхивает
+  const fl = open ? 1 - smooth(0, 2.5, stuck - t1) : 0; // раскрылась строка «как» — рамка вспыхивает
   ctx.strokeStyle = rgb(cur ? GOLD : GREEN, (.35 + .55 * fl) * a); ctx.lineWidth = 1 + 1.5 * fl; ctx.stroke();
   // номер шага в кружке
   ctx.fillStyle = rgb(cur ? GOLD : [77, 232, 155], .95 * a); ctx.beginPath(); ctx.arc(x0 + pad + 11, y + 12 + 10.5, 11, 0, TAU); ctx.fill();
@@ -746,6 +752,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
     if (k > 0) { ctx.fillStyle = rgb(GOLD, .95 * a); ctx.beginPath(); ctx.roundRect(tx, cy + 7, Math.max(5, bw * k), 5, 2.5); ctx.fill(); }
     labelL(`${v}/${of}`, tx + iw, cy + 9.5, 13, GOLD, .95 * a, 800, 'right');
   }
+  G.taskBox = [x0 + W / 2, y + h / 2, Math.min(W / 2, h) + 6]; // карточка шага: цель стоп-кадра о цели уровня (TASK_AT)
   y += h + 5;
   // испытания ★
   if (stars.length) {

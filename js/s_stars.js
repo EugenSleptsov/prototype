@@ -295,12 +295,12 @@ const Stars = {
     this.float(x, y + 2.2, `${this.Yin !== null ? 'гелий из «Ядер»' : 'гелий облака'}: ${Math.round(this.heP * 100)} % → в ядре ⁴He ${Math.round(this.he0 * 100)} %`, [255, 225, 150], 15);
     this.floats[this.floats.length - 1].t = -1.4;
     // тор недр: остальные ядра — по плотности ST_CORE_D за кадром, состав — как в недрах (доля ⁴He — he0)
-    const Lc = torL(this), [cw, chh] = halfView(zoomFor(this)), nC = torWant(ST_CORE_D, Lc) - this.o.length, nCHe = Math.round(this.he0 * nC);
+    const Lc = torL(this), [cw, chh] = halfView(Math.min(zoomFor(this), refZ())), nC = torWant(ST_CORE_D, Lc) - this.o.length, nCHe = Math.round(this.he0 * nC);
     for (let i = 0; i < nC; i++) {
       let px = x, py = y; for (let k = 0; k < 24; k++) { px = x + rnd(-Lc / 2, Lc / 2); py = y + rnd(-Lc / 2, Lc / 2); if (Math.abs(px - x) > cw + 1 || Math.abs(py - y) > chh + 1) break; }
       const he = i < nCHe; this.mk(he ? 2 : 1, he ? 2 : 0, px, py, randn() * .4, randn() * .4).age = 1;
     }
-    this.spot({ x, y }, 'Звезда горит', `масса решает: тяжёлая горячее, но живёт мало; лёгкая живёт долго, но прохладнее. До сверхновой ${fmtClock(this.life)}: успей выковать C, N, O`, ST_CLUMP * U * .6); Spot.show(CLOCK_AT, 'Часы звезды', 'столько осталось до сверхновой. Успей накопить C, N, O');
+    this.spot({ x, y }, 'Звезда горит', `масса решает: тяжёлая горячее, но живёт мало; лёгкая живёт долго, но прохладнее. До сверхновой ${fmtClock(this.life)}: успей выковать C, N, O`, ST_CLUMP * U * .6); Spot.show(REST_AT, 'Часы звезды', 'эта полоска тает: столько осталось до сверхновой. Успей накопить C, N, O');
   },
 
   // ---------- фаза 2: ядро звезды ----------
@@ -385,19 +385,20 @@ const Stars = {
     // глубина горит так же, как недра у тебя: доля ⁴He за кадром догоняет heCore() (водород выгорает в гелий и там)
     if ((this.deepT -= dt) <= 0) {
       this.deepT = .5;
-      const far = this.o.filter(o => !o.dead && this.free(o) && !inView(o.x, o.y, 2) && (nkey(o) === '1,0' || nkey(o) === '2,2'));
+      const far = this.o.filter(o => !o.dead && this.free(o) && !inView(o.x, o.y, 2) && !inRef(o.x, o.y, 2) && (nkey(o) === '1,0' || nkey(o) === '2,2'));
       const ps = far.filter(o => o.Z === 1);
       for (let n = far.length - ps.length, want = Math.round(far.length * this.heCore()); n < want && ps.length; n++) {
         const p = ps.splice(Math.random() * ps.length | 0, 1)[0]; p.dead = true; this.mk(2, 2, p.x, p.y, p.vx, p.vy).age = 1;
       }
     }
-    const vis = this.o.filter(o => !o.dead && inView(o.x, o.y, 1));
-    if (vis.length < popWant(ST_CORE_D, ST_CORE_CAP) && Math.random() < dt * 4) {
+    // по кадру-эталону, как ковка (335, 348, 368): зум только для глаз (REVIEW_FABLE_5, «Звёзды» №1)
+    const vis = this.o.filter(o => !o.dead && inRef(o.x, o.y, 1));
+    if (vis.length < popWant(ST_CORE_D, ST_CORE_CAP, refZ()) && Math.random() < dt * 4) {
       // подносит то, чего вокруг меньше, чем в составе недр (доля ⁴He — heCore(): с Y «Ядер» и растёт, пока горит водород)
       const nP = vis.filter(o => nkey(o) === '1,0').length, nA = vis.filter(o => nkey(o) === '2,2').length, hs = this.heCore();
       const he = nA + nP ? nA < (nA + nP + 1) * hs : Math.random() < hs;
       // из глубины — p или ⁴He; глубина горит так же: нужен ⁴He, а там протон — он уже выгорел в гелий
-      const o = torFeed(this.o, q => (nkey(q) === '1,0' || nkey(q) === '2,2') && this.free(q), 1, rnd(1.2, 2.2));
+      const o = torFeed(this.o, q => (nkey(q) === '1,0' || nkey(q) === '2,2') && this.free(q), 1, rnd(1.2, 2.2), refZ()); // край эталона; при отдалении он виден, тело проявляется (age 0)
       if (o && (o.Z === 2) !== he) { o.dead = true; this.mk(he ? 2 : 1, he ? 2 : 0, o.x, o.y, o.vx, o.vy).age = 0; } else if (o) o.age = 0;
     }
   },
@@ -436,7 +437,7 @@ const Stars = {
     const cx = P.x, cy = P.y, R = viewRadius();
     this.C = { x: cx, y: cy };
     // выброс — то, что вокруг тебя (кадр с запасом); недра тора дальше — не твоя история: атомам и следующему облаку не идут
-    for (const o of this.o) if (!o.mine && !inView(o.x, o.y, 2)) o.dead = true;
+    for (const o of this.o) if (!o.mine && !inView(o.x, o.y, 2) && !inRef(o.x, o.y, 2)) o.dead = true;
     this.o = this.o.filter(o => !o.dead);
     for (const o of this.o) {
       o.held = false; o.fly = 0; o.thrown = null;
@@ -520,7 +521,7 @@ const Stars = {
       { t: 'Сделать кислород', h: 'бросить ⁴He в ¹²C', s: 'кислород', d: s.has('8,8') },
       { t: 'Сделать азот', h: 'бросить протон в ¹²C, потом ещё один', items: [['¹³C', s.has('6,7')], ['¹⁴N', s.has('7,7')]], s: 'азот', d: s.has('7,7') },
       { t: 'Сформировать закон «Звёздный синтез»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'} за ${ST_COST} ✦`, s: 'звёздный синтез', d: this.rs.syn > 0, res: 'syn' },
-      { t: 'Накопить на сверхновую', h: `C, N, O — для жизни${this.rs.syn ? ' (закон куёт углерод, сколько не хватает; кислород и азот — ты)' : ''}; дальше до железа звезда догорит сама, железное ядро схлопнется — и взрыв разнесёт их`, items: Object.entries(ST_NEED).map(([k, m]) => [`${NUC_NAME[k][0]} ${Math.min(n(k), m)}/${m}`, n(k) >= m]), s: 'сверхновая', d: Object.keys(ST_NEED).every(k => n(k) >= ST_NEED[k]) },
+      { t: 'Накопить на сверхновую', h: `C, N, O — для жизни${this.rs.syn ? ' (закон куёт углерод, сколько не хватает; кислород и азот — ты)' : ''}; дальше до железа звезда догорит сама, железное ядро схлопнется — и взрыв разнесёт их`, items: Object.entries(ST_NEED).map(([k, m]) => [`${NUC_NAME[k][0]} ${Math.min(n(k), m)}/${m}`, n(k) >= m]), pr: Object.entries(ST_NEED).reduce((a, [k, m]) => a + Math.min(n(k), m), 0), s: 'сверхновая', d: Object.keys(ST_NEED).every(k => n(k) >= ST_NEED[k]) },
     ];
   },
   starPool() {

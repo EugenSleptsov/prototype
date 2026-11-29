@@ -31,10 +31,11 @@ test('атомы: застрял ниже 90 % — с A_LATE часы, стоп-
   g.ev('Spot.end()');
   // на экране — сколько осталось
   const txt = g.ev(`(() => { const L = []; const f = label; label = (t, ...r) => { L.push(t); }; G.stage.overlay(1); label = f; return L.join('|'); })()`);
-  assert.match(txt, /остынет сама через 1:30/);
+  assert.match(txt, new RegExp('остынет сама через ' + g.ev('fmtClock(G.stage.coolLen)'))); // срок — от оставшейся работы (REVIEW_FABLE_5, «Атомы» №1)
+  assert.ok(g.ev('G.stage.coolLen > A_COOL && G.stage.coolLen <= A_COOL + A_COOL_MAX'), 'недоделанным счётчикам — больше времени');
   g.step(60 * 2);
   assert.equal(g.ev('G.stage.doneAt'), null, 'пока часы идут — играешь');
-  g.ev('G.stage.clock = G.stage.coolAt + A_COOL'); g.step(1);
+  g.ev('G.stage.clock = G.stage.coolAt + G.stage.coolLen'); g.step(1);
   assert.equal(g.ev('G.stage.failed'), true);
   assert.ok(g.ev('G.stage.doneAt') !== null);
   assert.equal(g.ev('G.stage.steps()[4].d'), false, 'цель не засчитана: 90 % не снижены');
@@ -52,7 +53,7 @@ test('атомы: часы идут с охоты, но не раньше A_EARL
   g.ev('G.stage.cheat()'); g.ev('G.stage.neutral = __n0'); g.step(1);
   assert.ok(g.ev('G.stage.doneAt') !== null);
   assert.equal(g.ev('G.stage.failed'), false);
-  g.ev('G.stage.clock = G.stage.coolAt + A_COOL + 5'); g.step(1);
+  g.ev('G.stage.clock = G.stage.coolAt + G.stage.coolLen + 5'); g.step(1);
   assert.equal(g.ev('G.stage.failed'), false, 'часы после цели не трогают');
 });
 
@@ -79,7 +80,7 @@ test('атомы: после «остыла сама» — ни захвата, 
   g.ev('G.stage.clock = A_LATE + .1'); g.step(1); g.ev('Spot.clear()');
   // кислород: все электроны, кроме последнего — он только что пойман и дрожит
   g.ev(`(() => { const S = G.stage, o = S.ions.find(i => i.Z === 8) || S.ions[0]; globalThis.__io = o; S.seenN.delete(o.Z); o.ne = o.Z; o.ex = 1; o.exT = 99; o.exH = 1; o.x = P.x; o.y = P.y; })()`);
-  g.ev('G.stage.clock = G.stage.coolAt + A_COOL'); g.step(1);
+  g.ev('G.stage.clock = G.stage.coolAt + G.stage.coolLen'); g.step(1);
   assert.equal(g.ev('G.stage.failed'), true);
   assert.equal(g.ev('__io.ne'), g.ev('__io.Z') - 1, 'дрожащий электрон сорвался');
   assert.match(g.ev('JSON.stringify(G.stage.floats)'), /не успел/);

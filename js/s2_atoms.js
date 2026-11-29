@@ -44,7 +44,7 @@ const HUNT_AT = .75, HUNT_N = 4; // нейтральных больше — го
 // потом туманность остывает сама — конец без бонуса уровня; цель 90 % та же, одетые атомы идут в «Молекулы», голые ионы — нет.
 // Охота включает часы не раньше A_EARLY с (REVIEW_NEON_4 §4 п. 9, решение автора: быстрый игрок доходил до 75 % за 28–54 с,
 // и часы подгоняли именно его); пока часы идут, голые ионы отмечены и ниже HUNT_AT — со стрелками за край
-const A_LATE = 240, A_COOL = 90, A_EARLY = 120;
+const A_LATE = 240, A_COOL = 90, A_COOL_MAX = 90, A_EARLY = 120;
 // C, N, O не из твоей звезды — пыль соседних сверхновых: первая через DUST_T с, потом — доля DUST_K от своих;
 // пропала из виду, а элемент ещё не одет — следующая через DUST_GAP с (уровень проходим и без твоей звезды)
 const DUST_T = 25, DUST_K = .3, DUST_GAP = 15;
@@ -110,7 +110,7 @@ const Atoms = {
   enter(prev) {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
-    this.failed = false; this.coolAt = null; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
+    this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
     this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.grab = null; this.trOn = false; this.ink = INK_MAX; this.dry = false;
     this.sl = new Sling(this);
     this.st = { brakes: 0, ionized: 0, best: 0, relaxed: 0, cascade: 0, cut: 0, shield: 0, held: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set();
@@ -205,11 +205,11 @@ const Atoms = {
   dustTick() {
     if (this.clock < DUST_T) return;
     const got = [];
-    for (const Z of [6, 7, 8]) {
+    for (const Z of AT_NEED) { // и H, He: запас на входе уплывает и одевается сам («Атомы» №2)
       if (this.clock - (this.dustAt[Z] ?? -1e9) < DUST_GAP || this.shortOf(Z) <= 0) continue;
       const r = rimPos(1), io = this.inflow(this.ion(Z, r.x, r.y, 0)), sp = rnd(.9, 1.4);
       io.ne = Math.min(io.ne, Z - 1); io.kDone = io.ne >= 2; io.dust = true; // хоть один электрон — поймать тебе: иначе атом не засчитать
-      io.vx += r.nx * sp; io.vy += r.ny * sp; this.ions.push(io); this.dustAt[Z] = this.clock; got.push(atSym(Z));
+      io.vx += r.nx * sp; io.vy += r.ny * sp; this.ions.push(io); this.dustAt[Z] = this.clock; if (Z > 2) got.push(atSym(Z));
     }
     if (got.length && !this.msgs.has('dust')) { this.msgs.add('dust'); msg(`Пыль соседних сверхновых: ${got.join(', ')} — чужие ядра, их мало`); }
   },
@@ -316,7 +316,7 @@ const Atoms = {
     if (live && this.origin && this.clock > 1.5 && !this.msgs.has('origin')) { this.msgs.add('origin'); msg(this.origin); }
     if (live && this.eForge && this.clock > (this.origin ? 6.5 : 1.5)) this.once('forge', `Кузница частиц: +${this.eForge} холодных e⁻ из распадов μ и τ по законам «Лептоны II, III»`);
     if (live && this.doneAt === null) { this.dustTick(); if (this.huntList().length) this.once('hunt', 'Почти: ещё светятся отмеченные голые ионы, за краем кадра — стрелки к ним'); }
-    if (live && this.doneAt === null && !this.uvSpot && this.ph) { const u = this.ph.find(p => p.hard && !p.dead && inView(p.x, p.y, -.15)); if (u) { this.uvSpot = true; this.spot(u, 'Жёсткий УФ', 'яркий луч с длинным хвостом выбивает электроны из атомов. Перечеркни его следом, пока летит, — рассеется в безвредный свет', 1); } }
+    if (live && this.doneAt === null && this.st.relaxed > 0 && !Known.has('spot:Жёсткий УФ') && this.ph) { const u = this.ph.find(p => p.hard && !p.dead && inView(p.x, p.y, -.15)); if (u) { this.spot(u, 'Жёсткий УФ', 'яркий луч с длинным хвостом выбивает электроны из атомов. Перечеркни его следом, пока летит, — рассеется в безвредный свет', 1, () => !u.dead && this.ph.includes(u)); } } // луч ушёл, пока кадр ждал, — придёт со следующим («Атомы» №4)
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.6);
     this.tickTrail(live, dt);
@@ -423,16 +423,19 @@ const Atoms = {
     if (this.doneAt === null) this.tickStars(false);
     if (this.doneAt === null && this.coolAt === null && ((this.neutral() > HUNT_AT && this.clock >= A_EARLY) || this.clock > A_LATE) && !this.steps().every(s => s.d)) { // часы остывания — новое понятие: стоп-кадр
       this.coolAt = this.clock;
+      // срок — от оставшейся работы: A_COOL и по секунде на электрон, которого не хватает счётчикам (не больше A_COOL_MAX сверху;
+      // REVIEW_FABLE_5, «Атомы» №1: счётчики подняли работу в разы, а часы были прежние)
+      this.coolLen = A_COOL + Math.min(A_COOL_MAX, AT_NEED.reduce((s, Z) => { const [d, n] = this.dressN(Z); return s + Math.max(0, n - d) * Z; }, 0));
       const todo = this.left();
-      msg(`Туманность остывает: через ${fmtClock(A_COOL)} она остынет сама`);
-      Spot.show({ x: P.x, y: P.y }, 'Туманность остывает', `через ${fmtClock(A_COOL)} остынет сама — успей: ${todo}. Иначе уровень кончится без бонуса, а голые ионы так и останутся ионами — в молекулы не войдут`, 4);
+      msg(`Туманность остывает: через ${fmtClock(this.coolLen)} она остынет сама`);
+      Spot.show({ x: P.x, y: P.y }, 'Туманность остывает', `через ${fmtClock(this.coolLen)} остынет сама — успей: ${todo}. Иначе уровень кончится без бонуса, а голые ионы так и останутся ионами — в молекулы не войдут`, 4);
     }
     if (this.doneAt === null && this.steps().every(s => s.d)) {
       this.doneAt = this.clock; this.endCd = 2; this.tr = []; this.nEnd = this.neutral(); this.aEnd = this.atomsN();
       this.tickStars(true);
       fxRing(P.x, P.y, 1, GOLD, viewRadius() * 1.3, 1.8); fxFlash(P.x, P.y, viewRadius(), [255, 240, 210], .35);
       msg('Туманность нейтральна: свечение погасло, газ остыл и потемнел — в нём соберутся молекулы');
-    } else if (this.doneAt === null && this.coolAt !== null && this.clock - this.coolAt >= A_COOL) { // не успел — остыла сама
+    } else if (this.doneAt === null && this.coolAt !== null && this.clock - this.coolAt >= this.coolLen) { // не успел — остыла сама
       const todo = this.left();
       this.failed = true; this.nEnd = this.neutral(); this.aEnd = this.atomsN(); this.doneAt = this.clock; this.endCd = 2.4; this.tr = []; this.sl.held = null;
       // не осевшие электроны (на возбуждённой орбите) срываются: доля их и так не считала — и в «Молекулы» такой не идёт
@@ -488,7 +491,10 @@ const Atoms = {
       Codex.note('a:' + io.Z); pts += me && (io.hN || 0) * 2 >= io.Z ? 4 : 2; if (!txt || how === 'self') txt = s; // ручная цена — если хотя бы половину электронов поймал ты
       if (!this.seenN.has(io.Z)) { this.seenN.add(io.Z); pts += 10; txt = `НОВЫЙ АТОМ ${s} · ${elemOf(io.Z)[1].toLowerCase()}`; big = true; Sfx.play('fresh'); }
       // счёт шага «Одеть ядра»: каждый ион — раз (выбил свет и одел снова — не второй атом); сколько из скольки — в надписи
-      if (!io.dn && io.Z in this.dressed) { io.dn = true; this.dressed[io.Z]++; if (io.mine && io.Z >= 6) this.dnOwn++; const [d, n] = [this.dressed[io.Z], this.need[io.Z]]; if (d <= n) txt += ` · ${s} ${d}/${n}`; }
+      // H и He закон одевает сам до 65 %: в счёт — только где хоть один электрон поймал ты (REVIEW_FABLE_5, «Атомы» №5)
+      const hand = io.Z > 2 || (io.hN || 0) > 0;
+      if (!io.dn && io.Z in this.dressed && !hand && !me) tipMsg('atoms:lawH', 'H и He, которые одел закон, в счёт шага не идут: в счёт — где хоть один электрон поймал ты');
+      if (!io.dn && io.Z in this.dressed && hand) { io.dn = true; this.dressed[io.Z]++; if (io.mine && io.Z >= 6) this.dnOwn++; const [d, n] = [this.dressed[io.Z], this.need[io.Z]]; if (d <= n) txt += ` · ${s} ${d}/${n}`; }
       fxFlash(io.x, io.y, 1.4, atCol(io.Z), .6);
       if (io.mine && io.Z >= 6) { pts *= 2; txt += ' · из своей звезды ×2'; } // выкованное тобой вещество — дороже: переждать «Звёзды» не то же самое
     }
@@ -559,9 +565,9 @@ const Atoms = {
     return [
       { t: 'Затормозить электрон', h: `${touch ? 'провести пальцем' : 'зажать мышь и провести'} поперёк его пути`, s: 'электрон замедлился', d: this.st.brakes > 0 },
       { t: 'Осадить пойманный электрон', h: 'он дрожит на внешней орбите: провести следом через атом', s: 'спектральная линия', d: this.st.relaxed > 0 },
-      { t: 'Одеть ядра электронами', h: `заторможенные электроны садятся на ион; ион — рогаткой под них · ${this.fromStars && this.own.length ? 'C, N, O: сколько выковала твоя звезда' : 'C, N, O: сколько нужно звезде к сверхновой'} · гелий и закрытую K-оболочку жёсткий свет не берёт` + dust,
-        items: AT_NEED.map(Z => { const [d, n] = this.dressN(Z); return [`${atSym(Z)} ${d}/${n}`, d >= n]; }), s: 'H, He, C, N, O', d: this.dressDone() },
-      { t: 'Сформировать закон «Рекомбинация»', h: `${touch ? 'в лавке' : 'клавиша 1'} за ${A_COST} ✦`, s: 'рекомбинация', d: this.rs.rec > 0, res: 'rec' },
+      { t: 'Сформировать закон «Рекомбинация»', h: `${touch ? 'в лавке' : 'клавиша 1'} за ${A_COST} ✦`, s: 'рекомбинация', d: this.rs.rec > 0, res: 'rec' }, // закон — до счётчиков: иначе он спрятан за шагом на 100–200 с («Атомы» №9)
+      { t: 'Одеть ядра электронами', h: `заторможенные электроны садятся на ион; ион — рогаткой под них · ${this.fromStars && this.own.length ? 'C, N, O: сколько выковала твоя звезда' : 'C, N, O: сколько нужно звезде к сверхновой'} · гелий и закрытую K-оболочку жёсткий свет не берёт · H и He в счёт, если хоть один электрон поймал ты` + dust,
+        items: AT_NEED.map(Z => { const [d, n] = this.dressN(Z); return [`${atSym(Z)} ${d}/${n}`, d >= n]; }), pr: AT_NEED.reduce((a, Z) => { const [d, n] = this.dressN(Z); return a + Math.min(d, n); }, 0), s: 'H, He, C, N, O', d: this.dressDone() }, // «Атомы» №3
       { t: 'Погасить свечение туманности', h: this.sparse() ? 'в кадре пусто — это не туманность: вернись туда, где ионы' : hunt ? `осталось одеть голые ионы (${hunt}): они отмечены, за краем кадра — стрелки к ним` : `голые ионы и свободные электроны светятся и греют газ — молекулам в нём не выжить: нейтрализовать 90 %${this.rs.rec ? `. Закон «Рекомбинация» даёт до ${REC_TOP * 100} %, остальное следом` : ''}`, p: [Math.min(90, aPct(this.nEnd ?? n)), 90], s: 'газ нейтральный', d: !this.failed && (this.nEnd ?? n) >= A_GOAL },
     ];
   },
@@ -571,7 +577,7 @@ const Atoms = {
       { t: '3 электрона одним росчерком', ok: () => this.st.best >= 3 },
       { t: 'перечеркнуть 5 лучей УФ', ok: () => this.st.cut >= 5 },
       { t: 'каскад: атом осадил атом', ok: () => this.st.cascade >= 1 },
-      { t: 'быстрее 2:00', bad: () => this.clock > 120, atEnd: true },
+      { t: 'быстрее 2:30', bad: () => this.clock > 150, atEnd: true }, // счётчики подняли работу: 2:00 не брал никто («Атомы» №8)
       { t: 'кислород раньше углерода', ok: () => this.seenN.has(8) && !this.seenN.has(6), bad: () => this.seenN.has(6) && !this.seenN.has(8) },
     ];
   },
@@ -685,7 +691,7 @@ const Atoms = {
     hudClock(al, left, this.doneAt === null ? [255, 255, 255] : this.failed ? [255, 170, 140] : [140, 235, 170], this.bal(), []);
     if (!G.prev) hudTask(al, this.tk, 'УРОВЕНЬ 5', this.steps(), this.stars, 'Туманность нейтральна');
     if (!G.prev && this.doneAt === null && this.coolAt !== null && !Spot.on) { // часы остывания (под стоп-кадром — его текст на их месте) — как «остынет через» в «Ядрах»
-      const rest = Math.max(0, A_COOL - (this.clock - this.coolAt)), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
+      const rest = Math.max(0, this.coolLen - (this.clock - this.coolAt)), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
       // что не сделано — всё (не только %); не влезло в ширину — две строки, каждая по ширине экрана
       const a = `остынет сама через ${fmtClock(rest)}`, b = `осталось: ${this.left()}`, y = aboveShop(), w = G.W - 24;
       ctx.font = '700 13px system-ui,sans-serif';
@@ -697,7 +703,7 @@ const Atoms = {
   },
   showCodex() { return false; },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub @param {number} [r]
-  spot(o, t, sub, r = 1.4) { Spot.show(o, t, sub, r); },
+  spot(o, t, sub, r = 1.4, ok = null) { Spot.show(o, t, sub, r, ok); },
   spotOk() { return this.doneAt === null; }, // стоп-кадр ждёт и отпущенную рогатку (очередь Spot), после конца — не нужен
   viewR() { return A_VIEW; },
   hud() { return { title: '', sub: `T ≈ ${Math.round(30 + 120 * this.Ta) * 100} K`, lines: [], goal: '', laws: [] }; },

@@ -28,7 +28,7 @@ const NR = .8; // радиус нуклона в масштабе уровня �
 // Y_B — проба Вселенной: доля гелия — нуклоны в ⁴He (и том, что из него выросло) на Y_B нуклонов пробы. Не по кругу
 // и не по кадру: вещество в мире подсыпается и растворяется по камере, и доля зависела от зума и положения карты.
 // Гелий, пришедший из-за края готовым (после «Нуклеосинтеза», `cos`), — фон Вселенной, не в счёт
-const Y_B = 40;
+const Y_B = 80; // 40 → 80: цель — пять ⁴He, а не три; закон и остывание успевают сыграть (REVIEW_FABLE_5, «Ядра» №2)
 const N_FRAC = [.15, .4]; // доля нейтронов во Вселенной: по итогу «Адронов» — не меньше и не больше
 // «Нуклеосинтез» сам доводит гелий лишь до SYN_TOP — дальше ⁴He куёт Вселенная только до A = 3 (²H, ³H, ³He — заготовки),
 // последний шаг до 25 % — твоими бросками (как REC_TOP в «Атомах»): иначе после закона лучшей игрой было убрать руки
@@ -130,8 +130,9 @@ const Nuclei = {
     const nIn = this.o.filter(o => this.isN(o) && inRef(o.x, o.y)).length;
     if (this.nBud > 0 && nIn < Math.round(popWant(N_DENS, N_CAP, refZ()) * this.nFrac * Math.exp(-this.t / 150)) && (this.nCd -= dt) <= 0) {
       this.nCd = N_NT; this.nBud--;
-      const r = rimPos(.6, Math.min(cam.z, refZ())), sp = rnd(1.5, 2.5), o = this.mk(0, 1, r.x, r.y, r.nx * sp + randn() * .4, r.ny * sp + randn() * .4);
-      o.life = rnd(60, 100);
+      const r = rimPos(.6, refZ()), // край эталона всегда: иначе при отдалении счёт не растёт и запас высыпается (REVIEW_FABLE_5, «Ядра» №7)
+         sp = rnd(1.5, 2.5), o = this.mk(0, 1, r.x, r.y, r.nx * sp + randn() * .4, r.ny * sp + randn() * .4);
+      o.life = rnd(60, 100); o.age = cam.z < refZ() ? -.6 : 0; // край эталона на виду — проявляется
     }
   },
   // тор: всё вещество — в образ у камеры; электроны распада — украшение: далеко — гаснут
@@ -165,8 +166,10 @@ const Nuclei = {
   flyT(v) { return clamp(N_REACH / Math.max(v, 1e-6), N_FLY, 5); },
   // путь броска (цели движутся по прямой) и вердикт у первой встречной
   predict(b, vx, vy) {
-    const pts = [[b.x, b.y]], dt = 1 / 60, others = this.o.filter(q => q !== b && !q.dead && q.age > .3);
-    for (let n = 1; n <= this.flyT(Math.hypot(vx, vy)) * 60; n++) {
+    // тор — сотни тел: в расчёт только те, кого бросок за время полёта может догнать (REVIEW_FABLE_5, «Ядра» №1)
+    const v = Math.hypot(vx, vy), T = this.flyT(v), pts = [[b.x, b.y]], dt = 1 / 60;
+    const others = this.o.filter(q => q !== b && !q.dead && q.age > .3 && Math.hypot(q.x - b.x, q.y - b.y) < (v + Math.hypot(q.vx, q.vy)) * T + b.rad + q.rad + 1);
+    for (let n = 1; n <= T * 60; n++) {
       const t = n * dt, x = b.x + vx * t, y = b.y + vy * t;
       if (n % 4 === 0) pts.push([x, y]);
       for (const q of others) {
@@ -224,7 +227,7 @@ const Nuclei = {
     const j = this.judge(a, b, v), hand = src === 'hand';
     if (j.kind === 'bar') {
       this.bounce(a, b, hand ? 'барьер: нужно сильнее' : '');
-      if (hand) { this.st.bounce++; if (!this.learn.bar) { this.learn.bar = true; this.spot(b, 'Кулоновский барьер', 'заряженные ядра отталкиваются: протон в протон, в ²H или ³H бросай сильнее — резинку длиннее. Пунктир у цели пишет заранее: «нужно сильнее»'); } }
+      if (hand) { this.st.bounce++; if (!this.learn.bar) { this.learn.bar = true; this.spot({ x: b.x, y: b.y, rad: b.rad }, 'Кулоновский барьер', 'заряженные ядра отталкиваются: протон в протон, в ²H или ³H бросай сильнее — резинку длиннее. Пунктир у цели пишет заранее: «нужно сильнее»'); } }
       return false;
     }
     if (j.kind === 'no') { this.bounce(a, b, hand ? j.why : '', N_NO); return false; }
@@ -233,7 +236,7 @@ const Nuclei = {
       const other = j.f === a ? b : a, an = Math.atan2(other.y - j.f.y, other.x - j.f.x) + Math.PI / 2;
       other.vx *= -.4; other.vy *= -.4; other.fly = 0; other.thrown = null; other.nb = 1;
       this.split(j.f, an, `${nsym(nkey(j.f))} разбился${hand ? ': нужно мягче' : ''}`); // бросок Вселенной — без совета игроку
-      if (hand) { this.st.shat++; if (!this.learn.shat) { this.learn.shat = true; this.spot(other, 'Хрупкое ядро', '²H, ³H и ³He связаны слабо: слишком сильный удар разбивает их. Пунктир у цели пишет «нужно мягче» — резинку короче'); } }
+      if (hand) { this.st.shat++; if (!this.learn.shat) { this.learn.shat = true; this.spot({ x: other.x, y: other.y, rad: other.rad }, 'Хрупкое ядро', '²H, ³H и ³He связаны слабо: слишком сильный удар разбивает их. Пунктир у цели пишет «нужно мягче» — резинку короче'); } }
       return false;
     }
     const r = j.r, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, vx = (a.vx + b.vx) / 4, vy = (a.vy + b.vy) / 4;
@@ -247,7 +250,7 @@ const Nuclei = {
       o.age = 1; o.nb = .8; o.mine = true; if (cos) o.cos = true; if (Z === 0) o.life = Math.min(a.life, b.life, rnd(50, 70));
       if (Z === 2 && N === 2) {
         if (src === 'hand') this.he.hand++; else this.he.auto++;
-        if (!cos) this.spot(o, 'Доля гелия', `⁴He — 4 нуклона из пробы Вселенной в ${Y_B}: +${HE_STEP} % к доле (и всё, что из него вырастет). Цель — ${Y_GOAL * 100} %, как в нашей Вселенной`);
+        if (!cos) Spot.show(onScreen(...W2S(o.x, o.y), 0) ? o : TASK_AT, 'Доля гелия', `⁴He — 4 нуклона из пробы Вселенной в ${Y_B}: +${HE_STEP} % к доле (и всё, что из него вырастет). Цель — ${Y_GOAL * 100} %, как в нашей Вселенной`, onScreen(...W2S(o.x, o.y), 0) ? Math.max(o.rad, NU_R) * 2.4 : 0);
       }
       this.made(o, i, src);
     });
@@ -334,10 +337,11 @@ const Nuclei = {
   // после твоей первой реакции нейтроны изредка липнут к ядрам и сами (барьера нет)
   spontaneous(dt) {
     if (!this.learn.smash || (this.spCd -= dt) > 0) return;
-    const f = this.o.filter(o => this.free(o) && o.nb <= 0 && o.age > 1);
-    for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
-      const a = f[i], b = f[j];
-      if (Math.hypot(a.x - b.x, a.y - b.y) > (a.rad + b.rad) * .8 || a.Z * b.Z > 0) continue;
+    // пара без нейтрона не липнет (барьер): перебор — от нейтронов, по квадрату расстояния (тор — сотни тел, «Ядра» №1)
+    const f = this.o.filter(o => this.free(o) && o.nb <= 0 && o.age > 1), ns = f.filter(o => o.Z === 0);
+    for (let i = 0; i < ns.length; i++) for (const b of f) {
+      const a = ns[i], dx = a.x - b.x, dy = a.y - b.y, rr = (a.rad + b.rad) * .8;
+      if (b === a || dx * dx + dy * dy > rr * rr || (b.Z === 0 && ns.indexOf(b) < i)) continue;
       a.nb = b.nb = 1;
       const r = Math.random() < .35 && this.outcome(a, b);
       if (r && r.out && this.rs.syn && this.Y() >= SYN_TOP && r.out.some(([Z, N]) => Z === 2 && N === 2)) continue; // и сам по себе не доводит
@@ -406,7 +410,7 @@ const Nuclei = {
     if (this.doneAt === null) this.tickStars(false);
     // фоновый гелий и остывание — тоже понятия: стоп-кадр при первой встрече
     if (this.doneAt === null && this.rs.syn && !this.cosSpot) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.cosSpot = true; this.spot(c, 'Фоновый гелий', 'бледный, пунктиром — гелий Вселенной издалека: не твой и не в счёте доли. Что из него вырастет — тоже фон'); } }
-    if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; Spot.show(CLOCK_AT, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не стало гелием, останется водородом. Эти часы показывают, сколько осталось`); }
+    if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; Spot.show(REST_AT, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не стало гелием, останется водородом. Эта строка считает, сколько осталось`); }
     const goal = this.steps().every(s => s.d);
     this.stuckT = this.doneAt === null && this.stuck() ? (this.stuckT || 0) + dt : 0;
     if (this.doneAt === null && (goal || this.stuckT > 4 || this.clock > N_WIN)) {
@@ -469,7 +473,7 @@ const Nuclei = {
       { t: 'Слить нейтрон с протоном', h: 'зажать нейтрон, оттянуть и отпустить в протон', s: 'дейтерий ²H', d: s.has('1,1') },
       { t: 'Собрать гелий-4', h: 'к ²H нейтрон, потом протон (протон бросать сильнее)',
         items: [['²H', s.has('1,1')], ['³H или ³He', s.has('1,2') || s.has('2,1')], ['⁴He', s.has('2,2')]], s: 'гелий-4', d: s.has('2,2') },
-      { t: 'Сформировать закон «Нуклеосинтез»', h: this.byHand() ? 'не понадобился: гелий собран руками' : `${touch ? 'в лавке' : 'клавиша 1'} за ${SYN_COST} ✦`, s: 'нуклеосинтез', d: this.rs.syn > 0 || this.byHand(), res: 'syn' },
+      { t: 'Сформировать закон «Нуклеосинтез»', h: this.byHand() ? 'не понадобился: гелий собран руками' : `${touch ? 'в лавке' : 'клавиша 1'} за ${SYN_COST} ✦`, s: 'нуклеосинтез', d: this.rs.syn > 0 || this.byHand(), res: 'syn', pr: Math.round(this.Y() * 100) }, // идёт руками к ★ — лестница видит гелий («Ядра» №8)
       { t: 'Набрать 25 % гелия', h: this.rs.syn ? `столько в нашей Вселенной; ⁴He — +${HE_STEP} %; «Нуклеосинтез» сам — до ${SYN_END} %, дальше ⁴He твоими бросками` : `столько гелия в нашей Вселенной; ⁴He — +${HE_STEP} %, руками — и закон не нужен`, p: [Math.min(Y, 25), 25], s: 'гелий как в нашей Вселенной', d: this.Y() >= Y_GOAL },
     ];
   },

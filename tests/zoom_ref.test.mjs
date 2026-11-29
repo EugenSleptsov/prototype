@@ -79,3 +79,31 @@ test('«Звёзды»: облако схлопывается само там, �
   assert.ok(at, 'схлопнулось');
   assert.ok(g.ev(`Math.hypot(${at[0]} - cam.x, ${at[1]} - cam.y) < refRadius()`), `звезда в ${JSON.stringify(at)} — далеко от камеры`);
 });
+
+// REVIEW_FABLE_5, «Звёзды» №1, «Ядра» №7: подвоз недр и прилив нейтронов — тоже по эталону
+const run = (g, secs) => { for (let i = 0; i < secs * 2; i++) { g.step(30); g.ev('Spot.clear(); Cine.clear()'); } };
+
+test('недра «Звёзд»: в кадре-эталоне вещества столько же при любом зуме', () => {
+  for (const z of [.55, 2.2]) {
+    const g = to('stars');
+    g.ev(`(() => { const S = G.stage; S.gas = S.gas.filter(q => q.m || !inView(q.x, q.y, 3));
+      for (let i = 0; i < S.hi; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.2; S.gas.push(S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1)); }
+      S.ignite(P.x, P.y, 1); })()`);
+    zoom(g, z);
+    run(g, 20);
+    const have = g.ev(`G.stage.o.filter(o => !o.dead && inRef(o.x, o.y, 1) && (nkey(o) === '1,0' || nkey(o) === '2,2')).length`);
+    const want = g.ev('popWant(ST_CORE_D, ST_CORE_CAP, refZ())');
+    assert.ok(have >= want * .6, `зум ${z}: p и ⁴He в эталоне ${have}, ждём около ${want}`);
+  }
+});
+
+test('прилив нейтронов «Ядер»: при отдалении запас не высыпается', () => {
+  for (const seed of [3, 5]) {
+    const g = to('nuclei', seed);
+    zoom(g, .55);
+    const b0 = g.ev('G.stage.nBud');
+    run(g, 20);
+    const b1 = g.ev('G.stage.nBud');
+    assert.ok(b0 - b1 <= Math.ceil(b0 / 2), `зерно ${seed}: запас ${b0} → ${b1} за 20 с`);
+  }
+});

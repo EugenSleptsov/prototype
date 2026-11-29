@@ -84,7 +84,7 @@ test('№6: звезда не выковала C, N, O — их нет на ст
   assert.match(g.ev('G.stage.origin'), /не выковала C, N, O.*пыль соседних сверхновых/);
   g.step(150);
   assert.ok(g.ev(`G.stage.msgs.has('origin')`), 'строка на старте показана');
-  assert.match(g.ev('G.stage.steps()[2].h'), /C, N, O — не из твоей звезды: пыль соседних сверхновых через \d+ с/);
+  assert.match(g.ev('G.stage.steps()[3].h'), /C, N, O — не из твоей звезды: пыль соседних сверхновых через \d+ с/);
   assert.equal(heavyShare(g), 0, 'до DUST_T тяжёлых в притоке нет');
   assert.equal(g.ev('G.stage.ions.filter(i => i.Z >= 6).length'), 0);
   g.ev('G.stage.clock = DUST_T');
@@ -121,7 +121,7 @@ test('№6: звезда выковала C, N, O — чужих нет, стр�
   assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×\d+, N ×\d+, O ×\d+\./, 'сколько чего принесла звезда');
   const h = heavyShare(g);
   assert.ok(h > .08 && h < .12, `${h}`);
-  assert.doesNotMatch(g.ev('G.stage.steps()[2].h'), /пыль/);
+  assert.doesNotMatch(g.ev('G.stage.steps()[3].h'), /пыль/);
 });
 
 test('№6: выковал только C — N, O пылью; с титула (звезды не было) — набор по умолчанию, без строки и без задержки', () => {

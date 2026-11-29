@@ -16,12 +16,13 @@ function nuclei(seed = 3) {
 }
 const empty = g => g.ev(`(() => { const S = G.stage; S.o = []; S.g = []; S.floats = []; S.gT = -1e9; S.tide = () => {}; })()`);
 
-test('№3: ⁴He — +10 % пробы; закон — до 20 %, подписи говорят те же ступени', () => {
+test('№3: ⁴He — ступень пробы (+5 % при Y_B 80, REVIEW_FABLE_5 «Ядра» №2); закон — до ступени, подписи говорят те же ступени', () => {
   const g = nuclei();
-  assert.equal(g.ev('HE_STEP'), 10); assert.equal(g.ev('SYN_END'), 20);
+  assert.equal(g.ev('HE_STEP'), 5); assert.equal(g.ev('SYN_END % HE_STEP'), 0);
+  const end = g.ev('SYN_END');
   g.ev('G.stage.rs.syn = 1');
   const h = g.ev(`G.stage.steps().find(s => s.t === 'Набрать 25 % гелия').h`);
-  assert.match(h, /⁴He — \+10 %/); assert.match(h, /до 20 %/); assert.doesNotMatch(h, /17/);
+  assert.match(h, /⁴He — \+5 %/); assert.match(h, new RegExp(`до ${end} %`));
 });
 
 test('№5: нет нейтронов, но запас Вселенной не пуст или есть ⁷Li — не тупик', () => {
@@ -53,7 +54,7 @@ test('№7: на переходе из «Адронов» часы «Ядер» 
 
 test('№8: 25 % руками без закона — шаг закона закрыт, уровень кончается, ★ «без закона»', () => {
   const g = nuclei(); empty(g);
-  g.ev(`(() => { const S = G.stage; S.seen.add('1,1'); S.seen.add('1,2'); S.seen.add('2,2'); for (let i = 0; i < 3; i++) S.mk(2, 2, P.x + i * 2, P.y).mine = true;
+  g.ev(`(() => { const S = G.stage; S.seen.add('1,1'); S.seen.add('1,2'); S.seen.add('2,2'); for (let i = 0; i < Math.ceil(Y_B * Y_GOAL / 4); i++) S.mk(2, 2, P.x + i * 2, P.y).mine = true;
     S.stars = [{ ...S.starPool().find(s => s.t === 'гелий 25 % без закона'), st: 0 }]; })()`);
   assert.ok(g.ev('G.stage.Y()') >= .25);
   g.step(2);

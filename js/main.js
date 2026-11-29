@@ -255,8 +255,9 @@ addEventListener('wheel', e => {
 addEventListener('keydown', e => {
   keys.add(e.code); Sfx.unlock(); G.inT = G.T;
   if (e.code === 'KeyM' && document.activeElement !== pname) { const m = Sfx.toggle(); if (G.started) msg(m ? 'звук выкл. · M' : 'звук вкл. · M', 1.2); }
-  if (Cine.stop) { if (e.code !== 'KeyM') { e.preventDefault(); Cine.skip(); } return; } // кадр-пауза: любая клавиша — дальше
-  if (Spot.on && e.code !== 'KeyM') { e.preventDefault(); Spot.skip(); return; }
+  // кадр-пауза: любая клавиша — дальше; автоповтор зажатой (ведёшь карту D или стрелкой) — нет (REVIEW_FABLE_5, «Ядра» №5)
+  if (Cine.stop) { if (e.code !== 'KeyM') { e.preventDefault(); if (!e.repeat) Cine.skip(); } return; }
+  if (Spot.on && e.code !== 'KeyM') { e.preventDefault(); if (!e.repeat) Spot.skip(); return; }
   // кодекс: C — открыть / закрыть, Esc — закрыть; пока открыт, игра стоит и клавиши не доходят до этапа
   if (Codex.isOpen) { if (e.code === 'KeyC' || e.code === 'Escape') Codex.close(); return; }
   if (Ctl.on) { if (e.code === 'Escape' || e.code === 'KeyK') Ctl.close(); return; }

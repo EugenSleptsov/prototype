@@ -186,7 +186,7 @@ const STOCK_GOAL = 15, TRIO_GOAL = 5; // цель эпохи 4 — пять бу
 const TRIO_W = TRIO_GOAL < 5 ? 'тройки' : 'троек';
 // Автоматизация эпохи 4: исследуй «Асимметрию» — и Вселенная сама сберегает тройки (раз в SAVE_CD с);
 // AUTO_TRIO таких — и вещество больше не нуждается в тебе: уровень кончается не «по времени», а потому что научился сам
-const AUTO_TRIO = 6, SAVE_CD = 2.2, HAND_CP = 2;
+const AUTO_TRIO = 6, SAVE_CD = 2.2, HAND_CP = 2, SAVE_BREACH = 8;
 // Эпоха 4 — битва. Ядро детектора (куда складываются кварки и где их съедает антивещество) не растёт с радиусом:
 // большой радиус — шире щит, а не уязвимее ядро. Антивещество идёт волнами (раз в WAVE_CD с, за WAVE_WARN с —
 // предупреждение и стрелка); отпущенный щит бьёт ударной волной. Глюонов мало: не больше G_MAX4 в мире.
@@ -2578,7 +2578,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         this.explain(at, 'Закон «Свет»', `${isTouch() ? 'нажми' : `нажми или клавиша ${ki}`}: знания ✦ станут законом.\nГенерация света: дальше свет рождается сам —\nпо всей Вселенной, пока идёт игра`);
       }
     }
-    if (this.ep === 0 && this.joinOk && !this.pairs && this.chap >= 5) { // соединение: показать на паре фотонов рядом
+    if (this.ep === 0 && this.joinOk && !this.pairs && !this.learn.smash && this.chap >= 5) { // соединение: показать на паре фотонов рядом
       const q = this.p.filter(o => !o.dead && o.sp === 'ph' && !o.cap && o.born >= 1 && !(o.fade >= 0) && seen(o));
       let best = null, bd = Infinity;
       // пара — видно, что их два (не слиплись после вспышки), и обе — в досягаемости поля
@@ -2621,7 +2621,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       if (C.list.length && C.t < WAVE_MAX_T) return; // страховка: застрявшие за WAVE_MAX_T — волна всё равно кончилась
       for (const o of C.list) if (!o.ej && !(o.fade >= 0)) o.fade = 1; // и они гаснут
       const lost = this.st.eaten - C.eaten0, hit = C.all.filter(o => o.ej).length, nm = W.edu && W.n === 1 ? 'учебная волна' : 'волна ' + W.n;
-      if (lost) this.float(P.x, P.y - this.hr() - .5, `волна ${W.n} прорвалась: −${lost} ◉`, [255, 130, 130], 15);
+      // прорвалась — «Асимметрия» сбивается: SAVE_BREACH с не сберегает (иначе цель главы 9 бралась без единой отбитой волны, REVIEW_FABLE_5, «Частицы» №5)
+      if (lost) { const cp = this.rs.cp && !Uni.off(this, 'cp'); if (cp) this.saveCd = Math.max(this.saveCd, SAVE_BREACH); this.float(P.x, P.y - this.hr() - .5, `волна ${W.n} прорвалась: −${lost} ◉${cp ? `, сбережение стоит ${SAVE_BREACH} с` : ''}`, [255, 130, 130], 15); }
       else if (hit * 2 >= C.all.length) { this.kn += 5; this.st.waves++; Sfx.play('goal'); this.float(P.x, P.y - this.hr() - .5, `${nm} отбита ✓ +5 ✦`, [140, 235, 170], 16); }
       else this.float(P.x, P.y - this.hr() - .5, `${nm} ушла мимо щита — отбей её ударом: +5 ✦`, [200, 210, 225], 14);
       W.cur = null; W.cd = this.rs.cp ? WAVE_CD : Math.max(WAVE_CD_MIN, WAVE_CD - .3 * W.n);
@@ -2841,10 +2842,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const clean = { t: 'без пустых снимков', bad: () => st.empty > 0, atEnd: true }, thr = { t: 'пара броском', ok: () => st.thr > 0 };
     switch (i) {
       case 0: return [thr, { t: 'отличный разогрев', ok: () => !!this.inf.pick && this.inf.pick.i === 2, bad: () => !!this.inf.pick && this.inf.pick.i < 2 }, { t: 'создать и поймать жёсткий γ', ok: () => this.phSeen.has(PH_TOP), bad: () => this.lit && !this.inf.made[PH_TOP] }, { t: 'снимок с 3 видами', ok: () => st.kinds >= 3 }, { t: '6 столкновений', ok: () => st.pairs >= 6 },
-        { t: 'открыть второе поколение', ok: () => ['c', 's', 'mu'].some(sp => Codex.has(sp)) }];
+        { t: 'открыть кварк второго поколения', ok: () => ['c', 's'].some(sp => Codex.has(sp)) }]; // мюон — обязательный шаг, ★ — сверх него (REVIEW_FABLE_5, «Частицы» №6)
       case 1: return [thr, { t: 'и W, и Z', ok: () => Codex.has('W') && Codex.has('Z') },
         { t: 'открыть t-кварк', ok: () => Codex.has('t'), can: () => !Codex.has('t') }, { t: 'не остаться без ⚡', bad: () => st.dry > 0, atEnd: true }];
-      case 2: return [thr, clean, { t: 'снимок с 4 видами', ok: () => st.kinds >= 4 }, { t: 'открыть третье поколение', ok: () => ['t', 'b', 'ta'].some(sp => Codex.has(sp)) }];
+      case 2: return [thr, clean, { t: 'снимок с 4 видами', ok: () => st.kinds >= 4 }, { t: 'открыть t, b и τ', ok: () => ['t', 'b', 'ta'].every(sp => Codex.has(sp)) }]; // b — обязательный распад: ★ — всё третье поколение
       default: return [{ t: '7 троек', ok: () => baryonTrios(this.stockQ) >= 7 }, { t: 'перекрасить кварк глюоном', ok: () => st.recol > 0 }, { t: 'антикварки не съели ни одного', bad: () => st.eaten > 0, atEnd: true },
         { t: '20 кварков в детекторе', ok: () => this.stock >= 20 }, { t: '3 волны без потерь', ok: () => st.waves >= 3 }];
     }

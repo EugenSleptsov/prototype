@@ -65,8 +65,8 @@ test('атомы: «Одеть ядра» — счётчики; C, N, O — ск
   assert.deepEqual(J(g, 'G.stage.ownN'), { 6: 6, 7: 2, 8: 10 });
   assert.deepEqual(J(g, 'G.stage.need'), { 1: 10, 2: 5, 6: 6, 7: 3, 8: 8 }, 'C — свои 6; N — не меньше цели «Звёзд» 3; O — не больше AT_HMAX');
   assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×6, N ×2, O ×10\./);
-  assert.deepEqual(J(g, 'G.stage.steps()[2].items'), [['H 0/10', false], ['He 0/5', false], ['C 0/6', false], ['N 0/3', false], ['O 0/8', false]]);
-  assert.match(g.ev('G.stage.steps()[2].h'), /сколько выковала твоя звезда/);
+  assert.deepEqual(J(g, 'G.stage.steps()[3].items'), [['H 0/10', false], ['He 0/5', false], ['C 0/6', false], ['N 0/3', false], ['O 0/8', false]]);
+  assert.match(g.ev('G.stage.steps()[3].h'), /сколько выковала твоя звезда/);
   // голых H и He на счёт — в зоне счёта с запасом: из-за края ион приходит одетым, как туманность
   for (const Z of [1, 2]) assert.ok(g.ev(`G.stage.ions.filter(i => i.Z === ${Z} && i.ne === 0 && G.stage.inNeb(i.x, i.y)).length`) >= g.ev(`G.stage.need[${Z}] + AT_SPARE`), `Z ${Z}`);
 });
@@ -81,12 +81,12 @@ test('атомы: одетый ион идёт в счёт раз — свет �
   assert.match(g.ev('JSON.stringify(G.stage.floats)'), /C 1\/5/, 'надпись — сколько из скольки');
   g.ev('G.stage.ionize(__c, { vx: 1, vy: 0, hard: true })');
   assert.equal(dress('__c'), 1, 'одел снова — тот же атом');
-  assert.deepEqual(J(g, 'G.stage.steps()[2].items')[2], ['C 1/5', false]);
+  assert.deepEqual(J(g, 'G.stage.steps()[3].items')[2], ['C 1/5', false]);
   const rows = J(g, 'G.stage.tally().rows');
   assert.deepEqual(rows.find(r => r[0] === 'одето H · He · C · N · O'), ['одето H · He · C · N · O', '0 · 0 · 1 · 0 · 0']);
   assert.deepEqual(rows.find(r => r[0] === 'C, N, O своей звезды'), ['C, N, O своей звезды', 1]);
   g.ev('G.stage.cheat()');
-  assert.equal(g.ev('G.stage.steps()[2].d'), true);
+  assert.equal(g.ev('G.stage.steps()[3].d'), true);
 });
 
 test('атомы: с титула (звезды не было) — цель «Звёзд»: тяжёлых по ST_NEED в кадре', () => {
