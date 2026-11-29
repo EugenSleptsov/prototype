@@ -85,3 +85,17 @@ test('предел кругов: третья звезда догорела бе
   assert.ok(g.ev('G.stage.alien.length') >= 1, `чего звезда не выковала — придёт пылью: ${g.ev('JSON.stringify(G.stage.alien)')}`);
   assert.match(g.ev('G.stage.origin'), /пыль соседних сверхновых/);
 });
+
+// ответ автора на REVIEW_FABLE_5 §5 в. 3: перебор во второй звезде стоит всего накопленного — пепел развеян
+test('перебор у новой звезды развеивает пепел: C, N, O прошлой — простой газ', () => {
+  const g = toStars();
+  g.ev(IGN(1)); g.ev(give('6,6', 2));
+  g.ev('G.stage.life = G.stage.clock - G.stage.ignAt + .05');
+  g.step(10); g.step(60 * 3.5);
+  g.ev('for (const q of G.stage.gas) if (q.m) { q.x = P.x + rnd(-1, 1); q.y = P.y + rnd(-1, 1); }');
+  const n0 = g.ev('G.stage.gas.filter(q => q.m).length');
+  assert.ok(n0 >= 2, 'пепел в облаке');
+  g.ev('G.stage.blow({ x: P.x, y: P.y })');
+  assert.equal(g.ev('G.stage.gas.filter(q => q.m).length'), 0, 'пепла не осталось');
+  assert.ok(g.ev(`G.stage.floats.some(f => /пепел/.test(f.txt))`), 'игроку сказано, что пепел сдуло');
+});
