@@ -251,7 +251,7 @@ interface ParticlesState {
   chap: number;
   inVoid: boolean; voidT: number;
   focus: Focus | null; holding: boolean; hold: number; shield: number;
-  learn: Learn; coach: Coach; nudgeT: number; smashN: number; unsnapHits: number;
+  learn: Learn; coach: Coach; coachSeen: Set<string>; hzIdle: number; nudgeT: number; smashN: number; unsnapHits: number;
   /** что уже показано стоп-кадром (Spot) в этом забеге; когда жест «зажми у двух» не вышел */
   spotted: Set<string>; missT: number;
   /** энергия детектора ⚡ */
@@ -265,7 +265,7 @@ interface ParticlesState {
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean; spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;
-  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: { x: number, y: number, r: number, t: number } | null; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; uniOff: Set<string>;
+  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */
@@ -290,4 +290,7 @@ interface ParticlesState {
 /** Шаг задания эпохи (hudTask в core.js): t — заголовок, h — подсказка, d — выполнен, res — нужное исследование,
  *  items — галочки, p — [сколько, из скольких], s — что написать по выполнении */
 /** Шаг задания; rx — рецепт значками (что с чем столкнуть и с какой силой) */
-interface Step { t: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean][]; p?: [number, number]; rx?: Rx }
+/** аннигиляция в кадре: где и кто с кем (повтор в стоп-кадре) */
+interface AnnWho { sp: string; anti: boolean; c: RGB; lab: string }
+interface AnnAt { x: number; y: number; r: number; t: number; a: AnnWho; b: AnnWho; q: string; anim: (t: number, x: number, y: number, R: number) => void }
+interface Step { t: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** какую частицу ждёт шаг (стоп-кадр новой частицы: «шаг пока другой») */ sp?: string; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean][]; p?: [number, number]; rx?: Rx }

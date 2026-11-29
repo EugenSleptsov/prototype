@@ -45,6 +45,8 @@ test('обучение: закон «Свет» генерирует свет п
   g.ev('(() => { const S = G.stage; S.lawCaught = 15; })()');
   assert.equal(first(g), 'Ещё больше света: улучшить закон «Свет»');
   assert.equal(g.ev('G.stage.fieldOn()'), false, 'соединять ещё рано');
+  assert.equal(g.ev(`G.stage.shopItems().filter(it => it.r && it.r.k === 'ph').length`), 0, '«Свет II» — только когда о нём рассказали (глава 4)');
+  g.ev('G.stage.chap = 4');
   g.ev(`(() => { const S = G.stage; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); })()`);
   g.ev('Cine.clear(); Spot.clear()');
   assert.equal(g.ev('G.stage.rs.ph'), 2);
@@ -77,4 +79,60 @@ test('обучение: зарядка тратит ⚡ по ступени и �
   assert.ok(r.fx >= 1, 'трата видна на шкале');
   assert.ok(r.n - r.t2 >= 60 * 1.5, `ступень длится ≥ 1,5 с (медленная зарядка): ${(r.n - r.t2) / 60} с`);
   assert.ok(Math.abs(r.back - 10) < 1e-6, `разжал — ⚡ вернулись: ${r.back}`);
+});
+
+// до шага «Поймать 5 γ у горячего источника»: «Свет II» куплен, источники горят
+function toHz() {
+  const g = lit();
+  g.ev('(() => { const S = G.stage; for (const o of S.p) if (o.sp === "ph") o.dead = true; })()');
+  g.step(60 * 5);
+  g.ev(`(() => { const S = G.stage; S.kn += 900; S.chap = 4; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); S.lawCaught = 15;
+    S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); })()`);
+  g.ev(`Cine.clear(); Cine.tick(99); Spot.clear(); Known.add('spot:Горячий источник')`);
+  return g;
+}
+
+test('источник (урок 66): шаг стоит HZ_HELP с — стоп-кадр «Лови здесь» на источнике в кадре; увёл экран — компас у круга и «Источник там»', () => {
+  const g = toHz();
+  assert.equal(first(g), 'Поймать 5 γ у горячего источника');
+  assert.equal(g.ev('G.stage.hzTask()'), true);
+  // источник в кадре, круг не в нём, ничего не ловим
+  g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; cam.x = P.x; cam.y = P.y; })()`);
+  for (let i = 0; i < 60 * 16 && !g.ev('Spot.on'); i++) g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; update(1 / 60); })()`);
+  assert.equal(g.ev('Spot.txt'), 'Лови здесь');
+  g.ev('Spot.t = 1; Spot.skip()');
+  // увёл экран: источников в кадре нет — компас
+  g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); P.x = z.x + 11; P.y = z.y; cam.x = P.x; cam.y = P.y; })()`);
+  assert.ok(g.ev('G.stage.hzCompassAt()'), 'компас у круга');
+  for (let i = 0; i < 60 * 16 && !g.ev('Spot.on'); i++) g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); P.x = z.x + 11; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; update(1 / 60); })()`);
+  assert.equal(g.ev('Spot.txt'), 'Источник там');
+  assert.doesNotMatch(g.ev('Spot.sub'), /справа|слева|внизу|сверху|—/);
+});
+
+test('электрон аннигилировал до снимка — шаг сам говорит, что случилось, и метит 1 ⚡ на круге заряда', () => {
+  const g = toHz();
+  g.ev(`(() => { const S = G.stage; S.joinOk = true; S.pairs = 1; S.handSp.add('e'); for (const o of S.p) if (o.sp === 'e') o.dead = true; })()`);
+  assert.equal(first(g), 'Электрон исчез: создать снова и снять');
+  assert.equal(g.ev(`G.stage.tgtLv('phph')`), 1);
+  g.ev(`(() => { const S = G.stage, o = S.mk('e', false, P.x + 3, P.y, 0, 1); o.born = 1; })()`);
+  assert.equal(first(g), 'Снять электрон', 'электрон есть — снимать');
+});
+
+test('аннигиляция в кадре — стоп-кадр с повтором: кто с кем (частица сплошная, античастица полая), имена со значком', () => {
+  const g = toHz();
+  g.ev(`(() => { const S = G.stage, a = S.mk('e', false, P.x + .1, P.y, 0, .01), b = S.mk('e', true, P.x - .1, P.y, 0, .01); a.born = b.born = 1; S.annihilate(a, b); })()`);
+  assert.equal(g.ev('G.stage.annAt.a.anti'), false); assert.equal(g.ev('G.stage.annAt.b.anti'), true);
+  assert.equal(g.ev('typeof G.stage.annAt.anim'), 'function');
+  for (let i = 0; i < 30 && !g.ev('Spot.on'); i++) g.step(1);
+  assert.equal(g.ev('Spot.txt'), 'Аннигиляция');
+  assert.match(g.ev('Spot.sub'), /сплошная.*полая/s); assert.match(g.ev('Spot.sub'), /e⁻ и e⁺/);
+  g.ev('Spot.o.anim(1, 100, 100, 60); Spot.o.anim(2.4, 100, 100, 60); Spot.o.anim(3, 100, 100, 60)'); // сценка рисуется во всех фазах без ошибок
+});
+
+test('стоп-кадр приглушает панели страницы (кроме цели): текст не уходит под «Законы Вселенной»', () => {
+  const g = toHz();
+  g.ev(`G.started = true; Spot.show({ x: P.x, y: P.y }, 'кадр', '')`);
+  assert.equal(g.ev(`document.body.classList.contains('spotting')`), true);
+  g.ev('Spot.t = 1; Spot.skip()');
+  assert.equal(g.ev(`document.body.classList.contains('spotting')`), false);
 });

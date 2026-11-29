@@ -339,6 +339,7 @@ function nameDone() {
   const v = pname.value.trim();
   if (!v) { pname.classList.remove('need'); void pname.offsetWidth; pname.classList.add('need'); return false; }
   try { localStorage.setItem('proto.name', v); } catch (e) { /* без хранилища */ }
+  Who.use(v); // новое имя — новичок: обучение, кодекс и подсказки с чистого листа; старое — его память (урок 66)
   document.getElementById('whon').textContent = v;
   if (!savedName) { LB.rename('Игрок', v); Online.flush(); } // впервые: свои строки в таблице браузера — под именем
   savedName = v; introSt('ready');
@@ -350,7 +351,7 @@ document.getElementById('whon').textContent = savedName || 'Игрок';
 if (savedName) { intro.classList.add('quick'); introSt('ready'); } else introSt('name'); // вернулся — всё уже на местах, без полёта
 function startRun() {
   const v = pname.value.trim(); if (v && v !== savedName) nameDone(); // вписал и не нажал «Дальше» — тоже имя
-  document.getElementById('intro').style.display = 'none'; G.started = true; G.runT0 = Date.now(); G.run = (G.run || 0) + 1; G.lv = [];
+  document.getElementById('intro').style.display = 'none'; G.started = true; Known.newRun(); Tips.newRun(); G.runT0 = Date.now(); G.run = (G.run || 0) + 1; G.lv = [];
   jumpTo(G.fromI);
 }
 document.getElementById('go').onclick = startRun;

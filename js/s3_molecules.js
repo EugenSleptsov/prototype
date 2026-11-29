@@ -772,7 +772,7 @@ const Mols = {
       this.autoChem(dt);
       this.tide(dt);
       this.tickStars(false);
-      if (this.clock > 8 && !this.cloudSpot) { this.cloudSpot = true; this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', `через ${fmtClock(this.rest())} оно станет звездой, и её свет порвёт молекулы. Пунктир у края — граница облака, часы — внизу`); }
+      if (this.clock > 8 && !this.cloudSpot) { this.cloudSpot = true; this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', `через ${fmtClock(this.rest())} оно станет звездой, и её свет порвёт молекулы. Пунктир у края — граница облака`); Spot.show(CLOCK_AT, 'Часы облака', 'столько осталось, пока облако не стало звездой. Успей сварить бульон'); }
       if (!this.warned && this.rest() < M_WARN) { this.warned = true; this.float(cam.x, cam.y - 8, `облако сожмётся через ${Math.ceil(this.rest())} с: дальше — звезда`, [255, 140, 110], 16); Sfx.play('fizzle'); }
       if (this.steps().every(s => s.d)) this.finish(false);
       else if (this.rest() <= 0) this.finish(true);
@@ -838,7 +838,7 @@ const Mols = {
     if (this.bal() < it.c) { this.float(P.x, P.y - 10, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
     this.spent += it.c; this.res.add(it.f); this.autoCd = .3; Sfx.play('upgrade'); Uni.learn(this, it.f, it.f, it.about, UNI_LVL);
     this.float(P.x, P.y - 10, `Синтез ${it.f}: теперь это закон Вселенной`, GOLD, 16);
-    this.spot({ x: P.x, y: P.y, R: 12 }, 'Синтез', `закон бросает за тебя куски, из которых выходит ${it.f}, — и только их. Строка закона справа: щелчок — выключить`);
+    this.spot({ x: P.x, y: P.y, R: 12 }, 'Синтез', `закон бросает за тебя куски, из которых выходит ${it.f}, — и только их`); Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'здесь все твои законы. Щелчок по строке выключает закон, ещё щелчок включает');
   },
   renderShop(el) {
     const items = this.shopItems();

@@ -5,9 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
-function hadrons(storage) {
+function hadrons(storage, pre = '') {
   const g = loadGame({ seed: 3, storage });
-  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); if (pre) g.ev(pre);
   while (g.ev('G.stage.key') !== 'quarks') g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Cine.tick(99)');
   g.step(60 * 3);
@@ -76,7 +76,7 @@ test('главы «Адронов»: шар — шаг «Холода»: нук�
     globalThis.__q = S.mk([{ col: 0, fl: 'u', anti: false }], S.C.x, S.C.y); __q.age = 9; __q.vx = __q.vy = 0; S.launch(__n, 8, 0); })()`);
   g.step(30);
   assert.equal(g.ev('G.stage.st.cueQ'), 1);
-  const g2 = hadrons({ 'proto.known': JSON.stringify(['gest:school', 'chap:10']) });
+  const g2 = hadrons(undefined, `Known.add('chap:10')`); // глава уже была в этом забеге
   assert.equal(g2.ev('Cine.q.concat(Cine.on ? [{ dur: Cine.dur, html: document.getElementById("cinein").innerHTML }] : []).find(x => x.html.includes("Глава 1 из 6")).dur'), g2.ev('CH_T_KNOWN'));
 });
 

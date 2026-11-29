@@ -148,6 +148,7 @@ async function endBoard(el, run, cheated) {
     f.onsubmit = e => {
       e.preventDefault(); const v = inp.value.trim(); if (!v) return;
       try { localStorage.setItem('proto.name', v); } catch (err) { /* без хранилища */ }
+      Who.use(v);
       LB.rename('Игрок', v); run.n = v; Online.flush(); endBoard(el, run, cheated);
     };
     return;

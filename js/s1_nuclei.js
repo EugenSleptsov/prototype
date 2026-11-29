@@ -406,7 +406,7 @@ const Nuclei = {
     if (this.doneAt === null) this.tickStars(false);
     // фоновый гелий и остывание — тоже понятия: стоп-кадр при первой встрече
     if (this.doneAt === null && this.rs.syn && !this.cosSpot) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.cosSpot = true; this.spot(c, 'Фоновый гелий', 'бледный, пунктиром — гелий Вселенной издалека: не твой и не в счёте доли. Что из него вырастет — тоже фон'); } }
-    if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; this.spot({ x: P.x, y: P.y, rad: 1.5 }, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не стало гелием, останется водородом. Часы — внизу`); }
+    if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; Spot.show(CLOCK_AT, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не стало гелием, останется водородом. Эти часы показывают, сколько осталось`); }
     const goal = this.steps().every(s => s.d);
     this.stuckT = this.doneAt === null && this.stuck() ? (this.stuckT || 0) + dt : 0;
     if (this.doneAt === null && (goal || this.stuckT > 4 || this.clock > N_WIN)) {

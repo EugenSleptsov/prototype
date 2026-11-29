@@ -17,9 +17,9 @@ const Codex = {
   /** что Вселенная рождает сама (исследовано); заводит уровень частиц */
   auto: /** @type {Set<string>} */ (new Set()),
   load() {
-    try { const s = JSON.parse(localStorage.getItem('protoCodex') || '[]'); this.known = new Set(s); } catch (e) { this.known = new Set(); }
+    try { const s = JSON.parse(localStorage.getItem(Who.key('protoCodex')) || '[]'); this.known = new Set(s); } catch (e) { this.known = new Set(); }
   },
-  save() { try { localStorage.setItem('protoCodex', JSON.stringify([...this.known])); } catch (e) { } },
+  save() { try { localStorage.setItem(Who.key('protoCodex'), JSON.stringify([...this.known])); } catch (e) { } },
   has(k) { return this.run.has(k); },
   // Возвращает 'new' (впервые вообще), 'run' (впервые в этом забеге) или false.
   // rx — как родилась: { l: [[символ, вид]], r: [[символ, вид]], k: сила удара } — сцена открытия покажет схему

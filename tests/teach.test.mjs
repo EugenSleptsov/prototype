@@ -45,14 +45,45 @@ test('стоп-кадр: глюон третьей струи впервые в 
   g.ev('Spot.skip()'); assert.equal(g.ev('Spot.on'), true, 'клик в первые 0,5 с не смахивает');
   g.ev('Spot.tick(.6); Spot.skip()'); assert.equal(g.ev('Spot.on'), false);
   g.ev(`__hit('ph', 'ph', LV_N)`);
-  assert.equal(g.ev('Spot.on'), false, 'один раз за забег');
+  assert.doesNotMatch(g.ev('Spot.on ? Spot.txt : ""'), /глюон/, 'глюон — один раз за забег (дальше — следующая новая: кварк u)');
 });
 
-test('стоп-кадр: уже знакомое по прошлым забегам — без остановки', () => {
+test('стоп-кадр новой частицы: снята в этом забеге — без остановки; знакома по прошлым, но не снята — снова (урок 66)', () => {
   const g = lit({ protoCodex: JSON.stringify(['ph', 'e', 'g']) });
-  g.ev(`G.stage.pairs = 1; Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии')`); // источник и трату ⚡ объяснили в прошлом забеге
-  g.ev(`__hit('ph', 'ph', LV_N)`);
-  assert.equal(g.ev('Spot.on'), false);
+  g.ev(`G.stage.pairs = 1; Codex.see('e'); Codex.see('g'); Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии')`);
+  g.ev(`Codex.see('u'); __hit('ph', 'ph', LV_N)`);
+  assert.equal(g.ev('Spot.on'), false, 'снят в забеге');
+  const h = lit({ protoCodex: JSON.stringify(['ph', 'e', 'g']) });
+  h.ev(`G.stage.pairs = 1; Codex.see('e'); Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии')`);
+  h.ev(`__hit('ph', 'ph', LV_N)`);
+  assert.equal(h.ev('Spot.on'), true, 'в прошлом забеге снимал — в этом снова учим');
+});
+
+test('стоп-кадр новой частицы: что родилось и от какого удара; не та, что ждёт шаг, — «шаг пока другой»', () => {
+  const g = lit();
+  g.ev(`G.stage.pairs = 1; Codex.see('e'); Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии')`);
+  assert.equal(g.ev('G.stage.steps().find(s => !s.d).sp'), 'g', 'шаг ждёт глюон');
+  const r = g.ev(`__hit('ph', 'ph', 2)`);
+  assert.ok(r.born.includes('mu'), `родилось: ${r.born}`);
+  assert.equal(g.ev('Spot.on'), true);
+  assert.match(g.ev('Spot.txt'), /μ/);
+  const sub = g.ev('Spot.sub');
+  assert.match(sub, /удара в 2 ⚡/); assert.match(sub, /снимок/); assert.match(sub, /Шаг задания пока другой/);
+  assert.doesNotMatch(sub, /—/, 'без длинного тире');
+});
+
+test('шаг «Соединить два фотона: электрон» — сделал, и он сделан, даже когда e⁻ улетел', () => {
+  const g = lit();
+  g.ev(`G.stage.pairs = 1; G.stage.handSp.add('e')`);
+  assert.notEqual(g.ev('G.stage.steps().find(s => !s.d).t'), 'Соединить два фотона: электрон');
+});
+
+test('мюон: на круге заряда ступень шага пульсирует (tgtLv), у фотонов — 2', () => {
+  const g = lit();
+  g.ev(`(() => { const S = G.stage; S.pairs = 1; Codex.see('e'); Codex.see('g'); S.handSp.add('e'); })()`);
+  assert.equal(g.ev('G.stage.steps().find(s => !s.d).t'), 'Удар в 2 ⚡: мюон');
+  assert.equal(g.ev(`G.stage.tgtLv('phph')`), 2);
+  assert.equal(g.ev(`G.stage.tgtLv('gg')`), 0, 'другая пара — без метки');
 });
 
 test('жест не вышел (зажал — пары нет): подсказка с жестом и курсор-подсказка — сразу', () => {
@@ -98,10 +129,10 @@ test('столкновение не освоено: строка у детект
   const said = g.ev(`(() => { const L = [], f = label; globalThis.label = (t, ...r) => { L.push(t); return f(t, ...r); }; G.stage.drawHint(300, 300, 40); globalThis.label = f; return L; })()`);
   assert.ok(said.includes(line), 'строка не выгорает, пока не сделано: ' + said.join(' | '));
   // курсор-подсказка: уже показан однажды — снова, если долго не зажимал
-  g.ev(`Known.add('coach:hold'); G.stage.coach.kind = null; G.stage.coach.idle = 0; G.stage.litT = 99; G.stage.learn.buy = true; G.stage.learn.absorb = true; G.stage.learn.snapNew = true; G.stage.en = 9`);
-  g.ev(`for (let i = 0; i < 60 * 8; i++) G.stage.tickCoach(1 / 60)`);
+  g.ev(`G.stage.coachSeen.add('hold'); G.stage.coach.kind = null; G.stage.coach.idle = 0; G.stage.litT = 99; G.stage.learn.buy = true; G.stage.learn.absorb = true; G.stage.learn.snapNew = true; G.stage.en = 9`);
+  g.ev(`for (let i = 0; i < 60 * 4; i++) G.stage.tickCoach(1 / 60)`);
   assert.equal(g.ev('G.stage.coach.kind'), null, 'повтор — не сразу');
-  g.ev(`for (let i = 0; i < 60 * 13; i++) G.stage.tickCoach(1 / 60)`);
+  g.ev(`for (let i = 0; i < 60 * 5; i++) G.stage.tickCoach(1 / 60)`);
   assert.equal(g.ev('G.stage.coach.kind'), 'hold', 'не зажимал COACH_AGAIN с — показан снова');
 });
 

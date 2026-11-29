@@ -334,7 +334,10 @@ function pointAt(el, fromX, fromY) {
 // погибла, уровень сменился или ok() сказал «уже не нужно» — снимается. Known — когда показан, а не когда встал в очередь.
 // Лента пришла поверх показанного — стоп-кадр возвращается в начало очереди (раньше — держал мир невидимым).
 /** @type {RGB} */ const SPOT_C = [255, 222, 120];
-/** цель: точка в мире или элемент страницы (sel — CSS-селектор: кодекс, кнопка лавки) @typedef {{ x: number, y: number, dead?: boolean, sel?: string }} SpotAt */
+/** цель: точка в мире или элемент страницы (sel — CSS-селектор: кодекс, кнопка лавки) @typedef {{ x: number, y: number, dead?: boolean, sel?: string, scr?: () => [number, number, number], anim?: (t: number, x: number, y: number, R: number) => void }} SpotAt */
+// anim — своя сценка в пятне (повтор аннигиляции замедленно): рисуется поверх темноты, пока стоп-кадр на экране
+// Часы уровня (hudClock, сверху по центру) — цель стоп-кадра: показываем, где они, а не пишем «часы — внизу» (урок 66)
+const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - 88, 24, 30] });
 /** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null }} SpotItem */
 const Spot = {
   on: false, t: 0,
@@ -359,20 +362,29 @@ const Spot = {
     this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()));
     const i = this.free() ? this.q.findIndex(s => this.at(s.o)) : -1; if (i < 0) return; // элемент страницы ещё не на экране — ждёт, следующие идут
     const s = this.q.splice(i, 1)[0]; Known.add(s.k); this.cur = s;
-    this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; // карточка открытия поверх холста — не мешает
+    this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; this.dim(true); // карточка открытия поверх холста — не мешает
   },
   /** время стоит, пока true @param {number} dt */
   tick(dt) {
     if (!this.on) { this.pump(); return this.on; }
-    if (Cine.on && this.cur) { const s = this.cur; Known.forget(s.k); this.q.unshift(s); this.on = false; this.o = this.cur = null; return false; } // лента поверх — покажется после неё
+    if (Cine.on && this.cur) { const s = this.cur; Known.forget(s.k); this.q.unshift(s); this.on = false; this.o = this.cur = null; this.dim(false); return false; } // лента поверх — покажется после неё
     this.t += dt; // без срока: снимает только игрок (skip)
     return this.on;
   },
   skip() { if (this.on && this.t > .5) this.end(); },
-  end() { if (!this.on) return; this.on = false; this.o = this.cur = null; G.slowT = Math.max(G.slowT || 0, 1); },
+  end() { if (!this.on) return; this.on = false; this.o = this.cur = null; G.slowT = Math.max(G.slowT || 0, 1); this.dim(false); },
+  // панели страницы (законы, лавка, кодекс, шкала уровней) лежат поверх холста: на стоп-кадре приглушены, кроме цели
+  // (29.11, живая проверка: текст стоп-кадра уходил под «Законы Вселенной» и не читался)
+  /** @param {boolean} on */
+  dim(on) {
+    document.body.classList.toggle('spotting', on);
+    for (const el of document.querySelectorAll('.spot-tgt')) el.classList.remove('spot-tgt');
+    const sel = on && this.o && this.o.sel; if (sel) for (const q of sel.split(',')) { const el = document.querySelector(q.trim()); if (el) el.classList.add('spot-tgt'); }
+  },
   clear() { this.q = []; this.end(); },
   /** где цель на экране: [x, y, радиус пятна в px] или null (элемента нет на экране) @param {SpotAt} o @returns {[number, number, number] | null} */
   at(o) {
+    if (o.scr) return o.scr();
     if (!o.sel) { const [x, y] = W2S(o.x, o.y); return [x, y, 0]; }
     for (const q of o.sel.split(',')) { // несколько через запятую — первый видимый (кодекс: панель на ПК, кнопка ⚛ на телефоне)
       const el = document.querySelector(q.trim()), r = el && el.getBoundingClientRect();
@@ -397,6 +409,7 @@ const Spot = {
     const p = (this.t * 1.6) % 1;
     ring(x, y, R + 4 * Math.sin(this.t * 6), SPOT_C, .9 * a, 2.5);
     ring(x, y, R + 30 * p, SPOT_C, .5 * a * (1 - p), 2);
+    if (this.o.anim) { ctx.save(); ctx.globalAlpha = a; this.o.anim(this.t, x, y, R); ctx.restore(); }
     // строка — над целью (у верха экрана — под ней), стрелка от строки к цели «кивает»
     // не под панелью задания: сверху места нет — строка под целью
     const lo = Math.max(60, G.T - (G.taskAt ?? -9) < .3 ? G.taskY + 30 : 0), bot = Math.min(G.H - 65, aboveShop()) - 20, hi = bot - 15 - ex; // последняя строка (и «дальше» под ней) — над лавкой (на телефоне уходила под неё)
@@ -537,21 +550,27 @@ function hudBanner(b, kicker, name, sub, alpha, why) {
   ls.forEach((l, k) => label(l, G.W / 2, y + 36 + k * 20, 15, [220, 225, 240], .8 * a, 500));
   if (why) wrapText(why, 15, 700, maxW).forEach((l, k) => label(l, G.W / 2, y + 44 + ls.length * 20 + k * 20, 15, [255, 215, 120], .95 * a * smooth(.8, 1.3, b), 700));
 }
-// Стрелки у края экрана к целям за кадром: pts = [[x, y, подпись или цвет]]; не больше n ближайших
+const EDGE_M = 34;
+// где у края экрана стрелка к точке мира за кадром: [x, y, угол] (на неё же может показать стоп-кадр)
+/** @param {number} wx @param {number} wy @returns {[number, number, number]} */
+function edgeAt(wx, wy) {
+  const m = EDGE_M, cx = G.W / 2, cy = G.H / 2, [x, y] = W2S(wx, wy);
+  const dx = x - cx, dy = y - cy, k = Math.min((cx - m) / Math.abs(dx || 1e-9), (cy - m) / Math.abs(dy || 1e-9));
+  return [cx + dx * k, cy + dy * k, Math.atan2(dy, dx)];
+}
+// Стрелки у края экрана к целям за кадром: pts = [[x, y, подпись или цвет, цвет подписи?]]; не больше n ближайших
 // sc — размер (меньше 1 — мелкие стрелки «всё, что осталось», без подписи; альфа тише)
-/** @param {[number, number, (string | RGB)?][]} pts @param {number} n @param {number} [sc] */
+/** @param {[number, number, (string | RGB)?, RGB?][]} pts @param {number} n @param {number} [sc] */
 function edgeArrows(pts, n, sc = 1) {
-  const m = 34, cx = G.W / 2, cy = G.H / 2, off = pts.filter(([wx, wy]) => !onScreen(...W2S(wx, wy), -m));
+  const m = EDGE_M, off = pts.filter(([wx, wy]) => !onScreen(...W2S(wx, wy), -m));
   off.sort((u, v) => Math.hypot(u[0] - P.x, u[1] - P.y) - Math.hypot(v[0] - P.x, v[1] - P.y));
-  for (const [wx, wy, t] of off.slice(0, n)) {
-    const [x, y] = W2S(wx, wy), c = Array.isArray(t) ? t : [255, 226, 106];
-    const dx = x - cx, dy = y - cy, k = Math.min((cx - m) / Math.abs(dx || 1e-9), (cy - m) / Math.abs(dy || 1e-9));
-    const ax = cx + dx * k, ay = cy + dy * k, an = Math.atan2(dy, dx);
+  for (const [wx, wy, t, c0] of off.slice(0, n)) {
+    const c = Array.isArray(t) ? t : c0 || [255, 226, 106], [ax, ay, an] = edgeAt(wx, wy);
     ctx.globalAlpha = 1; ctx.fillStyle = rgb(c, sc < 1 ? .7 : .9); ctx.beginPath();
     ctx.moveTo(ax + Math.cos(an) * 12 * sc, ay + Math.sin(an) * 12 * sc);
     ctx.lineTo(ax + Math.cos(an + 2.4) * 10 * sc, ay + Math.sin(an + 2.4) * 10 * sc);
     ctx.lineTo(ax + Math.cos(an - 2.4) * 10 * sc, ay + Math.sin(an - 2.4) * 10 * sc); ctx.fill();
-    if (typeof t === 'string' && t && sc >= 1) label(t, ax - Math.cos(an) * 16, ay - Math.sin(an) * 16, 12, c, .95, 800);
+    if (typeof t === 'string' && t && sc >= 1) label(t, ax - Math.cos(an) * 16 * sc, ay - Math.sin(an) * 16 * sc, 12 * Math.min(sc, 1.3), c, .95, 800);
   }
 }
 
@@ -960,38 +979,82 @@ const TIP_T = 45, TIP_DO = 2;
 const loadJ = (k, def) => { try { return JSON.parse(localStorage.getItem(k) || '') ?? def; } catch (e) { return def; } };
 /** @param {string} k @param {any} v */
 const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без хранилища */ } };
-const Known = {
-  s: /** @type {Set<string>} */ (new Set(loadJ('proto.known', []))),
-  /** @param {string} k */
-  has(k) { return this.s.has(k); },
-  /** @param {string} k */
-  add(k) { if (this.s.has(k)) return; this.s.add(k); saveJ('proto.known', [...this.s]); },
-  /** впервые? — и запомнить @param {string} k */
-  first(k) { if (this.s.has(k)) return false; this.add(k); return true; },
-  /** забыть (кнопка «?») @param {string} k */
-  forget(k) { if (this.s.delete(k)) saveJ('proto.known', [...this.s]); },
+// Игрок — по имени (просьба игрока 29.11, урок 66): память обучения, кодекс и подсказки свои у каждого имени в этом
+// браузере. Новое имя (не из списка proto.names) — новичок с чистой памятью; вернулся к старому — его память. Без имени —
+// прежние ключи без суффикса; первый, кто назвался, забирает их себе (память прежних версий не теряется).
+const WHO_KEYS = ['proto.known', 'proto.tipd', 'proto.tipw', 'protoCodex', 'proto.tut'];
+const Who = {
+  n: '', // ключ игрока: имя строчными; '' — без имени
+  /** @type {string[]} */ names: [],
+  init() {
+    let nm = ''; try { nm = localStorage.getItem('proto.name') || ''; } catch (e) { /* без хранилища */ }
+    const n = nm.trim().toLowerCase(), L = loadJ('proto.names', null);
+    this.names = Array.isArray(L) ? L : [];
+    if (n && !this.names.includes(n)) this.adopt(n); // прежняя версия: имя есть, списка нет — память его
+    this.n = n;
+  },
+  /** ключ хранилища этого игрока @param {string} k */
+  key(k) { return this.n ? k + '@' + this.n : k; },
+  /** завести имя; первое в браузере забирает память без имени @param {string} n */
+  adopt(n) {
+    if (!this.names.length) for (const k of WHO_KEYS) try {
+      const v = localStorage.getItem(k); if (v !== null && localStorage.getItem(k + '@' + n) === null) localStorage.setItem(k + '@' + n, v);
+    } catch (e) { /* без хранилища */ }
+    this.names.push(n); saveJ('proto.names', this.names);
+  },
+  /** сменить игрока; true — имя новое (чистая память) @param {string} name */
+  use(name) {
+    const n = name.trim().toLowerCase(); if (!n || n === this.n) return false;
+    const fresh = !this.names.includes(n), had = this.names.length > 0; if (fresh) this.adopt(n);
+    this.n = n; Known.load(); Tips.load(); if (typeof Codex !== 'undefined') Codex.load();
+    return fresh && had;
+  },
 };
+Who.init();
+// Что игрок уже видел. Обучение (стоп-кадры, ленты глав, подсказки) — на забег: в новом забеге снова (просьба
+// игрока 29.11: «каждый забег, пока не сделал»). Сделанное (шаг задания сделан — строки «как» нет, школа жестов
+// пройдена, строка управления, «проведён к кодексу») — на всю жизнь игрока, у каждого имени своё.
+const RUN_K = /^(spot|chap|hint|msg):/;
+const Known = {
+  s: /** @type {Set<string>} */ (new Set(loadJ(Who.key('proto.known'), []))),
+  r: /** @type {Set<string>} */ (new Set()), // на забег
+  load() { this.s = new Set(loadJ(Who.key('proto.known'), [])); },
+  /** новый забег — обучение снова */
+  newRun() { this.r.clear(); },
+  /** @param {string} k */
+  of(k) { return RUN_K.test(k) ? this.r : this.s; },
+  /** @param {string} k */
+  has(k) { return this.of(k).has(k); },
+  /** @param {string} k */
+  add(k) { const s = this.of(k); if (s.has(k)) return; s.add(k); if (s === this.s) saveJ(Who.key('proto.known'), [...s]); },
+  /** впервые? — и запомнить @param {string} k */
+  first(k) { if (this.has(k)) return false; this.add(k); return true; },
+  /** забыть (кнопка «?») @param {string} k */
+  forget(k) { const s = this.of(k); if (s.delete(k) && s === this.s) saveJ(Who.key('proto.known'), [...s]); },
+};
+// Подсказки: сколько на экране — на забег (в новом забеге снова), сколько раз сделал — на всю жизнь игрока
 const Tips = {
-  m: /** @type {Record<string, number>} */ (loadJ('proto.tips', {})), last: /** @type {Record<string, number>} */ ({}), sv: 0,
-  d: /** @type {Record<string, number>} */ (loadJ('proto.tipd', {})), w: /** @type {Record<string, string>} */ (loadJ('proto.tipw', {})),
+  m: /** @type {Record<string, number>} */ ({}), last: /** @type {Record<string, number>} */ ({}),
+  d: /** @type {Record<string, number>} */ (loadJ(Who.key('proto.tipd'), {})), w: /** @type {Record<string, string>} */ (loadJ(Who.key('proto.tipw'), {})),
+  load() { this.m = {}; this.last = {}; this.d = loadJ(Who.key('proto.tipd'), {}); this.w = loadJ(Who.key('proto.tipw'), {}); },
+  newRun() { this.m = {}; this.last = {}; },
   /** показать ли подсказку сейчас (вызывать каждый кадр, пока она на экране) @param {string} key */
   ok(key) {
     const k = key.replace(/\d+/g, '#'), s = this.m[k] || 0; if (s >= TIP_T || (this.d[k] || 0) >= TIP_DO) return false;
-    if (!this.w[k] && G.stage) { this.w[k] = G.stage.key; saveJ('proto.tipw', this.w); } // чей уровень — для «?»
+    if (!this.w[k] && G.stage) { this.w[k] = G.stage.key; saveJ(Who.key('proto.tipw'), this.w); } // чей уровень — для «?»
     const l = this.last[k]; this.last[k] = G.T;
     this.m[k] = s + (l === undefined ? 0 : clamp(G.T - l, 0, .1));
-    if (G.T - this.sv > 1 || this.m[k] >= TIP_T) { this.sv = G.T; saveJ('proto.tips', this.m); }
     return true;
   },
   /** игрок сделал то, о чём подсказка @param {string} key */
-  did(key) { const k = key.replace(/\d+/g, '#'); if ((this.d[k] || 0) >= TIP_DO) return; this.d[k] = (this.d[k] || 0) + 1; saveJ('proto.tipd', this.d); },
+  did(key) { const k = key.replace(/\d+/g, '#'); if ((this.d[k] || 0) >= TIP_DO) return; this.d[k] = (this.d[k] || 0) + 1; saveJ(Who.key('proto.tipd'), this.d); },
   /** «?»: подсказки уровня — снова @param {string} stage */
   again(stage) {
     for (const k of Object.keys(this.w)) if (this.w[k] === stage) { delete this.m[k]; delete this.d[k]; }
-    saveJ('proto.tips', this.m); saveJ('proto.tipd', this.d);
+    saveJ(Who.key('proto.tipd'), this.d);
   },
 };
-/** сообщение-урок: только в первый раз за всю игру @param {string} key @param {string} text @param {number} [dur] */
+/** сообщение-урок: раз за забег @param {string} key @param {string} text @param {number} [dur] */
 function tipMsg(key, text, dur) { if (Known.first('msg:' + key)) msg(text, dur); }
 
 let msgT = 0, lastMsg = '';

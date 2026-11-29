@@ -1,5 +1,5 @@
 // Главы «Частиц» (урок 42): эпоха 1 — главы 1–6 по шагам задания, эпохи 2–4 — глава на эпоху (7 Хиггс, 8 Распады,
-// 9 Аннигиляция). Лента главы без паузы; впервые — дольше, в повторном забеге — коротко. Норматива времени нет нигде,
+// 9 Аннигиляция). Лента главы без паузы; впервые в забеге — дольше, второй раз в забеге — коротко (урок 66). Норматива времени нет нигде,
 // ★ «быстрее» нет. Передышка между эпохами впервые длиннее. Впервые первая волна эпохи 4 — учебная.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,9 +7,10 @@ import { loadGame, PREP } from './harness.mjs';
 
 const html = g => g.ev(`document.getElementById('cinein').innerHTML`);
 // эпоха i сразу: свет есть, лента «Глава» — через 4,5 с после плашки эпохи
-const toEpoch = (i, storage) => {
+// pre — код до начала эпохи (глава уже видена в этом забеге: Known.add('chap:N'))
+const toEpoch = (i, storage, pre = '') => {
   const g = loadGame({ storage });
-  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); if (pre) g.ev(pre);
   g.ev(`Cine.clear(); Cine.tick(99); G.stage.startEpoch(${i}); Cine.clear(); Cine.tick(99)`);
   return g;
 };
@@ -17,7 +18,7 @@ const toEpoch = (i, storage) => {
 const ribbon = g => { for (let k = 0; k < 60 * 8; k++) { g.step(1); g.ev('if (Cine.stop) { Cine.t = 1; Cine.skip(); }'); if (g.ev('Cine.on && Cine.free && /Глава/.test(document.getElementById("cinein").innerHTML)')) return html(g); } return ''; };
 
 for (const [i, ch, name] of [[1, 7, 'Хиггс'], [2, 8, 'Распады'], [3, 9, 'Аннигиляция']]) {
-  test(`глава ${ch} «${name}»: эпоха ${i + 1} — лента после плашки эпохи, без паузы; шапка «УРОВЕНЬ 1 · ГЛАВА ${ch} ИЗ 9»; в повторном забеге лента короче`, () => {
+  test(`глава ${ch} «${name}»: эпоха ${i + 1} — лента после плашки эпохи, без паузы; шапка «УРОВЕНЬ 1 · ГЛАВА ${ch} ИЗ 9»; в новом забеге снова полная, в том же — короткая`, () => {
     const g = toEpoch(i);
     assert.equal(g.ev('G.stage.chapOf()'), ch);
     g.step(60 * 2);
@@ -27,10 +28,14 @@ for (const [i, ch, name] of [[1, 7, 'Хиггс'], [2, 8, 'Распады'], [3,
     assert.equal(g.ev('Cine.stop'), false, 'лента не останавливает игру');
     assert.equal(g.ev('Cine.dur'), 6.5, 'впервые — дольше');
     assert.equal(g.ev(`Known.has('chap:${ch}')`), true);
-    // второй забег: глава знакома — лента короткая
+    // новый забег (то же хранилище): обучение на забег — лента снова полная (урок 66)
     const g2 = toEpoch(i, Object.fromEntries(g.store));
     assert.match(ribbon(g2), new RegExp(`Глава ${ch}`));
-    assert.equal(g2.ev('Cine.dur'), 3, 'знакомая глава — коротко');
+    assert.equal(g2.ev('Cine.dur'), 6.5, 'новый забег — снова полная');
+    // в этом забеге глава уже была — коротко
+    const g3 = toEpoch(i, undefined, `Known.add('chap:${ch}')`);
+    assert.match(ribbon(g3), new RegExp(`Глава ${ch}`));
+    assert.equal(g3.ev('Cine.dur'), 3, 'знакомая в забеге глава — коротко');
   });
 }
 
@@ -53,7 +58,7 @@ test('передышка между эпохами: впервые — доль�
   const g = toEpoch(1);
   g.ev(`G.stage.steps = () => [{ t: 'x', s: '', d: true }]; G.stage.checkGoals()`);
   assert.equal(g.ev('G.stage.epGap'), g.ev('GAP_NEW'), 'глава 8 впервые');
-  const g2 = toEpoch(1, { 'proto.known': JSON.stringify(['gest:school', 'chap:8']) });
+  const g2 = toEpoch(1, undefined, `Known.add('chap:8')`);
   g2.ev(`G.stage.steps = () => [{ t: 'x', s: '', d: true }]; G.stage.checkGoals()`);
   assert.equal(g2.ev('G.stage.epGap'), g2.ev('GAP'));
 });
@@ -72,8 +77,8 @@ test('глава 9: впервые первая волна учебная — д
   g.step(2);
   const slow = g.ev('Math.max(...G.stage.wave.cur.list.map(o => G.stage.speed(o)))');
   assert.ok(slow <= g.ev('WAVE_V') / 2, `учебная — вдвое медленнее обычной: ${slow}`);
-  // повторный забег: глава 9 знакома — первая волна обычная
-  const g2 = toEpoch(3, { 'proto.known': JSON.stringify(['gest:school', 'chap:9']) });
+  // глава 9 уже была в этом забеге — первая волна обычная
+  const g2 = toEpoch(3, undefined, `Known.add('chap:9')`);
   assert.equal(g2.ev('G.stage.wave.edu'), false);
   assert.equal(g2.ev('G.stage.wave.cd'), 8);
   for (let k = 0; k < 60 * 10 && !g2.ev('G.stage.wave.cur'); k++) g2.step(1);
