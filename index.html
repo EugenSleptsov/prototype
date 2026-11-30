@@ -110,6 +110,26 @@
   .ctlw .cxh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
   .ctlw b{font-size:21px}
   #recm .ctlw{width:min(780px,100%);text-align:left}
+  /* продолжить забег: с начала уровня, на котором закрыл игру */
+  #intro #cont{display:block;margin:0 auto 14px;font-size:17px;font-weight:600;padding:10px 26px;border-radius:12px;background:#ffd27a;color:#1a1208}
+  #intro #cont small{display:block;font-size:13px;font-weight:400;opacity:.75}
+  /* законы Вселенной: схема забега слева направо, колонка — уровень, узел — закон */
+  #lawm{position:fixed;inset:0;z-index:33;display:none;background:#02040af2;padding:16px}
+  .laww{height:100%;display:flex;flex-direction:column;color:#dde3f0}
+  #lawx{background:none;border:1px solid #ffffff30;color:#dde3f0;border-radius:10px;width:36px;height:36px;font-size:17px;cursor:pointer}
+  #lawb{flex:1;overflow:auto;display:flex;align-items:stretch;gap:0;padding:18px 4px 8px}
+  #lawb .lc{flex:1 0 150px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 6px}
+  #lawb .lc h3{margin:0 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#ffd27a;font-weight:700;text-align:center}
+  #lawb .lc.cur h3{color:#fff}
+  #lawb .lc.no{opacity:.35}
+  #lawb .ar{flex:0 0 28px;display:flex;align-items:center;justify-content:center;color:#ffffff40;font-size:22px}
+  #lawb .ln{width:100%;max-width:190px;display:flex;gap:10px;align-items:center;background:#ffffff0a;border:1px solid #8fe8b055;border-radius:12px;padding:8px 10px;box-shadow:0 0 14px #8fe8b014}
+  #lawb .ln i{flex:none;min-width:34px;height:34px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#8fe8b022;color:#8fe8b0;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:16px}
+  #lawb .ln b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+  #lawb .ln small{font-size:12px;opacity:.6}
+  #lawb .le{font-size:13px;opacity:.5;text-align:center}
+  #lawb .ln + .ln{position:relative}
+  #lawb .ln + .ln::before{content:'';position:absolute;left:50%;top:-11px;height:10px;border-left:1px dashed #8fe8b055}
   #ctlx,#recx{background:none;border:0;color:#dde3f0;font-size:20px;cursor:pointer;padding:2px 6px;opacity:.7}
   #ctlx:hover,#recx:hover{opacity:1}
   #ctlb .gests{display:grid;justify-items:start;gap:6px;text-align:left;margin:8px 0}
@@ -521,6 +541,7 @@
   <button id="gm-go">Продолжить<kbd>Esc</kbd></button>
   <button id="gm-help">Подсказки уровня снова<kbd>H</kbd></button>
   <button id="gm-cx">Кодекс<kbd>C</kbd></button>
+  <button id="gm-laws">Законы Вселенной</button>
   <button id="gm-ctl">Управление<kbd>K</kbd></button>
   <button id="gm-mute">Звук<kbd>M</kbd></button>
   <button id="gm-tel">Статистика игры</button>
@@ -566,6 +587,7 @@
       <form id="nameform" class="row"><input id="pname" maxlength="16" placeholder="Имя" autocomplete="nickname"><button id="nameok" type="submit">Дальше</button></form>
     </section>
     <section id="ready">
+      <button id="cont" style="display:none"></button>
       <button id="go">Начать</button>
     </section>
   </div>
@@ -575,6 +597,10 @@
 <div id="ctlm"><div class="ctlw" role="dialog" aria-label="Управление">
   <div class="cxh"><div><div class="cxk">Как играть</div><b>Управление</b></div><button id="ctlx" aria-label="закрыть">✕</button></div>
   <div id="ctlb"></div>
+</div></div>
+<div id="lawm"><div class="laww" role="dialog" aria-label="Законы Вселенной">
+  <div class="cxh"><div><div class="cxk">Схема забега</div><b>Законы Вселенной</b></div><button id="lawx" aria-label="закрыть">✕</button></div>
+  <div id="lawb"></div>
 </div></div>
 <div id="recm"><div class="ctlw" role="dialog" aria-label="Рекорды игры">
   <div class="cxh"><div><div class="cxk">Весь забег, по уровням</div><b>Рекорды</b></div><button id="recx" aria-label="закрыть">✕</button></div>
@@ -593,21 +619,21 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=221"></script>
-<script src="js/gestures.js?v=221"></script>
-<script src="js/audio.js?v=221"></script>
-<script src="js/core.js?v=221"></script>
-<script src="js/universe.js?v=221"></script>
-<script src="js/codex.js?v=221"></script>
-<script src="js/sling.js?v=221"></script>
-<script src="js/s0_quarks.js?v=221"></script>
-<script src="js/s_particles.js?v=221"></script>
-<script src="js/s1_nuclei.js?v=221"></script>
-<script src="js/s_stars.js?v=221"></script>
-<script src="js/s2_atoms.js?v=221"></script>
-<script src="js/s3_molecules.js?v=221"></script>
-<script src="js/online.js?v=221"></script>
-<script src="js/telemetry.js?v=221"></script>
-<script src="js/main.js?v=221"></script>
+<script src="js/util.js?v=222"></script>
+<script src="js/gestures.js?v=222"></script>
+<script src="js/audio.js?v=222"></script>
+<script src="js/core.js?v=222"></script>
+<script src="js/universe.js?v=222"></script>
+<script src="js/codex.js?v=222"></script>
+<script src="js/sling.js?v=222"></script>
+<script src="js/s0_quarks.js?v=222"></script>
+<script src="js/s_particles.js?v=222"></script>
+<script src="js/s1_nuclei.js?v=222"></script>
+<script src="js/s_stars.js?v=222"></script>
+<script src="js/s2_atoms.js?v=222"></script>
+<script src="js/s3_molecules.js?v=222"></script>
+<script src="js/online.js?v=222"></script>
+<script src="js/telemetry.js?v=222"></script>
+<script src="js/main.js?v=222"></script>
 </body>
 </html>
