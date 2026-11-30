@@ -82,6 +82,8 @@
   #intro section{display:none}
   #intro.st-name #askname,#intro.st-ready #ready{display:block;animation:pathIn .5s both}
   #ready{text-align:center}
+  /* версия — в углу заставки, едва видна: 0.X.0, где X — номер сборки (?v= у скриптов) */
+  #ver{position:fixed;right:max(8px,env(safe-area-inset-right,0px));bottom:max(3px,env(safe-area-inset-bottom,0px));font-size:11px;line-height:1;margin:0;padding:0;opacity:.3;pointer-events:none;user-select:none;letter-spacing:.03em}
   #intro #go{margin:0;font-size:22px;font-weight:700;padding:14px 52px;border-radius:14px;box-shadow:0 0 40px #8fd0ff44}
   /* название — всегда на самом верху экрана, по центру (справа — «Управление» и чип с именем) */
   #intro h1{position:fixed;top:max(14px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);margin:0;font-size:28px;white-space:nowrap;z-index:1}
@@ -554,6 +556,7 @@
     </section>
   </div>
   <div id="life"><div id="path" aria-label="уровни: путь Вселенной"></div></div>
+  <div id="ver" aria-label="версия игры"></div>
 </div>
 <div id="ctlm"><div class="ctlw" role="dialog" aria-label="Управление">
   <div class="cxh"><div><div class="cxk">Как играть</div><b>Управление</b></div><button id="ctlx" aria-label="закрыть">✕</button></div>
@@ -572,20 +575,20 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=209"></script>
-<script src="js/gestures.js?v=209"></script>
-<script src="js/audio.js?v=209"></script>
-<script src="js/core.js?v=209"></script>
-<script src="js/universe.js?v=209"></script>
-<script src="js/codex.js?v=209"></script>
-<script src="js/sling.js?v=209"></script>
-<script src="js/s0_quarks.js?v=209"></script>
-<script src="js/s_particles.js?v=209"></script>
-<script src="js/s1_nuclei.js?v=209"></script>
-<script src="js/s_stars.js?v=209"></script>
-<script src="js/s2_atoms.js?v=209"></script>
-<script src="js/s3_molecules.js?v=209"></script>
-<script src="js/online.js?v=209"></script>
-<script src="js/main.js?v=209"></script>
+<script src="js/util.js?v=210"></script>
+<script src="js/gestures.js?v=210"></script>
+<script src="js/audio.js?v=210"></script>
+<script src="js/core.js?v=210"></script>
+<script src="js/universe.js?v=210"></script>
+<script src="js/codex.js?v=210"></script>
+<script src="js/sling.js?v=210"></script>
+<script src="js/s0_quarks.js?v=210"></script>
+<script src="js/s_particles.js?v=210"></script>
+<script src="js/s1_nuclei.js?v=210"></script>
+<script src="js/s_stars.js?v=210"></script>
+<script src="js/s2_atoms.js?v=210"></script>
+<script src="js/s3_molecules.js?v=210"></script>
+<script src="js/online.js?v=210"></script>
+<script src="js/main.js?v=210"></script>
 </body>
 </html>

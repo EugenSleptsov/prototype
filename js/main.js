@@ -359,6 +359,9 @@ function startRun() {
   jumpTo(G.fromI);
 }
 document.getElementById('go').onclick = startRun;
+// версия игры 0.X.0: X — номер сборки из ?v= скриптов (поднимается каждым выпуском), один источник правды
+const VERSION = '0.' + ((/[?&]v=(\d+)/.exec((document.querySelector('script[src*="js/main.js"]') || { src: '' }).src) || [])[1] || '0') + '.0';
+document.getElementById('ver').textContent = 'v' + VERSION;
 // Школа жестов — пролог «Частиц» (до частиц, в поле инфляции): кнопка внизу — пропустить
 document.getElementById('tutskip').onclick = () => { const S = G.stage; if (S.endSchool) S.endSchool(false); };
 
