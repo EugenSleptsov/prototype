@@ -603,7 +603,9 @@ function wrapText(t, px, weight, maxW) {
 function pickStars(pool, n = 2) {
   const a = pool.filter(s => { const can = /** @type {{ can?: () => boolean }} */ (s).can; return !can || can(); });
   for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
-  return a.slice(0, n).map(s => ({ ...s, st: 0 }));
+  // grp — взаимоисключающие (тяжёлая и лёгкая звезда): из группы — не больше одного
+  const g = new Set();
+  return a.filter(s => { const k = /** @type {{ grp?: string }} */ (s).grp; if (!k) return true; if (g.has(k)) return false; g.add(k); return true; }).slice(0, n).map(s => ({ ...s, st: 0 }));
 }
 // end — эпоха закончилась (всё несделанное проваливается); onWin(s) — награда
 /** @param {Star[]} stars @param {boolean} end @param {(s: Star) => void} onWin @param {boolean} [failed] цель не выполнена: «до конца без ошибок» не засчитывается */

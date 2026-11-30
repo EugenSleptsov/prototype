@@ -507,9 +507,10 @@ const Atoms = {
   },
   ionize(io, p) {
     const exc = io.ex > 0, h0 = io.exH || 0;
-    io.ne--; this.st.ionized++; if (exc) io.ex--; io.exH = Math.min(h0, io.ex);
-    // выбит пойманный тобой — он больше не твой: ручная цена атома — по оставшимся («Атомы» №12)
-    if (exc ? io.exH < h0 : (io.hN || 0) > io.ne) io.hN = Math.max(0, (io.hN || 0) - 1);
+    io.ne--; if (exc) io.ex--; io.exH = Math.min(h0, io.ex);
+    // выбит пойманный тобой — он больше не твой: ручная цена атома — по оставшимся («Атомы» №12);
+    // ★ «свет не выбил» — только твоих: туманность одевает и раздевает ионы и до первого касания (REVIEW_DESIGN тема Е)
+    if (exc ? io.exH < h0 : (io.hN || 0) > io.ne) { io.hN = Math.max(0, (io.hN || 0) - 1); this.st.ionized++; }
     const a = Math.atan2(p.vy, p.vx) + randn() * .5, v = 12;
     this.el.push({ x: io.x, y: io.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: 1, slow: 0, brk: .5, by: null, age: 1 });
     fxFlash(io.x, io.y, .9, [255, 255, 255], .3);
@@ -576,7 +577,7 @@ const Atoms = {
   },
   starPool() {
     return [
-      { t: 'свет не выбил ни одного электрона', bad: () => this.st.ionized > 0, atEnd: true },
+      { t: 'свет не выбил ни одного твоего электрона', bad: () => this.st.ionized > 0, atEnd: true },
       { t: '3 электрона одним росчерком', ok: () => this.st.best >= 3 },
       { t: 'перечеркнуть 5 лучей УФ', ok: () => this.st.cut >= 5 },
       { t: 'каскад: атом осадил атом', ok: () => this.st.cascade >= 1 },

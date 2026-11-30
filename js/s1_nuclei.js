@@ -42,6 +42,9 @@ const HE_STEP = Math.round(400 / Y_B), SYN_END = Math.ceil(SYN_TOP * 100 / HE_ST
 // свежих нейтронов не больше запаса (бесконечный подвоз давал Y 80–100 %, REVIEW_NEON_4 «Ядра» №1); стоящему прилив
 // их приносит, когда кадр забит протонами
 const N_BUD = 1.5, N_NT = 1.5;
+// N_OVER — окно после цели: ещё столько секунд добирать гелий, каждый ⁴He сверху — в очки (REVIEW_DESIGN §5 п. 8: мгновенный
+// финиш наказывал за то, что цель взята, и толкал тянуть с законом)
+const N_OVER = 15;
 const NU_R = .42, N_WIN = 120, N_PAR = 75, N_VIEW = 9, N_DENS = .075, N_CAP = 60, N_FLY = 1.3, N_REACH = 11, N_SPD = 1.75, N_VMAX = 15 * N_SPD, SYN_COST = 30, Y_GOAL = .25;
 const NUC_NAME = {
   '1,0': ['p', 'протон'], '0,1': ['n', 'нейтрон'], '1,1': ['²H', 'дейтерий'], '1,2': ['³H', 'тритий'], '2,1': ['³He', 'гелий-3'],
@@ -72,7 +75,7 @@ const Nuclei = {
   gest() { return { obj: 'ядро: оттянуть, отпустить — в другое', empty: 'тянуть: карта' }; },
 
   enter(prev) {
-    this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1;
+    this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.overAt = null; this.endCd = -1;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.autoCd = 1;
     this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.selfSeen = new Set(); this.tk = {}; this.cosSpot = this.coolSpot = false; this.cosCd = 1; this.failWhy = '';
     this.st = { decayed: 0, broken: 0, bounce: 0, shat: 0 }; this.he = { hand: 0, auto: 0 };
@@ -302,7 +305,7 @@ const Nuclei = {
     const k = nkey(o);
     if (!(g.E > N_BIND[k])) return false;
     this.split(o, Math.atan2(g.vy, g.vx) + Math.PI / 2, `γ разбил ${nsym(k)}`);
-    this.st.broken++;
+    if (o.mine || onScreen(...W2S(o.x, o.y), 0)) this.st.broken++; // ★ — по твоим и видимым, не по чужим вдали (REVIEW_DESIGN тема Е)
     if (!this.learn.gam && onScreen(...W2S(o.x, o.y), 0)) { this.learn.gam = true; this.spot({ x: o.x, y: o.y, rad: o.rad }, 'Свет разбивает ядра', 'пока Вселенная горячая, жёсткие γ разбивают хрупкие ²H, ³H, ³He. ⁴He прочен — свету не по силам: достраивай до гелия быстрее'); }
     return true;
   },
@@ -312,7 +315,7 @@ const Nuclei = {
     this.el.push({ x: o.x, y: o.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, age: 0 });
     fxRing(o.x, o.y, .3, [140, 255, 160], 1.6, .6);
     this.float(o.x, o.y, 'n → p + e⁻ + ν̄', [255, 150, 130], 13);
-    this.st.decayed++;
+    if (o.mine || onScreen(...W2S(o.x, o.y), 0)) this.st.decayed++;
     if (onScreen(...W2S(o.x, o.y), 0)) this.spot(o, 'Нейтрон распался', 'свободный нейтрон живёт полторы минуты — дуга вокруг него, последние 15 с красная — и становится протоном. В ядре он не распадается: успей его пристроить');
   },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot); после конца уровня — уже не нужно
@@ -423,9 +426,13 @@ const Nuclei = {
     // фоновый гелий и остывание — тоже понятия: стоп-кадр при первой встрече
     if (this.doneAt === null && this.rs.syn && !this.cosSpot) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.cosSpot = true; this.spot(c, 'Фоновый гелий', 'полупрозрачный, с пунктиром: гелий Вселенной издалека. Он не твой и не в счёте доли, и что из него вырастет, тоже фон'); } }
     if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; Spot.show(REST_AT, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не стало гелием, останется водородом. Эта строка считает, сколько осталось`); }
-    const goal = this.steps().every(s => s.d);
+    if (this.doneAt === null && this.overAt === null && this.steps().every(s => s.d)) {
+      this.overAt = this.clock; Sfx.play('goal');
+      this.float(P.x, P.y - 2.4, `цель! ещё ${N_OVER} с: каждый ⁴He сверху идёт в очки`, [140, 235, 170], 17);
+    }
+    const goal = this.overAt !== null; // взятая цель не теряется, даже если гелий уплыл из круга
     this.stuckT = this.doneAt === null && this.stuck() ? (this.stuckT || 0) + dt : 0;
-    if (this.doneAt === null && (goal || this.stuckT > 4 || this.clock > N_WIN)) {
+    if (this.doneAt === null && ((goal && (this.cheated || this.clock - this.overAt >= N_OVER)) || this.stuckT > 4 || this.clock > N_WIN)) {
       this.doneAt = this.clock; this.endCd = 2; this.sl.held = null; this.failed = !goal; this.yEnd = this.Y(); if (!goal && this.clock <= N_WIN) this.failWhy = 'нейтронов'; // очки и гелий «Звёзд» — по доле на финише, а не через 2 с
       for (const o of this.o) o.held = false;
       if (!goal) this.float(P.x, P.y - 2, this.clock > N_WIN ? 'остывание: синтез окончен' : 'нейтронов больше нет, синтез окончен', [200, 210, 240], 16);
@@ -496,7 +503,7 @@ const Nuclei = {
       { t: 'γ не разбил ни одного ядра', bad: () => st.broken > 0, atEnd: true },
       { t: 'без отскоков от барьера', bad: () => st.bounce > 0, atEnd: true },
       { t: 'без разбитых ядер', bad: () => st.shat > 0, atEnd: true },
-      { t: `быстрее ${fmtClock(N_PAR)}`, bad: () => this.clock > N_PAR, atEnd: true },
+      { t: `быстрее ${fmtClock(N_PAR)}`, bad: () => (this.overAt ?? this.clock) > N_PAR, atEnd: true }, // время — до цели, не с окном
       { t: 'получить литий или бериллий', ok: () => ['3,3', '3,4', '4,3'].some(k => this.seen.has(k)), can: () => this.nN >= 3 },
       { t: 'гелий 25 % без закона', ok: () => this.byHand(), bad: () => this.rs.syn > 0, can: () => (this.nN + this.nBud0) * 2 >= Y_GOAL * Y_B * 1.2 }, // руками до цели — закон не нужен, уровень кончается
     ];
@@ -594,7 +601,7 @@ const Nuclei = {
     if (!G.started) return;
     const left = this.doneAt !== null ? (this.failed ? '' : '✓ ') + fmtClock(this.doneAt) : fmtClock(this.clock);
     hudClock(al, left, this.doneAt === null ? [255, 255, 255] : this.failed ? [255, 170, 140] : [140, 235, 170], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, 'УРОВЕНЬ 3', this.steps(), this.stars, `Гелий по массе: ${Math.round(this.Y() * 100)} %`);
+    if (!G.prev) hudTask(al, this.tk, 'УРОВЕНЬ 3', this.steps(), this.stars, `Гелий по массе: ${Math.round(this.Y() * 100)} %${this.overAt !== null && this.doneAt === null ? ` · добирай ещё ${Math.max(0, Math.ceil(N_OVER - (this.clock - this.overAt)))} с` : ''}`);
     if (!G.prev && this.doneAt === null) {
       const rest = Math.max(0, N_WIN - this.clock), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
       label(`гелий ${Math.round(this.Y() * 100)} % из 25 · ⁴He — +${HE_STEP} %${rest <= N_WIN - N_PAR ? ` · остынет через ${fmtClock(rest)}` : ''}`, G.W / 2, aboveShop(), 13, c, .85 * al, 700);

@@ -523,7 +523,7 @@ const Particles = {
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
     this.ep = 0; this.epDone = false; this.epGap = 0; this.gapFl = null; this.bannerFor = -1; this.banner = 99; this.epT = 0;
-    this.pairs = 0; this.handSp = new Set(); this.tries = {}; this.decSeen = new Set(); this._pk = null; this.starsShown = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
+    this.pairs = 0; this.handSp = new Set(); this.tries = {}; this.decSeen = new Set(); this._pk = null; this.starsShown = false; this.cpOpen = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
     Codex.run = new Set(); Codex.dirty = true;
     // цели этого забега: что открыть в эпохе 1 и чьи распады снять в эпохе 3
     this.need0 = [...NEED0];
@@ -1160,7 +1160,10 @@ const Particles = {
     if (this.holding && !mouse.down) {
       // тап: отпустил быстро и поле не успело взять пару — снимок (тап пальцем по ◉ длится 0,1–0,3 с: раньше он часто становился полем)
       // эпоха 4: поднятый щит — всегда щит (отпустил — удар); было: 0,35–0,43 с — ни снимка, ни удара, а заряд потрачен
-      this.holding = false; const f = this.focus, tap = !f || (this.ep !== 3 && f.cap.length < 2 && this.hold < TAP_MAX);
+      const f = this.focus, tap = !f || (this.ep !== 3 && this.hold < TAP_MAX);
+      // быстрый тап по свежей паре (поле успело взять двоих) — тоже снимок: пару отпустить без удара (REVIEW_DESIGN «Частицы» №8)
+      if (tap && f && f.cap.length >= 2) this.drop();
+      this.holding = false;
       // зажал, но не поймал пару — жест ещё не освоен: сразу показать, как надо (подсказка и курсор-подсказка)
       if (f && !tap && this.ep !== 3 && !this.learn.smash && f.cap.filter(o => !o.dead).length < 2) { this.missT = this.t; this.coach.idle = COACH_AGAIN; this.coach.kind = null; }
       this.release(); if (tap) this.snapshot();
@@ -1664,7 +1667,8 @@ const Particles = {
     if (paid && !refund) this.en -= E_SHOT; // снят оплачиваемый распад — снимок бесплатно
     this.acted();
     // комбо: чем больше разных частиц (не квантов) в одном кадре, тем ценнее снимок
-    const kinds = [...got.keys()].filter(sp => sp !== 'ph' && sp !== 'g').length;
+    // нейтрино не в счёт: иначе любой распад на три (μ → e ν ν) давал ★ «снимок с 4 видами» даром (REVIEW_DESIGN тема Е)
+    const kinds = [...got.keys()].filter(sp => sp !== 'ph' && sp !== 'g' && SM[sp].kind !== 'nu').length;
     const combo = kinds >= 2 ? 1 + .25 * (kinds - 1) : 1; this.st.kinds = Math.max(this.st.kinds, kinds);
     let gain = 0, fresh = 0;
     for (const [sp, at] of got) {
@@ -1696,7 +1700,8 @@ const Particles = {
   /** @returns {Research[]} */
   resList() {
     if (!this.lit) return [];
-    if (this.ep === 3) return baryonTrios(this.stockQ) >= HAND_CP || this.rs.cp ? [{ k: 'cp', ic: '⚖', name: 'Асимметрия', cost: RES_COST.cp, about: () => 'сразу: первая тройка сбережена · вещества чуть больше, чем антивещества: нарушение CP дают три поколения кварков' }] : [];
+    if (this.ep === 3 && this.handTrios() >= HAND_CP) this.cpOpen = true; // появился — не пропадает, даже если антикварк съел тройку (REVIEW_DESIGN «Частицы»)
+    if (this.ep === 3) return this.cpOpen || this.rs.cp ? [{ k: 'cp', ic: '⚖', name: 'Асимметрия', cost: RES_COST.cp, about: () => 'сразу: первая тройка сбережена · вещества чуть больше, чем антивещества: нарушение CP дают три поколения кварков' }] : [];
     const ph = { k: 'ph', ic: 'γ', name: 'Свет', cost: RES_COST.ph, about: (/** @type {number} */ l) => l ? `сразу: ${HZ_N} горячих источника у детектора — в них рождается свет` : `свет генерируется сам: ~${this.phN(1)} γ в мире` };
     const L = [];
     if (!this.rs.ph) L.push(ph);
@@ -2257,7 +2262,7 @@ const Particles = {
   // Итоги уровня для ненавязчивого экрана между уровнями
   /** @returns {TallyData} */
   tally() {
-    const hand = baryonTrios(this.stockQ), auto = this.safe.length;
+    const hand = this.handTrios(), auto = this.safe.length;
     const hr = this.heatRes;
     /** @type {TallyData['rows']} */
     const heat = hr ? [['🔥 разогрев', `${hr.T0} ГэВ${hr.rec ? ' · рекорд' : ` · #${hr.place + 1}`}`]] : [];
@@ -2327,13 +2332,15 @@ const Particles = {
         const order = [];
         while (u >= 1 && d >= 1 && u + d >= 3) { if (u >= d) { order.push('u', 'u', 'd'); u -= 2; d--; } else { order.push('u', 'd', 'd'); u--; d -= 2; } }
         order.push(...Array(u).fill('u'), ...Array(d).fill('d'));
-        order.forEach((fl, i) => { this.stockQ.push({ fl, col: i % 3 }); this.stock++; });
+        order.forEach((fl, i) => { this.stockQ.push({ fl, col: i % 3, res: true }); this.stock++; }); // res — запас «Кварки I»: не «вручную»
         fxRing(P.x, P.y, this.hr() * .3, [140, 235, 170], this.hr() * 1.6, .8);
         this.float(P.x, P.y - this.hr() - .3, `запас Вселенной: +${this.udRes.length} ◉`, [140, 235, 170], 16);
         this.udRes = [];
       }
     }
   },
+  // тройки, сложенные руками: запас Вселенной («Кварки I», res) не в счёт — «2 тройки вручную» не выполняются сами
+  handTrios() { return baryonTrios(this.stockQ.filter(q => !q.res)); },
   // Итоги эпохи — сбоку, игру не останавливают (Tally.note)
   showResult() {
     const i = this.ep, pts = Math.round(this.kn - this.epKn0), t = this.doneAt;
@@ -2817,7 +2824,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
           s: `распад ${sym(sp)}`, d: this.decSeen.has(sp), res: null, rx: mk ? this.taskRx(mk) : undefined };
       });
       default: {
-        const t = baryonTrios(this.stockQ);
+        const t = this.handTrios();
         const a = this.safe.length;
         return [{ t: `Собрать ${TRIO_GOAL} ${TRIO_W} R·G·B`, h: 'ловить кварки недостающего цвета; глюон в золотом кольце перекрасит лишний: зажать рядом, щит его втянет',
           hx: `тройка — три кварка трёх цветов R, G, B в детекторе. Ловить кругом кварки того цвета, которого меньше (счётчик цветов у детектора: нужный цвет в пульсирующем кольце). Лишний цвет перекрасит глюон: когда он в золотом кольце, ${hold} рядом — щит его втянет. Волна антивещества гасит кварки в детекторе — уводить круг от неё`, p: [Math.min(t, TRIO_GOAL), TRIO_GOAL], s: `${TRIO_GOAL} ${TRIO_W}`, d: t >= TRIO_GOAL },
@@ -2896,6 +2903,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         this.stars = [...keep, ...more];
       }
     }
+    // экзамен выигран: «до конца без ошибок» засчитаны в миг победы — антикварк после неё ★ не отнимет (REVIEW_DESIGN «Частицы» №8)
+    if (this.ep === 3 && this.epDone && !this.failed) for (const s of this.stars) if (!s.st && s.atEnd && !(s.bad && s.bad())) { s.st = 1; this.winStar(); }
     tickStars(this.stars, end, () => this.winStar(), this.failed);
   },
   // эпоха 4: сколько секунд Вселенной осталось остывать до конца аннигиляции (выполнил цель — догорает вчетверо быстрее)

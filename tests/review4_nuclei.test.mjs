@@ -58,7 +58,10 @@ test('№8: 25 % руками без закона — шаг закона зак
     S.stars = [{ ...S.starPool().find(s => s.t === 'гелий 25 % без закона'), st: 0 }]; })()`);
   assert.ok(g.ev('G.stage.Y()') >= .25);
   g.step(2);
-  assert.notEqual(g.ev('G.stage.doneAt'), null, 'закон не нужен — цель взята');
+  assert.notEqual(g.ev('G.stage.overAt'), null, 'закон не нужен — цель взята');
+  assert.equal(g.ev('G.stage.doneAt'), null, 'финиш не мгновенный: окно добрать гелий (REVIEW_DESIGN §5 п. 8)');
+  g.step(60 * g.ev('N_OVER') + 5);
+  assert.notEqual(g.ev('G.stage.doneAt'), null, 'окно кончилось — уровень кончается');
   assert.equal(g.ev('G.stage.failed'), false);
   assert.equal(g.ev('G.stage.stars[0].st'), 1);
 });

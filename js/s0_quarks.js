@@ -791,7 +791,7 @@ const Quarks = {
   starPool() {
     const st = this.st;
     return [
-      { t: 'ни одного вымерзшего кварка', bad: () => st.frozen > 0, atEnd: true },
+      { t: 'ни один твой кварк не вымерз', bad: () => st.frozenMine > 0, atEnd: true }, // все вымерзшие — 2 прогона из 36 (REVIEW_DESIGN тема Е)
       // Δ глав 10–11 — урок «Аромата», не провал ★; мезоны — все антикварки, не третий из шести (подарок)
       { t: 'экзамен без Δ', bad: () => st.deltaG > 0, atEnd: true },
       { t: `${ANTI_N} мезонов рукой`, ok: () => st.mesons >= ANTI_N },

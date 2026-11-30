@@ -22,7 +22,7 @@
 // газ: плотность и предел в кадре, обзор, доля газа кадра в комке для зажигания; комок — радиус, из которого газ становится ядрами,
 // ST_CORE — во что он растягивается; недра: плотность и предел ядер в кадре
 const ST_GAS_D = .09, ST_GAS_CAP = 230, ST_GR = 16, ST_IGN = .5, ST_CLUMP = 3.2, ST_CORE = 7.5, ST_CORE_D = .05, ST_CORE_CAP = 45;
-const ST_VIEW = 10.5, ST_PAR = 150, ST_COST = 35, BE_LIFE = 2.6, ST_BOOM = 2.6;
+const ST_LIGHT = 15, ST_VIEW = 10.5, ST_PAR = 90, ST_COST = 35, BE_LIFE = 2.6, ST_BOOM = 2.6;
 // не накопил C, N, O к сверхновой — уровень не кончается: пепел звезды — облако следующей (луп, просьба игрока);
 // успел с первой звезды — ST_FIRST очков сверху (обычный бонус уровня — 500).
 // Звёзд — не больше ST_TRIES (REVIEW_NEON_4 §4 п. 9, решение автора: у уровня есть конец, урок 50): последняя догорела
@@ -60,7 +60,7 @@ const Stars = {
   enter(prev) {
     this.o = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.advanced = false; this.cheated = false;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.seen = new Set(); this.tk = {};
-    this.st = { bounce: 0, shat: 0 }; this.made = { hand: 0, auto: 0 }; this.phase = 'gas'; this.igT = 0; this.ignAt = null;
+    this.st = { bounce: 0, shat: 0, oc: false }; this.made = { hand: 0, auto: 0 }; this.phase = 'gas'; this.igT = 0; this.ignAt = null;
     this.hT = 0; this.beT = 2; this.deepT = 0; this.flowT = 0; this.autoCd = 1; this.boom = 0; this.well = null;
     this.st.blow = 0; this.overT = 0; this.blowT = 0; this.near = 0; this.mu = .5; this.Ms = null; this.life = lerp(ST_LIFE[0], ST_LIFE[1], .5); this.bf = lerp(ST_BF[0], ST_BF[1], .5);
     this.hTau = lerp(ST_HTAU[0], ST_HTAU[1], .5); this.warned = false; this.he0 = null;
@@ -260,7 +260,7 @@ const Stars = {
   // mu — масса звезды на полосе (0 — лёгкая, 1 — тяжёлая): сколько живёт, насколько горячи недра, сколько в них ядер
   ignite(x, y, mu = .5, auto = false) {
     this.phase = 'core'; this.ignAt = this.clock; this.ignT = this.t; this.well = null;
-    this.mu = mu; this.Ms = this.massOf(mu); this.life = lerp(ST_LIFE[0], ST_LIFE[1], mu); this.bf = lerp(ST_BF[0], ST_BF[1], mu); this.hBurn = lerp(ST_HBURN[0], ST_HBURN[1], mu);
+    this.autoIgn = auto; this.mu = mu; this.Ms = this.massOf(mu); this.life = lerp(ST_LIFE[0], ST_LIFE[1], mu); this.bf = lerp(ST_BF[0], ST_BF[1], mu); this.hBurn = lerp(ST_HBURN[0], ST_HBURN[1], mu);
     this.hTau = lerp(ST_HTAU[0], ST_HTAU[1], mu); this.warned = false;
     // пепел прошлой звезды в кадре-эталоне падает в комок: новое облако начинается с твоих C, N, O («Звёзды» №3)
     for (const g of this.gas) if (g.m && inRef(g.x, g.y) && Math.hypot(g.x - x, g.y - y) >= ST_CLUMP) {
@@ -442,6 +442,7 @@ const Stars = {
   // Сверхновая: недра разлетаются от тебя — дальнее быстрее (как растёт шар), выброс тормозит и остывает;
   // камера отъезжает вместе с ним к масштабу атомов
   supernova() {
+    this.st.oc = this.cnt('8,8') > this.cnt('6,6'); // ★ «кислорода больше» — на миг сверхновой, не посреди уровня
     this.doneAt = this.clock; this.endCd = ST_BOOM; this.boom = ST_BOOM; this.sl.held = null;
     const cx = P.x, cy = P.y, R = viewRadius();
     this.C = { x: cx, y: cy };
@@ -536,11 +537,14 @@ const Stars = {
   starPool() {
     return [
       { t: 'зажечь звезду за 0:15', ok: () => this.ignAt !== null && this.ignAt <= 15, bad: () => this.ignAt === null && this.clock > 15 },
-      { t: 'звезда тяжелее 40 M☉', ok: () => (this.Ms ?? 0) >= 40, bad: () => this.Ms !== null && this.Ms < 40 },
+      { t: 'звезда тяжелее 40 M☉', ok: () => (this.Ms ?? 0) >= 40, bad: () => this.Ms !== null && this.Ms < 40, grp: 'mass' },
+      // лёгкая звезда — своя награда (REVIEW_DESIGN §5 п. 9): недра прохладнее, барьер выше, но успеть к сверхновой — ★.
+      // Зажечь своей рукой: схлопнувшееся само облако (8 M☉) не в счёт
+      { t: `лёгкая звезда до ${ST_LIGHT} M☉ дошла до сверхновой`, ok: () => this.doneAt !== null && !this.failed && !this.autoIgn && (this.Ms ?? 99) <= ST_LIGHT, grp: 'mass' },
       { t: 'без отскоков от барьера', bad: () => this.st.bounce > 0, atEnd: true },
       { t: 'без разбитых ⁸Be', bad: () => this.st.shat > 0, atEnd: true },
       { t: `быстрее ${fmtClock(ST_PAR)}`, bad: () => this.clock > ST_PAR, atEnd: true },
-      { t: 'кислорода больше, чем углерода', ok: () => this.cnt('8,8') > this.cnt('6,6') && this.cnt('8,8') >= ST_NEED['8,8'] },
+      { t: 'к сверхновой кислорода больше, чем углерода', bad: () => this.doneAt !== null && !this.st.oc, atEnd: true },
     ];
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 2, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },

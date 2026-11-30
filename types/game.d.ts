@@ -17,7 +17,7 @@ interface Species {
 interface LBEntry { n: string; s: number; t: number | null; d: number; h?: number; p?: number }
 
 /** Испытание ★ (pickStars / tickStars в core.js); st: 0 — идёт, 1 — выполнено, -1 — провалено */
-interface Star { t: string; ok?: () => boolean; bad?: () => boolean; atEnd?: boolean; can?: () => boolean; st: number }
+interface Star { t: string; ok?: () => boolean; bad?: () => boolean; atEnd?: boolean; can?: () => boolean; grp?: string; st: number }
 
 // ---------- общее (core.js) ----------
 
@@ -198,7 +198,7 @@ interface Ripple { x: number; y: number; t: number }
 interface Wave { n: number; cd: number; dir: number | null; cur: { list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number } | null; edu?: boolean }
 /** Тройка, сбережённая Вселенной */
 interface Safe { a: number; r: number; w: number; t0: number; q: string[] }
-interface Stored { fl: string; col: number }
+interface Stored { fl: string; col: number; res?: boolean }
 interface Handoff { x: number; y: number; vx: number; vy: number; fl: string; col: number }
 /** Сгусток поля в школе жестов: k — проявление 0…1, look — его надо «посмотреть», cap — держит поле */
 interface FieldBlob { x: number; y: number; vx: number; vy: number; ph: number; k: number; look: boolean; cap: boolean; dead: boolean }
@@ -290,7 +290,7 @@ interface ParticlesState {
   wave?: Wave;
   annN?: number;
   /** исследование для текущего шага задания (кэш на кадр) */
-  _pk: string | null | undefined; cxg: { sp: string, st: number, law?: string } | null; starsShown: boolean; lepDone: boolean;
+  _pk: string | null | undefined; cxg: { sp: string, st: number, law?: string } | null; starsShown: boolean; lepDone: boolean; /** «Асимметрия» уже была в лавке эпохи 4 */ cpOpen: boolean;
 }
 
 /** Шаг задания эпохи (hudTask в core.js): t — заголовок, h — подсказка, d — выполнен, res — нужное исследование,
