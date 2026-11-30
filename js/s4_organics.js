@@ -25,12 +25,13 @@ const O_STAR_T = 300;
 // Свойства пары соседних букв — звена цепочки (автор 30.11: «разные матрицы действительно разные»; GA и AG одно и то же).
 // hp — прочность (сумма по звеньям: в тепле цепочка тает, на нуле лопается по самому слабому звену), sp — скорость (среднее:
 // так быстро закон «Спаривание» копирует эту матрицу, так живо она плавает), mt — плавление (сумма, секунды тепла, чтобы
-// двойная нить разошлась: крепкая G–C может пережить целую фазу тепла), fx — особое свойство
-const LINK = /** @type {Record<string, { hp: number, sp: number, mt: number, n: string, fx?: string }>} */ ({
-  CG: { hp: 3, sp: .6, mt: 2, n: 'крепко, медленно' }, GG: { hp: 2.5, sp: .8, mt: 1.5, n: 'крепко' }, CC: { hp: 2.5, sp: .8, mt: 1.5, n: 'крепко' },
-  AU: { hp: 1, sp: 1.5, mt: .5, n: 'быстро, хрупко' }, AA: { hp: 1, sp: 1.3, mt: .5, n: 'быстро' }, UU: { hp: 1, sp: 1.3, mt: .5, n: 'быстро' },
-  AG: { hp: 1.5, sp: 1, mt: 1, n: 'магнит', fx: 'mag' }, AC: { hp: 1.5, sp: 1, mt: 1, n: 'ремонт', fx: 'fix' },
-  GU: { hp: 1.5, sp: 1, mt: 1, n: 'шатание', fx: 'wob' }, CU: { hp: 1.5, sp: 1, mt: 1, n: 'цепкость', fx: 'grip' },
+// двойная нить разошлась: крепкая G–C может пережить целую фазу тепла), rot — вращение (рад/с со знаком, сумма: матрица
+// крутится сама; звенья крутят в разные стороны и могут гасить друг друга), fx — особое свойство
+const LINK = /** @type {Record<string, { hp: number, sp: number, mt: number, rot: number, n: string, fx?: string }>} */ ({
+  CG: { hp: 3, sp: .6, mt: 2, rot: .15, n: 'крепко, медленно' }, GG: { hp: 2.5, sp: .8, mt: 1.5, rot: .25, n: 'крепко' }, CC: { hp: 2.5, sp: .8, mt: 1.5, rot: -.25, n: 'крепко' },
+  AU: { hp: 1, sp: 1.5, mt: .5, rot: -.15, n: 'быстро, хрупко' }, AA: { hp: 1, sp: 1.3, mt: .5, rot: .4, n: 'быстро, крутит' }, UU: { hp: 1, sp: 1.3, mt: .5, rot: -.4, n: 'быстро, крутит' },
+  AG: { hp: 1.5, sp: 1, mt: 1, rot: .3, n: 'магнит', fx: 'mag' }, AC: { hp: 1.5, sp: 1, mt: 1, rot: -.1, n: 'ремонт', fx: 'fix' },
+  GU: { hp: 1.5, sp: 1, mt: 1, rot: .1, n: 'шатание', fx: 'wob' }, CU: { hp: 1.5, sp: 1, mt: 1, rot: -.3, n: 'цепкость', fx: 'grip' },
 });
 // особые свойства: значок у матрицы, имя и что делает (стоп-кадр при первом появлении)
 const FX = /** @type {Record<string, [string, string, string]>} */ ({
@@ -52,7 +53,7 @@ const Orgs = {
   enter(prev) {
     this.n = []; this.ch = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.advanced = false; this.cheated = false; this.failed = false;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.res = new Set(); this.tk = {}; this.banner = -1.5; this.autoCd = 1; this.dripT = O_DRIP;
-    this.st = { bonds: 0, ext: 0, pairs: 0, bad: 0, dup: 0, split: 0, hand: 0, auto: 0, cleanDup: 0, long: 0, tear: 0, pop: 0, best: 0 }; this.warm = false; this.cyc = 0; this.warned = false; this.life = O_LIFE;
+    this.st = { bonds: 0, ext: 0, pairs: 0, bad: 0, dup: 0, split: 0, hand: 0, auto: 0, cleanDup: 0, long: 0, tear: 0, pop: 0, best: 0, swept: 0 }; this.warm = false; this.cyc = 0; this.warned = false; this.life = O_LIFE;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
     // сырьё из бульона: каждое соединение бульона — горсть нуклеотидов (×CARRY_K); органика с азотом — основания, с C и O — сахар
@@ -70,8 +71,8 @@ const Orgs = {
 
   // ---------- геометрия цепочки ----------
   // i-й нуклеотид цепочки (x, y — её середина); пара i — сбоку, на расстоянии O_PW
-  pos(c, i) { const k = (i - (c.s.length - 1) / 2) * O_D; return [c.x + Math.cos(c.a) * k, c.y + Math.sin(c.a) * k]; },
-  slot(c, i) { const [x, y] = this.pos(c, i); return [x - Math.sin(c.a) * O_PW, y + Math.cos(c.a) * O_PW]; },
+  pos(c, i, a = c.a) { const k = (i - (c.s.length - 1) / 2) * O_D; return [c.x + Math.cos(a) * k, c.y + Math.sin(a) * k]; },
+  slot(c, i, a = c.a) { const [x, y] = this.pos(c, i, a); return [x - Math.sin(a) * O_PW, y + Math.cos(a) * O_PW]; },
   isTpl(c) { return c.s.length >= O_TPL; },
   // следующая пара матрицы (индекс) или −1
   nextSlot(c) { return this.isTpl(c) && !this.warm && (!c.cp || c.cp.length < c.s.length) ? (c.cp ? c.cp.length : 0) : -1; },
@@ -83,7 +84,7 @@ const Orgs = {
   props(c) {
     const L = c.s.slice(1).map((l, i) => LINK[linkK(c.s[i], l)]), fx = /** @type {Record<string, number>} */ ({});
     for (const k of L) if (k.fx) fx[k.fx] = (fx[k.fx] || 0) + 1;
-    return { hp: L.reduce((s, k) => s + k.hp, 0), sp: L.length ? L.reduce((s, k) => s + k.sp, 0) / L.length : 1, mt: L.reduce((s, k) => s + k.mt, 0), fx };
+    return { hp: L.reduce((s, k) => s + k.hp, 0), sp: L.length ? L.reduce((s, k) => s + k.sp, 0) / L.length : 1, mt: L.reduce((s, k) => s + k.mt, 0), rot: Math.round(L.reduce((s, k) => s + k.rot, 0) * 100) / 100, fx };
   },
   // буквы, что встают напротив t: своя пара; с шатанием — ещё G·U
   fits(c, t, l) { return l === PAIR[t] || (!!c.pr.fx.wob && ((t === 'G' && l === 'U') || (t === 'U' && l === 'G'))); },
@@ -137,14 +138,15 @@ const Orgs = {
   hold(b) { b.held = true; b.vx = b.vy = 0; },
   launch(b, vx, vy) { b.held = false; b.vx = vx; b.vy = vy; b.thrown = b.s ? 0 : 0; if (b.s) { b.w = 0; } },
   // во что попадёт нуклеотид, летящий из (x, y): {t: 'nt' | 'end' | 'pair' | 'start', o, i, x, y} или null
-  touch(b, x, y) {
+  // t — через сколько секунд (пунктир): цепочка повернётся на вращение × t, туда и бить
+  touch(b, x, y, t = 0) {
     const r2 = (2 * O_R) * 1.05;
     for (const c of this.ch) {
-      if (c.dead) continue;
-      const j = this.nextSlot(c);
-      if (j >= 0) { const [sx, sy] = this.slot(c, j); if (Math.hypot(sx - x, sy - y) < r2 * 1.15) return { t: 'pair', o: c, i: j, x: sx, y: sy }; }
-      if (!c.cp && c.s.length < O_MAX) { const [ex, ey] = this.pos(c, c.s.length), [lx, ly] = this.pos(c, c.s.length - 1); if (Math.hypot(ex - x, ey - y) < r2 * 1.1 || Math.hypot(lx - x, ly - y) < r2 * .9) return { t: 'end', o: c, i: c.s.length, x: ex, y: ey }; }
-      for (let i = 0; i < c.s.length; i++) { const [px, py] = this.pos(c, i); if (Math.hypot(px - x, py - y) < r2) return { t: 'side', o: c, i, x: px, y: py }; }
+      if (c.dead || c === b) continue;
+      const a = c.a + (c.held ? 0 : c.w * t), j = this.nextSlot(c);
+      if (j >= 0) { const [sx, sy] = this.slot(c, j, a); if (Math.hypot(sx - x, sy - y) < r2 * 1.15) return { t: 'pair', o: c, i: j, x: sx, y: sy }; }
+      if (!c.cp && c.s.length < O_MAX) { const [ex, ey] = this.pos(c, c.s.length, a), [lx, ly] = this.pos(c, c.s.length - 1, a); if (Math.hypot(ex - x, ey - y) < r2 * 1.1 || Math.hypot(lx - x, ly - y) < r2 * .9) return { t: 'end', o: c, i: c.s.length, x: ex, y: ey }; }
+      for (let i = 0; i < c.s.length; i++) { const [px, py] = this.pos(c, i, a); if (Math.hypot(px - x, py - y) < r2) return { t: 'side', o: c, i, x: px, y: py }; }
     }
     for (const o of this.n) if (o !== b && !o.dead && !o.held && Math.hypot(o.x - x, o.y - y) < r2) return { t: 'nt', o, i: 0, x: o.x, y: o.y };
     return null;
@@ -168,7 +170,7 @@ const Orgs = {
     for (let n = 0; n < 200; n++) {
       x += ux * dt; y += uy * dt; ux *= k; uy *= k;
       if (n % 4 === 3) pts.push([x, y]);
-      const h = this.touch(b, x, y);
+      const h = this.touch(b, x, y, (n + 1) * dt);
       if (h) { pts.push([x, y]); const [label, c] = this.verdict(b, h, Math.hypot(ux, uy)); return { pts, x: h.x, y: h.y, label, c, hit: true }; }
     }
     return { pts, x, y, label: '', c: [200, 205, 225] };
@@ -199,7 +201,7 @@ const Orgs = {
       if (c.s.length === O_TPL) {
         this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); this.kn += 5;
         this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом. Напротив каждой её буквы встаёт пара: A напротив U, G напротив C`);
-        this.spot(c, 'Свойства матрицы', 'каждая пара соседних букв что-то даёт: ♥ прочность, ⚡ скорость копии, ♨ сколько тепла нужно, чтобы нить разошлась. G–C крепче, A–U быстрее');
+        this.spot(c, 'Свойства матрицы', 'каждая пара соседних букв что-то даёт: ♥ прочность, ⚡ скорость копии, ♨ сколько тепла нужно, чтобы нить разошлась, ↻ вращение. G–C крепче, A–U быстрее');
       }
     } else if (h.t === 'pair') {
       const c = h.o; (c.cp || (c.cp = [])).push(b.l); this.st.pairs++; this.kn += 2; if (me) this.st.hand++; else this.st.auto++;
@@ -285,11 +287,21 @@ const Orgs = {
       if (c.dead) continue; c.age += dt; c.thrown += dt;
       if (c.held) continue;
       if (c.thrown < 2) { const k = Math.exp(-dt * this.damp()); c.vx *= k; c.vy *= k; } // брошенная — летит, как показал пунктир
-      else { const j = .5 * c.pr.sp * Math.sqrt(dt); c.vx += randn() * j; c.vy += randn() * j; c.w += randn() * .05 * Math.sqrt(dt); const k = Math.exp(-dt * .8); c.vx *= k; c.vy *= k; c.w *= k; }
+      else { const j = .5 * c.pr.sp * Math.sqrt(dt); c.vx += randn() * j; c.vy += randn() * j; const k = Math.exp(-dt * .8); c.vx *= k; c.vy *= k; }
+      c.w = c.pr.rot; // вращение — само, по звеньям (не дрожит: цель на прицеле поворачивается ровно, как предсказал пунктир)
       c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.w * dt; this.keep(c);
       // магнит (звено G–A): нужная буква тянется к следующей паре
-      const j2 = c.pr.fx.mag ? this.nextSlot(c) : -1;
-      if (j2 >= 0) { const [sx, sy] = this.slot(c, j2), need = PAIR[c.s[j2]]; for (const o of this.n) { if (o.dead || o.held || o.l !== need || o.thrown < 3) continue; const dx = sx - o.x, dy = sy - o.y, d = Math.hypot(dx, dy); if (d < O_MAG_R && d > .5) { o.vx += dx / d * O_MAG * c.pr.fx.mag * dt; o.vy += dy / d * O_MAG * c.pr.fx.mag * dt; if (d < 2 * O_R) this.hit(o, { t: 'pair', o: c, i: j2, x: sx, y: sy }, 'auto'); } } }
+      // и подбор: следующее место пары само ловит подходящую букву, которой коснулось (крутится быстрее — метёт больше)
+      const j2 = this.nextSlot(c);
+      if (j2 >= 0) {
+        const [sx, sy] = this.slot(c, j2), mag = c.pr.fx.mag || 0, t = c.s[j2];
+        for (const o of this.n) {
+          if (o.dead || o.held || o.thrown < 3 || !this.fits(c, t, o.l)) continue;
+          const dx = sx - o.x, dy = sy - o.y, d = Math.hypot(dx, dy);
+          if (d < 1.3 * O_R) { this.st.swept++; this.hit(o, { t: 'pair', o: c, i: j2, x: sx, y: sy }, 'auto'); break; }
+          if (mag && o.l === PAIR[t] && d < O_MAG_R) { o.vx += dx / d * O_MAG * mag * dt; o.vy += dy / d * O_MAG * mag * dt; }
+        }
+      }
     }
     this.ch = this.ch.filter(c => !c.dead);
     this.n = this.n.filter(o => !o.dead);
@@ -408,10 +420,10 @@ const Orgs = {
       }
       if (tpl && onScreen(...P0[0], 40)) { // свойства матрицы и сколько прочности осталось
         const [mx, my] = W2S(...this.pos(c, (c.s.length - 1) / 2)), f = clamp(c.hp / (c.pr.hp || 1), 0, 1), dup = c.cp && c.cp.length === c.s.length;
-        const fx = Object.keys(c.pr.fx).map(k => FX[k][0]).join('');
-        label(`♥${Math.ceil(c.hp)} ⚡${c.pr.sp.toFixed(1)} ♨${c.pr.mt.toFixed(1)}${fx ? ' ' + fx : ''}`, mx, my - O_R * z - 14, 11, f < .3 ? [255, 150, 120] : [210, 225, 235], .85 * a, 700);
-        const w = (c.s.length - 1) * O_D * z; ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .12 * a); ctx.fillRect(mx - w / 2, my - O_R * z - 7, w, 2.5);
-        ctx.fillStyle = rgb(f < .3 ? [255, 140, 110] : [140, 235, 170], .7 * a); ctx.fillRect(mx - w / 2, my - O_R * z - 7, w * f, 2.5);
+        const fx = Object.keys(c.pr.fx).map(k => FX[k][0]).join(''), top = my - ((c.s.length - 1) / 2 * O_D + O_PW + O_R) * z; // над кругом, который матрица заметает, вращаясь
+        label(`♥${Math.ceil(c.hp)} ⚡${c.pr.sp.toFixed(1)} ♨${c.pr.mt.toFixed(1)} ${c.pr.rot < 0 ? '↺' : '↻'}${Math.abs(c.pr.rot).toFixed(2)}${fx ? ' ' + fx : ''}`, mx, top - 14, 11, f < .3 ? [255, 150, 120] : [210, 225, 235], .85 * a, 700);
+        const w = (c.s.length - 1) * O_D * z; ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .12 * a); ctx.fillRect(mx - w / 2, top - 7, w, 2.5);
+        ctx.fillStyle = rgb(f < .3 ? [255, 140, 110] : [140, 235, 170], .7 * a); ctx.fillRect(mx - w / 2, top - 7, w * f, 2.5);
         if (dup && this.warm) label(`расходится ${Math.min(c.heat, c.pr.mt).toFixed(1)} / ${c.pr.mt.toFixed(1)} с`, mx, my + O_PW * z + O_R * z + 14, 11, [255, 190, 140], .85 * a, 700);
       }
       // пары матрицы: стоящие — шарами, следующая — светится нужной буквой, остальные — тенью

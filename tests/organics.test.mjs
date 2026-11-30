@@ -58,7 +58,7 @@ const organics = () => { const g = toMols(); g.ev('advance(); G.trans = 99; Spot
 test('«Органика»: свойства звеньев — GACAU: прочность 5,5, магнит и два ремонта; копия CUGUA — шатание и цепкость', () => {
   const g = organics();
   const pr = g.ev(`JSON.stringify(G.stage.newChain('GACAU'.split(''), 0, 0, 0, true, 0).pr)`);
-  assert.deepEqual(JSON.parse(pr), { hp: 5.5, sp: 1.125, mt: 3.5, fx: { mag: 1, fix: 2 } });
+  assert.deepEqual(JSON.parse(pr), { hp: 5.5, sp: 1.125, mt: 3.5, rot: -0.05, fx: { mag: 1, fix: 2 } });
   const cp = g.ev(`JSON.stringify(G.stage.newChain('CUGUA'.split(''), 9, 9, 0, true, 0).pr.fx)`);
   assert.deepEqual(JSON.parse(cp), { grip: 1, wob: 2 });
   // шатание: напротив G встаёт и U
@@ -83,4 +83,20 @@ test('«Органика»: двойная нить расходится, ког
   g.step(60 * 3); // 3 с тепла: A–U (плавление 2) разошлась, G–C (8) — нет
   assert.equal(g.ev('G.stage.st.split'), 1);
   assert.ok(g.ev(`G.stage.ch.some(c => c.s.join('') === 'GCGCG' && c.cp && c.heat > 2)`));
+});
+
+test('«Органика»: вращение — само, по звеньям; пунктир бьёт туда, где место пары будет; место пары ловит букву касанием', () => {
+  const g = organics();
+  g.ev(`(() => { const S = G.stage; globalThis.__c = S.newChain('AAAAA'.split(''), 0, 0, 0, true, 0); __c.cp = []; })()`);
+  assert.equal(g.ev('__c.pr.rot'), 1.6);
+  const a0 = g.ev('__c.a'); g.step(60); const a1 = g.ev('__c.a');
+  assert.ok(Math.abs(a1 - a0 - 1.6) < .05, `повернулась на ${a1 - a0}`);
+  // через t с место пары — повёрнутое: touch с t видит его там
+  g.ev(`globalThis.__t = .5; globalThis.__p = G.stage.slot(__c, 0, __c.a + __c.w * __t)`);
+  assert.equal(g.ev(`G.stage.touch({ l: 'U' }, __p[0], __p[1], __t).t`), 'pair');
+  // подходящая буква у места пары — встаёт сама
+  g.ev(`(() => { const S = G.stage, [x, y] = S.slot(__c, 0), o = S.addNt('U', x, y); o.vx = o.vy = 0; o.age = 1; })()`);
+  g.step(1);
+  assert.equal(g.ev('__c.cp.length'), 1);
+  assert.equal(g.ev('G.stage.st.swept'), 1);
 });
