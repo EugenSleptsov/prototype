@@ -383,7 +383,7 @@ const Spot = {
     return this.on;
   },
   skip() { if (this.on && this.t > .5) this.end(); },
-  end() { if (!this.on) return; this.on = false; this.o = this.cur = null; G.slowT = Math.max(G.slowT || 0, 1); this.dim(false); },
+  end() { if (!this.on) return; Tel.ev('spot', { k: this.txt, held: telR(this.t) }); this.on = false; this.o = this.cur = null; G.slowT = Math.max(G.slowT || 0, 1); this.dim(false); },
   // панели страницы (законы, лавка, кодекс, шкала уровней) лежат поверх холста: на стоп-кадре приглушены, кроме цели
   // (29.11, живая проверка: текст стоп-кадра уходил под «Законы Вселенной» и не читался)
   /** @param {boolean} on */
@@ -456,6 +456,7 @@ const Spot = {
 // дальше по той же причине — только надпись на месте: Spot показывает заголовок один раз за жизнь)
 /** лавка: на покупку не хватает ✦ @param {{ x: number, y: number }} at @param {number} cost @param {number} bal */
 function noFunds(at, cost, bal) {
+  Tel.ev('nofunds', { cost, bal: Math.floor(bal) });
   Spot.show(at, 'Не хватает знаний ✦', `это стоит ${cost} ✦, а у тебя ${Math.max(0, Math.floor(bal))} ✦.\n✦ приносят открытия, снимки и шаги задания —
 набери и возвращайся в лавку`);
 }
@@ -695,7 +696,7 @@ function taskStuck(tk, i, cur) {
 function taskHelp(tk, cur) {
   const k = tk.hk; if (!k || (tk.help ??= []).includes(k) || !(cur.hx || cur.h)) return;
   if (Cine.on || Spot.on || Spot.q.length || mouse.down) return;
-  tk.help.push(k);
+  tk.help.push(k); Tel.ev('help2', { t: cur.t });
   const its = cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
   Cine.show(`<div class="ck">Задание · как выполнить</div><div class="cn">${cur.t}</div>${cur.rx ? rxHtml(cur.rx) : ''}` +
     `<div class="cp">${cur.hx || cur.h}</div>${its}<div class="cg">Строка «как» останется в карточке задания. Все подсказки уровня снова — кнопка «?»${isTouch() ? '' : ' или H'}</div>`);
@@ -711,6 +712,7 @@ function overTask(x, y) {
 // Лента без паузы уступает место сразу: игрок сам попросил
 function taskCard() {
   const c = G.taskCur; if (!c || Cine.stop || Spot.on || Spot.q.length) return;
+  Tel.ev('task');
   const { kicker, steps, stars, i, after } = c, cur = i < 0 ? null : steps[i], k0 = kicker.split(' · ').slice(1).join(' · ');
   const its = cur && cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
   const pr = cur && cur.p ? `<div class="cg">сделано ${cur.p[0]} из ${cur.p[1]}</div>` : '';
@@ -756,6 +758,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const [t1, t2] = cur && cur.ht || [HELP_T1, HELP_T2]; // шаг под часами — свои пороги
   const stuck = taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть
   if (cur && stuck >= t2) taskHelp(tk, cur);
+  if (cur && open && tk.h1 !== tk.hk) { tk.h1 = tk.hk; Tel.ev('help1', { t: cur.t, stuck: telR(stuck) }); }
   let hint = cur && cur.h && (open || !Known.has('step:' + cur.t.replace(/\d+/g, '#'))) ? wrapText(cur.h, 15, 500, iw) : [];
   if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
@@ -815,8 +818,9 @@ function payMilestones(S) {
   if (S.paidRun !== G.run) { S.paidRun = G.run; S.paid = new Set(); S.mile = { st: 0, star: 0 }; }
   const paid = /** @type {Set<unknown>} */ (S.paid), m = /** @type {{ st: number, star: number }} */ (S.mile);
   // np — шаг без очков (школа жестов: её проходят не все)
-  for (const [i, s] of S.steps().entries()) if (s.d && !s.np) { const k = (S.ep ?? '') + ':' + i + ':' + s.t.replace(/\d+/g, '#'); if (!paid.has(k)) { paid.add(k); m.st++; addScore(STEP_PTS); } }
-  for (const s of S.stars || []) if (s.st === 1 && !paid.has(s)) { paid.add(s); m.star++; addScore(STAR_PTS); }
+  const sl = S.steps();
+  for (const [i, s] of sl.entries()) if (s.d && !s.np) { const k = (S.ep ?? '') + ':' + i + ':' + s.t.replace(/\d+/g, '#'); if (!paid.has(k)) { paid.add(k); m.st++; addScore(STEP_PTS); Tel.step(i, s, sl.length, /** @type {any} */ (S).ep ?? /** @type {any} */ (S).chap); } }
+  for (const s of S.stars || []) if (s.st === 1 && !paid.has(s)) { paid.add(s); m.star++; addScore(STAR_PTS); Tel.ev('star', { t: s.t }); }
 }
 const Tally = {
   t: 0,
@@ -847,6 +851,9 @@ const Tally = {
     rows.push(['очки за уровень', fmtScore(lvl), 'tl'], ['всего', fmtScore(G.score), 'tt']);
     this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ЦЕЛЬ НЕ ВЗЯТА' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, '', auto);
     if (!st.cheated) this.world(st.key, lvl, secs, m.star);
+    let sd = null; try { const l = st.steps ? st.steps() : []; sd = [l.filter(s => s.d).length, l.length]; } catch (e) { /* шагов нет */ }
+    Tel.ev('level_end', { won, why: fw || null, secs, score: lvl, stars: m.star, st: (d.stars || []).map(s => [s.t, s.st]), steps: sd,
+      throws: Tel.c.throw || 0, cancels: Tel.c.cancel || 0, ...Tel.fps(), zoom: telR(G.zoom || 1, 2), auto: auto == null ? null : telR(auto, 2), cheated: !!st.cheated });
   },
   /** номер сводки: место в мире дописывается только в ту, к которой относится */
   seq: 0,
@@ -947,7 +954,7 @@ const Uni = {
     const L = S.uni || (S.uni = []);
     let r = L.find(x => x.k === k);
     if (!r) L.push(r = { k, ic, name, lv: 0, rate: 0, acc: 0, kn: 0, en: 0, n: 0, t0: G.T, fl: G.T, log: [] });
-    r.lv++; r.rate = rate; r.fl = G.T;
+    r.lv++; r.rate = rate; r.fl = G.T; Tel.ev('law', { k, name, lv: r.lv });
     if (S.uniOff && S.uniOff.delete(k) && S.uniSet) S.uniSet(k, true); // научил заново — закон снова работает
     return r;
   },
@@ -1097,7 +1104,7 @@ const Tips = {
   ok(key) {
     const k = key.replace(/\d+/g, '#'), s = this.m[k] || 0; if (s >= TIP_T || (this.d[k] || 0) >= TIP_DO) return false;
     if (!this.w[k] && G.stage) { this.w[k] = G.stage.key; saveJ(Who.key('proto.tipw'), this.w); } // чей уровень — для «?»
-    const l = this.last[k]; this.last[k] = G.T;
+    const l = this.last[k]; this.last[k] = G.T; if (l === undefined) Tel.tip(key);
     this.m[k] = s + (l === undefined ? 0 : clamp(G.T - l, 0, .1));
     return true;
   },

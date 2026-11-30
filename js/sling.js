@@ -69,7 +69,7 @@ class Sling {
     }
     if (!down) {
       this.held = null;
-      if (v) { this.h.launch(b, v[0], v[1]); this.shots++; this.kickFx(b); Tips.did(this.h.key + ':sling'); } // подсказка броска гаснет по делу
+      if (v) { this.h.launch(b, v[0], v[1]); this.shots++; Tel.count('throw'); this.kickFx(b); Tips.did(this.h.key + ':sling'); } // подсказка броска гаснет по делу
       else {
         this.h.launch(b, ...(this.h.carry ? this.h.carry(b) : [0, 0]));
         if (G.T - this.t0 < .3) this.tap = { t: G.T, x: mouse.x, y: mouse.y }; // короткое нажатие без резинки — тап
@@ -80,7 +80,7 @@ class Sling {
   }
   // отменить бросок (правая кнопка, X, Esc, ✕ на сенсоре): взятое остаётся, где было, — как второй палец; нажатие съедено
   // до отпускания (REVIEW_DESIGN 5.3: раньше это умели только «Частицы», а словарь жестов обещал везде)
-  drop() { if (!this.held || this.held.dead) return false; mouse.cancel = true; mouse.down = false; Sfx.play('grab'); return true; }
+  drop() { if (!this.held || this.held.dead) return false; Tel.count('cancel'); mouse.cancel = true; mouse.down = false; Sfx.play('grab'); return true; }
   canDrop() { return !!(this.held && !this.held.dead); }
   // отдача: резинка схлопывается, у места броска — ударная волна, за телом — разгонный след, экран чуть отдаёт назад
   kickFx(b) {

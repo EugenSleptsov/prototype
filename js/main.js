@@ -20,7 +20,7 @@ const Ctl = {
     if (this.on) return;
     const S = G.stage, inRun = G.started && !G.ended, det = !inRun || S.key === 'particles', t = isTouch();
     if (inRun && S.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок
-    this.on = true; this.wasPaused = G.paused; if (inRun) G.paused = true; mouse.down = false; mouse.clicked = false;
+    this.on = true; this.wasPaused = G.paused; if (inRun) G.paused = true; mouse.down = false; mouse.clicked = false; Tel.ev('controls');
     const rows = inRun ? gestRows(S) : '';
     const keysL = t ? ['☰: меню и пауза', '⚛: Кодекс', '?: подсказки уровня снова', '🔊: звук'] : ['Esc: меню и пауза', 'C: Кодекс', 'H: подсказки уровня снова', 'M: звук', 'X или правая кнопка: разжать, отменить бросок', 'Колесо: зум'];
     /** @type {HTMLElement} */ (document.getElementById('ctlb')).innerHTML =
@@ -70,7 +70,7 @@ function advance() {
   const carry = carryOf(G.stage); mouse.clicked = false; // нажатие прошлого уровня — не в новый
   G.zoom = 1; // свой зум у каждого уровня: приближение прошлого не делает следующий невыполнимым
   G.prev = G.stage; G.stageI++; G.stage = STAGES[G.stageI]; G.trans = 0; G.prevU = { s: 1, ox: 0, oy: 0 }; Sfx.hum(0); Sfx.play('segment');
-  G.stage.enter(G.prev); G.stage.scoreAt = G.score; Cine.leave();
+  G.stage.enter(G.prev); G.stage.scoreAt = G.score; Cine.leave(); Tel.level('next');
   // остаток ÷ 10 — в копилку нового уровня (траты «в минус»: ✦ уровня, а значит и очки, не растут)
   if (carry > 0) G.stage.carryIn = carry; // в копилку — когда переход кончится (вместе с искрами: счётчик не прыгает вверх-вниз)
 }
@@ -89,6 +89,7 @@ function endGame(text) {
   // матрица рекордов: строка — забег, столбцы — уровни и Σ (в браузере; общая — если включена)
   const run = { n: LB.name(), lv: STAGES.map((_, i) => G.lv[i] ?? null), s: Math.round(G.score), t: Math.floor(secs), d: Date.now() };
   if (!cheated) Runs.add(run);
+  Tel.ev('run_end', { score: Math.round(G.score), secs: Math.floor(secs), cheated }); Tel.flush();
   el.innerHTML = `<div class="rk big">${fmtScore(G.score)} очков за забег</div><div id="endon"></div>`;
   endBoard(document.getElementById('endon'), run, cheated);
   // итоги уровня — внутрь экрана конца (раньше они 8 с висели поверх него); сбоку они видны, пока экран конца не открылся
@@ -288,6 +289,7 @@ addEventListener('keydown', e => {
 function helpAgain() {
   if (!G.started || G.ended) return;
   const S = G.stage;
+  Tel.ev('help_again');
   Tips.again(S.key);
   if (S.sl) S.sl.shots = 0; // показ броска курсором — «до первого броска»: «?» возвращает и его («Звёзды» №11)
   Known.forget('ctl:' + S.key); G.ctlT = G.T + CTL_T;
@@ -299,26 +301,27 @@ function helpAgain() {
 // Главное меню (☰, Esc; на сенсоре — ☰ в столбце кнопок): пауза, подсказки, кодекс, звук и выход на первую страницу.
 // «На главную» — со вторым нажатием: забег прервётся (рекорды и знания уже сохранены, сам забег — нет)
 const Menu = {
-  on: false, wasPaused: false, sure: false,
+  on: false, wasPaused: false, sure: false, at: 0,
   open() {
     if (this.on || !G.started || G.ended) return;
     if (G.stage.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок
-    this.on = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false; mouse.clicked = false; this.sure = false;
+    this.on = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false; mouse.clicked = false; this.sure = false; this.at = performance.now();
     /** @type {HTMLElement} */ (document.getElementById('gmt')).textContent = G.stage.name || 'Меню';
     this.draw(); /** @type {HTMLElement} */ (document.getElementById('gm')).style.display = 'flex';
   },
   close() {
     if (!this.on) return;
-    this.on = false; G.paused = this.wasPaused; mouse.down = false; mouse.clicked = false;
+    this.on = false; G.paused = this.wasPaused; mouse.down = false; mouse.clicked = false; Tel.ev('menu', { held: telR((performance.now() - this.at) / 1000) });
     /** @type {HTMLElement} */ (document.getElementById('gm')).style.display = 'none';
   },
   draw() {
     /** @type {HTMLElement} */ (document.getElementById('gm-mute')).firstChild.textContent = Sfx.muted ? 'Звук: выключен' : 'Звук: включён';
     const h = /** @type {HTMLElement} */ (document.getElementById('gm-home'));
     h.textContent = this.sure ? 'Точно выйти? Забег прервётся' : 'На главную'; h.classList.toggle('sure', this.sure);
+    /** @type {HTMLElement} */ (document.getElementById('gm-tel')).textContent = Tel.off ? 'Статистика игры: не отправляется' : 'Статистика игры: отправляется анонимно';
     /** @type {HTMLElement} */ (document.getElementById('gmn')).textContent = this.sure ? 'Ещё раз — выйти на первую страницу. Esc — остаться.' : 'Пока меню открыто, Вселенная стоит.';
   },
-  home() { if (!this.sure) { this.sure = true; this.draw(); return; } location.reload(); },
+  home() { if (!this.sure) { this.sure = true; this.draw(); return; } Tel.ev('home'); Tel.flush(true); location.reload(); },
 };
 /** @type {HTMLElement} */ (document.getElementById('menu')).onclick = () => { Menu.open(); /** @type {HTMLElement} */ (document.getElementById('menu')).blur(); };
 /** @type {HTMLElement} */ (document.getElementById('gm')).onclick = e => {
@@ -328,6 +331,7 @@ const Menu = {
   else if (id === 'gm-cx') { Menu.close(); Codex.open(); }
   else if (id === 'gm-ctl') { Menu.close(); Ctl.open(); }
   else if (id === 'gm-mute') { Sfx.toggle(); Menu.draw(); }
+  else if (id === 'gm-tel') { Tel.toggle(); Menu.draw(); }
   else if (id === 'gm-home') Menu.home();
 };
 // PWA: игра ставится как приложение и работает без сети (только с http/https, не из файла)
@@ -349,7 +353,7 @@ function nameDone() {
   const v = pname.value.trim();
   if (!v) { pname.classList.remove('need'); void pname.offsetWidth; pname.classList.add('need'); return false; }
   try { localStorage.setItem('proto.name', v); } catch (e) { /* без хранилища */ }
-  Who.use(v); // новое имя — новичок: обучение, кодекс и подсказки с чистого листа; старое — его память (урок 66)
+  const fresh = Who.use(v); if (v !== savedName) Tel.ev('name', { fresh }); // новое имя — новичок: обучение, кодекс и подсказки с чистого листа; старое — его память (урок 66)
   document.getElementById('whon').textContent = v;
   if (!savedName) { LB.rename('Игрок', v); Online.flush(); } // впервые: свои строки в таблице браузера — под именем
   savedName = v; introSt('ready');
@@ -363,17 +367,24 @@ function startRun() {
   const v = pname.value.trim(); if (v && v !== savedName) nameDone(); // вписал и не нажал «Дальше» — тоже имя
   document.getElementById('intro').style.display = 'none'; G.started = true; Known.newRun(); Tips.newRun(); G.runT0 = Date.now(); G.run = (G.run || 0) + 1; G.lv = [];
   jumpTo(G.fromI);
+  Tel.run(); Tel.ev('run', { from: G.fromI, gest: !!G.gest, touch: isTouch() }); Tel.level('start');
 }
 document.getElementById('go').onclick = startRun;
 // версия игры 0.X.0: X — номер сборки из ?v= скриптов (поднимается каждым выпуском), один источник правды
 const VERSION = '0.' + ((/[?&]v=(\d+)/.exec((document.querySelector('script[src*="js/main.js"]') || { src: '' }).src) || [])[1] || '0') + '.0';
 document.getElementById('ver').textContent = 'v' + VERSION;
+// телеметрия: страница открыта — устройство грубо (телефон по userAgent, сенсор, экран), сколько раз открывали
+{ let n = 0; try { n = +(localStorage.getItem('proto.visits') || 0) + 1; localStorage.setItem('proto.visits', String(n)); } catch (e) { /* без хранилища */ }
+  const ua = navigator.userAgent || '';
+  Tel.ev('open', { mob: /Mobi|Android|iPhone|iPad/.test(ua), touch: (navigator.maxTouchPoints || 0) > 0, w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1,
+    lang: navigator.language || '', host: location.hostname, visits: n, named: !!savedName, pwa: typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches }); }
 // Школа жестов — пролог «Частиц» (до частиц, в поле инфляции): кнопка внизу — пропустить
 document.getElementById('tutskip').onclick = () => { const S = G.stage; if (S.endSchool) S.endSchool(false); };
 
 // ---------- цикл ----------
 function update(dt) {
   G.T += dt; P.dashCd -= dt; P.dashT -= dt;
+  Tel.tick();
   Tally.tick(dt); Hint.tick(dt); Fly.tick(dt);
   if (G.stage.sling) tickPan(dt);
   G.stage.update(dt, true);
@@ -499,6 +510,7 @@ function hud() {
 // страховка: ошибка или NaN не должны вешать игру
 let errShown = false;
 function recover(err) {
+  if (err && !Tel.seen.has('err:' + err.message)) { Tel.seen.add('err:' + err.message); Tel.ev('error', { m: String(err.message).slice(0, 200), at: (String(err.stack || '').match(/(\w+\.js)[^:]*:(\d+)/) || []).slice(1).join(':') }); }
   if (err && !errShown) { // первая ошибка — в консоль и на экран: игрок пришлёт скриншот
     errShown = true; console.error(err);
     const at = String(err.stack || '').split('\n').find(l => /\.js/.test(l)) || '';
@@ -520,7 +532,7 @@ function tick(dt) {
 }
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); if (G.started && !G.paused && !G.ended) Tel.frame((now - last) / 1000); last = now;
   // ошибка в расчёте кадра не останавливает отрисовку — иначе игра выглядит зависшей
   // сцена открытия: время на миг замедляется (как в кино — «это с тем столкнулось, и появилось вот это»)
   // кадр-пауза важного знания: время стоит, кадр рисуется

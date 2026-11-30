@@ -28,7 +28,8 @@ type Chip = [string, [RGB, number], RGB, boolean?];
 /** Состояние панели задания у этапа (hudTask): прошлые галочки шагов и ★, вспышка «✓ …», когда закрыт шаг */
 interface TaskPanel { ds?: boolean[]; ss?: number[]; fl?: { txt: string; c: RGB; at: number }; doneAt?: number;
   /** лестница «как»: ключ шага, с какого G.T стоит, лучшее p и галочки, шаги с показанной паузой «Как выполнить» */
-  hk?: string | null; hAt?: number; hp?: number; hi?: number; help?: string[] }
+  hk?: string | null; hAt?: number; hp?: number; hi?: number; help?: string[];
+  /** телеметрия: для какого шага уже ушло help1 (строка «как» раскрылась) */ h1?: string | null }
 /** Строка сводки «Законы Вселенной»: научено (lv раз), ровный доход rate ✦/мин (acc — накоплено до 1 ✦),
  *  сколько принесла ✦ и ⚡, событий n, когда научено t0, последняя выплата fl, выплаты [время, ✦] за минуту */
 interface UniRow { k: string; ic: string; name: string; lv: number; rate: number; acc: number; kn: number; en: number; n: number; t0: number; fl: number; log: [number, number][] }

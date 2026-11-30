@@ -1072,6 +1072,27 @@ u или d в запас `udRes` (потолок `udCap`: 6, +6 за второ�
   «Конфайнмента» (`rs.conf`), сверено. Тест `design10.test.mjs`.
 - Стрелку охоты на He в «Атомах» не делаем: пыль приносит все `AT_NEED`.
 
+## Телеметрия: анонимные события для разбора (30.11, урок 77)
+
+- `js/telemetry.js` (после `online.js`): `Tel.ev(имя, данные)` кладёт событие в очередь; к каждому — номер в сессии,
+  мс от открытия страницы, уровень, текущий шаг задания (`steps()`, первый несделанный) и часы уровня (`clock ?? t`).
+  Пачка (`TEL.batch` = 40 событий, раз в `TEL.every` = 20 с из `update`, при `visibilitychange` → hidden и `pagehide`
+  с `keepalive`) уходит POST `rpc/tel` прямым `fetch` (не `Online.req`: тесты таблиц не видят телеметрию). Нет сети или
+  5xx — пачка обратно в очередь (до `TEL.keep` = 400 последних); 4xx (функции ещё нет) — теряется молча.
+- Кто: `Tel.pid` — случайный id браузера (`proto.tid`), `Tel.sid` — открытие страницы; имени игрока нет. Метка живого
+  теста — `?pt=метка` в ссылке. Меню → «Статистика игры» выключает (`proto.teloff`) и чистит очередь.
+- События: `open` (устройство грубо, визиты), `run`, `level` (`how`: start | next), `step` (i, t, `on` — с игры на шаге:
+  `Tel.stepAt`, из `payMilestones`), `star`, `help1` / `help2` (лестница «как» в `hudTask` / `taskHelp`), `spot`
+  (`Spot.end`: k, held), `cine` (`Cine.done` для паузы: k — текст `.cn` или `.ck`, held), `task` (задание крупно),
+  `tip` (`Tips.ok` впервые за забег), `law` (`Uni.learn`), `nofunds`, `school` / `school_end` (жест, пропуск),
+  `menu` (held), `codex`, `controls`, `help_again`, `home`, `name`, `hide` / `show`, `level_end` (итоги, ★, шаги,
+  броски и отмены рогатки — `Tel.count` в `Sling`, кадры — `Tel.frame` из `frame`: fps и доля кадров дольше 1/30 с,
+  зум, доля Вселенной), `run_end`, `error` (`recover` и `window.onerror`, раз на сообщение).
+- `supabase/events.sql` (выполнить один раз): таблица `events` (читать — всем, писать — только функцией), функция
+  `tel(s, evs)` (`security definer`: до 200 событий за раз, имя события `^[a-z][a-z0-9_]{0,23}$`, уровень из шести,
+  `d` до 4 КБ, до 20 000 событий на сессию) и сводки `tel_funnel`, `tel_steps`, `tel_quit`, `tel_pauses`, `tel_school`,
+  `tel_tips`, `tel_errors`, `tel_perf`. Протокол живого теста — `PLAYTEST.md`. Тест `telemetry.test.mjs`.
+
 ## Следующие шаги
 
 1. Плейтест четырёх эпох человеком, баланс порогов и целей.

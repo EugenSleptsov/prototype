@@ -882,7 +882,7 @@ const Particles = {
     if (SCHOOL[S.i] === 'drop') this.schoolOk(); else this.float(P.x, P.y - this.hr(), 'разжато без удара', [200, 210, 230], 13);
     return true;
   },
-  schoolOk() { const S = /** @type {School} */ (this.school); S.done = 1.3; S.idle = 0; },
+  schoolOk() { const S = /** @type {School} */ (this.school); if (!(S.done > 0)) Tel.ev('school', { i: S.i, k: SCHOOL[S.i] }); S.done = 1.3; S.idle = 0; },
   schoolNext() {
     const S = /** @type {School} */ (this.school); S.i++; S.done = 0;
     if (S.i >= SCHOOL.length) this.endSchool(true); else this.schoolSpawn();
@@ -892,6 +892,7 @@ const Particles = {
   endSchool(done) {
     if (!this.school) return;
     if (SCHOOL[this.school.i] === 'fin') done = true; // Esc на последней картинке — тоже пройдено
+    Tel.ev('school_end', { done, i: this.school.i, k: SCHOOL[this.school.i] || null });
     this.school = null; this.tk = {}; this.banner = 0; mouse.down = false; mouse.clicked = false; G.gest = false;
     document.body.classList.remove('spotting');
     Known.add('gest:school'); try { localStorage.setItem(Who.key('proto.tut'), '1'); } catch (e) { /* без хранилища */ }

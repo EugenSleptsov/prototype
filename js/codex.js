@@ -79,7 +79,7 @@ const Codex = {
   open(tab) {
     if (this.isOpen) return;
     if (G.stage && G.stage.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок («Звёзды» №5)
-    this.isOpen = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false;
+    this.isOpen = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false; Tel.ev('codex');
     this.tab = this.want ? 'sm' : tab || (G.stage && CX_TAB_OF[G.stage.key]) || 'sm'; this.sel = null;
     const m = document.getElementById('cxm');
     if (!m.onclick) m.onclick = e => {
@@ -337,7 +337,7 @@ function sceneAbove(el) {
 // Лента без паузы (глава, закон) — про свой уровень: сменился уровень — недосмотренные снимаются (leave), иначе главы 14–15
 // «Адронов» шли поверх «Ядер» и откладывали их ленту (REVIEW_NEON_4, «Адроны» №7).
 const Cine = {
-  on: false, free: false, t: 0, dur: 0, slow: 0, /** @type {{html: string, dur: number, slow: number, free: boolean, of: Stage}[]} */ q: [],
+  on: false, free: false, t: 0, dur: 0, slow: 0, k: '', /** @type {{html: string, dur: number, slow: number, free: boolean, of: Stage}[]} */ q: [],
   /** @type {Stage | null} */ of: null,
   /** @param {string} html @param {number} [dur] @param {number} [slow] — замедление после паузы, с @param {boolean} [free] без паузы */
   show(html, dur = 6, slow = 0, free = false) {
@@ -356,6 +356,7 @@ const Cine = {
     const it = this.q.shift(), el = document.getElementById('cine');
     if (!it) { this.on = false; el.classList.remove('show'); setTimeout(() => { if (!this.on) el.classList.remove('on'); }, 400); return; }
     this.on = true; this.free = it.free; this.t = 0; this.dur = it.dur; this.slow = it.slow; this.of = it.of;
+    this.k = ((/class="cn">(.*?)<\/div>/.exec(it.html) || /class="ck">(.*?)<\/div>/.exec(it.html) || ['', ''])[1]).replace(/<[^>]*>/g, '').trim().slice(0, 60);
     el.classList.toggle('free', it.free);
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
@@ -373,7 +374,7 @@ const Cine = {
   },
   /** идёт пауза, которая ловит ввод (лента free ввод пропускает в игру) */
   get stop() { return this.on && !this.free; },
-  done() { if (this.slow) G.slowT = Math.max(G.slowT || 0, this.slow); this.next(); },
+  done() { if (!this.free) Tel.ev('cine', { k: this.k, held: telR(this.t) }); if (this.slow) G.slowT = Math.max(G.slowT || 0, this.slow); this.next(); },
   // дальше — не сразу: клик, который как раз родил частицу, не должен смахнуть её открытие
   skip() { if (this.on && this.t > .6) this.done(); },
   clear() { this.q = []; if (this.on) this.next(); },
