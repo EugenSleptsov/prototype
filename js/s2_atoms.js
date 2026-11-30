@@ -317,7 +317,8 @@ const Atoms = {
   // сеть сорвала электрон с иона: он снова голый (и светится), электрон — в сеть
   /** @param {any} io */
   knock(io) {
-    io.ne--; this.st.knocked++;
+    io.ne--; this.st.knocked++; io.nk = io.pd = io.kDone = true; // одеть сорванное снова — без ✦ за нейтральный и K-оболочку
+    if (io.hN > 0) io.hN--; else io.debt = (io.debt || 0) + 1; // сорвал свой — минус свой; чужой — долг: вернуть его не твоя заслуга
     const a = Math.random() * TAU; this.el.push({ x: io.x, y: io.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, k: 1, slow: 0, brk: 0, by: null, age: 1 });
     fxRing(io.x, io.y, .3, [255, 120, 110], 1.2, .4); Sfx.play('fizzle');
     if (G.T - (this.knockT || -9) > 1.2) { this.knockT = G.T; this.float(io.x, io.y - .8, `сеть сорвала e⁻ с ${atSym(io.Z)}`, [255, 140, 120], 12); }
@@ -358,19 +359,20 @@ const Atoms = {
   seat(io, how) {
     if (io.dead || io.ne >= io.Z) return false;
     io.ne++; const me = how === 'hand', s = atSym(io.Z), c = atSpec(io.Z);
-    if (me) { this.caps.hand++; io.hN = (io.hN || 0) + 1; } else this.caps.auto++;
+    if (me) { this.caps.hand++; if (io.debt > 0) io.debt--; else io.hN = (io.hN || 0) + 1; } else this.caps.auto++;
     fxRing(io.x, io.y, .3, atCol(io.Z), me ? 1.5 : 1, me ? .5 : .3);
     if (me || inView(io.x, io.y, 0)) Sfx.play('catch', Math.min(3, io.ne - 1));
     let pts = 0, txt = '', big = false;
     if (io.Z > 2 && io.ne >= 2 && !io.kDone) { io.kDone = true; if (me) { pts += 2; txt = `${s} · K-оболочка`; } }
-    if (io.ne >= io.Z) { // нейтральный атом: вспышка своей линии; своими руками — дороже
+    if (io.ne >= io.Z) { // нейтральный атом: вспышка своей линии; своими руками — дороже; ✦ — раз на ион
+      const paid = io.pd; io.pd = true;
       fxFlash(io.x, io.y, me ? 1.8 : 1, c, me ? .7 : .4); fxRing(io.x, io.y, .3, c, me ? 2.6 : 1.4, .6);
-      Codex.note('a:' + io.Z); pts += me && (io.hN || 0) * 2 >= io.Z ? 4 : 2; txt = s; // ручная цена — если хотя бы половину электронов посадил ты
+      Codex.note('a:' + io.Z); if (!paid) pts += me && (io.hN || 0) * 2 >= io.Z ? 4 : 2; txt = s; // ручная цена — если хотя бы половину электронов посадил ты
       if (!this.seenN.has(io.Z)) { this.seenN.add(io.Z); pts += 10; txt = `НОВЫЙ АТОМ ${s} · ${elemOf(io.Z)[1].toLowerCase()}`; big = true; Sfx.play('fresh'); }
       // счёт шага «Одеть ядра»: каждый ион — раз (выбил свет и одел снова — не второй атом); сколько из скольки — в надписи
       // H и He закон одевает сам до 65 %: в счёт — только где хоть один электрон посадил ты (REVIEW_FABLE_5, «Атомы» №5)
-      const hand = io.Z > 2 || (io.hN || 0) > 0;
-      if (!io.dn && io.Z in this.dressed && !hand) tipMsg('atoms:lawH', 'H и He, которые одел закон, в счёт шага не идут: в счёт идут те, где хоть один электрон посадил ты');
+      const hand = (io.hN || 0) * 2 >= io.Z;
+      if (!io.dn && io.Z in this.dressed && !hand) tipMsg('atoms:lawH', io.nk ? 'Атом, с которого сеть сорвала электроны, в счёт не идёт: вернуть сорванное не заслуга' : 'В счёт идут атомы, где хотя бы половину электронов посадил ты, а не закон');
       if (!io.dn && io.Z in this.dressed && hand) { io.dn = true; this.dressed[io.Z]++; if (io.mine && io.Z >= 6) this.dnOwn++; const [d, n] = [this.dressed[io.Z], this.need[io.Z]]; if (d <= n) txt += ` · ${s} ${d}/${n}`; }
       if (io.mine && io.Z >= 6) { pts *= 2; txt += ' · из своей звезды ×2'; } // выкованное тобой вещество — дороже: переждать «Звёзды» не то же самое
     }
@@ -600,7 +602,7 @@ const Atoms = {
       { t: 'Поймать электроны сетью', h: `подвести лукошко к электронам, ${touch ? 'зажать ◉' : 'зажать мышь'} и подержать: сеть вокруг лукошка растёт и ловит их. Отпустить: улов в лукошке`, s: 'электрон в лукошке', d: this.st.scoop > 0 },
       { t: 'Рассыпать горсть на ион', h: `подвести лукошко к голым ионам и ${touch ? 'тап по ◉' : 'клик'}: горсть сядет на ионы в круге`, s: 'электрон сел на ион', d: this.caps.hand > 0 },
       { t: 'Сформировать закон «Рекомбинация»', h: `${touch ? 'в лавке' : 'клавиша 1'} за ${A_COST} ✦`, s: 'рекомбинация', d: this.rs.rec > 0, res: 'rec' }, // закон — до счётчиков: иначе он спрятан за шагом на 100–200 с («Атомы» №9)
-      { t: 'Одеть атомы для молекул', h: `из них сложатся вода, углекислый газ, аммиак; в счёт атом, если хоть один электрон на него посадил ты. Горсть из лукошка на голые ионы в круге: подпись над лукошком покажет, сколько сядет; тяжёлым нужно 6–8 · ${this.fromStars && this.own.length ? (this.short && this.short.length ? `C, N, O: что выковала твоя звезда и пыль (${this.short.map(Z => `${atSym(Z)} +${this.need[Z] - this.ownN[Z]}`).join(', ')})` : 'C, N, O: сколько выковала твоя звезда') : 'C, N, O: сколько нужно звезде к сверхновой'} · гелий и закрытую K-оболочку жёсткий свет не берёт` + dust,
+      { t: 'Одеть атомы для молекул', h: `из них сложатся вода, углекислый газ, аммиак; в счёт атом, где хотя бы половину электронов посадил ты. Горсть из лукошка на голые ионы в круге: подпись над лукошком покажет, сколько сядет; тяжёлым нужно 6–8 · ${this.fromStars && this.own.length ? (this.short && this.short.length ? `C, N, O: что выковала твоя звезда и пыль (${this.short.map(Z => `${atSym(Z)} +${this.need[Z] - this.ownN[Z]}`).join(', ')})` : 'C, N, O: сколько выковала твоя звезда') : 'C, N, O: сколько нужно звезде к сверхновой'} · гелий и закрытую K-оболочку жёсткий свет не берёт` + dust,
         items: AT_NEED.map(Z => { const [d, n] = this.dressN(Z); return [`${atSym(Z)} ${d}/${n}`, d >= n]; }), pr: AT_NEED.reduce((a, Z) => { const [d, n] = this.dressN(Z); return a + Math.min(d, n); }, 0), s: 'H, He, C, N, O', d: this.dressDone() }, // «Атомы» №3
     ];
   },

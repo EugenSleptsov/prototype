@@ -148,3 +148,19 @@ test('лукошко: «Рекомбинация» сажает электрон
   assert.ok(g.ev('__c.ne') > 0);
   assert.equal(g.ev('G.stage.caps.hand'), 0);
 });
+
+test('абуз закрыт: сорвал сетью с нейтрального атома и одел снова — не в счёт и без ✦', () => {
+  const g = atoms();
+  g.ev(ionCam('__c', 6, 2.5, 6));
+  g.ev('G.stage.seenN.add(6)'); // «новый атом» +10 — не про это
+  const d0 = g.ev('G.stage.dressed[6] || 0'), kn = g.ev('G.stage.kn');
+  g.ev('for (let i = 0; i < 4; i++) G.stage.knock(__c)');
+  assert.equal(g.ev('__c.ne'), 2); assert.equal(g.ev('__c.debt'), 4);
+  g.ev(`for (let i = 0; i < 4; i++) G.stage.seat(__c, 'hand')`);
+  assert.equal(g.ev('__c.ne'), 6);
+  assert.equal(g.ev('G.stage.dressed[6] || 0'), d0, 'вернуть сорванное — не атом в счёт');
+  assert.ok(g.ev('G.stage.kn') - kn < 4, '✦ за нейтральный не платится');
+  // честный: голый C, 6 своих — в счёт
+  g.ev(ionCam('__d', 6, -2.5, 0)); g.ev(`for (let i = 0; i < 6; i++) G.stage.seat(__d, 'hand')`);
+  assert.equal(g.ev('G.stage.dressed[6] || 0'), d0 + 1);
+});
