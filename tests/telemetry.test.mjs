@@ -88,7 +88,7 @@ test('лестница «как», задание крупно, кадр-пау�
   g.ev('Cine.t = 3.2; Cine.skip()');
   const c = evs(g, 'cine'); assert.equal(c.length, 1); assert.equal(c[0].d.held, 3.2); assert.ok(c[0].d.k.length > 0);
   g.ev('taskCard()'); assert.equal(evs(g, 'task').length, 1);
-  g.ev(`Tips.newRun(); Tips.ok('nuclei:demo1'); Tips.ok('nuclei:demo1'); Tips.ok('nuclei:demo2')`);
+  g.ev(`Cine.clear(); Spot.clear(); Tips.newRun(); Tips.ok('nuclei:demo1'); Tips.ok('nuclei:demo1'); Tips.ok('nuclei:demo2')`);
   assert.equal(evs(g, 'tip').map(e => e.d.k).filter(k => /demo/.test(k)).join(), 'nuclei:demo#', 'одно событие на подсказку за забег');
   g.ev(`Uni.learn(G.stage, 'syn', '☀', 'Нуклеосинтез')`);
   assert.equal(evs(g, 'law')[0].d.name, 'Нуклеосинтез');

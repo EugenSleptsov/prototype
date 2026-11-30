@@ -465,7 +465,6 @@ function update(dt) {
   const tz = zoomFor(G.stage);
   cam.z = Math.exp(lerp(Math.log(cam.z), Math.log(tz), 1 - Math.exp(-dt * 1.8)));
   cam.x += (P.x - cam.x) * Math.min(1, dt * 4); cam.y += (P.y - cam.y) * Math.min(1, dt * 4);
-  if (msgT > 0 && (msgT -= dt) <= 0) document.getElementById('msg').style.opacity = 0;
 }
 
 // Сколько пройдено в текущем уровне: свой progress() у уровня или доля выполненных шагов задания
@@ -524,6 +523,7 @@ function render() {
   if (G.stage.overlay) G.stage.overlay(k);
   ctx.globalAlpha = 1;
   if (!G.stage.showLadder || G.stage.showLadder()) drawLadder(k); // путь Вселенной — когда он уже что-то значит
+  Talk.draw(); // вспышка шага — в очереди реплик, не поверх стоп-кадра и сообщения
   if (!Spot.on) Hint.draw(); // под стоп-кадром плашка подсказки не просвечивает сквозь его текст
   Fly.draw(); // ✦ летят к счётчику — поверх всего на холсте
   Spot.draw();
@@ -585,6 +585,7 @@ G.stage = STAGES[0]; G.stage.enter(null);
 /** @param {number} dt */
 function tick(dt) {
   const hold = Cine.tick(dt) || Spot.tick(dt); // стоп-кадр со стрелкой — тоже время стоит
+  Talk.tick(G.paused ? 0 : dt); // реплики посреди экрана — по очереди; под стоп-кадром прячутся
   const slow = G.slowT > 0 && !G.paused && !hold ? (G.slowT -= dt, .3) : 1;
   try { if (!G.paused && !hold) update(dt * slow); else Sfx.hum(0); } catch (err) { recover(err); }
 }

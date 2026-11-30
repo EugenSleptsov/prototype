@@ -734,9 +734,9 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const pd = tk.ds, ps = tk.ss || [];
   if (pd) {
     const j = ds.findIndex((d, k) => d && !pd[k]);
-    if (j >= 0) { tk.fl = { txt: '✓ ' + steps[j].s, c: [140, 235, 170], at: G.T }; tk.doneAt = G.T; Sfx.play('goal'); Known.add('step:' + steps[j].t.replace(/\d+/g, '#')); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
+    if (j >= 0) { Talk.say({ k: 'flash', t: '✓ ' + steps[j].s, c: [140, 235, 170], d: FLASH_T, s: 0 }); tk.doneAt = G.T; Sfx.play('goal'); Known.add('step:' + steps[j].t.replace(/\d+/g, '#')); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
     const w = ss.findIndex((v, k) => v === 1 && ps[k] !== 1);
-    if (w >= 0) { tk.fl = { txt: '★ ' + stars[w].t, c: [255, 215, 110], at: G.T }; Sfx.play('star'); }
+    if (w >= 0) { Talk.say({ k: 'flash', t: '★ ' + stars[w].t, c: [255, 215, 110], d: FLASH_T, s: 0 }); Sfx.play('star'); }
   }
   tk.ds = ds; tk.ss = ss;
   const i = ds.indexOf(false), n = steps.length, cur = i < 0 ? null : steps[i], a = alpha, small = G.H < 720 || G.W < 520;
@@ -795,10 +795,6 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   }
   G.taskY = y; G.taskAt = G.T; // низ панели — заголовок эпохи встаёт ниже
   if (a > .3) { G.taskRect = [x0, 46, W, y - 46]; G.taskRectAt = performance.now(); G.taskCur = { kicker, steps, stars, i, after }; }
-  if (tk.fl) {
-    const k = (G.T - tk.fl.at) / 1.8;
-    if (k < 1) label(tk.fl.txt, G.W / 2, G.H * .4 - 20 * k, 26, tk.fl.c, a * (1 - smooth(.6, 1, k)) * smooth(0, .08, k), 800);
-  }
   ctx.globalAlpha = 1;
 }
 
@@ -1102,6 +1098,7 @@ const Tips = {
   newRun() { this.m = {}; this.last = {}; },
   /** показать ли подсказку сейчас (вызывать каждый кадр, пока она на экране) @param {string} key */
   ok(key) {
+    if (Talk.blocked()) return false; // под стоп-кадром и лентой строки подсказок молчат (Talk)
     const k = key.replace(/\d+/g, '#'), s = this.m[k] || 0; if (s >= TIP_T || (this.d[k] || 0) >= TIP_DO) return false;
     if (!this.w[k] && G.stage) { this.w[k] = G.stage.key; saveJ(Who.key('proto.tipw'), this.w); } // чей уровень — для «?»
     const l = this.last[k]; this.last[k] = G.T; if (l === undefined) Tel.tip(key);
@@ -1125,7 +1122,12 @@ const Pin = {
   get(k, keep, find) { const o = this.m[k]; if (o && !o.dead && keep(o)) return o; return (this.m[k] = find() || null); },
 };
 /** строка подсказки: на месте, над лавкой по центру @param {string} t @param {number} al */
-function tipLine(t, al) { label(t, G.W / 2, Math.min(G.H * .7, aboveShop() - 40), 14, [255, 255, 255], (.8 + .15 * Math.sin(G.T * 4)) * al, 700); }
+function tipLine(t, al) {
+  if (Hint.cur || cardT > 0) return; // место над лавкой занято плашкой «зачем это» или карточкой открытия
+  // в ширину экрана; на сенсоре справа столбец кнопок — строка левее и уже
+  const side = isTouch() ? 92 : 0, w = Math.min(560, G.W - 32 - side), x = (G.W - side) / 2, L = wrapText(t, 14, 700, w), y = Math.min(G.H * .7, aboveShop() - 40) - 18 * (L.length - 1);
+  L.forEach((s, i) => label(s, x, y + 18 * i, 14, [255, 255, 255], (.8 + .15 * Math.sin(G.T * 4)) * al, 700));
+}
 /** сообщение-урок: раз за забег @param {string} key @param {string} text @param {number} [dur] */
 function tipMsg(key, text, dur) { if (Known.first('msg:' + key)) msg(text, dur); }
 
@@ -1134,11 +1136,54 @@ let msgT = 0, lastMsg = '';
 const MSG_T = 6.5;
 /** @param {string} t @param {number} [dur] */
 function msg(t, dur = MSG_T) {
+  lastMsg = t;
+  const it = /** @type {TalkItem} */ ({ k: 'msg', t, d: dur, s: 0 });
+  if (dur < 3) { if (Talk.cur) Talk.q.unshift(Talk.cur); Talk.q.unshift(it); Talk.cur = null; Talk.gap = 0; Talk.next(); return; } // отклик на клавишу — сразу, прерванная реплика договорит после
+  Talk.say(it);
+}
+/** полоса сообщения на экране @param {string} t */
+function showMsg(t) {
   const el = byId('msg');
-  el.textContent = t; el.style.opacity = '1'; msgT = dur; lastMsg = t;
+  el.textContent = t; el.style.opacity = '1';
   el.style.top = Math.max(G.H * .2, (G.taskY || 0) + 14) + 'px'; // под панелью задания, не поверх
   if (G.W <= 700 && Tally.t > 0) { const r = byId('tally').getBoundingClientRect(); if (r.height) el.style.top = Math.round(r.bottom + 8) + 'px'; } // и не поверх итогов
 }
+// ---------- Голос игры: посреди экрана одна реплика за раз (автор 30.11: «два типа подсказок не должны закрывать друг друга,
+// машина подсказок строго последовательная с очередью») ----------
+// Полоса сообщений (msg) и вспышка шага («✓ …», «★ …») идут строго по очереди. Стоп-кадр (Spot) и лента (Cine) важнее:
+// пока они на экране, текущая реплика спрятана и стоит, потом договаривает. Строки подсказок (Tips) и «зачем это» (Hint)
+// под ними молчат. Ждут несколько — каждая короче (MSG_Q), чтобы очередь не копилась.
+const MSG_Q = 3.5, TALK_GAP = .3, FLASH_T = 1.8;
+/** @typedef {{ k: 'msg' | 'flash', t: string, d: number, s: number, c?: RGB }} TalkItem */
+const Talk = {
+  q: /** @type {TalkItem[]} */ ([]), cur: /** @type {TalkItem | null} */ (null), gap: 0,
+  blocked() { return Spot.on || Cine.on; },
+  /** @param {TalkItem} it */
+  say(it) { if ((this.cur && this.cur.t === it.t) || this.q.some(x => x.t === it.t)) return; this.q.push(it); if (!this.cur && this.gap <= 0) this.next(); },
+  next() {
+    if (this.blocked() || this.cur) return;
+    const it = this.cur = this.q.shift() || null; if (!it) return;
+    if (it.k === 'msg') { showMsg(it.t); msgT = it.d - it.s; }
+  },
+  /** зовётся каждый кадр, и когда время стоит (иначе реплика не спряталась бы под стоп-кадр) @param {number} dt */
+  tick(dt) {
+    const el = byId('msg'), it = this.cur;
+    if (this.blocked()) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; }
+    if (!it) { if ((this.gap -= dt) <= 0) this.next(); return; }
+    if (it.k === 'msg' && el.style.opacity !== '1') showMsg(it.t); // стоп-кадр снят — договаривает
+    const lim = this.q.length ? Math.min(it.d, Math.max(MSG_Q, it.s)) : it.d;
+    it.s += dt; if (it.k === 'msg') msgT = Math.max(0, lim - it.s);
+    if (it.s >= lim) { if (it.k === 'msg') el.style.opacity = '0'; this.cur = null; this.gap = TALK_GAP; }
+  },
+  // вспышка шага: крупно посреди экрана, всплывает и гаснет
+  draw() {
+    const it = this.cur; if (!it || it.k !== 'flash' || this.blocked() || !G.started) return;
+    const k = it.s / it.d;
+    label(it.t, G.W / 2, G.H * .4 - 20 * k, 26, it.c || [255, 255, 255], (1 - smooth(.6, 1, k)) * smooth(0, .08, k), 800);
+    ctx.globalAlpha = 1;
+  },
+  clear() { this.q = []; this.cur = null; this.gap = 0; msgT = 0; byId('msg').style.opacity = '0'; },
+};
 
 // ---------- «зачем это»: часть экрана появилась впервые — одна строка рядом с ней ----------
 // По одной за раз, HINT_T секунд; at() — точка на экране и сторона подписи (1 — ниже точки, −1 — выше), null — пока некуда показать
@@ -1154,7 +1199,7 @@ const Hint = {
     if (this.cur && (this.cur.t += dt) > HINT_T) this.cur = null;
   },
   draw() {
-    const h = this.cur; if (!h || !G.started || G.paused) return;
+    const h = this.cur; if (!h || !G.started || G.paused || Talk.blocked()) return;
     const p = h.at(); if (!p) return;
     const [x, y, side] = p, a = smooth(0, .3, h.t) * (1 - smooth(HINT_T - .6, HINT_T, h.t)), px = 13;
     const txt = fitText(h.text, px, 700, G.W - 40), w = ctx.measureText(txt).width + 22, hh = 26;
