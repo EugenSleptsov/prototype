@@ -24,6 +24,7 @@ class Sling {
     this.t0 = 0; this.tap = null; this.eat = false; this.snap = null; // начало нажатия; прошлый тап {t, x, y}; двойной клик съел нажатие; отдача броска
   }
   pick(x, y) {
+    if (this.h.pickAt) return this.h.pickAt(x, y); // у уровня свой выбор (у «Органики» нуклеотид важнее цепочки, на которой лежит)
     let best = null, bd = Infinity;
     for (const b of this.h.bodies()) {
       if (b.dead) continue;

@@ -48,7 +48,39 @@ test('«Органика»: закон «Спаривание» ставит п�
   const g = toMols();
   g.ev('advance(); G.trans = 99; Spot.clear(); Cine.clear()');
   g.ev(`(() => { const S = G.stage; S.n = []; S.newChain(['A', 'G', 'C', 'U', 'A'], 0, 0, 0, true, 0); for (const l of ['U', 'C', 'G', 'A', 'U', 'U']) { const o = S.addNt(l, 4, 4); o.thrown = 9; }
-    S.res.add('pair'); Uni.learn(S, 'pair', '⇄', 'Спаривание'); S.cyc = 0; S.warm = false; for (let i = 0; i < 5; i++) { S.autoCd = 0; S.autoChem(0); } })()`);
+    S.res.add('pair'); Uni.learn(S, 'pair', '⇄', 'Спаривание'); S.cyc = 0; S.warm = false; for (let i = 0; i < 5; i++) S.autoChem(O_AUTO / S.ch[0].pr.sp + .01); })()`);
   assert.equal(g.ev('G.stage.ch[0].cp.join("")'), 'UCGAU');
   assert.equal(g.ev('G.stage.st.auto'), 5);
+});
+
+const organics = () => { const g = toMols(); g.ev('advance(); G.trans = 99; Spot.clear(); Cine.clear(); G.stage.n = []'); return g; };
+
+test('«Органика»: свойства звеньев — GACAU: прочность 5,5, магнит и два ремонта; копия CUGUA — шатание и цепкость', () => {
+  const g = organics();
+  const pr = g.ev(`JSON.stringify(G.stage.newChain('GACAU'.split(''), 0, 0, 0, true, 0).pr)`);
+  assert.deepEqual(JSON.parse(pr), { hp: 5.5, sp: 1.125, mt: 3.5, fx: { mag: 1, fix: 2 } });
+  const cp = g.ev(`JSON.stringify(G.stage.newChain('CUGUA'.split(''), 9, 9, 0, true, 0).pr.fx)`);
+  assert.deepEqual(JSON.parse(cp), { grip: 1, wob: 2 });
+  // шатание: напротив G встаёт и U
+  assert.equal(g.ev(`G.stage.fits(G.stage.ch[1], 'G', 'U')`), true);
+  assert.equal(g.ev(`G.stage.fits(G.stage.ch[0], 'G', 'U')`), false);
+});
+
+test('«Органика»: зажать на связи — цепочка рвётся; кончилась прочность — лопается по самому слабому звену', () => {
+  const g = organics();
+  g.ev(`(() => { const S = G.stage, c = S.newChain('GGAUC'.split(''), 0, 0, 0, true, 0); const [p, q] = [S.pos(c, 2), S.pos(c, 3)]; S.lp(c, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); })()`);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.ch.map(c => c.s.join("")))')), ['GGA', 'UC']);
+  assert.equal(g.ev('G.stage.st.tear'), 1);
+  // слабое звено GCCAU — A–U (прочность 1): лопается там, U — свободный
+  g.ev(`(() => { const S = G.stage; S.ch = []; S.n = []; const c = S.newChain('GCCAU'.split(''), 0, 0, 0, true, 0); c.hp = 0; S.pop(c); })()`);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.ch.map(c => c.s.join("")))')), ['GCCA']);
+  assert.equal(g.ev('G.stage.n.map(o => o.l).join("")'), 'U');
+});
+
+test('«Органика»: двойная нить расходится, когда набрала тепла по плавлению; крепкая — позже', () => {
+  const g = organics();
+  g.ev(`(() => { const S = G.stage; for (const [s, y] of [['AUAUA', 0], ['GCGCG', 9]]) { const c = S.newChain(s.split(''), 0, y, 0, true, 0); c.cp = s.split('').map(l => PAIR[l]); c.hp = 99; } S.cyc = O_COOL; })()`);
+  g.step(60 * 3); // 3 с тепла: A–U (плавление 2) разошлась, G–C (8) — нет
+  assert.equal(g.ev('G.stage.st.split'), 1);
+  assert.ok(g.ev(`G.stage.ch.some(c => c.s.join('') === 'GCGCG' && c.cp && c.heat > 2)`));
 });
