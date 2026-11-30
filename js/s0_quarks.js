@@ -974,13 +974,17 @@ const Quarks = {
   drawShow(al) {
     if (!G.started || G.paused || G.prev || this.doneAt !== null || Spot.on || this.sl.held) { pointAt(null); return; }
     const z = cam.z, a = .9 * al;
+    // пара «что → куда» держится, пока оба живы, на экране и подходят (Pin): не перескакивает на ближайших каждый кадр
+    const live = (/** @type {any} */ o) => o && !o.dead && !o.held && !(o.fly > 0) && this.o.includes(o) && onScreen(...W2S(o.x, o.y), 0);
     const ghost = (/** @type {any} */ from, /** @type {any} */ to, /** @type {string} */ txt, /** @type {string} */ tip) => {
-      if (!from || !to || !Tips.ok(tip)) return;
+      const pp = Pin.get('q:' + tip, p => live(p[0]) && live(p[1]) && (tip === 'quarks:cue' ? !!(from && to) : fits(p[0], p[1])), () => from && to ? [from, to] : null);
+      if (!pp || !Tips.ok(tip)) return;
+      [from, to] = pp;
       const [fx, fy] = W2S(from.x, from.y), [tx, ty] = W2S(to.x, to.y);
       if (!onScreen(fx, fy, 0) || !onScreen(tx, ty, 0)) return;
       ring(fx, fy, from.rad * z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * a, 2);
       ghostSling(fx, fy, tx, ty, al);
-      label(txt, fx, fy + from.rad * z + 24, 13, [255, 255, 255], (.75 + .2 * Math.sin(G.T * 4)) * al, 700);
+      tipLine(txt, al);
     };
     const fits = (/** @type {any} */ x, /** @type {any} */ y) => x !== y && this.judge(x, y).ok;
     if (this.handN === 0) { // не shots: «?» обнуляет броски — призрак показывал бы базовый бросок вместо удара нуклоном («Адроны» №7)

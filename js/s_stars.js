@@ -613,11 +613,14 @@ const Stars = {
     if (G.started && !G.paused && !G.prev && this.doneAt === null) {
       if (this.phase === 'gas' && !this.well && Tips.ok('stars:gas')) { label('зажать и вести: газ сгребается в комок, отпустить в золотой полосе', G.W / 2, G.H * .62, 15, [255, 255, 255], (.75 + .2 * Math.sin(G.T * 4)) * al, 700); ghostSweep(G.W / 2, G.H * .62 - 80, al); }
       if (this.phase === 'core' && this.sl.shots === 0 && !this.sl.held) {
-        const be = this.o.find(o => o.Z === 4 && inView(o.x, o.y)) || this.o.find(o => nkey(o) === '2,2' && o.age > .3 && inView(o.x, o.y));
+        // цель держится, пока жива и видна (Pin): ⁸Be появился — кольцо переходит на него, иначе не прыгает между ⁴He
+        const beIn = (/** @type {any} */ o) => o.Z === 4 && inView(o.x, o.y);
+        const be = Pin.get('stars:be', o => this.o.includes(o) && inView(o.x, o.y) && (o.Z === 4 || (nkey(o) === '2,2' && !this.o.some(beIn))),
+          () => this.o.find(beIn) || this.o.find(o => nkey(o) === '2,2' && o.age > .3 && inView(o.x, o.y)));
         if (!be) label('гелия в ядре пока нет: водород выгорает в гелий (4p → ⁴He) — жди', G.W / 2, G.H * .62, 14, [255, 225, 150], .8 * al, 700);
-        if (be && Tips.ok('stars:sling')) { const [sx, sy] = W2S(be.x, be.y), r = be.rad * cam.z + 8 + 3 * Math.sin(G.T * 5); ring(sx, sy, r, GOLD, .8 * al, 2); label(be.Z === 4 ? 'бросить в ⁸Be ещё ⁴He' : 'зажать ⁴He, оттянуть, отпустить в другой', sx, sy + r + 16, 13, [255, 255, 255], .85 * al, 700);
+        if (be && Tips.ok('stars:sling')) { const [sx, sy] = W2S(be.x, be.y), r = be.rad * cam.z + 8 + 3 * Math.sin(G.T * 5); ring(sx, sy, r, GOLD, .8 * al, 2); tipLine(be.Z === 4 ? 'бросить в ⁸Be в кольце ещё ⁴He' : 'зажать ⁴He в кольце, оттянуть, отпустить в другой', al);
           // курсор сам бросает ⁴He: в ⁸Be (если он есть) или в соседний ⁴He
-          const he = this.o.filter(o => o !== be && nkey(o) === '2,2' && o.age > .3).sort((u, v) => Math.hypot(u.x - be.x, u.y - be.y) - Math.hypot(v.x - be.x, v.y - be.y))[0];
+          const he = Pin.get('stars:he', o => o !== be && this.o.includes(o) && nkey(o) === '2,2', () => this.o.filter(o => o !== be && nkey(o) === '2,2' && o.age > .3).sort((u, v) => Math.hypot(u.x - be.x, u.y - be.y) - Math.hypot(v.x - be.x, v.y - be.y))[0]);
           if (he) { const [hx, hy] = W2S(he.x, he.y); if (onScreen(hx, hy, 0)) { if (be.Z === 4) ghostSling(hx, hy, sx, sy, al); else ghostSling(sx, sy, hx, hy, al); } } }
       }
     }

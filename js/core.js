@@ -1116,6 +1116,16 @@ const Tips = {
     saveJ(Who.key('proto.tipd'), this.d);
   },
 };
+// Подсказка в мире держит одну цель (автор 30.11: «обучающие круги и тултипы скачут по всему экрану»): кольцо не
+// перескакивает каждый кадр на ближайшее тело, а держится за прежнее, пока оно живо и годится; строка подсказки — на одном
+// месте у низа поля, а не бежит за движущимся телом
+const Pin = {
+  /** @type {Record<string, any>} */ m: {},
+  /** @param {string} k @param {(o: any) => boolean} keep прежняя цель ещё годится? @param {() => any} find новая цель */
+  get(k, keep, find) { const o = this.m[k]; if (o && !o.dead && keep(o)) return o; return (this.m[k] = find() || null); },
+};
+/** строка подсказки: на месте, над лавкой по центру @param {string} t @param {number} al */
+function tipLine(t, al) { label(t, G.W / 2, Math.min(G.H * .7, aboveShop() - 40), 14, [255, 255, 255], (.8 + .15 * Math.sin(G.T * 4)) * al, 700); }
 /** сообщение-урок: раз за забег @param {string} key @param {string} text @param {number} [dur] */
 function tipMsg(key, text, dur) { if (Known.first('msg:' + key)) msg(text, dur); }
 

@@ -708,15 +708,15 @@ const Atoms = {
     // только то, что видно: не под панелью задания сверху и не у края
     const near = o => Math.hypot(o.x - this.bk.x, o.y - this.bk.y), clear = o => { const [x, y] = W2S(o.x, o.y); return x > 70 && x < G.W - 70 && y > Math.min(230, G.H * .35) && y < G.H - 90; };
     if (hint && this.st.scoop === 0) {
-      // подсказка: ближний к лукошку быстрый электрон
-      const e = this.el.filter(e => e.fly === undefined && e.age > .5 && clear(e) && near(e) > 3).sort((u, v) => near(u) - near(v))[0];
-      if (e && Tips.ok('atoms:brake')) { const [sx, sy] = W2S(e.x, e.y), r = NET_R[2] * cam.z * (.4 + .6 * ((G.T * .7) % 1)); ring(sx, sy, r, [170, 255, 210], .7 * al, 2); label(isTouch() ? 'подвести лукошко, зажать ◉ и подержать' : 'подвести лукошко, зажать мышь и подержать', sx, sy + 34, 13, [255, 255, 255], .85 * al, 700); }
+      // подсказка: сеть растёт вокруг лукошка (кольцо на лукошке, а не на бегущем электроне: не скачет по экрану)
+      if (Tips.ok('atoms:brake')) { const [sx, sy] = W2S(this.bk.x, this.bk.y), r = NET_R[2] * cam.z * (.4 + .6 * ((G.T * .7) % 1)); ring(sx, sy, r, [170, 255, 210], .7 * al, 2); tipLine(isTouch() ? 'подвести лукошко к электронам, зажать ◉ и подержать' : 'подвести лукошко к электронам, зажать мышь и подержать', al); }
     } else if (hint) {
       // следующий урок — показом: горсть из лукошка на голый ион, потом луч УФ (перечеркни)
-      const io = this.caps.hand === 0 && this.bk.n > 0 ? this.ions.filter(i => i.ne < i.Z && i.age > 1 && clear(i) && near(i) > 3 && near(i) < 10).sort((u, v) => near(u) - near(v))[0] : null;
-      const p = !io && this.st.cut === 0 ? this.ph.find(p => p.hard && p.t > .4 && clear(p)) : null;
-      if (io) { if (Tips.ok('atoms:sling')) { const [sx, sy] = W2S(io.x, io.y); ring(sx, sy, 2.6 * cam.z * .5 + 3 * Math.sin(G.T * 5), [255, 190, 205], .7 * al, 2); label(isTouch() ? 'подвести лукошко и тап по ◉' : 'подвести лукошко и клик', sx, sy + 34, 13, [255, 255, 255], .85 * al, 700); } }
-      else if (p) { if (Tips.ok('atoms:cut')) { const [sx, sy] = W2S(p.x, p.y); ring(sx, sy, 16 + 3 * Math.sin(G.T * 5), UV_C, .8 * al, 2); label('поймать луч сетью', sx, sy + 32, 13, [255, 255, 255], .85 * al, 700); } }
+      const io = this.caps.hand === 0 && this.bk.n > 0 ? Pin.get('atoms:io', i => this.ions.includes(i) && i.ne < i.Z && clear(i) && near(i) < 12,
+        () => this.ions.filter(i => i.ne < i.Z && i.age > 1 && clear(i) && near(i) > 3 && near(i) < 10).sort((u, v) => near(u) - near(v))[0]) : null;
+      const p = !io && this.st.cut === 0 ? Pin.get('atoms:uv', q => this.ph.includes(q) && clear(q), () => this.ph.find(p => p.hard && p.t > .4 && clear(p))) : null;
+      if (io) { if (Tips.ok('atoms:sling')) { const [sx, sy] = W2S(io.x, io.y); ring(sx, sy, 2.6 * cam.z * .5 + 3 * Math.sin(G.T * 5), [255, 190, 205], .7 * al, 2); tipLine(isTouch() ? 'подвести лукошко к голому иону и тап по ◉' : 'подвести лукошко к голому иону и клик', al); } }
+      else if (p) { if (Tips.ok('atoms:cut')) { const [sx, sy] = W2S(p.x, p.y); ring(sx, sy, 16 + 3 * Math.sin(G.T * 5), UV_C, .8 * al, 2); tipLine('поймать луч УФ сетью', al); } }
     }
     this.drawBasket(al);
     // круг горсти: голые ионы в нём оденет клик; что сядет — подписью

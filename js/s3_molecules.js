@@ -941,10 +941,12 @@ const Mols = {
     this.sl.draw(al);
     this.drawAim(al);
     if (G.started && !G.paused && !G.prev && this.doneAt === null && this.sl.shots === 0 && !this.sl.held) {
-      const o = this.m.filter(m => m.atoms.length === 1 && m.atoms[0].el === 'H' && m.age > .5).sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0];
-      if (o && Tips.ok('molecules:sling')) { const [sx, sy] = W2S(o.x, o.y), r = o.R * cam.z + 8 + 3 * Math.sin(G.T * 5); ring(sx, sy, r, GOLD, .8 * al, 2); label('зажать, оттянуть, отпустить в свободную связь другого атома', sx, sy + r + 16, 13, [255, 255, 255], .85 * al, 700);
-        // курсор сам бросает этот атом в ближайший другой
-        const to = this.m.filter(m => m !== o && m.age > .5).sort((u, v) => Math.hypot(u.x - o.x, u.y - o.y) - Math.hypot(v.x - o.x, v.y - o.y))[0];
+      // цель держится, пока жива и на экране (Pin): кольцо не перескакивает на ближайший атом каждый кадр
+      const o = Pin.get('mol:o', m => this.m.includes(m) && m.atoms.length === 1 && m.atoms[0].el === 'H' && onScreen(...W2S(m.x, m.y), -20),
+        () => this.m.filter(m => m.atoms.length === 1 && m.atoms[0].el === 'H' && m.age > .5).sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0]);
+      if (o && Tips.ok('molecules:sling')) { const [sx, sy] = W2S(o.x, o.y), r = o.R * cam.z + 8 + 3 * Math.sin(G.T * 5); ring(sx, sy, r, GOLD, .8 * al, 2); tipLine('зажать атом в кольце, оттянуть, отпустить в свободную связь другого атома', al);
+        // курсор сам бросает этот атом в другой (тот же, пока жив)
+        const to = Pin.get('mol:to', m => m !== o && this.m.includes(m), () => this.m.filter(m => m !== o && m.age > .5).sort((u, v) => Math.hypot(u.x - o.x, u.y - o.y) - Math.hypot(v.x - o.x, v.y - o.y))[0]);
         if (to) { const [tx, ty] = W2S(to.x, to.y); if (onScreen(tx, ty, 0)) ghostSling(sx, sy, tx, ty, al); } }
     }
     else if (G.started && !G.paused && !G.prev && this.doneAt === null && !this.tore && !this.sl.held && (this.sl.shots >= 3 || this.st.auto > 0)) this.drawTearHint(al);
@@ -972,11 +974,11 @@ const Mols = {
   },
   // ещё не рвал связей: у ближайшей связанной молекулы — «двойной клик — разорвать» и курсор, который сам дважды кликает
   drawTearHint(al) {
-    const o = this.m.filter(m => !m.dead && m.bonds.length && !m.held && onScreen(...W2S(m.x, m.y), -40)).sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0];
+    const ok = (/** @type {any} */ m) => !m.dead && m.bonds.length && !m.held && onScreen(...W2S(m.x, m.y), -40);
+    const o = Pin.get('mol:tear', m => this.m.includes(m) && ok(m), () => this.m.filter(ok).sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0]);
     if (!o || !Tips.ok('mols:tear')) return;
-    const [i, j] = o.bonds[0], [bx, by] = W2S((o.wp[i][0] + o.wp[j][0]) / 2, (o.wp[i][1] + o.wp[j][1]) / 2), r = o.R * cam.z + 10;
-    const [sx, sy] = W2S(o.x, o.y);
-    label('зажать на связи: разорвать', sx, sy + r + 18, 13, [255, 255, 255], .8 * al, 700);
+    const [i, j] = o.bonds[0], [bx, by] = W2S((o.wp[i][0] + o.wp[j][0]) / 2, (o.wp[i][1] + o.wp[j][1]) / 2);
+    tipLine('зажать на связи: разорвать', al);
     ghostLong(bx, by, al);
   },
   overlay(al) {

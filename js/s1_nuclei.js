@@ -582,15 +582,22 @@ const Nuclei = {
   // подсказка новичку: мерцающее кольцо на ближайшем нейтроне, пока не бросил ни разу
   drawHint(al) {
     if (!G.started || G.paused || this.doneAt !== null || G.prev || this.sl.held || this.sl.shots > 0) return;
-    let best = null, bd = Infinity;
-    for (const o of this.o) if (o.Z === 0 && this.free(o) && o.age > .3) { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; best = o; } }
+    // цель держится, пока жива и на экране (Pin): кольцо не перескакивает на ближайший нейтрон каждый кадр
+    const best = Pin.get('nuclei:n', o => this.o.includes(o) && o.Z === 0 && this.free(o) && onScreen(...W2S(o.x, o.y), -20), () => {
+      let b = null, bd = Infinity;
+      for (const o of this.o) if (o.Z === 0 && this.free(o) && o.age > .3) { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; b = o; } }
+      return b;
+    });
     if (!best || !Tips.ok('nuclei:sling')) return;
     const [sx, sy] = W2S(best.x, best.y), r = best.rad * cam.z + 8 + 3 * Math.sin(G.T * 5);
     ring(sx, sy, r, GOLD, .8 * al, 2);
-    label('зажать нейтрон, оттянуть, отпустить', sx, sy + r + 16, 13, [255, 255, 255], (.75 + .2 * Math.sin(G.T * 4)) * al, 700);
-    // показать, а не только написать: курсор сам делает бросок в ближайший протон
-    let pr = null, pd = Infinity;
-    for (const o of this.o) if (o.Z === 1 && o.N === 0 && this.free(o)) { const d = Math.hypot(o.x - best.x, o.y - best.y); if (d < pd) { pd = d; pr = o; } }
+    tipLine('зажать нейтрон в кольце, оттянуть, отпустить в протон', al);
+    // показать, а не только написать: курсор сам делает бросок в протон (тот же, пока жив)
+    const pr = Pin.get('nuclei:p', o => this.o.includes(o) && o.Z === 1 && o.N === 0 && this.free(o), () => {
+      let b = null, pd = Infinity;
+      for (const o of this.o) if (o.Z === 1 && o.N === 0 && this.free(o)) { const d = Math.hypot(o.x - best.x, o.y - best.y); if (d < pd) { pd = d; b = o; } }
+      return b;
+    });
     if (pr) { const [px, py] = W2S(pr.x, pr.y); if (onScreen(px, py, 0)) ghostSling(sx, sy, px, py, al); }
   },
   drawArrows() {
