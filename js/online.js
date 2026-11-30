@@ -203,3 +203,14 @@ async function lvBoard(el, i) {
   const w = await Online.topLevel(S.key, LV_BOARD_N);
   if (w && seq === lvBoardSeq) el.innerHTML = html(w.map(r => ({ n: r.name, s: r.score, t: r.secs })), 'в мире');
 }
+
+// ---------- Рекорды игры с заставки: та же матрица, что в итогах (общая, если есть сеть; иначе — браузера) ----------
+/** @param {HTMLElement} el */
+async function recBoard(el) {
+  const me = Online.name().toLowerCase(), mine = (/** @type {RunRow} */ r) => r.n.toLowerCase() === me;
+  const local = () => { const l = Runs.load(); if (l.length) mxMount(el, l, false, mine, 'в этом браузере'); else el.innerHTML = '<div class="rk">пока пусто: пройди игру с начала, и забег попадёт сюда</div>'; };
+  local();
+  if (!Online.on()) return;
+  const list = await Online.runs();
+  if (list && list.length) mxMount(el, list, true, mine, 'общая таблица');
+}

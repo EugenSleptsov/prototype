@@ -95,22 +95,23 @@
   .chip:hover{border-color:#8fd0ff}
   .overlay .chip{margin:0;padding:5px 12px;font-size:16px;background:#ffffff14;color:#e8f2ff;border-radius:999px}
   .chip i{font-style:normal;opacity:.6}
-  #who,#ctl{opacity:0;transform:translate(-30vw,30vh) scale(1.6);transition:opacity .4s,transform .8s cubic-bezier(.3,.8,.3,1);pointer-events:none}
-  #intro.st-ready #who,#intro.st-ready #ctl{opacity:1;transform:none;pointer-events:auto}
-  #ctl{transform:none}
-  @media (max-width:560px){#ctl span{display:none}}
+  #who,#ctl,#rec{opacity:0;transform:translate(-30vw,30vh) scale(1.6);transition:opacity .4s,transform .8s cubic-bezier(.3,.8,.3,1);pointer-events:none}
+  #intro.st-ready #who,#intro.st-ready #ctl,#intro.st-ready #rec{opacity:1;transform:none;pointer-events:auto}
+  #ctl,#rec{transform:none}
+  @media (max-width:560px){#ctl span,#rec span{display:none}}
   #life{position:fixed;left:50%;width:min(920px,calc(100vw - 32px));bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);text-align:center;display:none}
   #intro.st-ready #life{display:block}
   #life #path{justify-content:center;font-size:14px}
   #intro #life{max-width:none;padding:0}
-  #intro.quick #who,#intro.quick #ctl{transition:none}
+  #intro.quick #who,#intro.quick #ctl,#intro.quick #rec{transition:none}
   /* окно «Управление»: с заставки и из меню игры (☰ → Управление); жесты — значками (js/gestures.js) */
-  #ctlm{position:fixed;inset:0;z-index:32;display:none;align-items:center;justify-content:center;background:#02040acc;padding:12px}
+  #ctlm,#recm{position:fixed;inset:0;z-index:32;display:none;align-items:center;justify-content:center;background:#02040acc;padding:12px}
   .ctlw{width:min(460px,100%);max-height:calc(100vh - 24px);overflow:auto;background:#0b0f1cf5;border:1px solid #ffffff2a;border-radius:16px;padding:18px 20px;color:#dde3f0;box-shadow:0 20px 60px #000a}
   .ctlw .cxh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
   .ctlw b{font-size:21px}
-  #ctlx{background:none;border:0;color:#dde3f0;font-size:20px;cursor:pointer;padding:2px 6px;opacity:.7}
-  #ctlx:hover{opacity:1}
+  #recm .ctlw{width:min(780px,100%);text-align:left}
+  #ctlx,#recx{background:none;border:0;color:#dde3f0;font-size:20px;cursor:pointer;padding:2px 6px;opacity:.7}
+  #ctlx:hover,#recx:hover{opacity:1}
   #ctlb .gests{display:grid;justify-items:start;gap:6px;text-align:left;margin:8px 0}
   #ctlb .gest{display:grid;grid-template-columns:48px auto;gap:10px}
   #ctlb .gest svg{justify-self:center}
@@ -556,7 +557,7 @@
 <button id="tutskip">Уже умею: пропустить жесты</button>
 <!-- Заставка по шагам: имя (первый запуск) → по центру только «Начать», внизу уровни; управление — окном по кнопке -->
 <div id="intro" class="overlay st-name">
-  <div id="chips"><button id="ctl" class="chip" title="Управление" aria-label="управление"><i>⌨</i><span>Управление</span></button><button id="who" class="chip" title="сменить имя"><span id="whon"></span><i>✎</i></button></div>
+  <div id="chips"><button id="ctl" class="chip" title="Управление" aria-label="управление"><i>⌨</i><span>Управление</span></button><button id="rec" class="chip" title="Рекорды игры" aria-label="рекорды"><i>🏆</i><span>Рекорды</span></button><button id="who" class="chip" title="сменить имя"><span id="whon"></span><i>✎</i></button></div>
   <h1>PROTO // TYPE</h1>
   <div class="ibox">
     <section id="askname">
@@ -575,6 +576,10 @@
   <div class="cxh"><div><div class="cxk">Как играть</div><b>Управление</b></div><button id="ctlx" aria-label="закрыть">✕</button></div>
   <div id="ctlb"></div>
 </div></div>
+<div id="recm"><div class="ctlw" role="dialog" aria-label="Рекорды игры">
+  <div class="cxh"><div><div class="cxk">Весь забег, по уровням</div><b>Рекорды</b></div><button id="recx" aria-label="закрыть">✕</button></div>
+  <div id="recb" class="endlb"></div>
+</div></div>
 
 <div id="end" class="overlay"><div>
   <h1 id="endh">Пока всё</h1>
@@ -588,21 +593,21 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=217"></script>
-<script src="js/gestures.js?v=217"></script>
-<script src="js/audio.js?v=217"></script>
-<script src="js/core.js?v=217"></script>
-<script src="js/universe.js?v=217"></script>
-<script src="js/codex.js?v=217"></script>
-<script src="js/sling.js?v=217"></script>
-<script src="js/s0_quarks.js?v=217"></script>
-<script src="js/s_particles.js?v=217"></script>
-<script src="js/s1_nuclei.js?v=217"></script>
-<script src="js/s_stars.js?v=217"></script>
-<script src="js/s2_atoms.js?v=217"></script>
-<script src="js/s3_molecules.js?v=217"></script>
-<script src="js/online.js?v=217"></script>
-<script src="js/telemetry.js?v=217"></script>
-<script src="js/main.js?v=217"></script>
+<script src="js/util.js?v=218"></script>
+<script src="js/gestures.js?v=218"></script>
+<script src="js/audio.js?v=218"></script>
+<script src="js/core.js?v=218"></script>
+<script src="js/universe.js?v=218"></script>
+<script src="js/codex.js?v=218"></script>
+<script src="js/sling.js?v=218"></script>
+<script src="js/s0_quarks.js?v=218"></script>
+<script src="js/s_particles.js?v=218"></script>
+<script src="js/s1_nuclei.js?v=218"></script>
+<script src="js/s_stars.js?v=218"></script>
+<script src="js/s2_atoms.js?v=218"></script>
+<script src="js/s3_molecules.js?v=218"></script>
+<script src="js/online.js?v=218"></script>
+<script src="js/telemetry.js?v=218"></script>
+<script src="js/main.js?v=218"></script>
 </body>
 </html>

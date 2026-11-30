@@ -38,6 +38,10 @@ const Ctl = {
 };
 /** @type {HTMLElement} */ (document.getElementById('ctlm')).onclick = e => { const t = /** @type {HTMLElement} */ (e.target); if (t.id === 'ctlm' || t.closest('#ctlx')) Ctl.close(); };
 document.getElementById('ctl').onclick = () => Ctl.open();
+// рекорды игры: окно с матрицей забегов (та же, что в итогах)
+const recM = /** @type {HTMLElement} */ (document.getElementById('recm'));
+/** @type {HTMLElement} */ (document.getElementById('rec')).onclick = () => { recM.style.display = 'flex'; recBoard(/** @type {HTMLElement} */ (document.getElementById('recb'))); Tel.ev('rec'); };
+recM.onclick = e => { const t = /** @type {HTMLElement} */ (e.target); if (t.id === 'recm' || t.closest('#recx')) recM.style.display = 'none'; };
 // Путь Вселенной на заставке: где ты сейчас и куда идёшь (дальше «Молекул» — ещё в разработке)
 // путь Вселенной в заставке; готовые уровни можно нажать — забег начнётся с него (проверить уровень, не проходя всё заново)
 G.fromI = 0;
