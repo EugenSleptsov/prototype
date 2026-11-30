@@ -46,8 +46,10 @@ function drawPath() {
   document.getElementById('path').innerHTML = `<span data-i="-1" class="pick school${G.gest ? ' on' : ''}" title="пройти школу жестов заново">Жесты</span><i>→</i>` +
     LADDER.map((n, i) => (i ? `<i style="animation-delay:${i * .12}s">→</i>` : '') +
     `<span data-i="${i}" class="${i === G.fromI && !G.gest ? 'on ' : ''}${i < STAGES.length ? 'pick' : i === LADDER.length - 1 ? 'goal' : 'soon'}" style="animation-delay:${i * .12}s"${i < STAGES.length ? ` title="начать с уровня «${n}»"` : ''}>${n}</span>`).join('') +
-    `<span class="from">${G.gest ? 'забег начнётся со школы жестов: все жесты игры по одному' : G.fromI ? `начать с уровня «${LADDER[G.fromI]}»: счёт не пойдёт в общую таблицу` : 'уровень можно выбрать: забег начнётся с него'}</span>`;
+    `<span class="from">${G.gest ? 'забег начнётся со школы жестов: все жесты игры по одному' : G.fromI ? `начать с уровня «${LADDER[G.fromI]}»: очки уровня пойдут в его рекорды, сумма забега в общую таблицу не пойдёт` : 'уровень можно выбрать: забег начнётся с него'}</span>`;
   document.getElementById('go').textContent = G.gest ? 'Начать: Жесты' : G.fromI ? `Начать: ${LADDER[G.fromI]}` : 'Начать';
+  const lt = /** @type {HTMLElement} */ (document.getElementById('lvtop'));
+  if (G.gest) lt.innerHTML = ''; else lvBoard(lt, G.fromI); // рекорды выбранного уровня
 }
 drawPath();
 document.getElementById('path').onclick = e => {

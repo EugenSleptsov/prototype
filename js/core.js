@@ -832,7 +832,8 @@ const Tally = {
     G.lv[G.stageI] = lvl; // строка забега в матрице рекордов
     /** @type {number | null} */
     let place = null;
-    if (!st.cheated) place = LB.add('run.' + st.key, { n: LB.name(), s: lvl, t: Math.floor(st.clock ?? st.t ?? 0), d: Date.now() }).place;
+    const secs = Math.floor(st.clock ?? st.t ?? 0), m = st.paidRun === G.run && st.mile || { st: 0, star: 0 };
+    if (!st.cheated) place = LB.add('run.' + st.key, { n: LB.name(), s: lvl, t: secs, d: Date.now() }).place;
     const uk = Math.floor(Uni.total(st));
     /** @type {TallyData['rows']} */
     const rows = [...d.rows];
@@ -841,17 +842,31 @@ const Tally = {
     const carry = G.stageI < STAGES.length - 1 ? carryOf(st) : 0; if (carry > 0) rows.push([`✦ с собой (остаток ÷ ${CARRY_DIV})`, '+' + carry, 'tb']);
     const fw = /** @type {any} */ (st).failWhy; // уровень знает, чего не хватило («Адроны» №5)
     rows.push(won ? ['уровень пройден', '+' + LVL_BONUS, 'tb'] : [fw ? `не хватило: ${fw}` : 'цель не выполнена', 'без бонуса', 'tx']);
-    const m = st.paidRun === G.run && st.mile || { st: 0, star: 0 };
     if (m.st) rows.push([`шаги задания × ${m.st}`, '+' + m.st * STEP_PTS, 'tb']);
     if (m.star) rows.push([`испытания ★ × ${m.star}`, '+' + m.star * STAR_PTS, 'tb']);
     rows.push(['очки за уровень', fmtScore(lvl), 'tl'], ['всего', fmtScore(G.score), 'tt']);
     this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ЦЕЛЬ НЕ ВЗЯТА' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, '', auto);
+    if (!st.cheated) this.world(st.key, lvl, secs, m.star);
+  },
+  /** номер сводки: место в мире дописывается только в ту, к которой относится */
+  seq: 0,
+  // очки уровня — в общую таблицу уровня; место в мире — строкой в итогах, если они ещё на экране
+  /** @param {string} key @param {number} lvl @param {number} secs @param {number} stars */
+  async world(key, lvl, secs, stars) {
+    const seq = this.seq;
+    if (!(await Online.sendLevel(key, lvl, secs, stars))) return;
+    const l = await Online.topLevel(key, 100), me = Online.name().toLowerCase();
+    const i = l ? l.findIndex(r => r.name.toLowerCase() === me) : -1;
+    if (i < 0 || seq !== this.seq) return;
+    const el = byId('tally'), row = `<div class="tr">${i === 0 ? '🌍 лучший в мире на этом уровне' : `🌍 #${i + 1} в мире на этом уровне`}</div>`;
+    el.insertAdjacentHTML('beforeend', row);
+    const end = document.getElementById('endtl'); if (end && end.innerHTML) end.insertAdjacentHTML('beforeend', row); // конец игры уже скопировал итоги
   },
   // любая сводка сбоку: шапка, имя, строки [подпись, значение, класс], ★, место в таблице, сноска, доля Вселенной
   /** @param {string} kick @param {string} name @param {TallyData['rows']} rows @param {Star[]} stars @param {number | null} place @param {string} [foot] @param {number | null} [auto] */
   note(kick, name, rows, stars, place, foot, auto) {
     const row = (/** @type {TallyData['rows'][number]} */ [k, v, c = 'tx']) => `<div class="${c}"><span>${k}</span><b>${v}</b></div>`;
-    const el = byId('tally');
+    const el = byId('tally'); this.seq++;
     el.innerHTML = `<div class="tk">${kick}</div><div class="tn">${name}</div>` +
       (auto != null ? `<div class="ta"><i style="width:${Math.round(auto * 100)}%"></i><span>Вселенная: ${Math.round(auto * 100)} %</span></div>` : '') +
       rows.map(row).join('') +

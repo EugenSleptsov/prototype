@@ -4,6 +4,8 @@
    Project Settings → API → Project URL и ключ anon (public). Ключ anon публичный: таблицу защищают правила в SQL.
    Доски: 'run' — очки всего забега и по уровням (lv, отправляются в конце игры), 'heat' — температура разогрева, ГэВ.
    Столбец lv добавляет supabase/leaderboard_lv.sql; пока его нет — уходит и показывается только сумма.
+   Рекорды каждого уровня отдельно — таблица level_scores (supabase/level_scores.sql): строка уходит на конце уровня,
+   доска уровня — на заставке под путём, место в мире — в итогах уровня. Пока таблицы нет — только браузер.
    v — версия правил: поменялся подсчёт очков — подними v, и таблица начнётся заново (старые строки остаются в базе). */
 const ONLINE = { url: 'https://yisephxhvbxufceveaza.supabase.co', key: 'sb_publishable_THyZn9xV012fKZE7Sentlw_3v87Ck7s', v: 1 };
 
@@ -25,7 +27,13 @@ const Online = {
   name() { return (LB.name() || 'Игрок').replace(/[<>]/g, '').trim().slice(0, 24) || 'Игрок'; },
   /** @type {[string, number, number | null, (number | null)[] | null][]} результаты, пока имени нет: уйдут, когда его впишут (flush) */
   pending: [],
-  flush() { const p = this.pending; this.pending = []; for (const [b, s, t, lv] of p) this.send(b, s, t, lv); },
+  /** @type {[string, number, number, number][]} очки уровней, пока имени нет (уровень, очки, с, ★) */
+  pendingLv: [],
+  flush() {
+    const p = this.pending, q = this.pendingLv; this.pending = []; this.pendingLv = [];
+    for (const [b, s, t, lv] of p) this.send(b, s, t, lv);
+    for (const [k, s, t, n] of q) this.sendLevel(k, s, t, n);
+  },
   /** есть ли в базе столбец lv (очки по уровням): спрашиваем один раз @type {Promise<boolean> | null} */
   lvQ: null,
   hasLv() { return this.lvQ || (this.lvQ = this.req('scores?select=lv&limit=1').then(() => true, () => false)); },
@@ -38,6 +46,19 @@ const Online = {
     const body = { board, name: this.name(), score: Math.round(score), secs: secs == null ? null : Math.round(secs), v: ONLINE.v };
     if (lv && await this.hasLv()) body.lv = lv;
     return this.req('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }).then(() => true, () => false);
+  },
+  /** очки одного уровня — в level_scores; true — принято @param {string} lvl @param {number} score @param {number} secs @param {number} stars */
+  async sendLevel(lvl, score, secs, stars) {
+    if (!this.on()) return false;
+    if (!LB.named()) { this.pendingLv.push([lvl, score, secs, stars]); return false; }
+    const body = { lvl, name: this.name(), score: Math.max(0, Math.round(score)), secs: Math.max(0, Math.round(secs)), stars, v: ONLINE.v };
+    return this.req('level_scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }).then(() => true, () => false);
+  },
+  /** лучшие на уровне (по одному на имя) или null, если сети или таблицы нет
+   * @param {string} lvl @param {number} [n] @returns {Promise<{ name: string, score: number, secs: number | null, stars: number | null }[] | null>} */
+  topLevel(lvl, n = 10) {
+    if (!this.on()) return Promise.resolve(null);
+    return this.req(`level_best?lvl=eq.${lvl}&v=eq.${ONLINE.v}&select=name,score,secs,stars&order=score.desc,created_at.asc&limit=${n}`).catch(() => null);
   },
   // лучшие результаты игроков (по одному на имя): [{name, score, secs}] или null, если сети нет
   top(board, n = 10) {
@@ -159,4 +180,26 @@ async function endBoard(el, run, cheated) {
   if (!list) { el.innerHTML = '<div class="rk">общая таблица недоступна: нет сети</div><div id="endloc"></div>'; local(/** @type {HTMLElement} */ (el.querySelector('#endloc'))); return; }
   const me = Online.name().toLowerCase();
   mxMount(el, list, true, r => r.n.toLowerCase() === me, ok ? 'общая таблица' : 'общая таблица · результат не принят');
+}
+
+// ---------- Доска уровня на заставке: рекорды выбранного уровня (общие, если есть сеть и таблица; иначе — браузера) ----------
+const LV_BOARD_N = 5;
+let lvBoardSeq = 0;
+/** @param {HTMLElement} el @param {number} i уровень (индекс в STAGES) */
+async function lvBoard(el, i) {
+  const S = STAGES[i], seq = ++lvBoardSeq;
+  if (!S) { el.innerHTML = ''; return; }
+  /** @type {Record<string, string>} */
+  const ENT = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  const esc = (/** @type {unknown} */ x) => String(x).replace(/[&<>"]/g, ch => ENT[ch]);
+  const me = Online.name().toLowerCase();
+  /** @param {{ n: string, s: number, t: number | null }[]} l @param {string} src */
+  const html = (l, src) => `<div class="lbh">Рекорды уровня «${esc(S.name)}» <i>${src}</i></div>` + (l.length
+    ? `<ol>${l.slice(0, LV_BOARD_N).map(r => `<li class="${r.n.toLowerCase() === me ? 'me' : ''}"><b>${esc(r.n)}</b><span>${fmtScore(r.s)}</span>${r.t == null ? "" : `<i>${fmtClock(r.t)}</i>`}</li>`).join('')}</ol>`
+    : '<div class="lbe">пока пусто</div>');
+  /** @type {LBEntry[]} */
+  const local = LB.load()['run.' + S.key] || [];
+  el.innerHTML = html(local, 'в этом браузере');
+  const w = await Online.topLevel(S.key, LV_BOARD_N);
+  if (w && seq === lvBoardSeq) el.innerHTML = html(w.map(r => ({ n: r.name, s: r.score, t: r.secs })), 'в мире');
 }

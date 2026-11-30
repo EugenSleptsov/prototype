@@ -134,6 +134,18 @@
   #path span.goal{border-color:#ffd27a;color:#ffd27a;opacity:1;font-weight:700}
   #path span.school{border-style:dashed}
   #path i{font-style:normal;opacity:.35;margin:0 3px;animation:pathIn .5s both}
+  /* доска уровня: рекорды выбранного уровня одной строкой фишек (js/online.js, lvBoard) */
+  #lvtop{font-size:13px;margin-top:-6px;color:#dde3f0}
+  #lvtop .lbh{opacity:.7;margin-bottom:5px}
+  #lvtop .lbh i{font-style:normal;opacity:.7}
+  #lvtop ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;counter-reset:lb}
+  #lvtop li{counter-increment:lb;padding:2px 9px;border-radius:999px;background:#ffffff0d;border:1px solid #ffffff14;white-space:nowrap}
+  #lvtop li::before{content:counter(lb) ". ";opacity:.5}
+  #lvtop li:first-child{border-color:#ffd27a66;color:#ffe08c}
+  #lvtop li.me{background:#8fd0ff22}
+  #lvtop li span{margin-left:6px;font-weight:700}
+  #lvtop li i{font-style:normal;opacity:.5;margin-left:6px}
+  #lvtop .lbe{opacity:.5}
   @keyframes pathIn{from{opacity:0;transform:translateY(4px)}}
   /* управление значками жестов (js/gestures.js) */
   .gests{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 12px}
@@ -555,7 +567,7 @@
       <button id="go">Начать</button>
     </section>
   </div>
-  <div id="life"><div id="path" aria-label="уровни: путь Вселенной"></div></div>
+  <div id="life"><div id="path" aria-label="уровни: путь Вселенной"></div><div id="lvtop" aria-label="рекорды уровня" aria-live="polite"></div></div>
   <div id="ver" aria-label="версия игры"></div>
 </div>
 <div id="ctlm"><div class="ctlw" role="dialog" aria-label="Управление">
@@ -575,20 +587,20 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=213"></script>
-<script src="js/gestures.js?v=213"></script>
-<script src="js/audio.js?v=213"></script>
-<script src="js/core.js?v=213"></script>
-<script src="js/universe.js?v=213"></script>
-<script src="js/codex.js?v=213"></script>
-<script src="js/sling.js?v=213"></script>
-<script src="js/s0_quarks.js?v=213"></script>
-<script src="js/s_particles.js?v=213"></script>
-<script src="js/s1_nuclei.js?v=213"></script>
-<script src="js/s_stars.js?v=213"></script>
-<script src="js/s2_atoms.js?v=213"></script>
-<script src="js/s3_molecules.js?v=213"></script>
-<script src="js/online.js?v=213"></script>
-<script src="js/main.js?v=213"></script>
+<script src="js/util.js?v=214"></script>
+<script src="js/gestures.js?v=214"></script>
+<script src="js/audio.js?v=214"></script>
+<script src="js/core.js?v=214"></script>
+<script src="js/universe.js?v=214"></script>
+<script src="js/codex.js?v=214"></script>
+<script src="js/sling.js?v=214"></script>
+<script src="js/s0_quarks.js?v=214"></script>
+<script src="js/s_particles.js?v=214"></script>
+<script src="js/s1_nuclei.js?v=214"></script>
+<script src="js/s_stars.js?v=214"></script>
+<script src="js/s2_atoms.js?v=214"></script>
+<script src="js/s3_molecules.js?v=214"></script>
+<script src="js/online.js?v=214"></script>
+<script src="js/main.js?v=214"></script>
 </body>
 </html>
