@@ -18,8 +18,8 @@ test('атомы: луч УФ влетел в сеть — рассеян (+1 �
   const g = atoms();
   g.ev(ionAt('__h', 1, 0, 1));
   g.ev(`G.stage.ph.push(globalThis.__p = { x: __h.x - 3, y: __h.y, vx: 13, vy: 0, t: 0, hard: true, E: 20, life: 3 });
-    G.stage.net = { x: __h.x - 2.9, y: __h.y, t: 1, n: 0, lv: 2, r: 1 }; G.stage.was = true; mouse.down = true;
-    [mouse.x, mouse.y] = W2S(__h.x - 2.9, __h.y)`);
+    P.x = __h.x - 2.9; P.y = __h.y; P.vx = P.vy = 0; mouse.idle = true;
+    G.stage.net = { x: P.x, y: P.y, t: 0, n: 0, lv: 0, r: 1 }; G.stage.was = true; mouse.down = true`);
   const kn = g.ev('G.stage.kn');
   g.ev('G.stage.update(1 / 60, true)');
   assert.equal(g.ev('__p.hard'), false);
@@ -56,73 +56,88 @@ test('атомы: «Разлёт туманности» — после перв�
   assert.equal(g.ev('G.stage.st.cut'), 1, 'это не перехват игрока');
 });
 
-// горсть из лукошка (оно у камеры) до иона в dx по x: скорость, с которой горсть встаёт у него
-const throwTo = dx => `G.stage.throwHf(${dx} * HF_DRAG + HF_STOP, 0)`;
-const ionCam = (name, Z, dx = 0, ne = 0) => `globalThis.${name} = G.stage.ion(${Z}, cam.x + ${dx}, cam.y, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
+const ionCam = (name, Z, dx = 0, ne = 0) => `globalThis.${name} = G.stage.ion(${Z}, G.stage.bk.x + ${dx}, G.stage.bk.y, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
 
-test('лукошко: зажал — сеть растёт ступенями, ловит электрон; отпустил — улов в лукошке', () => {
+test('лукошко идёт за курсором, как детектор в «Частицах»', () => {
   const g = atoms();
-  g.ev(`G.stage.el.push(globalThis.__e = { x: cam.x + 6, y: cam.y + 3.5, vx: 0, vy: 0, k: 0, slow: 0, brk: 0, by: null, age: 1 })`);
+  const x0 = g.ev('G.stage.bk.x');
+  g.ev('mouse.has = true; mouse.idle = false; mouse.x = innerWidth * .8; mouse.y = innerHeight * .5'); g.step(60);
+  assert.ok(g.ev('G.stage.bk.x') - x0 > 3);
+  assert.equal(g.ev('G.stage.bk.x'), g.ev('P.x'));
+});
+
+test('лукошко: зажал — сеть вокруг лукошка растёт плавно, ловит электрон; отпустил — улов в лукошке', () => {
+  const g = atoms();
+  g.ev(`G.stage.el.push(globalThis.__e = { x: G.stage.bk.x + 3.5, y: G.stage.bk.y, vx: 0, vy: 0, k: 0, slow: 0, brk: 0, by: null, age: 1 })`);
   const n0 = g.ev('G.stage.bk.n');
-  g.ev('const [x, y] = W2S(cam.x + 6, cam.y); mouse.x = x; mouse.y = y; mouse.down = true');
-  g.step(2);
-  assert.equal(g.ev('G.stage.net.lv'), 1);
-  assert.equal(g.ev('!!__e.net'), false, 'на первой ступени не достаёт');
-  g.step(60);
-  assert.equal(g.ev('G.stage.net.lv'), 3, 'выросла до третьей');
+  g.ev('mouse.down = true'); g.step(2);
+  assert.ok(g.ev('G.stage.net.r') < 1.2, 'сеть начинается маленькой');
+  assert.equal(g.ev('!!__e.net'), false, 'маленькая не достаёт');
+  g.step(150);
+  assert.ok(g.ev('G.stage.net.r') >= 3.5, 'выросла плавно');
   assert.equal(g.ev('!!__e.net'), true, 'поймала');
   g.ev('mouse.down = false'); g.step(1);
   assert.equal(g.ev('G.stage.net'), null);
-  assert.equal(g.ev('G.stage.st.scoop'), 1);
+  const sc = g.ev('G.stage.st.scoop');
+  assert.ok(sc >= 1, 'улов полетел в лукошко'); // из-за края тем временем приплывают и другие электроны
   g.step(40);
   assert.equal(g.ev('__e.dead'), true);
-  assert.equal(g.ev('G.stage.bk.n'), n0 + 1);
+  assert.equal(g.ev('G.stage.bk.n'), n0 + sc);
 });
 
-test('лукошко: улучшения за ✦ — лукошко вмещает больше, сеть растёт шире', () => {
+test('лукошко: клик — горсть на голый ион в круге, подпись заранее говорит, кто оденется', () => {
   const g = atoms();
-  g.ev('G.stage.st.scoop = 1; G.stage.st.throws = 1; G.stage.kn += 200');
-  const cap = g.ev('G.stage.cap()'), lv = g.ev('G.stage.netLv()');
-  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'cap'))`);
-  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'net'))`);
-  assert.equal(g.ev('G.stage.cap()'), cap + 10);
-  assert.equal(g.ev('G.stage.netLv()'), lv + 1);
-  assert.equal(g.ev('G.stage.st.ups'), 2);
-});
-
-test('лукошко: пунктир говорит, кто оденется; горсть берёт ровно столько и одевает ион', () => {
-  const g = atoms();
-  g.ev(ionCam('__c', 6, 6));
+  g.ev(ionCam('__c', 6, 2));
   g.ev('G.stage.bk.n = 10');
-  const pr = g.ev(`G.stage.predict(G.stage.bk, 6 * HF_DRAG + HF_STOP, 0)`);
-  assert.equal(pr.hit, true);
-  assert.match(pr.label, /\+6 → C/);
-  g.ev(throwTo(6));
+  assert.match(g.ev('G.stage.pourPlan().label'), /\+6 → C/);
+  g.ev('mouse.down = true'); g.step(3); g.ev('mouse.down = false'); g.step(1);
   assert.equal(g.ev('G.stage.bk.n'), 4, 'взято шесть');
   g.step(120);
   assert.equal(g.ev('__c.ne'), 6, 'углерод одет');
   assert.equal(g.ev('G.stage.caps.hand'), 6);
-  assert.equal(g.ev('G.stage.st.lost'), 0);
 });
 
-test('лукошко: туда, где голых ионов нет, горсть не летит, электроны остаются', () => {
+test('лукошко: клик, когда в круге голых ионов нет, — электроны остаются', () => {
   const g = atoms();
   g.ev('G.stage.bk.n = 10');
-  assert.equal(g.ev(`G.stage.predict(G.stage.bk, 6 * HF_DRAG + HF_STOP, 0)`).hit, false);
-  g.ev(throwTo(6));
+  assert.equal(g.ev('G.stage.pourPlan()'), null);
+  g.ev('mouse.down = true'); g.step(3); g.ev('mouse.down = false'); g.step(2);
   assert.equal(g.ev('G.stage.bk.n'), 10);
-  assert.equal(g.ev('G.stage.hfs.length'), 0);
+  assert.equal(g.ev('G.stage.st.throws'), 0);
 });
 
 test('лукошко: одна горсть одела два иона — дуплет, ✦ сверху', () => {
   const g = atoms();
-  g.ev(ionCam('__a', 1, 6)); g.ev(ionCam('__b', 2, 6.8));
+  g.ev(ionCam('__a', 1, 1.5)); g.ev(ionCam('__b', 2, -1.5));
   g.ev('G.stage.bk.n = 10');
   const kn = g.ev('G.stage.kn');
-  g.ev(throwTo(6.4)); g.step(120);
+  g.ev('G.stage.pour()'); g.step(120);
   assert.equal(g.ev('__a.ne + __b.ne'), 3);
   assert.equal(g.ev('G.stage.st.multi'), 2);
   assert.ok(g.ev('G.stage.kn') - kn >= 3, 'дуплет платит');
+});
+
+test('лукошко: слишком широкая сеть срывает электроны с одетых атомов внутри, узкая — нет', () => {
+  const g = atoms();
+  g.ev(ionCam('__o', 8, 2.5, 8));
+  g.ev('mouse.down = true'); g.step(60);
+  assert.equal(g.ev('__o.ne'), 8, 'пока сеть не шире безопасной, атом цел');
+  g.step(240);
+  assert.ok(g.ev('__o.ne') < 8, 'широкая сеть сорвала электрон');
+  assert.ok(g.ev('__o.ne') >= 2, 'K-оболочку не трогает');
+  assert.ok(g.ev('G.stage.st.knocked') > 0);
+  g.ev('mouse.down = false');
+});
+
+test('лукошко: улучшения за ✦ — лукошко вмещает больше, сеть и круг горсти шире', () => {
+  const g = atoms();
+  g.ev('G.stage.st.scoop = 1; G.stage.st.throws = 1; G.stage.kn += 200');
+  const cap = g.ev('G.stage.cap()'), lv = g.ev('G.stage.netLv()'), r = g.ev('G.stage.pourR()');
+  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'cap'))`);
+  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'net'))`);
+  assert.equal(g.ev('G.stage.cap()'), cap + 10);
+  assert.equal(g.ev('G.stage.netLv()'), lv + 1);
+  assert.ok(g.ev('G.stage.pourR()') > r);
 });
 
 test('лукошко: «Рекомбинация» сажает электроны сама, без горстей', () => {
