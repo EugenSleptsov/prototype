@@ -71,24 +71,6 @@ test('атомы: «Одеть ядра» — счётчики; C, N, O — ск
   for (const Z of [1, 2]) assert.ok(g.ev(`G.stage.ions.filter(i => i.Z === ${Z} && i.ne === 0 && G.stage.inNeb(i.x, i.y)).length`) >= g.ev(`G.stage.need[${Z}] + AT_SPARE`), `Z ${Z}`);
 });
 
-test('атомы: одетый ион идёт в счёт раз — свет выбил и одел снова, второго атома нет; в итогах — сколько чего одето', () => {
-  const g = toStage('atoms');
-  g.ev(enterWith([6, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 2, 1]));
-  g.ev('G.started = true; G.paused = false');
-  const dress = io => g.ev(`(() => { const S = G.stage, io = ${io}; while (io.ne < io.Z) { S.capture(io, { by: 'hand' }); S.relax(io, 'hand'); } return S.dressed[io.Z]; })()`);
-  assert.equal(dress('globalThis.__c = G.stage.ions.find(i => i.Z === 6 && i.mine)'), 1);
-  assert.equal(g.ev('G.stage.dnOwn'), 1, 'C своей звезды');
-  assert.match(g.ev('JSON.stringify(G.stage.floats)'), /C 1\/5/, 'надпись — сколько из скольки');
-  g.ev('G.stage.ionize(__c, { vx: 1, vy: 0, hard: true })');
-  assert.equal(dress('__c'), 1, 'одел снова — тот же атом');
-  assert.deepEqual(J(g, 'G.stage.steps()[3].items')[2], ['C 1/5', false]);
-  const rows = J(g, 'G.stage.tally().rows');
-  assert.deepEqual(rows.find(r => r[0] === 'одето H · He · C · N · O'), ['одето H · He · C · N · O', '0 · 0 · 1 · 0 · 0']);
-  assert.deepEqual(rows.find(r => r[0] === 'C, N, O своей звезды'), ['C, N, O своей звезды', 1]);
-  g.ev('G.stage.cheat()');
-  assert.equal(g.ev('G.stage.steps()[3].d'), true);
-});
-
 test('атомы: с титула (звезды не было) — цель «Звёзд»: тяжёлых по ST_NEED в кадре', () => {
   const g = toStage('atoms');
   g.ev('G.stage.enter(null)');
@@ -96,29 +78,4 @@ test('атомы: с титула (звезды не было) — цель «З
   // набор по умолчанию в кадре (age ≤ 0 — проявляется; ионы Вселенной за краем — age 1)
   assert.deepEqual(J(g, '[6, 7, 8].map(Z => G.stage.ions.filter(i => i.Z === Z && i.age <= 0).length)'), [5, 3, 5]);
   assert.equal(g.ev('G.stage.origin'), '');
-});
-
-test('атомы: своя звезда принесла меньше цели — недостающие несёт пыль, по одному раз в DUST_GAP, пока не хватит на счёт', () => {
-  const g = toStage('atoms');
-  g.ev(enterWith([6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 2, 1]));
-  assert.equal(g.ev('G.stage.alien.join()'), '', 'C свой — не чужой');
-  assert.equal(g.ev('G.stage.need[6]'), 5);
-  g.ev(`(() => { const S = G.stage; for (const i of S.ions) if (i.Z === 6 && !i.mine) i.dead = true; S.ions = S.ions.filter(i => !i.dead); })()`);
-  assert.equal(g.ev('G.stage.shortOf(6)'), 3, '5 нужно, 2 своих рядом');
-  g.ev('G.started = true; G.paused = false; G.stage.ph = []; G.stage.phT = -1e9');
-  const dustC = () => g.ev('G.stage.ions.filter(i => !i.dead && i.dust && i.Z === 6).length');
-  g.ev('G.stage.clock = DUST_T'); g.step(1);
-  assert.equal(dustC(), 1, 'первая пыль — через DUST_T');
-  assert.equal(g.ev('G.stage.ions.filter(i => i.dust && i.Z !== 6).length'), 0, 'N и O хватает — их не несут');
-  assert.match(g.ev('lastMsg'), /Пыль соседних сверхновых: C/);
-  g.step(60); assert.equal(dustC(), 1, 'не раньше DUST_GAP');
-  g.ev('G.stage.clock += DUST_GAP'); g.step(1); assert.equal(dustC(), 2);
-  g.ev('G.stage.clock += DUST_GAP'); g.step(1); assert.equal(dustC(), 3);
-  g.ev('G.stage.clock += DUST_GAP'); g.step(1); assert.equal(dustC(), 3, 'хватает на счёт — больше не несут');
-  assert.equal(g.ev('G.stage.shortOf(6)'), 0);
-  // одел три C — счёт 3 из 5, и рядом ещё два неодетых: недостачи нет
-  g.ev(`(() => { const S = G.stage; for (const io of S.ions.filter(i => i.dust && i.Z === 6)) while (io.ne < io.Z) { S.capture(io, { by: 'hand' }); S.relax(io, 'hand'); } })()`);
-  assert.equal(g.ev('G.stage.dressed[6]'), 3);
-  assert.equal(g.ev('G.stage.shortOf(6)'), 0);
-  assert.match(g.ev('G.stage.left()'), /одеть ещё \d+ H, \d+ He, 2 C, 3 N, 5 O/);
 });

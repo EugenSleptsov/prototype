@@ -16,15 +16,6 @@ const heavyShare = (g, n = 6000) => g.ev(`(() => { let h = 0; for (let i = 0; i 
 // войти в «Атомы» с выдуманной звездой: ядра Z в кадре (prev.o — всё, что «Атомы» берут со «Звёзд»)
 const enterWith = Zs => `G.stage.enter({ o: [${Zs.map((Z, k) => `{ Z: ${Z}, x: P.x + ${k % 5 - 2} * 2, y: P.y + ${Math.floor(k / 5)} * 2, vx: 0, vy: 0 }`).join(', ')}] })`;
 
-test('№7: первый захват — «осадить следом через атом», без «зажать атом» (удержание не осаживает)', () => {
-  const g = toStage('atoms'); g.step(60);
-  const t = g.ev(`(() => { const L = [], t0 = tipMsg; tipMsg = (k, s) => L.push(s); try {
-    const S = G.stage, io = S.ion(1, P.x, P.y, 1); S.ions.push(io); S.msgs.delete('ex'); S.capture(io, { by: 'hand' }); } finally { tipMsg = t0; }
-    return L.join(' | '); })()`);
-  assert.match(t, /следом через атом/);
-  assert.doesNotMatch(t, /зажать|держ/);
-});
-
 test('№12: выше REC_TOP ион из-за края одет на долю нейтральных — и без закона; ниже — как раньше', () => {
   const g = toStage('atoms'); g.step(60);
   const r = g.ev(`(() => { const S = G.stage, n0 = S.neutral; S.neutral = () => .85;
@@ -75,41 +66,6 @@ test('№12: выше HUNT_AT голые ионы в счёте доли отм�
   g.ev('for (const i of G.stage.ions) i.ne = 0');
   assert.equal(g.ev('G.stage.huntList().length'), 0);
   assert.doesNotMatch(g.ev('G.stage.steps()[4].h'), /отмечены/);
-});
-
-test('№6: звезда не выковала C, N, O — их нет на старте, пыль соседних сверхновых — через DUST_T и реже', () => {
-  const g = toStage('atoms');
-  assert.equal(g.ev('G.stage.alien.join()'), '6,7,8');
-  assert.equal(g.ev('G.stage.ions.filter(i => i.Z >= 6).length'), 0, 'подарка на старте нет');
-  assert.match(g.ev('G.stage.origin'), /не выковала C, N, O.*пыль соседних сверхновых/);
-  g.step(150);
-  assert.ok(g.ev(`G.stage.msgs.has('origin')`), 'строка на старте показана');
-  assert.match(g.ev('G.stage.steps()[3].h'), /C, N, O — не из твоей звезды: пыль соседних сверхновых через \d+ с/);
-  assert.equal(heavyShare(g), 0, 'до DUST_T тяжёлых в притоке нет');
-  assert.equal(g.ev('G.stage.ions.filter(i => i.Z >= 6).length'), 0);
-  g.ev('G.stage.clock = DUST_T');
-  const h = heavyShare(g);
-  assert.ok(h > .015 && h < .05, `после DUST_T — реже своих (≈0,1·DUST_K): ${h}`);
-  g.ev('G.stage.phT = -1e9; G.stage.ph = []'); g.step(1);
-  const d = JSON.parse(g.ev(`JSON.stringify(G.stage.ions.filter(i => i.dust).map(i => [i.Z, i.ne]))`));
-  assert.deepEqual(d.map(x => x[0]).sort((a, b) => a - b), [6, 7, 8], 'пыль принесла по одному');
-  assert.ok(d.every(([Z, ne]) => ne < Z), 'каждый — с электроном, который ловить тебе');
-  assert.match(g.ev('lastMsg'), /Пыль соседних сверхновых/);
-  // N пропал из виду — следующий через DUST_GAP; одел весь азот на счёт (need) — больше не несут
-  g.ev('for (const i of G.stage.ions) if (i.dust && i.Z === 7) i.dead = true');
-  g.step(60);
-  assert.equal(g.ev('G.stage.ions.filter(i => !i.dead && i.dust && i.Z === 7).length'), 0, 'не раньше DUST_GAP');
-  g.ev('G.stage.clock += DUST_GAP'); g.step(1);
-  assert.equal(g.ev('G.stage.ions.filter(i => !i.dead && i.dust && i.Z === 7).length'), 1);
-  g.ev('G.stage.seenN.add(7); G.stage.dressed[7] = G.stage.need[7]; for (const i of G.stage.ions) if (i.Z === 7) i.dead = true; G.stage.clock += DUST_GAP'); g.step(1);
-  assert.equal(g.ev('G.stage.ions.filter(i => !i.dead && i.dust && i.Z === 7).length'), 0, 'азот одет — пыль его больше не несёт');
-});
-
-test('№6: без своей звезды уровень проходим — пыль приносит C, N, O, их можно одеть', () => {
-  const g = toStage('atoms'); g.step(60);
-  g.ev('G.stage.clock = DUST_T; G.stage.phT = -1e9; G.stage.ph = []'); g.step(1);
-  g.ev(`(() => { const S = G.stage; for (const io of S.ions.filter(i => i.dust)) while (io.ne < io.Z) { S.capture(io, { by: 'hand' }); S.relax(io, 'hand'); } })()`);
-  assert.ok(g.ev('[6, 7, 8].every(Z => G.stage.seenN.has(Z))'));
 });
 
 test('№6: звезда выковала C, N, O — чужих нет, строка «из твоей звезды», тяжёлые в притоке сразу', () => {

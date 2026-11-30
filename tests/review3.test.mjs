@@ -64,16 +64,6 @@ const SKILL = `globalThis.__skill = (secs, opt = {}) => { const S = G.stage; let
   return { done: S.doneAt !== null, t: Math.round(S.doneAt ?? S.clock), n: Math.round(S.neutral() * 100), seen: [...S.seenN].join(','), rec: !!S.rs.rec, rows: rows.join(' '), kn: Math.round(S.kn) };
 };`;
 
-test('REVIEW_DESIGN 5.2: у следа запас — каракули одним зажатием туманность не гасят, точные росчерки — гасят', () => {
-  const g = toAtoms(1);
-  g.ev(`for (let i = 0; i < 60 * 90; i++) { const T = G.T; mouse.down = true; mouse.x = 400 + 360 * Math.sin(T * 2.1); mouse.y = 300 + 260 * Math.sin(T * 3.3 + 1); update(1 / 60); } mouse.down = false`);
-  const n = g.ev('G.stage.neutral()');
-  assert.ok(n < .4, `слепой зигзаг 90 с: нейтральных ${Math.round(n * 100)} % (было 74–79 % за 120 с)`);
-  assert.ok(g.ev('G.stage.ink') < INK_MAX_OF(g), 'запас тратится');
-  const h = toAtoms(1); h.ev(SKILL); // сиды 1–6: 58 с … дольше 240 (последний ион — редкий гость), 1 — 142 с
-  const r = h.ev('__skill(240)');
-  assert.equal(r.done, true, JSON.stringify(r));
-});
 const INK_MAX_OF = g => g.ev('INK_MAX');
 
 test('REVIEW_DESIGN 5.2: запас кончился — след рвётся; разрыв не тормозит и кончает «росчерк»', () => {
@@ -84,34 +74,6 @@ test('REVIEW_DESIGN 5.2: запас кончился — след рвётся; 
   g.ev('for (let i = 0; i < 60; i++) update(1 / 60)'); // копится, след продолжается с разрывом
   assert.ok(g.ev('G.stage.tr.some(p => p.gap)'), 'точка после разрыва помечена');
   g.ev('mouse.down = false; update(1 / 60)');
-});
-
-test('REVIEW_DESIGN 5.2: ручная цена — на электрон: сам спрыгнул пойманный следом — ✦ твои, но по цене Вселенной', () => {
-  const g = toAtoms(); g.ev('G.stage.el = []; G.stage.ph = []; G.stage.tide = () => {}');
-  // водород: электрон поймал ты, спрыгнул сам — +2 (не +4), в твою копилку
-  g.ev(`globalThis.__h = G.stage.ion(1, P.x, P.y, 2); G.stage.ions.push(__h); G.stage.seenN.add(1);
-    G.stage.capture(__h, { by: 'hand' }); globalThis.__k0 = G.stage.kn; G.stage.relax(__h, 'self')`);
-  assert.equal(g.ev('G.stage.kn - __k0'), 2, 'самоосаживание — по цене Вселенной');
-  // кислород: один электрон следом, остальные — «Рекомбинация»: нейтральный атом не по ручной цене
-  g.ev(`globalThis.__o = G.stage.ion(8, P.x + 3, P.y, 2); G.stage.ions.push(__o); G.stage.seenN.add(8);
-    G.stage.capture(__o, { by: 'hand' }); G.stage.relax(__o, 'hand'); for (let i = 0; i < 7; i++) G.stage.capture(__o, { by: 'auto' });
-    globalThis.__k1 = G.stage.kn; globalThis.__u1 = G.stage.uni.reduce((s, u) => s + (u.kn || 0), 0); G.stage.relax(__o, 'hand')`);
-  assert.equal(g.ev('__o.ne'), 8);
-  // осадил следом +1, K-оболочка +2, нейтральный — +2, а не +4: семь из восьми электронов поймала Вселенная
-  assert.equal(g.ev('G.stage.kn - __k1'), 1 + 2 + 2, 'один ручной из восьми — нейтральный O не по ручной цене');
-  g.ev(`globalThis.__o2 = G.stage.ion(8, P.x - 3, P.y, 2); G.stage.ions.push(__o2);
-    for (let i = 0; i < 4; i++) G.stage.capture(__o2, { by: 'hand' }); for (let i = 0; i < 4; i++) G.stage.capture(__o2, { by: 'auto' });
-    globalThis.__k2 = G.stage.kn; G.stage.relax(__o2, 'hand')`);
-  assert.equal(g.ev('G.stage.kn - __k2'), 1 + 2 + 4, 'половина электронов твоя — ручная цена');
-});
-
-test('REVIEW_DESIGN 5.2: возбуждённый атом ещё светится — в долю нейтральных идёт после того, как спрыгнет', () => {
-  const g = toAtoms(); g.ev('G.stage.el = []; G.stage.ph = []; G.stage.tide = () => {}');
-  g.ev(`for (const i of G.stage.ions) { i.ne = i.Z; i.ex = 0; } globalThis.__n0 = G.stage.neutral();
-    globalThis.__c = G.stage.ions.find(i => inRef(i.x, i.y) && i.Z === 1) || G.stage.ions.find(i => inRef(i.x, i.y)); __c.ex = 1;`);
-  assert.ok(g.ev('G.stage.neutral() < __n0'), 'дрожащий — ещё не нейтральный');
-  g.ev('G.stage.relax(__c, "self")');
-  assert.ok(Math.abs(g.ev('G.stage.neutral() - __n0')) < 1e-9);
 });
 
 // взять тело рогаткой, оттянуть на полрезинки, отменить — тело остаётся, броска нет, отпускание — не бросок
@@ -174,18 +136,4 @@ test('REVIEW_DESIGN 5.4: «Ядра» — гелий считается на м�
   assert.ok(Math.abs(g.ev('G.stage.Y()') - y0) < 1e-9, 'карта у кучки гелия — доля та же');
   g.ev('G.stage.yEnd = G.stage.Y(); G.stage.mk(2, 2, P.x, P.y, 0, 0)');
   assert.ok(Math.abs(g.ev('G.stage.Y()') - y0) < 1e-9, 'после финиша доля застыла (очки и «Звёзды» — по ней)');
-});
-
-test('REVIEW_DESIGN 5.4: «Атомы» — доля нейтральных на месте туманности: сдвиг карты не поднимает её, выброшенный голый ион в счёте', () => {
-  const g = toAtoms();
-  g.ev('G.stage.tide = () => {}; G.stage.ph = []; G.stage.el = []');
-  const n0 = g.ev('G.stage.neutral()');
-  g.ev('panBy(-25 * cam.z, 0); cam.x = P.x; cam.y = P.y');
-  assert.ok(Math.abs(g.ev('G.stage.neutral()') - n0) < 1e-9, 'увёл карту от голых ионов — доля та же');
-  g.ev('panBy(25 * cam.z, 0); cam.x = P.x; cam.y = P.y');
-  // голый ион рогаткой далеко за край счёта — всё равно идёт в долю, пока не одет
-  g.ev(`globalThis.__b = G.stage.ions.find(i => i.ne === 0 && i.Z >= 6 && G.stage.counted(i)) || Object.assign(G.stage.ion(8, P.x, P.y, 2), {}); if (!G.stage.ions.includes(__b)) G.stage.ions.push(__b);
-    globalThis.__n1 = G.stage.neutral(); G.stage.launch(__b, 5, 0); __b.x += 60`);
-  assert.equal(g.ev('G.stage.counted(__b)'), true);
-  assert.ok(Math.abs(g.ev('G.stage.neutral() - __n1')) < 1e-9, 'брошенный голый ион за краем — в счёте');
 });

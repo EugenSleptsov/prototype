@@ -352,7 +352,7 @@ const Mols = {
     // по одиночным атомам кадра-эталона: готовые молекулы приток не глушат, зум — только для глаз («Молекулы» №6)
     const have = this.m.filter(m => m.atoms.length === 1 && inRef(m.x, m.y, 10)).length;
     if (have < popWant(M_DENS, M_CAP, refZ()) && Math.random() < dt * 3) {
-      const mol = torFeed(this.m, m => m.atoms.length === 1 && m.atoms[0].el === this.mixEl() && !m.held && !(m.hand > 0) && !(m.auto > 0), 14, rnd(4, 8), refZ());
+      const mol = torFeed(this.m, m => m.atoms.length === 1 && m.atoms[0].el === this.mixEl() && !m.held && !(m.hand > 0) && !(m.auto > 0) && !(m.src && G.prev), 14, rnd(4, 8), refZ());
       if (mol) { mol.vx += randn() * 3; mol.vy += randn() * 3; mol.age = 0; mol.wp = mol.atoms.map((_, i) => this.wpos(mol, i)); }
     }
   },

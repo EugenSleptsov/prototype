@@ -139,19 +139,6 @@ test('кузница: распад научённого тяжёлого ква�
   assert.match(decay(g, 'mu'), /,1$/, 'μ → e⁻ к атомам');
 });
 
-test('кузница: выкованное сверх UD_MAX в детектор эпохи 4 не ложится — уходит в «Адроны»; электроны — в «Атомы» холодными', () => {
-  const g = toStage('particles'); field(g);
-  g.ev(`(() => { const S = G.stage; S.udRes = Array(15).fill(0).map((_, i) => i % 2 ? 'u' : 'd'); S.stock = 0; S.stockQ = []; S.eRes = 5; S.startEpoch(3); })()`);
-  assert.equal(g.ev('G.stage.stockQ.length'), g.ev('UD_MAX'), 'задание эпохи 4 — по-прежнему твоё');
-  assert.equal(g.ev('G.stage.forgedQ.length'), 15 - g.ev('UD_MAX'));
-  g.ev('G.stage.endLevel(); G.trans = 99');
-  assert.equal(g.ev('G.stage.key'), 'quarks');
-  assert.ok(g.ev('G.stage.o.filter(o => o.mine).length') >= 15, 'выкованное — материал «Адронов»');
-  while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
-  assert.equal(g.ev('G.stage.eForge'), 5);
-  assert.ok(g.ev('G.stage.el.filter(e => e.slow > 0).length') >= 5, 'холодные электроны у ионов');
-});
-
 test('асимметрия: в эпохе 4 лестница «Генерация» до b не нужна — сразу «⚖ Асимметрия», задание без «научи»', () => {
   const g = toStage('particles'); field(g);
   g.ev(`(() => { const S = G.stage; S.startEpoch(3); S.stockQ = [0, 1, 2, 0, 1, 2].map(col => ({ fl: col ? 'u' : 'd', col })); S.kn += 9999; })()`);

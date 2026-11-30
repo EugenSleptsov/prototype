@@ -17,22 +17,6 @@ function toStage(key, seed = 3) {
 const J = (g, e) => JSON.parse(g.ev(`JSON.stringify(${e})`));
 const spots = g => g.ev('Spot.q.map(s => s.txt).concat(Spot.on ? [Spot.txt] : [])');
 
-test('«Атомы» №4: брошенный за край ион в счёте и голым, и одетым до конца', () => {
-  const g = toStage('atoms');
-  const r = J(g, `(() => { const S = G.stage, io = S.ion(6, S.zc.x + torL() * .5, S.zc.y, 1); S.ions.push(io); io.thr = true;
-    const bare = S.counted(io); io.ne = 6; return { bare, full: S.counted(io), out: S.inNeb(io.x, io.y) }; })()`);
-  assert.deepEqual(r, { bare: true, full: true, out: false });
-});
-
-test('«Атомы» №11: один электрон, пересёкший след четыре раза, — росчерк из одного', () => {
-  const g = toStage('atoms');
-  const r = J(g, `(() => { const S = G.stage; S.grab = null; S.strokeN = 0; S.strokeE = new Set(); S.st.best = 0;
-    const e = { x: P.x, y: P.y, vx: 5, vy: 0 }, f = { x: P.x, y: P.y, vx: 5, vy: 0 };
-    for (let i = 0; i < 4; i++) { e.vx = 5; S.brake(e, 'hand'); }
-    const one = S.strokeN; S.brake(f, 'hand'); return { one, two: S.strokeN, best: S.st.best }; })()`);
-  assert.deepEqual(r, { one: 1, two: 2, best: 2 });
-});
-
 test('«Атомы» №12: выбит пойманный тобой электрон — ручная цена по оставшимся', () => {
   const g = toStage('atoms');
   const r = J(g, `(() => { const S = G.stage, p = { vx: 1, vy: 0, hard: true };
@@ -41,12 +25,6 @@ test('«Атомы» №12: выбит пойманный тобой элект�
     const c = S.ion(2, P.x, P.y, 1); c.ne = 2; c.hN = 1; S.ionize(c, p);
     return [a.hN, b.hN, c.hN]; })()`);
   assert.deepEqual(r, [1, 1, 1], 'второй (не твой) выбит — твой остался');
-});
-
-test('«Атомы» №9: поймал следом — стоп-кадр «Возбуждённый атом»', () => {
-  const g = toStage('atoms');
-  g.ev(`(() => { const S = G.stage, io = S.ion(1, P.x, P.y, 1); S.ions.push(io); S.capture(io, { by: 'hand' }); })()`);
-  assert.ok(spots(g).includes('Возбуждённый атом'), spots(g).join());
 });
 
 test('«Молекулы» №9: взятое крутили Q / E — отпущенное летит без вращения', () => {

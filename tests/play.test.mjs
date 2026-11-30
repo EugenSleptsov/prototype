@@ -124,21 +124,3 @@ test('✦ с собой: остаток уровня ÷ 10 — в копилку
   assert.ok(g.ev('G.score') - sc2 < 1, 'перенос не даёт очков');
   assert.ok(sc2 >= sc);
 });
-
-test('атомы: ждать бесполезно — электроны садятся только заторможенными; след тормозит и рядом', () => {
-  const g = toStage('atoms');
-  g.step(60 * 40);
-  assert.equal(g.ev('G.stage.caps.hand + G.stage.caps.auto'), 0, 'за 40 с без игрока — ни одного захвата');
-  // медленный, но не заторможенный у иона — не садится; заторможенный — садится
-  g.ev(`globalThis.__io = G.stage.ion(1, P.x, P.y, 1); __io.vx = __io.vy = 0; G.stage.ions.push(__io);
-    G.stage.el.push(globalThis.__e = { x: P.x + .3, y: P.y, vx: 0, vy: 0, k: 1, slow: 0, brk: 0, by: null, age: 1 })`);
-  g.ev('update(1 / 60)');
-  assert.equal(g.ev('__io.ne'), 0);
-  g.ev(`__e.x = P.x + .3; __e.y = P.y; __e.vx = __e.vy = 0; __io.x = P.x; __io.y = P.y; G.stage.brake(__e, 'hand'); update(1 / 60)`);
-  assert.equal(g.ev('__io.ne'), 1, 'заторможенный — пойман');
-  assert.equal(g.ev('G.stage.caps.hand'), 1);
-  // электрон идёт вдоль следа на 0,3 от него — тормозит
-  g.ev(`G.stage.el.push(globalThis.__f = { x: P.x + 20, y: P.y + 20, vx: 6, vy: 0, k: 1, slow: 0, brk: 0, by: null, age: 1 });
-    G.stage.tr = [{ x: P.x + 19, y: P.y + 20.3, t: G.T }, { x: P.x + 22, y: P.y + 20.3, t: G.T }]; update(1 / 60)`);
-  assert.ok(g.ev('__f.slow') > 0, 'рядом со следом — тормозит');
-});
