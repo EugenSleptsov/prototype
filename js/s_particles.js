@@ -1066,6 +1066,8 @@ const Particles = {
   mThr(sp) { const s = SM[sp], k = sp === 't' ? TH_M.t : TH_M[s.kind] || 0; return Math.hypot(s.m * this.hig, k * this.T * (1 - this.hig)); },
   /** @param {Q} o */
   speed(o) { if (o.v != null) return o.v; const m = this.meff(o); return m <= 0 ? C_LIGHT : C_LIGHT * o.p / Math.sqrt(o.p * o.p + m * m); },
+  // высшая ступень удара: в эпохе 1 до снимка электрона — только 1 ⚡
+  lvTop() { return this.ep === 0 && !this.school && !Codex.has('e') ? 1 : LV_N; },
   /** @param {Q} o */
   isQ(o) { return o.sp === 'ph' || o.sp === 'g'; },
   // квантов в мире уже с запасом — области молчат
@@ -1276,7 +1278,11 @@ const Particles = {
     const two = f.cap.length === 2;
     if (two && this.isQ(f.cap[0])) { // пара квантов: ступени удара, каждая — 1 ⚡
       // лестница 1–4 без нуля: взял пару — сразу ступень 1 (1 ⚡), «слабого удара» нет (он только без ⚡)
-      let q = Math.min(1, Math.max(f.q, 1 / LV_N) + dt * (1 + .6 * this.hzAt(P.x, P.y)) / (LV_N * LV_T)); const lv = f.lv || 0, nk = Math.min(LV_N, Math.floor(q * LV_N + 1e-9));
+      // до первого снятого электрона удар только в 1 ⚡: иначе в шаге «электрон» можно уйти в глюон и кварки, а электрон потом
+      // встречают как первое столкновение (живая игра 30.11). Зарядка — следующая глава
+      const top = this.lvTop();
+      let q = Math.min(top / LV_N, Math.max(f.q, 1 / LV_N) + dt * (1 + .6 * this.hzAt(P.x, P.y)) / (LV_N * LV_T)); const lv = f.lv || 0, nk = Math.min(top, Math.floor(q * LV_N + 1e-9));
+      if (top < LV_N && q >= top / LV_N && (f.capT = (f.capT || 0) + dt) > 1.2 && !f.capSaid) { f.capSaid = true; this.float(P.x, P.y - this.hr() - .5, 'удар сильнее откроется после электрона', [200, 230, 255], 13); }
       if (nk > lv) {
         if (this.enOn() && this.en < 1) { q = Math.min(q, (lv + 1) / LV_N - 1e-4); if (!f.dry) { f.dry = true; this.noEnergy(); } }
         else {

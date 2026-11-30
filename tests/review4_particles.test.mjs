@@ -25,16 +25,13 @@ test('№5: ★ эпохи 1, решённые прологом до показ�
   assert.ok(r.includes('6 столкновений'));
 });
 
-test('№8: шаг «Соединить два фотона: электрон» не закрывает удар на 4 ⚡ — только родившийся электрон', () => {
+test('№8: шаг «Соединить два фотона: электрон» — до снимка электрона удар не дотянуть до 4 ⚡: родится электрон (30.11)', () => {
   const g = lit();
   g.ev(PREP.light); g.ev(PREP.hit); g.ev('Cine.clear(); Spot.clear()');
   const step = () => g.ev(`G.stage.steps().find(s => s.t.startsWith('Соединить два фотона')).d`);
-  g.ev(`__hit('ph', 'ph', LV_N)`);
-  assert.ok(g.ev('G.stage.pairs') > 0);
-  g.ev(`G.stage.p.forEach(o => { if (o.sp === 'e') o.dead = true; })`);
-  assert.equal(step(), false, 'струи на 4 ⚡ — не электрон');
-  const r = g.ev(`__hit('ph', 'ph', 1)`);
-  assert.ok(r.born.includes('e'), `родилось: ${r.born}`);
+  assert.equal(step(), false);
+  const r = g.ev(`__hit('ph', 'ph', LV_N)`);
+  assert.ok(r.born.includes('e') && !r.born.includes('g'), `родилось: ${r.born}`);
   assert.equal(step(), true);
 });
 

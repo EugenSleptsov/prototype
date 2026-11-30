@@ -10,6 +10,7 @@ function toField(opts = {}) {
   const g = loadGame(opts);
   g.ev(PREP.start); g.ev(PREP.pump(opts.maxA ?? .9)); g.ev(PREP.light);
   g.ev(`Codex.see('ph')`); g.ev(PREP.hit);
+  g.ev('G.stage.lvTop = () => LV_N'); // механика ступеней — без потолка «до снимка электрона» (его проверяет first_hits)
   return g;
 }
 

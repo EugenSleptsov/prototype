@@ -161,7 +161,7 @@ interface Cell { c: string; glu?: boolean }
 type Hit = (Cell & { k: number; why: string }) | { c: null; glu?: undefined; k: number; why: string };
 
 /** Поле детектора: захваченные, заряд q (0…1), энергия E, ступень lv */
-interface Focus { cap: Q[]; q: number; E: number; lv: number; ang: number; t: number; t2?: number; dry?: boolean; spent?: number; cand?: Q | null; candT?: number; off?: boolean }
+interface Focus { cap: Q[]; q: number; E: number; lv: number; ang: number; t: number; t2?: number; dry?: boolean; spent?: number; cand?: Q | null; candT?: number; off?: boolean; capT?: number; capSaid?: boolean }
 
 type Prof = typeof PROF[number];
 /** Разогрев: зона PROF, температура k (T = k·1 ТэВ), сколько света (heat) */

@@ -34,3 +34,16 @@ test('первый глюон рукой: кварки гаснут, в лавк
   g.step(90);
   assert.equal(g.ev(`G.stage.p.filter(o => !o.dead && SM[o.sp].kind === 'quark').length`), 0, 'струи погасли');
 });
+
+// живая игра 30.11: в шаге «электрон» уходили зарядкой в глюон и кварки, а электрон потом встречали как первое столкновение
+test('до снимка электрона удар только в 1 ⚡; после снимка — все ступени', () => {
+  const g = loadGame({ seed: 3 });
+  g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light); g.ev(`Codex.see('ph')`); g.ev(PREP.hit);
+  const hold = () => JSON.parse(g.ev(`(() => { const S = G.stage; S.en = 9; for (const o of S.p) if (!o.dead && S.isQ(o)) o.dead = true; update(1 / 60);
+    const A = S.mk('ph', false, P.x + .5, P.y, 0, S.T), B = S.mk('ph', false, P.x - .5, P.y, Math.PI, S.T); A.born = B.born = 1; A.cd = B.cd = 2;
+    mouse.clicked = true; mouse.down = true; __step(60 * 9); const r = { lv: S.focus.lv, en: S.en }; mouse.down = false; __step(5); Spot.clear(); Cine.clear(); return JSON.stringify(r); })()`));
+  assert.equal(g.ev(`Codex.has('e')`), false);
+  assert.deepEqual(hold(), { lv: 1, en: 8 }, 'дальше 1 ⚡ не заряжается и ⚡ не тратит');
+  g.ev(`Codex.see('e')`);
+  assert.equal(hold().lv, 4, 'электрон снят — зарядка открыта');
+});

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { loadGame, PREP } from './harness.mjs';
 
 function held(g, k) {
-  g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light); g.ev(`Codex.see('ph')`);
+  g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light); g.ev(`Codex.see('ph')`); g.ev('G.stage.lvTop = () => LV_N');
   return g.ev(`(() => { const S = G.stage; S.en = E_CAP;
     for (const o of S.p) if (!o.dead && Math.hypot(o.x - P.x, o.y - P.y) < S.fr() * 1.6) o.dead = true; update(1 / 60);
     const A = S.mk('ph', false, P.x + .5, P.y, 0, S.T), B = S.mk('ph', false, P.x - .5, P.y, Math.PI, S.T); A.born = B.born = 1; A.cd = B.cd = 2;
