@@ -10,15 +10,23 @@ const toMols = () => {
   return g;
 };
 
-test('«Молекулы» → «Органика»: каждое соединение бульона — горсть частей ×CARRY_K (основание и остов)', () => {
+test('«Молекулы» → «Органика»: фосфат бульона — остовы (×CARRY_K, кольцо из трёх), прочие соединения — основания ×CARRY_K', () => {
   const g = toMols();
-  g.ev(`G.stage.soupList = Array.from({ length: 7 }, () => ({ f: 'CH₄', n: 'метан', v: 60, src: 'hand', star: false }))`);
+  g.ev(`G.stage.soupList = [...Array.from({ length: 7 }, () => ({ f: 'CH₄', n: 'метан', v: 60, src: 'hand', star: false })), ...Array.from({ length: 2 }, () => ({ f: 'HPO₃', n: 'метафосфат', v: 360, src: 'hand', star: false }))]`);
   g.ev('G.stage.endNow(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'organics');
   assert.equal(g.ev('G.stage.startN'), 7 * g.ev('CARRY_K.organics'));
   assert.equal(g.ev(`G.stage.n.filter(o => o.k === 'b').length`), 42);
-  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 's').length`), 42);
-  assert.match(g.ev('G.stage.startMsg'), /соединений 7, каждое ×6: оснований 42, остовов 42/);
+  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 's').length`), 2 * 6 * 3);
+  assert.match(g.ev('G.stage.startMsg'), /из бульона ×6: фосфатов 2, каждый кольцом из 3: остовов 36 · прочих соединений 7: оснований 42/);
+});
+
+test('«Молекулы» → «Органика»: без фосфата остовов мало, их несёт берег', () => {
+  const g = toMols();
+  g.ev(`G.stage.soupList = Array.from({ length: 10 }, () => ({ f: 'CH₄', n: 'метан', v: 60, src: 'hand', star: false }))`);
+  g.ev('G.stage.endNow(); G.trans = 99');
+  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 's').length`), g.ev('O_LOW'));
+  assert.match(g.ev('G.stage.startMsg'), /фосфата нет/);
 });
 
 test('«Органика»: буква в остов — нуклеотид; буква в букву отскакивает; собранную руками букву лужа собирает сама', () => {

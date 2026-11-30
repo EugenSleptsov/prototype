@@ -39,13 +39,17 @@ const ST_NEAR = 2.6, ST_LO = 1, ST_HI = 1.6, ST_M0 = 8, ST_M1 = 100, ST_OVER = .
 // Гелий недр: доля ⁴He в ядре на старте — твоя Y с «Ядер» (раньше недра сами доводили её до ~55 %, и Y ничего не решала);
 // дальше водород выгорает в гелий: доля растёт к ST_HEMAX как HEMAX − (HEMAX − Y)·e^(−t/τ), τ = ST_HTAU (тяжёлая жжёт быстрее);
 // не выше ST_HEMAX — протоны нужны азоту (¹²C + p, ¹³C + p). ST_WARN с до сверхновой — предупреждение
-const ST_LIFE = [170, 75], ST_BF = [.85, .55], ST_GAP = [.8, 1.2], ST_HBURN = [5, 2.2], ST_NUCN = [15, 26], ST_OCOOL = 1.15, ST_HE0 = .25;
+const ST_ZZMAX = 4.6, ST_LIFE = [170, 75], ST_BF = [.85, .55], ST_GAP = [.8, 1.2], ST_HBURN = [5, 2.2], ST_NUCN = [15, 26], ST_OCOOL = 1.15, ST_HE0 = .25;
 // тройная альфа сильно зависит от жара: раз в сколько секунд ⁴He сами слипаются в ⁸Be (ST_BE) и бросает закон (ST_3A) — лёгкая реже
 const ST_HTAU = [60, 25], ST_HEMAX = .7, ST_WARN = 20, ST_BE = [3.6, 1.8], ST_3A = [2.4, 1.1];
 // накопить к сверхновой: ¹²C, ¹⁶O, ¹⁴N. Было 2, 2, 1 — владелец: «это же смешно, очень мало»; цель ×2,5 (13 ядер вместо 5),
 // и сроки звёзд выше (ST_LIFE было [130, 50]): обычный игрок успевает на обеих, тяжёлая быстрее, медленный на тяжёлой — нет
-const ST_NEED = { '6,6': 5, '8,8': 5, '7,7': 3 };
-Object.assign(NUC_NAME, { '4,4': ['⁸Be', 'бериллий-8'], '6,6': ['¹²C', 'углерод-12'], '6,7': ['¹³C', 'углерод-13'], '7,7': ['¹⁴N', 'азот-14'], '8,8': ['¹⁶O', 'кислород-16'] });
+// фосфор и сера (автор 30.11: «раз есть фосфаты, значит фосфор и серу где-то надо создать»): горение кислорода
+// ¹⁶O + ¹⁶O → ³¹P + p, затем ³¹P + p → ³²S. Цель — один ³¹P (в «Атомах» ×2: фосфат РНК); ³²S — ★ (ещё два ¹⁶O: с серой
+// в цели тяжёлая звезда не успевала ни разу из шести), иначе серу в «Атомы» несёт пыль соседних сверхновых
+const ST_NEED = { '6,6': 5, '8,8': 5, '7,7': 3, '15,16': 1 };
+Object.assign(NUC_NAME, { '4,4': ['⁸Be', 'бериллий-8'], '6,6': ['¹²C', 'углерод-12'], '6,7': ['¹³C', 'углерод-13'], '7,7': ['¹⁴N', 'азот-14'], '8,8': ['¹⁶O', 'кислород-16'], '15,16': ['³¹P', 'фосфор-31'], '16,16': ['³²S', 'сера-32'] });
+Object.assign(NUC_HALO, { 15: [255, 160, 60], 16: [250, 230, 70] }); // фосфор оранжевый, сера жёлтая — как атомы «Атомов»
 
 const Stars = {
   key: 'stars', name: 'Звёзды', bg: [26, 10, 18], sling: true,
@@ -123,16 +127,19 @@ const Stars = {
     if (has('6,6', '2,2')) return { out: [[8, 8]] };
     if (has('6,6', '1,0')) return { out: [[6, 7]], why2: 'через ¹³N → ¹³C' };
     if (has('6,7', '1,0')) return { out: [[7, 7]] };
+    if (has('8,8', '8,8')) return { out: [[15, 16]], p: 1, why2: '+ протон' };
+    if (has('15,16', '1,0')) return { out: [[16, 16]] };
     if (has('1,0', '1,0')) return { why: 'p + p: в звезде это годы' };
     if (has('2,2', '1,0')) return { why: 'ядер с массой 5 нет' };
-    if (ka === '8,8' || kb === '8,8' || ka === '7,7' || kb === '7,7') return { why: 'дальше — Ne, Mg… до железа: звезда куёт сама, позже' };
+    if (['7,7', '8,8', '15,16', '16,16'].some(k => ka === k || kb === k)) return { why: 'дальше Ne, Mg… до железа звезда куёт сама, позже' };
     return { why: 'такие не связываются' };
   },
   // в ядре звезды горячо — барьер ниже (×bf: тяжёлая звезда горячее); в прохладных недрах лёгкой ⁴He + ¹²C → ¹⁶O ещё труднее
+  // Горение кислорода — в самой горячей глубине: барьер O + O как у √(Z·Z) = ST_ZZMAX, иначе рогатка лёгкой звезды не добросит
   vBar(a, b) {
     const zz = a.Z * b.Z; if (!zz) return 0;
     const co = (a.Z === 6 && b.Z === 2) || (a.Z === 2 && b.Z === 6) ? lerp(ST_OCOOL, 1, this.mu ?? .5) : 1;
-    return (2 + 2.5 * Math.sqrt(zz)) * (this.bf ?? .7) * co * N_SPD;
+    return (2 + 2.5 * Math.min(Math.sqrt(zz), ST_ZZMAX)) * (this.bf ?? .7) * co * N_SPD;
   },
   vMax(a, b) { return this.vBar(a, b) + 6 * N_SPD * lerp(ST_GAP[0], ST_GAP[1], this.mu ?? .5); }, // окно слияния: в прохладных недрах уже
   fragile(a, b) { return nkey(a) === '4,4' ? a : nkey(b) === '4,4' ? b : null; },
@@ -147,6 +154,8 @@ const Stars = {
     const o = this.mk(Z, N, x, y, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4); o.age = 1; o.nb = .8; o.mine = true;
     if (Z === 4) { o.life = BE_LIFE; this.spot(o, 'Тройная альфа', '⁸Be живёт миг — дуга вокруг. Успей бросить в него ещё ⁴He: выйдет ¹²C. Сильный удар ⁸Be разобьёт'); }
     if (Z === 6 && N === 7) this.spot(o, 'Цикл CNO', '¹²C взял протон: через ¹³N вышел ¹³C. Ещё протон — ¹⁴N, азот. Протоны в недрах выгорают в гелий — не тяни');
+    if (j.r.p) { const q = this.mk(1, 0, x + .5, y, -o.vy + randn() * .5, o.vx + randn() * .5); q.age = 1; q.nb = .8; q.mine = true; }
+    if (Z === 15) this.spot(o, 'Горение кислорода', 'два ¹⁶O слились: вышел ³¹P, фосфор, и лишний протон. Брось протон в ³¹P: выйдет ³²S, сера. Фосфор нужен жизни для РНК, сера для белков');
     const k = nkey(o);
     if (ST_NEED[k] || k === '6,7') { if (hand) this.made.hand++; else this.made.auto++; }
     this.gain(o, src);
@@ -174,7 +183,8 @@ const Stars = {
   },
   cnt(k) { return this.o.filter(o => !o.dead && nkey(o) === k).length; },
   // сколько ¹²C нужно ещё: цель по углероду и по одному на каждый недостающий O и N (¹³C — уже на пути к азоту)
-  cWant() { const n = k => this.cnt(k), N = ST_NEED; return N['6,6'] + Math.max(0, N['8,8'] - n('8,8')) + Math.max(0, N['7,7'] - n('7,7') - n('6,7')); },
+  // и по два O на каждый недостающий ³¹P (³²S — из ³¹P)
+  cWant() { const n = k => this.cnt(k), N = ST_NEED, p = Math.max(0, N['15,16'] + Math.max(0, (N['16,16'] || 0) - n('16,16')) - n('15,16')); return N['6,6'] + Math.max(0, N['8,8'] + 2 * p - n('8,8')) + Math.max(0, N['7,7'] - n('7,7') - n('6,7')); },
   // отмена (правая кнопка, X, Esc, ✕): в газе — яма без решения (облако не зажигается), в недрах — бросок рогатки
   drop() { if (this.phase === 'gas') { if (!this.well) return false; mouse.cancel = true; mouse.down = false; return true; } return this.sl.drop(); },
   canDrop() { return this.phase === 'gas' ? !!this.well : this.sl.canDrop(); },
@@ -461,10 +471,10 @@ const Stars = {
     }
     fxFlash(cx, cy, 10, [255, 250, 230], 1.6); fxRing(cx, cy, 2, [255, 220, 160], 30, 2);
     Sfx.play('overheat'); Sfx.play('segment');
-    if (this.failed && !this.lastStar()) { this.offKeep = new Set(this.uniOff); msg('Звезда догорела, не накопив C, N, O: сверхновая! Её пепел — облако для новой звезды'); return; }
+    if (this.failed && !this.lastStar()) { this.offKeep = new Set(this.uniOff); msg('Звезда догорела, не накопив C, N, O, P, S: сверхновая! Её пепел — облако для новой звезды'); return; }
     if (this.failed) { // последняя звезда — уровень кончился без цели: ядра — атомам, чего нет — принесёт пыль
       this.tickStars(true);
-      msg(`Звезда ${this.starN + 1} догорела, не накопив C, N, O: сверхновая! Звёзд больше не будет — выкованное разлетается к атомам, недостающее принесёт пыль соседних сверхновых`);
+      msg(`Звезда ${this.starN + 1} догорела, не накопив C, N, O, P, S: сверхновая! Звёзд больше не будет — выкованное разлетается к атомам, недостающее принесёт пыль соседних сверхновых`);
       return;
     }
     this.tickStars(true);
@@ -494,8 +504,8 @@ const Stars = {
     if (!this.lastStar()) msg(`Звезда ${this.starN + 1}: из пепла прошлой — собери облако снова. В нём уже её C, N, O и больше гелия (${Math.round(he * 100)} %)`);
     Spot.show({ x: P.x, y: P.y }, 'Новая звезда из пепла', 'не успел к сверхновой: собери облако снова. Зелёный пепел: C, N, O прошлой звезды. Перебор развеет его', ST_NEAR * 2);
     if (this.lastStar()) { // предел кругов — новое понятие: стоп-кадр
-      msg(`Звезда ${this.starN + 1} последняя: если не успеет к C, N, O, уровень кончится без бонуса`);
-      Spot.show({ x: P.x, y: P.y }, 'Последняя звезда', `звёзд не больше ${ST_TRIES}. Если и эта догорит без C, N, O,\nуровень кончится без бонуса. Чего она не выкует,\nв «Атомы» принесёт пыль соседних сверхновых, позже и реже`, ST_NEAR * 2);
+      msg(`Звезда ${this.starN + 1} последняя: если не успеет к C, N, O, P, S, уровень кончится без бонуса`);
+      Spot.show({ x: P.x, y: P.y }, 'Последняя звезда', `звёзд не больше ${ST_TRIES}. Если и эта догорит без C, N, O, P, S,\nуровень кончится без бонуса. Чего она не выкует,\nв «Атомы» принесёт пыль соседних сверхновых, позже и реже`, ST_NEAR * 2);
     }
   },
   // эта звезда — последняя попытка (ST_TRIES)
@@ -535,8 +545,9 @@ const Stars = {
       { t: 'Сделать углерод', h: `⁴He в ⁴He → ⁸Be (живёт миг), затем в него ещё ⁴He${this.phase === 'core' && this.heCore() < .2 ? ' · гелия мало: водород выгорает в него (4p → ⁴He)' : ''}`, items: [['⁸Be', s.has('4,4')], ['¹²C', s.has('6,6')]], s: 'углерод', d: s.has('6,6') },
       { t: 'Сделать кислород', h: 'бросить ⁴He в ¹²C', s: 'кислород', d: s.has('8,8') },
       { t: 'Сделать азот', h: 'бросить протон в ¹²C, потом ещё один', items: [['¹³C', s.has('6,7')], ['¹⁴N', s.has('7,7')]], s: 'азот', d: s.has('7,7') },
+      { t: 'Сделать фосфор', h: 'бросить ¹⁶O в ¹⁶O, нужен сильный бросок: выйдет ³¹P и протон. Протон в ³¹P даст ³²S, серу', s: 'фосфор', d: s.has('15,16') },
       { t: 'Сформировать закон «Звёздный синтез»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'} за ${ST_COST} ✦`, s: 'звёздный синтез', d: this.rs.syn > 0, res: 'syn' },
-      { t: 'Накопить на сверхновую', h: `C, N, O — для жизни${this.rs.syn ? ' (закон куёт углерод, сколько не хватает; кислород и азот — ты)' : ''}; дальше до железа звезда догорит сама, железное ядро схлопнется — и взрыв разнесёт их`, items: Object.entries(ST_NEED).map(([k, m]) => [`${NUC_NAME[k][0]} ${Math.min(n(k), m)}/${m}`, n(k) >= m]), pr: Object.entries(ST_NEED).reduce((a, [k, m]) => a + Math.min(n(k), m), 0), s: 'сверхновая', d: Object.keys(ST_NEED).every(k => n(k) >= ST_NEED[k]) },
+      { t: 'Накопить на сверхновую', h: `C, N, O, P, S — для жизни${this.rs.syn ? ' (закон куёт углерод, сколько не хватает; кислород и азот — ты)' : ''}; дальше до железа звезда догорит сама, железное ядро схлопнется — и взрыв разнесёт их`, items: Object.entries(ST_NEED).map(([k, m]) => [`${NUC_NAME[k][0]} ${Math.min(n(k), m)}/${m}`, n(k) >= m]), pr: Object.entries(ST_NEED).reduce((a, [k, m]) => a + Math.min(n(k), m), 0), s: 'сверхновая', d: Object.keys(ST_NEED).every(k => n(k) >= ST_NEED[k]) },
     ];
   },
   starPool() {
@@ -546,6 +557,7 @@ const Stars = {
       // лёгкая звезда — своя награда (REVIEW_DESIGN §5 п. 9): недра прохладнее, барьер выше, но успеть к сверхновой — ★.
       // Зажечь своей рукой: схлопнувшееся само облако (8 M☉) не в счёт
       { t: `лёгкая звезда до ${ST_LIGHT} M☉ дошла до сверхновой`, ok: () => this.doneAt !== null && !this.failed && !this.autoIgn && (this.Ms ?? 99) <= ST_LIGHT, grp: 'mass' },
+      { t: 'выковать серу ³²S', ok: () => this.seen.has('16,16') },
       { t: 'без отскоков от барьера', bad: () => this.st.bounce > 0, atEnd: true },
       { t: 'без разбитых ⁸Be', bad: () => this.st.shat > 0, atEnd: true },
       { t: `быстрее ${fmtClock(ST_PAR)}`, bad: () => this.clock > ST_PAR, atEnd: true },
@@ -555,14 +567,14 @@ const Stars = {
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 2, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   tally() {
     const n = this.made.hand + this.made.auto;
-    return { name: 'Звёзды', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['¹²C · ¹⁶O · ¹⁴N', `${this.cnt('6,6')} · ${this.cnt('8,8')} · ${this.cnt('7,7')}`], ['выковано рогаткой', this.made.hand], ['выковано звездой', this.made.auto], ...(this.starN ? [[this.failed ? 'звёзд сгорело' : 'звёзд до цели', this.starN + 1]] : []), ...(this.first ? [['с первой звезды', '+' + ST_FIRST, 'tb']] : [])], auto: [this.made.auto, n], stars: this.stars };
+    return { name: 'Звёзды', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['¹²C · ¹⁶O · ¹⁴N · ³¹P · ³²S', `${this.cnt('6,6')} · ${this.cnt('8,8')} · ${this.cnt('7,7')} · ${this.cnt('15,16')} · ${this.cnt('16,16')}`], ['выковано рогаткой', this.made.hand], ['выковано звездой', this.made.auto], ...(this.starN ? [[this.failed ? 'звёзд сгорело' : 'звёзд до цели', this.starN + 1]] : []), ...(this.first ? [['с первой звезды', '+' + ST_FIRST, 'tb']] : [])], auto: [this.made.auto, n], stars: this.stars };
   },
   cheat() {
     this.cheated = true;
     if (this.phase === 'gas') this.ignite(P.x, P.y);
-    for (const k of ['4,4', '6,6', '6,7', '7,7', '8,8']) this.seen.add(k);
-    for (const k of ['4,4', '6,6', '6,7', '7,7', '8,8']) Codex.note('n:' + k);
-    for (const [k, n] of Object.entries(ST_NEED)) for (let i = 0; i < n; i++) { const [Z, N] = k.split(',').map(Number); const o = this.mk(Z, N, P.x + rnd(-4, 4), P.y + rnd(-4, 4)); o.age = 1; o.mine = true; }
+    for (const k of ['4,4', '6,6', '6,7', '7,7', '8,8', '15,16', '16,16']) this.seen.add(k);
+    for (const k of ['4,4', '6,6', '6,7', '7,7', '8,8', '15,16', '16,16']) Codex.note('n:' + k);
+    for (const [k, n] of Object.entries({ ...ST_NEED, '16,16': 1 })) for (let i = 0; i < n; i++) { const [Z, N] = k.split(',').map(Number); const o = this.mk(Z, N, P.x + rnd(-4, 4), P.y + rnd(-4, 4)); o.age = 1; o.mine = true; }
     this.rs.syn = 1;
   },
 

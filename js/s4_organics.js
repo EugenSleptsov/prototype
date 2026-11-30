@@ -22,6 +22,9 @@ const O_VMAX = 36, O_EA = 9;
 const O_COOL = 20, O_WARM = 6;
 // сырьё: без «Молекул» — O_START нуклеотидов; меньше O_LOW свободных — приток с берега по одному раз в O_DRIP с
 const O_START = 54, O_LOW = 14, O_DRIP = 3;
+// остовы — из фосфата бульона (автор 30.11: «раз есть фосфаты, значит фосфор и серу где-то надо создать»): каждый HPO₃
+// ×CARRY_K, и в луже он кольцо из трёх фосфатов (триметафосфат) — O_RING остовов; основания — из прочих соединений ×CARRY_K
+const O_RING = 3;
 // сборка нуклеотидов: собранную руками букву лужа собирает сама — раз в O_NAUTO с, основание и остов не дальше O_NAUTO_R
 const O_NAUTO = 1.5, O_NAUTO_R = 8;
 const O_LIFE = 420, O_WARN = 30, O_GOAL = 8, O_COST = [25, 40], O_AUTO = 2.5;
@@ -60,14 +63,19 @@ const Orgs = {
     this.st = { bonds: 0, ext: 0, pairs: 0, bad: 0, dup: 0, split: 0, hand: 0, auto: 0, cleanDup: 0, long: 0, tear: 0, pop: 0, best: 0, swept: 0, ntHand: 0, ntAuto: 0 }; this.made = new Set(); this.nAutoT = O_NAUTO; this.propsShown = false; this.warm = false; this.cyc = 0; this.warned = false; this.life = O_LIFE;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
-    // сырьё из бульона: каждое соединение бульона — горсть частей (×CARRY_K): основание и остов на каждый будущий нуклеотид
-    const soup = prev && prev.soupList ? prev.soupList.length : null;
-    this.fromSoup = soup; this.startN = soup === null ? O_START : Math.max(O_LOW, soup * CARRY_K.organics);
+    // сырьё из бульона: каждое соединение — горсть частей (×CARRY_K): фосфат HPO₃ — остовы (кольцо из O_RING), прочие — основания
+    const soup = prev && prev.soupList ? prev.soupList.length : null, K = CARRY_K.organics;
+    const phos = prev && prev.soupList ? prev.soupList.filter((/** @type {any} */ x) => x.f === 'HPO₃').length : 0;
+    this.fromSoup = soup; this.phos = phos;
+    this.startN = soup === null ? O_START : Math.max(O_LOW, (soup - phos) * K);
+    this.startS = soup === null ? O_START : phos ? phos * K * O_RING : O_LOW;
     const at = () => { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * O_POOL * .8; return [this.C.x + Math.cos(a) * d, this.C.y + Math.sin(a) * d]; };
-    for (let i = 0; i < this.startN; i++) { const [bx, by] = at(), [sx, sy] = at(); this.addPart('b', NT_L[i % 4], bx, by); this.addPart('s', '', sx, sy); }
-    const parts = `оснований ${this.startN}, остовов ${this.startN}`;
+    for (let i = 0; i < this.startN; i++) { const [bx, by] = at(); this.addPart('b', NT_L[i % 4], bx, by); }
+    for (let i = 0; i < this.startS; i++) { const [sx, sy] = at(); this.addPart('s', '', sx, sy); }
+    const parts = `оснований ${this.startN}, остовов ${this.startS}`;
     this.startMsg = soup === null ? `с нуля: в луже ${parts}`
-      : soup ? `из бульона: соединений ${soup}, каждое ×${CARRY_K.organics}: ${parts}` : `бульон пуст: ${parts}, остальное принесёт приток с берега`;
+      : !soup ? `бульон пуст: ${parts}, остальное принесёт приток с берега`
+        : `из бульона ×${K}: ${phos ? `фосфатов ${phos}, каждый кольцом из ${O_RING}: остовов ${this.startS}` : `фосфата нет: остовов ${this.startS}, их принесёт берег`} · прочих соединений ${soup - phos}: оснований ${this.startN}`;
     this.shown = false;
     this.stars = pickStars(this.starPool());
     this.sl = new Sling(this);

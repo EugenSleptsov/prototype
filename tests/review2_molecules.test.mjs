@@ -20,7 +20,7 @@ const BUILD = `globalThis.__build = (plan) => { const S = G.stage; for (const m 
   for (let i = 0; i < mol.atoms.length; i++) for (let k = 0; k < mol.atoms[i].b.length; k++) if (mol.atoms[i].b[k] < 0) {
     const h = S.newMol('H', P.x + 40, P.y); h.age = 2; if (!S.merge(mol, i, k, h, 0, 0, 'hand')) h.dead = true; }
   S.m = S.m.filter(m => !m.dead); return { f: S.formula(mol), id: S.ident(mol) && S.ident(mol).f, free: S.freeSlots(mol) }; };`;
-const heavyFree = `G.stage.m.filter(m => !m.dead && m.atoms.length === 1 && 'CNO'.includes(m.atoms[0].el))`;
+const heavyFree = `G.stage.m.filter(m => !m.dead && m.atoms.length === 1 && ['C', 'N', 'O', 'P', 'S'].includes(m.atoms[0].el))`;
 
 test('второе ревью № 7: диметиловый эфир CH₃–O–CH₃ — соединение каталога и органика; этанол — отдельно', () => {
   const g = toMols(); g.ev('G.stage.tide = () => {}; G.stage.autoChem = () => {}'); g.ev(BUILD);
@@ -51,13 +51,13 @@ test('второе ревью № 6: твои C, N, O из «Атомов» — 
     for (const [Z, n] of [[6, 3], [7, 2], [8, 4]]) for (let j = 0; j < n; j++, k++) S.ions.push(Object.assign(S.ion(Z, P.x + (k % 3 - 1) * 1.2, P.y + ((k / 3 | 0) - 1) * 1.2, 1), { ne: Z, mine: true })); })()`);
   g.ev('advance(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'molecules');
-  assert.deepEqual(J(g, 'G.stage.brought'), { C: 9, N: 6, O: 12 }, 'каждый одетый ×3');
+  assert.deepEqual(J(g, 'G.stage.brought'), { C: 9, N: 6, O: 12, P: 0, S: 0 }, 'каждый одетый ×3');
   assert.equal(g.ev(`${heavyFree}.length`), 27, 'в бульоне — ровно твои тяжёлые: Вселенная своих не подложила');
   assert.ok(g.ev(`${heavyFree}.every(m => m.mine)`));
   g.step(2);
   const fl = g.ev(`G.stage.floats.map(f => f.txt)`);
   assert.ok(fl.includes('из «Атомов» (каждый одетый ×3): C ×9 · N ×6 · O ×12'), fl.join(' | '));
-  assert.ok(fl.includes('всё своё; приток — водород, тяжёлые редко'), fl.join(' | '));
+  assert.ok(fl.includes('P, S — притоком, по одному и не сразу'), fl.join(' | ')); // фосфор и сера (урок 93): не одеты — приток
   // израсходовал своё — следующий тяжёлый придёт не раньше M_DRIP с
   g.ev('G.stage.autoChem = () => {}'); g.step(60);
   g.ev(`for (const m of ${heavyFree}) m.dead = true; G.stage.m = G.stage.m.filter(m => !m.dead); globalThis.__t0 = G.stage.clock;
@@ -74,7 +74,7 @@ test('второе ревью № 6: пустой перенос — тяжёл�
   const g = toAtoms(5);
   g.ev('for (const i of G.stage.ions) i.ne = 0'); // в «Атомах» не нейтрализовал ничего
   g.ev('advance(); G.trans = 99');
-  assert.deepEqual(J(g, 'G.stage.brought'), { C: 0, N: 0, O: 0 });
+  assert.deepEqual(J(g, 'G.stage.brought'), { C: 0, N: 0, O: 0, P: 0, S: 0 });
   assert.equal(g.ev(`G.stage.m.filter(m => m.atoms.some(a => a.el !== 'H')).length`), 0, 'газ Вселенной — водород');
   g.ev(`globalThis.__new = []; const nm = G.stage.newMol.bind(G.stage); G.stage.newMol = (el, x, y) => { if (el !== 'H') __new.push([el, G.stage.clock]); return nm(el, x, y); }`);
   g.step(2);
@@ -128,9 +128,9 @@ test('второе ревью № 6: с титула — стартовый на
   g.ev(`jumpTo(STAGES.findIndex(s => s.key === 'molecules'))`);
   assert.equal(g.ev('G.stage.brought'), null);
   const n = el => g.ev(`${heavyFree}.filter(m => m.atoms[0].el === '${el}').length`);
-  assert.deepEqual([n('C'), n('N'), n('O')], [2, 2, 3]);
-  assert.equal(g.ev(`G.stage.m.filter(m => m.atoms.some(a => a.el !== 'H')).length`), 7, 'кроме набора — водород');
+  assert.deepEqual([n('C'), n('N'), n('O'), n('P'), n('S')], [2, 2, 3, 1, 1]);
+  assert.equal(g.ev(`G.stage.m.filter(m => m.atoms.some(a => a.el !== 'H')).length`), 9, 'кроме набора — водород');
   g.step(2);
   const fl = g.ev(`G.stage.floats.map(f => f.txt)`);
-  assert.ok(fl.includes('с нуля: стартовый набор C ×2 · N ×2 · O ×3'), fl.join(' | '));
+  assert.ok(fl.includes('с нуля: стартовый набор C ×2 · N ×2 · O ×3 · P ×1 · S ×1'), fl.join(' | '));
 });

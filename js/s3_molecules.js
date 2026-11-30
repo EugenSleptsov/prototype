@@ -29,6 +29,9 @@ const CHEM = {
   O: { r: 9.2, c: [240, 70, 60], s: [0, 104.5], m: 16 },
   F: { r: 9, c: [150, 240, 100], s: [0], m: 19 },
   Ne: { r: 9, c: [255, 150, 120], s: [], m: 20 },
+  // фосфор — пять связей (в плоскости через 72°), сера — две, как кислород (угол H₂S 92°)
+  P: { r: 11, c: [255, 160, 60], s: [0, 72, 144, 216, 288], m: 31 },
+  S: { r: 10.6, c: [250, 230, 70], s: [0, 92], m: 32 },
 };
 // M_SURE — запас пунктира над барьером: цель за полёт дрожит (тепловое движение), и удар «впритык» приходит на 1–3 % слабее
 const TOL = .42, M_VMAX = 70, BREAK_V = 52, M_MINE = 8, M_STERIC = .8, M_STERIC_H = .5, M_SURE = 1.5; // M_STERIC — насколько атомы могут сблизиться (доля суммы радиусов) // M_MINE — сколько секунд Вселенная не трогает то, что ты брал
@@ -55,8 +58,11 @@ const CROWN = 'NH₂CH₂COOH';
 // в кадр не досыпает: её газ — водород, а недостающий C, N или O она приносит по одному из-за края, не раньше M_DRIP0 с
 // от входа и не чаще раза в M_DRIP с (раньше приток держал C ≥ 2, N ≥ 2, O ≥ 3 всегда — и неважно было, что ты принёс).
 // M_HEAVY — сколько свободных атомов в кадре считать «хватает»; M_START — стартовый набор, если уровень открыт с титула
-const M_HEAVY = /** @type {[string, number][]} */ ([['C', 2], ['N', 2], ['O', 3]]), M_DRIP0 = 6, M_DRIP = 4;
-const M_START = /** @type {Record<string, number>} */ ({ C: 2, N: 2, O: 3 });
+const M_HEAVY = /** @type {[string, number][]} */ ([['C', 2], ['N', 2], ['O', 3], ['P', 1], ['S', 1]]), M_DRIP0 = 6, M_DRIP = 4;
+const M_START = /** @type {Record<string, number>} */ ({ C: 2, N: 2, O: 3, P: 1, S: 1 });
+// фосфат и сера в бульоне (автор 30.11: «раз есть фосфаты, значит фосфор и серу где-то надо создать»): HPO₃ — фосфат
+// для остовов РНК («Органика»: каждый ×CARRY_K, в кольце по три), H₂S — сера для будущих белков
+const M_PHOS = 2, M_SULF = 1, PHOS = 'HPO₃', SULF = 'H₂S';
 const M_U = 5, M_VIEW = 78, M_DENS = .0008, M_CAP = 40, M_COST = 20; // плотность газа: тяжёлые C, N, O должны быть видны среди водорода
 // бульон — M_SOUP молекул с C, N или O; законы «Синтез» варят не больше M_SOUP_UNI из них, остальное — рогаткой
 // (урок 33: закон не проходит уровень сам; раньше без единого касания бульон доходил до 10/10 за 105–136 с)
@@ -70,7 +76,7 @@ const M_SV = 30, M_SV_STAR = 1.5;
 // Окно: облако, где варится бульон, сжимается — через M_LIFE с в нём зажигается звезда, и её ультрафиолет рвёт молекулы.
 // Не успел сварить бульон — уровень кончается без бонуса (как звезда, догоревшая до цели); M_WARN — последние секунды красным.
 // 5 минут: бот, который варит бульон, с пустым переносом проходит за 140–260 с (на бедном тяжёлыми сиде — 450–480)
-const M_LIFE = 300, M_WARN = 30;
+const M_LIFE = 360, M_WARN = 30; // 300 → 360: шаг «Фосфат и сера» (урок 93)
 // испытания ★: бульон быстрее M_STAR_T с, M_STAR_HAND из 10 рогаткой, ценность M_STAR_V, M_STAR_OWN соединения с атомом твоей звезды
 const M_STAR_T = 180, M_STAR_HAND = 7, M_STAR_V = 1600, M_STAR_OWN = 3; // ценность 900 → 1600: та же планка при новой цене (обычный бульон стал ×1,8)
 // соединения — {f: формула, n: название, c: состав, mb: кратная связь в ней (2 — двойная, 3 — тройная)}
@@ -86,6 +92,8 @@ const COMP = [
   { f: 'C₂H₄', n: 'этилен', c: { C: 2, H: 4 }, mb: 2 }, { f: 'C₂H₂', n: 'ацетилен', c: { C: 2, H: 2 }, mb: 3 },
   // этап 3: формамид H–C(=O)–NH₂ и глицин NH₂–CH₂–C(=O)–OH (у составов есть и другие строения — их опознаёт каркас SK)
   { f: 'HCONH₂', n: 'формамид', c: { C: 1, H: 3, N: 1, O: 1 }, mb: 2 }, { f: 'NH₂CH₂COOH', n: 'глицин', c: { C: 2, H: 5, N: 1, O: 2 }, mb: 2 },
+  // сера и фосфор: сероводород H–S–H и метафосфат O=P(=O)–OH
+  { f: 'H₂S', n: 'сероводород', c: { H: 2, S: 1 } }, { f: 'HPO₃', n: 'метафосфат', c: { H: 1, P: 1, O: 3 }, mb: 2 },
 ];
 // Строение соединений — каркас из тяжёлых атомов и связей между ними [i, j, кратность]; водород садится на свободные
 // связи каркаса. По нему «Синтез» строит только то, что ведёт к цели: кусок должен быть частью готовой молекулы
@@ -98,8 +106,9 @@ const SK = {
   'O₂': [['O', 'O'], [[0, 1, 2]]], 'N₂': [['N', 'N'], [[0, 1, 3]]], 'CO₂': [['O', 'C', 'O'], [[0, 1, 2], [1, 2, 2]]], 'H₂CO': [['C', 'O'], [[0, 1, 2]]],
   'HCN': [['C', 'N'], [[0, 1, 3]]], 'C₂H₄': [['C', 'C'], [[0, 1, 2]]], 'C₂H₂': [['C', 'C'], [[0, 1, 3]]],
   'HCONH₂': [['C', 'O', 'N'], [[0, 1, 2], [0, 2, 1]]], 'NH₂CH₂COOH': [['N', 'C', 'C', 'O', 'O'], [[0, 1, 1], [1, 2, 1], [2, 3, 2], [2, 4, 1]]],
+  'H₂S': [['S'], []], 'HPO₃': [['P', 'O', 'O', 'O'], [[0, 1, 2], [0, 2, 2], [0, 3, 1]]],
 };
-const VAL = /** @type {Record<string, number>} */ ({ H: 1, C: 4, N: 3, O: 2 });
+const VAL = /** @type {Record<string, number>} */ ({ H: 1, C: 4, N: 3, O: 2, P: 5, S: 2 });
 // Кусок {el: [], b: [[i, j, кратность]]} — часть соединения f? Каркас куска ложится на каркас цели (те же элементы, те же
 // связи той же кратности, без лишних связей внутри), водорода у каждого тяжёлого — не больше, чем у него в цели.
 /** @param {string} f @param {{ el: string[], b: number[][] }} pc */
@@ -180,10 +189,10 @@ const Mols = {
     this.m = []; this.t = 0; this.clock = 0; this.hints = []; this.lowEMsgT = 0; this.floats = []; this.tk = {}; this.banner = -1.5;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.found = []; this.res = new Set(); this.autoCd = 1; this.doneAt = null; this.cheated = false;
     this.st = { bonds: 0, broke: 0, auto: 0, hand: 0, soup: 0, soupU: 0, soupV: 0, soupStar: 0, triple: 0, tear: 0, cut: 0 }; this.tore = false;
-    this.life = M_LIFE; this.crownAt = null; this.endWait = 0; this.cloudSpot = false; this.failed = false; this.warned = false; this.ignite = -1; this.igAt = [0, 0]; this.soupList = [];
+    this.life = M_LIFE; this.crownAt = null; this.endWait = 0; this.cloudSpot = false; this.psSpot = false; this.failed = false; this.warned = false; this.ignite = -1; this.igAt = [0, 0]; this.soupList = [];
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     // brought — сколько твоих нейтральных C, N, O пришло из «Атомов» (null — уровень открыт с титула); dripT — до следующего тяжёлого от Вселенной
-    this.brought = prev && prev.ions ? { C: 0, N: 0, O: 0 } : null; this.dripT = M_DRIP0; this.broughtShown = false; this.starN = 0;
+    this.brought = prev && prev.ions ? { C: 0, N: 0, O: 0, P: 0, S: 0 } : null; this.dripT = M_DRIP0; this.broughtShown = false; this.starN = 0;
     // атомы с прошлого уровня — на своих местах: мир растягивается в M_U раз, камера — во столько же отъезжает
     if (prev && prev.ions) {
       rescale(M_U, P.x, P.y, []);
@@ -438,6 +447,7 @@ const Mols = {
     if (src === 'hand') {
       host.mine = true; host.mineT = this.t; this.st.bonds++;
       // очков за связь нет (раньше +40 за каждую — с бесконечным притоком H это печатало очки): очки — за вехи (шаги, ★, уровень)
+      if (!this.psSpot && host.atoms.some((/** @type {any} */ a) => a.el === 'P' || a.el === 'S')) { this.psSpot = true; this.spot(host, 'Фосфор и сера', 'фосфор держит пять связей, сера две, как кислород. Фосфор с тремя O и одним H: метафосфат, из него остовы РНК. Сера с двумя H: сероводород'); }
       if (this.st.bonds === 1) this.spot(host, 'Связь', 'общая пара электронов. Сколько связей держит атом — валентность: H — 1, O — 2, N — 3, C — 4. Все заняты и молекула из каталога — открытие');
     }
     if (this.freeSlots(host)) return;
@@ -451,7 +461,7 @@ const Mols = {
     // в бульон — чья молекула: рукой хотя бы половина связей; начатое тобой и достроенное законом сверх его доли — твоё
     const hb = host.hb || 0; let own = !src ? src : hb * 2 >= hb + (host.ab || 0) ? 'hand' : 'auto';
     if (own === 'auto' && hb > 0 && this.st.soupU >= M_SOUP_UNI) own = 'hand';
-    if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `молекула с C, N или O — в бульон: ценность — тяжёлые атомы × связи. ${M_SOUP} — бульон готов; законы сварят не больше ${M_SOUP_UNI}`);
+    if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `молекула с тяжёлым атомом — в бульон: ценность — тяжёлые атомы × связи. ${M_SOUP} — бульон готов; законы сварят не больше ${M_SOUP_UNI}`);
     if (heavy(cp) && own === 'auto' && this.st.soupU < M_SOUP_UNI && this.st.soup < M_SOUP) {
       this.st.soupU++; sv = this.toSoup(host, cp, 'auto');
       if (this.st.soupU === M_SOUP_UNI) tipMsg('mols:soupU', `Законы сварили ${M_SOUP_UNI} из ${M_SOUP}: остальное бульону — рогаткой`);
@@ -883,9 +893,12 @@ const Mols = {
       { t: 'Открыть 4 соединения', h: 'аммиак NH₃, метан CH₄, перекись H₂O₂…', items: fd.slice(0, 6).map(f => [f, true]), p: [Math.min(fd.length, 4), 4], s: '4 соединения', d: fd.length >= 4 },
       { pr: this.st.bonds, t: 'Собрать органику: связь C–C, C–O или C–N', h: 'метанол CH₃OH, этан C₂H₆, метиламин CH₃NH₂, эфир CH₃OCH₃; тяжёлое в тяжёлое — бросок сильнее', s: 'органика', d: ORGANIC.some(f => fd.includes(f)) },
       { t: 'Сформировать законы', h: `${touch ? 'в лавке' : 'клавиши 1–4'}: «Синтез …»`, p: [Math.min(this.res.size, 2), 2], s: 'законы сформированы', d: this.res.size >= 2 },
+      { t: 'Фосфат и сера в бульон', h: 'метафосфат HPO₃: фосфору два O двойной связью, бросок сильнее, и O с водородом. Сероводород H₂S: сере два H', items: [[`${PHOS} ${Math.min(this.inSoup(PHOS), M_PHOS)}/${M_PHOS}`, this.inSoup(PHOS) >= M_PHOS], [`${SULF} ${Math.min(this.inSoup(SULF), M_SULF)}/${M_SULF}`, this.inSoup(SULF) >= M_SULF]], s: 'фосфат и сера', d: this.inSoup(PHOS) >= M_PHOS && this.inSoup(SULF) >= M_SULF },
       { t: `Первичный бульон · ценность ${this.st.soupV}`, h: G.W < 640 ? `законы — до ${M_SOUP_UNI}, остальное — рогаткой · венец — глицин NH₂CH₂COOH: 750` : `законы сварят до ${M_SOUP_UNI}, остальное — рогаткой · H₂ не в счёт · ценность — тяжёлые атомы × связи: CH₄ 60, CH₃OH 150, этанол 360, венец — глицин NH₂CH₂COOH — 750`, p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP },
     ];
   },
+  /** сколько соединений f в бульоне @param {string} f */
+  inSoup(f) { return this.soupList.filter((/** @type {any} */ x) => x.f === f).length; },
   starPool() {
     return [
       // ★ — про умение, а не про то, что случается само (метан и аммиак закрывал шаг 3)
@@ -900,7 +913,8 @@ const Mols = {
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 10, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   tally() { return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['собрано рогаткой', this.st.hand], ['собрано Вселенной', this.st.auto], [`бульон ${this.st.soup} / ${M_SOUP}${this.st.soupStar ? ` · из твоих звёзд ${this.st.soupStar}` : ''}`, '+' + this.st.soupV, 'tb']], auto: [this.st.auto, this.st.auto + this.st.hand], stars: this.stars }; },
-  cheat() { this.cheated = true; for (const x of [...COMP.slice(0, 4), COMP_BY[ckey({ C: 1, H: 4, O: 1 })]]) if (!this.found.includes(x.f)) this.found.push(x.f); this.st.bonds++; this.res.add('H₂O'); this.res.add('H₂'); this.st.auto = this.st.soup = 10; },
+  cheat() { this.cheated = true; for (const x of [...COMP.slice(0, 4), COMP_BY[ckey({ C: 1, H: 4, O: 1 })]]) if (!this.found.includes(x.f)) this.found.push(x.f); this.st.bonds++; this.res.add('H₂O'); this.res.add('H₂'); this.st.auto = this.st.soup = 10;
+    for (const f of [PHOS, PHOS, SULF]) this.soupList.push({ f, n: COMP.find(x => x.f === f)?.n || f, v: 0, src: 'hand', star: false }); },
 
   // ---------- рисование ----------
   draw(al) {

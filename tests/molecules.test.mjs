@@ -121,6 +121,7 @@ test('молекулы: бот с прицелом проходит уровен
   // прогонах (старый и новый приток, с поправкой и без) — за 151–184 с
   const g = toMols(3);
   g.ev(BOT);
+  g.ev('G.stage.inSoup = () => 99'); // фосфат и сера (урок 93) — отдельным тестом: бот строит открытое и органику, HPO₃ не ищет
   const r = g.ev('__mbot(400)');
   assert.equal(r.done, true, `не сварил бульон до коллапса облака: ${JSON.stringify(r)}`);
   assert.ok(r.t < g.ev('M_LIFE'), r.t);
@@ -164,4 +165,24 @@ test('молекулы: Вселенная, научившись соедине�
     for (const [e, dx] of [['C', 0], ['O', -40], ['O', 40]]) { const m = S.newMol(e, P.x + dx, P.y); m.age = 2; m.w = 0; } })()`);
   for (let i = 0; i < 60 * 30 && !g.ev(`G.stage.found.includes('CO₂')`); i++) g.ev('G.stage.tide = () => {}; update(1 / 60)');
   assert.equal(g.ev(`G.stage.found.includes('CO₂')`), true, 'Вселенная собрала O=C=O');
+});
+
+test('молекулы: фосфор — пять связей, сера — две; метафосфат O=P(=O)–OH и сероводород H–S–H — в бульон, шаг «Фосфат и сера»', () => {
+  const g = toMols();
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, out = [];
+    const free = (m, i) => m.atoms[i].b.findIndex(x => x < 0), find = el => S.m.find(m => !m.dead && m.atoms.some(a => a.el === el));
+    S.newMol('P', P.x, P.y);
+    for (const n of [2, 2, 1]) { const O = S.newMol('O', P.x + 30, P.y), h = find('P'); out.push(S.merge(h, 0, free(h, 0), O, 0, 0, 'hand', n)); }
+    let h = find('P'); const oi = h.atoms.findIndex(a => a.el === 'O' && a.b.some(x => x < 0));
+    out.push(S.merge(h, oi, free(h, oi), S.newMol('H', P.x + 40, P.y), 0, 0, 'hand', 1));
+    S.newMol('S', P.x - 40, P.y);
+    for (let k = 0; k < 2; k++) { const hs = find('S'); out.push(S.merge(hs, 0, free(hs, 0), S.newMol('H', P.x - 60, P.y), 0, 0, 'hand', 1)); }
+    const st = S.steps().find(s => s.t === 'Фосфат и сера в бульон');
+    return JSON.stringify({ out, p: S.ident(find('P')).f, s: S.ident(find('S')).f, soup: S.soupList.map(x => x.f), items: st.items, d: st.d, spot: S.psSpot }); })()`));
+  assert.deepEqual(r.out, [true, true, true, true, true, true]);
+  assert.equal(r.p, 'HPO₃'); assert.equal(r.s, 'H₂S');
+  assert.deepEqual(r.soup, ['HPO₃', 'H₂S']);
+  assert.deepEqual(r.items, [['HPO₃ 1/2', false], ['H₂S 1/1', true]]);
+  assert.equal(r.d, false, 'фосфатов нужно два'); assert.equal(r.spot, true, 'пауза «Фосфор и сера» — при первой связи с ними');
+  assert.equal(g.ev('VAL.P'), 5); assert.equal(g.ev('VAL.S'), 2);
 });

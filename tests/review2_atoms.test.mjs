@@ -53,7 +53,7 @@ test('№6: звезда выковала C, N, O — чужих нет, стр�
   g.step(2.7 * 60);
   assert.equal(g.ev('G.stage.key'), 'atoms');
   assert.equal(g.ev('G.stage.alien.join()'), '');
-  assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×\d+, N ×\d+, O ×\d+ \(в туманности каждого ×2\)\./, 'сколько чего принесла звезда');
+  assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×\d+, N ×\d+, O ×\d+, P ×\d+, S ×\d+ \(в туманности каждого ×2\)\./, 'сколько чего принесла звезда');
   const h = heavyShare(g);
   assert.ok(h > .08 && h < .12, `${h}`);
   assert.doesNotMatch(g.ev('G.stage.steps()[3].h'), /пыль/);
@@ -62,14 +62,14 @@ test('№6: звезда выковала C, N, O — чужих нет, стр�
 test('№6: выковал только C — N, O пылью; с титула (звезды не было) — набор по умолчанию, без строки и без задержки', () => {
   const g = toStage('atoms');
   g.ev(enterWith([6, 6, 2, 1, 1, 1]));
-  assert.equal(g.ev('G.stage.alien.join()'), '7,8');
-  assert.match(g.ev('G.stage.origin'), /Из твоей звезды: C .*N, O она не выковала/);
-  assert.equal(g.ev('G.stage.ions.filter(i => i.Z === 7 || i.Z === 8).length'), 0);
+  assert.equal(g.ev('G.stage.alien.join()'), '7,8,15,16');
+  assert.match(g.ev('G.stage.origin'), /Из твоей звезды: C .*N, O, P, S она не выковала/);
+  assert.equal(g.ev('G.stage.ions.filter(i => i.Z > 6).length'), 0);
   assert.ok(g.ev('G.stage.ions.some(i => i.Z === 6)'));
   g.ev('G.stage.enter(null)');
   assert.equal(g.ev('G.stage.alien.join()'), '');
   assert.equal(g.ev('G.stage.origin'), '');
-  assert.ok(g.ev('[1, 2, 6, 7, 8].every(Z => G.stage.ions.some(i => i.Z === Z))'), 'каждого нужного — хотя бы по одному');
+  assert.ok(g.ev('AT_NEED.every(Z => G.stage.ions.some(i => i.Z === Z))'), 'каждого нужного — хотя бы по одному');
   const h = heavyShare(g);
   assert.ok(h > .08 && h < .12, `${h}`);
 });

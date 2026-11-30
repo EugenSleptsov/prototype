@@ -19,7 +19,7 @@ const IGN = (mu, Y) => `(() => { const S = G.stage; S.heP = ${Y}; S.gas = S.gas.
   const n = Math.round(lerp(S.lo, S.hi, ${mu}));
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.2; S.gas.push(S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1)); }
   S.ignite(P.x, P.y, ${mu}); })()`;
-// бот недр: раз в gap с (±30 %) бросает по заданию (сколько O и N — по ST_NEED) — смотрит пунктир (predict) и бросает только то, что попадёт в цель;
+// бот недр: раз в gap с (±30 %) бросает по заданию (сколько O, N, P, S — по ST_NEED) — смотрит пунктир (predict) и бросает только то, что попадёт в цель;
 // скорость — середина окна слияния с ошибкой sig·vmax, направление — с ошибкой ang рад; покупает закон, как только хватает ✦.
 // gap 3 — обычный игрок, gap 6 — медленный. stopC — остановиться на первом углероде
 const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
@@ -40,9 +40,13 @@ const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
       cd = gap * (.7 + Math.random() * .6);
       if (S.shopItems().length && S.bal() >= ST_COST) S.buy(0);
       const cC = S.cnt('6,6'), cO = S.cnt('8,8'), cN = S.cnt('7,7'), c13 = S.o.filter(o => ok(o) && nkey(o) === '6,7').length;
+      // фосфор и сера (урок 93): ³¹P — из двух ¹⁶O, ³²S — протон в ³¹P; кислорода — ещё по два на каждый недостающий ³¹P
+      const cP = S.cnt('15,16'), cS = S.cnt('16,16'), pW = Math.max(0, ST_NEED['15,16'] + Math.max(0, (ST_NEED['16,16'] || 0) - cS) - cP);
       let pair = null;
       if (c13 && cN < ST_NEED['7,7']) pair = pick('6,7', '1,0');
-      if (!pair && cC && cO < ST_NEED['8,8']) pair = pick('6,6', '2,2');
+      if (!pair && cP && cS < (ST_NEED['16,16'] || 0)) pair = pick('15,16', '1,0');
+      if (!pair && pW && cO >= ST_NEED['8,8'] + 2) pair = pick('8,8', '8,8');
+      if (!pair && cC && cO < ST_NEED['8,8'] + 2 * pW) pair = pick('6,6', '2,2');
       if (!pair && cC && cN + c13 < ST_NEED['7,7']) pair = pick('6,6', '1,0');
       if (!pair) pair = pick('4,4', '2,2');
       if (!pair && !(S.rs.syn && S.cnt('4,4'))) pair = pick('2,2', '2,2');
