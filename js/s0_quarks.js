@@ -37,6 +37,7 @@ const DELTA_T = 1.6, MESON_T = 2.6; // жизнь Δ и пиона
 const SQ_T = .5, SQ_K = .3, SQ_RAD = .3;
 // бильярд: готовый нуклон — шар; упругость удара (масса — число кварков), сбитое быстрее полной резинки не летит
 const Q_REST = .8, SPLIT_V = 5; // упругость; с какой скорости удара шар разбивает пару
+const CUE_SHOW_T = .4; // призрак удара шаром: как часто перепроверять бросок (симуляция пути — не каждый кадр)
 // нуклон из распада Δ — меньше чистого (Δ — ошибка, не выгода); вакуум рождает пару q q̄, если антикварков не осталось
 const DELTA_PTS = 6, VAC_CD = 4;
 // «Приток плазмы» — повторяемое в лавке: по GEN_PER кварков каждого цвета из соседнего объёма (было 5 — заливка материалом);
@@ -940,6 +941,29 @@ const Quarks = {
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.6 - fl.t, 0, 1), 700); }
     ctx.globalAlpha = 1;
   },
+  // призрак удара шаром: свой нуклон и цветная цель, до которой прямой бросок долетает (без борта и без другого тела
+  // по пути) и не губит её: не в холод, не разбить пару. Замерзающая цель — первой. Пересчёт раз в CUE_SHOW_T с
+  cueShow() {
+    const c = this.cueC;
+    if (c && G.T - c.at < CUE_SHOW_T && (!c.nu || (!c.nu.dead && !c.q.dead))) return c.nu ? c : null;
+    const nu = this.nearBody(o => isNuc(o) && o.byHand);
+    /** @type {{ at: number, nu: any, q: any, cold: boolean }} */
+    const r = { at: G.T, nu: null, q: null, cold: false };
+    if (nu) {
+      const cand = this.o.filter(o => !o.dead && !o.held && o.age > .5 && !isWhite(o) && !o.m.some(x => x.anti) && Math.hypot(o.x - nu.x, o.y - nu.y) < 6)
+        .map(o => ({ o, cold: this.inCold(o) }))
+        .sort((u, v) => (+v.cold - +u.cold) || Math.hypot(u.o.x - nu.x, u.o.y - nu.y) - Math.hypot(v.o.x - nu.x, v.o.y - nu.y)).slice(0, 6);
+      for (const { o, cold } of cand) {
+        const d = Math.hypot(o.x - nu.x, o.y - nu.y) || 1, v = .5 * this.vmax(), s = this.sim(nu, nu.x, nu.y, (o.x - nu.x) / d * v, (o.y - nu.y) / d * v, 0, [nu], true);
+        if (s.q !== o) continue;
+        const pr = this.predict(nu, (o.x - nu.x) / d * v, (o.y - nu.y) / d * v);
+        if (/холод|разобьёт|собьёт, но|вскользь/.test(pr.label)) continue;
+        r.nu = nu; r.q = o; r.cold = cold; break;
+      }
+    }
+    this.cueC = r;
+    return r.nu ? r : null;
+  },
   // ближайшее к центру кадра тело, подходящее под условие
   nearBody(f, x = cam.x, y = cam.y) {
     let best = null, bd = Infinity;
@@ -971,9 +995,9 @@ const Quarks = {
     } else if (this.st.cueQ === 0 && !this.warm()) {
       // нуклон — шар: сбить им ближний цветной
       // замерзающий рядом — первым: его рукой уже не взять, только сбить обратно в тепло
-      const nu = this.nearBody(o => isNuc(o) && o.byHand), coldQ = nu && this.nearBody(o => !isWhite(o) && !o.m.some(x => x.anti) && this.inCold(o) && Math.hypot(o.x - nu.x, o.y - nu.y) < 4, nu.x, nu.y);
-      const q = coldQ || (nu && this.nearBody(o => !isWhite(o) && !o.m.some(x => x.anti), nu.x, nu.y));
-      ghost(nu, q, coldQ ? 'мёрзнет — рукой не взять: сбей шаром в тепло' : 'нуклон — шар: сбей им кварк', 'quarks:cue');
+      // цель — только та, куда прямой бросок и правда доходит и не губит её (REVIEW_DESIGN §5 п. 10: у борта шар отражается)
+      const c = this.cueShow(), nu = c && c.nu, q = c && c.q;
+      ghost(nu, q, c && c.cold ? 'мёрзнет, рукой не взять: сбей шаром в тепло' : 'нуклон как шар: сбей им кварк', 'quarks:cue');
     }
     const it = this.shopItems()[0];
     pointAt(it && this.bal() >= it.c ? document.querySelector('#shop button.pri.ok') : null);

@@ -22,7 +22,7 @@ test('№3: ⁴He — ступень пробы (+5 % при Y_B 80, REVIEW_FABL
   const end = g.ev('SYN_END');
   g.ev('G.stage.rs.syn = 1');
   const h = g.ev(`G.stage.steps().find(s => s.t === 'Набрать 25 % гелия').h`);
-  assert.match(h, /⁴He — \+5 %/); assert.match(h, new RegExp(`до ${end} %`));
+  assert.match(h, /⁴He даёт \+5 %/); assert.match(h, new RegExp(`до ${end} %`));
 });
 
 test('№5: нет нейтронов, но запас Вселенной не пуст или есть ⁷Li — не тупик', () => {
