@@ -242,12 +242,12 @@ const schTxt = tc => ({
 // закона, что он даёт. Каждый забег, пока такой закон не сформирован хоть раз (Known 'done:gen', 'done:<закон>').
 /** @type {Record<string, string>} */
 const LAW_TXT = {
-  q1: 'закон на кварки первого поколения, u и d.\nС ним u и d рождаются сами:\nиз них потом сложатся протоны и нейтроны',
-  q2: 'закон на кварки второго поколения, c и s.\nОни тяжелее u и d и быстро распадаются',
-  q3: 'закон на кварки третьего поколения, t и b:\nсамые тяжёлые кварки',
-  e: 'закон на лептон первого поколения: электрон e.\nС ним электроны рождаются сами:\nпотом они войдут в атомы',
-  mu: 'закон на лептон второго поколения: мюон μ.\nОн как электрон, только в 200 раз тяжелее,\nи быстро распадается',
-  ta: 'закон на лептон третьего поколения: тау τ,\nсамый тяжёлый лептон',
+  q1: 'Кварки u и d, самые лёгкие.\nСформируй закон, и они начнут рождаться сами.\nТы будешь копить их в запас,\nа потом сложишь из них протоны и нейтроны',
+  q2: 'Кварки c и s, тяжелее u и d.\nСформируй закон, и они начнут рождаться сами.\nОни быстро распадаются: сними распад\nи получишь знания ✦',
+  q3: 'Кварки t и b, самые тяжёлые.\nСформируй закон, и пока t рядом,\nтвоя энергия ⚡ будет заполняться до конца',
+  e: 'Электрон e⁻ и его античастица e⁺.\nСформируй закон, и они начнут рождаться сами.\nВстречаясь, пары вспыхивают светом\nи дают тебе ✦ и ⚡. Потом электроны войдут в атомы',
+  mu: 'Мюон μ, тяжёлый брат электрона.\nСформируй закон, и мюоны начнут рождаться сами.\nМюон быстро распадается: сними распад\nи получишь знания ✦',
+  ta: 'Тау τ, самый тяжёлый брат электрона.\nСформируй закон, и тау начнут рождаться сами.\nТау быстро распадается: сними распад\nи получишь знания ✦',
 };
 // Сетка поколений, как в кодексе: столбцы I, II, III, строки u c t · d s b · e μ τ. hl — 'q' (кварки) или 'l' (лептоны):
 // эта группа ярче, её клетка поколения gen пульсирует золотом
@@ -1714,8 +1714,8 @@ const Particles = {
     const needQ = (/** @type {string} */ k) => QGEN[k].some(sp => need.includes(sp));
     /** @type {Research[]} */
     const items = [
-      ...qs.map(k => ({ k, ic: QROM[k], name: `Кварки ${QROM[k]}`, cost: [LAW_COST[k]], about: () => this.lawSoon(k) + this.qRole(k), nd: needQ(k) })),
-      ...all.map(sp => ({ k: sp, ic: SM[sp].sym, name: `Лептоны ${LGEN[sp]}`, cost: [LAW_COST[sp]], about: () => this.lawSoon(sp) + this.role(sp), nd: need.includes(sp) })),
+      ...qs.map(k => ({ k, ic: QROM[k], name: `Кварки ${QROM[k]}`, cost: [LAW_COST[k]], about: () => this.lawAbout(k), nd: needQ(k) })),
+      ...all.map(sp => ({ k: sp, ic: SM[sp].sym, name: `Лептоны ${LGEN[sp]}`, cost: [LAW_COST[sp]], about: () => this.lawAbout(sp), nd: need.includes(sp) })),
     ];
     for (const r of [...items.filter(r => r.nd), ...items.filter(r => !r.nd)]) L.push({ k: r.k, ic: r.ic, name: r.name, cost: r.cost, about: r.about });
     return L;
@@ -1743,31 +1743,43 @@ const Particles = {
   // ценность поколения кварков — по самому тяжёлому кварку (цена и ✦/мин)
   /** @param {string} k */
   qVal(k) { return Math.max(...QGEN[k].map(sp => this.value(sp))); },
-  // зачем закон поколения: тут — и что он даст в «Адронах»
-  /** @param {string} k */
-  qRole(k) {
-    if (k === 'q1') return `запас u/d к «Аннигиляции»: ${this.udRes.length}/${this.udCap()} ◉ · в «Адронах» эти кварки есть с первой секунды`;
-    if (k === 'q2') return `кузница c, s → u/d (потолок ${this.udCap('c')}) · в «Адронах»: странные ▲ и очарованные ■ кварки, гипероны Λ, Σ, Ξ и Λc`;
-    return `t в кадре: ⚡ полный · кузница b (потолок ${this.udCap('b')}) · в «Адронах»: прелестный ⬢, Λb и каскад b → c → s → u`;
-  },
   // виды закона вещества: поколение кварков или лептон
   /** @param {string} k @returns {string[]} */
   lawSps(k) { return QGEN[k] || (LGEN[k] ? [k] : []); },
   // вид задания эпохи 3, который закон k отдаст горячей точке сразу (распад ещё не снят, вид создан игроком)
   /** @param {string} k */
   lawHot(k) { return this.ep === 2 ? this.need2.find(sp => this.lawSps(k).includes(sp) && !this.decSeen.has(sp) && genOpen(sp) && Codex.has(sp)) : undefined; },
-  // что закон сделает в первые секунды — начало строки лавки («сразу: … · »)
+  // строка лавки для закона вещества, коротко: кнопка узкая, на телефоне в 4 строки (30.11, игрок: «написаны очень технично… разговаривать попроще и обещать понятный
+  // экспириенс после покупки»): что увидишь сразу, потом что будет происходить дальше. Обращение к игроку, без значков-цепочек
   /** @param {string} k */
-  lawSoon(k) {
-    const hot = this.lawHot(k), sym = (/** @type {string} */ s) => SM[s].sym, L = [];
-    if (hot) L.push(`горячая точка родит ${sym(hot)}`);
+  lawAbout(k) {
+    const hot = this.lawHot(k), sym = (/** @type {string} */ s) => SM[s].sym, now = [];
+    if (hot) now.push(`горячая точка родит ${sym(hot)}`);
     const seen = this.lawSps(k).filter(sp => Codex.has(sp) && sp !== hot).map(sym);
-    if (k === 'q3' && this.enOn()) L.push('⚡ полный');
+    if (k === 'q3' && this.enOn()) now.push('энергия ⚡ заполнится до конца');
     const room = QGEN[k] ? Math.min(NOW_UD, this.udCap(QGEN[k][0]) - this.udRes.length) : 0;
-    if (room > 0) L.push(`+${room} ◉ в запас u/d`);
-    if (FORGE_L.includes(k)) L.push(`+${NOW_E} e⁻ к атомам`);
-    if (seen.length) L.push(k === 'e' ? `${NOW_PAIRS} пары e⁺e⁻ в кадре` : `пары ${seen.join(', ')} в кадре`);
-    return L.length ? `сразу: ${L.join(', ')} · ` : '';
+    if (room > 0) now.push(`в запас ляжет ${room} ◉`);
+    if (FORGE_L.includes(k)) now.push(`${NOW_E} электрона отложатся для атомов`);
+    if (seen.length) now.push(k === 'e' ? `рядом появятся ${NOW_PAIRS} пары e⁻ e⁺` : `рядом появятся ${seen.join(' и ')}`);
+    const nm = this.lawWho(k), born = `${nm.charAt(0).toUpperCase() + nm.slice(1)} рождаются сами`;
+    const tail = k === 'q1' ? `${born} и копятся: запас сбережёт вещество в «Аннигиляции»`
+      : k === 'q3' ? `${born}. Пока t рядом, энергия ⚡ полная`
+      : k === 'e' ? `${born}. Встретятся и вспыхнут светом: тебе ✦ и ⚡`
+      : `${born} и быстро распадаются: сними распад, получишь ✦`;
+    return (now.length ? `Сразу ${now[0]}. ` : '') + tail;
+  },
+  // кого рождает закон вещества, словами: «кварки u и d», «электроны и позитроны», «мюоны μ»
+  /** @param {string} k */
+  lawWho(k) { return k === 'e' ? 'электроны и позитроны' : k === 'mu' ? 'мюоны μ' : k === 'ta' ? 'тау-лептоны τ' : 'кварки ' + QGEN[k].map(sp => SM[sp].sym).join(' и '); },
+  // что закон вещества делает дальше, всю игру: для лавки и для сцены «Закон сформирован»
+  /** @param {string} k */
+  lawNext(k) {
+    const born = `Дальше ${this.lawWho(k)} будут рождаться сами`;
+    if (k === 'q1') return `${born} и копиться в запас (${this.udRes.length}/${this.udCap()} ◉). Запас сбережёт вещество в «Аннигиляции», а в «Адронах» из этих кварков сложатся протоны`;
+    if (k === 'q2') return `${born} и быстро распадаться: сними распад, получишь знания ✦, а осколки пополнят запас ◉. В «Адронах» из них выйдут новые, странные частицы`;
+    if (k === 'q3') return `${born}. Пока t рядом, энергия ⚡ заполняется до конца, раз в ${T_CD} с. Распады b пополнят запас ◉`;
+    if (k === 'e') return `${born}. Встречаясь, e⁻ и e⁺ вспыхивают светом: тебе +1 ✦ и +1 ⚡. Потом электроны войдут в атомы`;
+    return `${born} и быстро распадаться: сними распад, получишь +${this.decPay(k)} ✦, а электрон из него отложится для атомов`;
   },
   // Закон сформирован — действует в ту же секунду (а не когда-нибудь): возвращает, что произошло, для сцены
   /** @param {string} k @param {number} l */
@@ -1786,15 +1798,15 @@ const Particles = {
       if (!this.hot.some(h => h.sp === hot)) { const a = Math.random() * TAU, d = rnd(this.hr() + 1.2, refRadius() * .5); this.hot.push({ x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, t: 0, sp: hot }); }
       this.hotCd = 5; L.push(`горячая точка родит ${SM[hot].sym}`);
     }
-    if (k === 'q3' && this.enOn()) { this.en = E_CAP; this.full = true; L.push('⚡ полный'); }
+    if (k === 'q3' && this.enOn()) { this.en = E_CAP; this.full = true; L.push('энергия ⚡ заполнилась до конца'); }
     if (QGEN[k]) { // кузница сразу: ◉ в запас (поровну u и d — сложатся тройки)
       let n = 0;
       for (; n < NOW_UD && this.udRes.length < this.udCap(); n++) this.udRes.push(this.udRes.filter(f => f === 'u').length * 2 <= this.udRes.length ? 'u' : 'd');
-      if (n) { Uni.pay(this, k, 0); this.float(P.x, P.y + this.hr() + .3, `+${n} ◉ в запас · ${this.udRes.length}/${this.udCap()} ◉`, [140, 235, 170], 13); L.push(`+${n} ◉ в запас u/d (${this.udRes.length}/${this.udCap()})`); }
+      if (n) { Uni.pay(this, k, 0); this.float(P.x, P.y + this.hr() + .3, `+${n} ◉ в запас · ${this.udRes.length}/${this.udCap()} ◉`, [140, 235, 170], 13); L.push(`в запас легло ${n} ◉, теперь ${this.udRes.length}/${this.udCap()}`); }
     }
     if (FORGE_L.includes(k)) {
       const n = Math.min(NOW_E, E_FORGE - this.eRes); this.eRes += n;
-      if (n) { this.float(P.x, P.y + this.hr() + .3, `+${n} e⁻ к атомам · ${this.eRes}/${E_FORGE}`, [150, 205, 255], 13); L.push(`+${n} e⁻ к атомам`); }
+      if (n) { this.float(P.x, P.y + this.hr() + .3, `+${n} e⁻ к атомам · ${this.eRes}/${E_FORGE}`, [150, 205, 255], 13); L.push(`${n} электрона отложены для атомов`); }
     }
     // пары своего вида — в кадре, рождённые Вселенной: видно, что теперь она это умеет (вид задания — у горячей точки)
     const seen = sps.filter(sp => Codex.has(sp) && sp !== hot);
@@ -1802,7 +1814,7 @@ const Particles = {
       const [x, y] = this.inViewPos();
       for (const q of this.pair(sp, x, y, this.thermalP(this.T))) q.uni = true;
     }
-    if (seen.length) L.push(k === 'e' ? `${NOW_PAIRS} пары e⁺e⁻ в кадре: гаснут в γγ` : `пары ${seen.map(sp => SM[sp].sym).join(', ')} в кадре`);
+    if (seen.length) L.push(k === 'e' ? `рядом ${NOW_PAIRS} пары e⁻ e⁺` : `рядом ${seen.map(sp => SM[sp].sym).join(' и ')}`);
     return L.join(', ');
   },
   // законы поколений: кварк, открытый после закона, Вселенная тоже рождает (выключенный закон — нет)
@@ -1902,7 +1914,7 @@ const Particles = {
     const what = k === 'ph' ? (l >= 2 ? (this.ep === 0 ? `Горячие источники: ${HZ_N} пятна, где Вселенная горячее. Свет рождается прямо в них — гуще и жёстче` : `Горячих источников вдвое больше: ${HZ_N} → ${HZ_N * 2}. Свет генерируется именно там`)
       : 'Теперь свет рождается сам, по всей Вселенной: смотри, он вспыхивает то тут, то там. Рождается только такой свет, какой ты уже создал раскачкой. Лови его кругом: он даёт ⚡ и ✦')
       : k === 'g' ? 'Мир наполняется глюонами: это клей, который потом свяжет кварки'
-      : k === 'cp' ? 'Вещество больше не сгорает: тройки сберегаются' : QGEN[k] ? `Генерация кварков ${QROM[k]} поколения в мире · ${this.qRole(k)}` : `Генерация лептонов ${LGEN[k]} поколения (${SM[k].sym}) в мире · ${this.role(k)}`;
+      : k === 'cp' ? 'Вещество больше не сгорает: тройки сберегаются' : this.lawNext(k);
     const first = !this.learn.taught; this.learn.taught = true;
     const html = `<div class="ck">Закон сформирован</div><div class="rx"><span class="cs res">${r.ic}</span></div><div class="cn">${r.name}</div>` +
       `<div class="cp">${what}${coll ? '. Кванты сталкиваются и сами: генерация вещества из столкновений' : ''}</div>` + (now ? `<div class="cg">Сразу: ${now}</div>` : '');
@@ -1999,7 +2011,7 @@ const Particles = {
     const b = this.bal(), anyPri = items.some(x => x.pri);
     // иерархия: «для задания» — крупно; прочие исследования — компактно (если есть главное или их много)
     const html = items.map((x, k) => {
-      const { r, c } = x, sec = !x.pri && (anyPri || k > 0 && items.length > 2), ab = r.about(this.rLvl(r.k)), tip = `${ab} · и понемногу +${fmtPm(this.uniGain(r.k))} ✦/мин`;
+      const { r, c } = x, sec = !x.pri && (anyPri || k > 0 && items.length > 2), ab = r.about(this.rLvl(r.k)), tip = `${ab}${LAW_TXT[r.k] ? '. И' : ' · и'} понемногу +${fmtPm(this.uniGain(r.k))} ✦/мин`;
       const gn = QGEN[r.k] ? ` g${r.k[1]}` : SM[r.k] && SM[r.k].kind !== 'boson' ? ` g${SM[r.k].gen}` : ''; // поколение: I — зелёный, II — жёлтый, III — красный
       return `<button data-i="${k}" data-k="${r.k}" class="res ${b >= c ? 'ok' : 'no'}${x.pri ? ' pri' : sec ? ' sec' : ''}${gn}" title="${r.name}: ${tip}">${x.pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
         `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${ab}</i><em>${x.pri ? 'Сформировать закон · ' : ''}${c} ✦</em></button>`;

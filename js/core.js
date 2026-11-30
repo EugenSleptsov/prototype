@@ -8,6 +8,8 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   started: false, ended: false, paused: false, /** замедление времени (сцена открытия), с */ slowT: 0, fx: /** @type {Fx[]} */ ([]), score: 0,
   /** низ панели задания и когда она рисовалась (заголовки встают ниже) */
   taskY: 0, taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
+  /** вся панель задания на экране [x, y, w, h], когда рисовалась (performance.now) и что в ней: курсор над ней карту не ведёт, клик — taskCard */
+  taskRect: /** @type {[number, number, number, number] | null} */ (null), taskRectAt: 0, taskCur: /** @type {{ kicker: string, steps: Step[], stars: Star[], i: number, after?: string } | null} */ (null),
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
   zoom: 1, runT0: 0, run: 0, ctlT: 0, /** «Жесты» на пути уровней: в этом забеге — школа жестов, хоть и пройдена */ gest: false,
   /** очки каждого уровня этого забега (индекс — уровень; матрица рекордов в конце) */ lv: /** @type {(number | null)[]} */ ([]),
@@ -696,6 +698,27 @@ function taskHelp(tk, cur) {
   Cine.show(`<div class="ck">Задание · как выполнить</div><div class="cn">${cur.t}</div>${cur.rx ? rxHtml(cur.rx) : ''}` +
     `<div class="cp">${cur.hx || cur.h}</div>${its}<div class="cg">Строка «как» останется в карточке задания. Все подсказки уровня снова — кнопка «?»${isTouch() ? '' : ' или H'}</div>`);
 }
+// панель задания под точкой экрана (рисовалась только что, игра идёт): курсор над ней детектор не ведёт, как над лавкой
+/** @param {number} x @param {number} y */
+function overTask(x, y) {
+  const r = G.taskRect;
+  return !!r && G.started && !G.paused && !Cine.stop && performance.now() - G.taskRectAt < 1000 && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+}
+// Задание крупно (30.11, игрок: «задание еще можно раскрыть как попап на середину экрана с более подробным описанием»):
+// клик или касание по панели задания — кадр-пауза со всем о шаге (рецепт, как выполнить, что уже есть) и со всеми шагами уровня.
+// Лента без паузы уступает место сразу: игрок сам попросил
+function taskCard() {
+  const c = G.taskCur; if (!c || Cine.stop || Spot.on || Spot.q.length) return;
+  const { kicker, steps, stars, i, after } = c, cur = i < 0 ? null : steps[i], k0 = kicker.split(' · ').slice(1).join(' · ');
+  const its = cur && cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
+  const pr = cur && cur.p ? `<div class="cg">сделано ${cur.p[0]} из ${cur.p[1]}</div>` : '';
+  const how = cur ? (cur.hx || cur.h ? `<div class="cp">${cur.hx || cur.h}</div>` : '') : `<div class="cp">${after || 'Задание выполнено'}</div>`;
+  const list = steps.map((s, k) => `${s.d ? '✓' : k === i ? '▸' : '·'} ${k + 1}. ${s.t}`).join('<br>');
+  const st = stars.length ? `<div class="cg">${stars.map(s => (s.st === 1 ? '★ ' : s.st < 0 ? '✗ ' : '☆ ') + s.t).join('<br>')}</div>` : '';
+  const html = `<div class="ck">Задание${k0 ? ' · ' + k0.toLowerCase() : ''}</div><div class="cn">${cur ? `Шаг ${i + 1}: ${cur.t}` : 'Все шаги сделаны'}</div>` +
+    (cur && cur.rx ? rxHtml(cur.rx) : '') + how + its + pr + `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` + st;
+  Cine.now(html);
+}
 // Задание — одна карточка под часами (раньше — стопка: выполненные и следующий отвлекали). Шаг: {t: что сделать
 // словами, rx: рецепт значками, h: как (мелко), items: [[метка, есть]], p: [сколько, из], s: коротко — вспыхивает
 // «✓ s», d: сделано}. В шапке — полоска шагов; испытания ★ — фишками под карточкой.
@@ -766,6 +789,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
     y += chipRows(st, x0, y + 1, W, 13, true, a) + 6;
   }
   G.taskY = y; G.taskAt = G.T; // низ панели — заголовок эпохи встаёт ниже
+  if (a > .3) { G.taskRect = [x0, 46, W, y - 46]; G.taskRectAt = performance.now(); G.taskCur = { kicker, steps, stars, i, after }; }
   if (tk.fl) {
     const k = (G.T - tk.fl.at) / 1.8;
     if (k < 1) label(tk.fl.txt, G.W / 2, G.H * .4 - 20 * k, 26, tk.fl.c, a * (1 - smooth(.6, 1, k)) * smooth(0, .08, k), 800);

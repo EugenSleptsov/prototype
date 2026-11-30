@@ -119,7 +119,9 @@ addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') {
     if (mpan) { panBy(e.clientX - mpan.x, e.clientY - mpan.y); mpan = { x: e.clientX, y: e.clientY }; }
     // курсор над лавкой, кодексом, законами — детектор стоит (просьба 28.11: шёл к кнопке лавки — детектор уезжал вниз)
-    if (!mpan && !mouse.down && e.target !== cv) { mouse.idle = true; return; }
+    // и над панелью задания (просьба 30.11): курсор-рука, клик по ней — задание крупно
+    const ot = !mpan && !mouse.down && e.target === cv && overTask(e.clientX, e.clientY); cv.style.cursor = ot ? 'pointer' : '';
+    if (!mpan && !mouse.down && (e.target !== cv || ot)) { mouse.idle = true; return; }
     mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; mouse.idle = false; return;
   }
   if (!ptrs.has(e.pointerId)) return;
@@ -153,10 +155,12 @@ addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') {
     if (e.button !== 0) { if (G.stage.sling && e.target === cv) mpan = { x: e.clientX, y: e.clientY }; return; } // правая/средняя — тянуть карту (где карта своя), иначе — ничего
     if (e.target !== cv) return; // кнопки, лавка, кодекс — не поле
+    if (overTask(e.clientX, e.clientY)) { mouse.idle = true; taskCard(); return; } // панель задания — не поле: задание крупно
     mouse.down = true; if (G.started) { mouse.clicked = true; mouse.x = e.clientX; mouse.y = e.clientY; markDbl(e); } return;
   }
   touchMode();
   if (e.target !== cv) return;
+  if (!ptrs.size && overTask(e.clientX, e.clientY)) { taskCard(); return; } // касание панели задания — задание крупно, детектор не едет
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 1) { steerId = e.pointerId; mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; mouse.idle = false; markDbl(e); if (G.stage.sling || G.stage.finger) { mouse.down = true; mouse.clicked = true; } } // рогатка: палец — сам жест
   else if (ptrs.size === 2) { tap2 = { id: e.pointerId, t: performance.now(), x: e.clientX, y: e.clientY }; const [p, q] = [...ptrs.values()]; pinch0 = { d: Math.max(20, Math.hypot(p.x - q.x, p.y - q.y)), z: G.zoom || 1, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 }; mouse.idle = true; if (G.stage.sling && mouse.down) { mouse.cancel = true; mouse.down = false; } }

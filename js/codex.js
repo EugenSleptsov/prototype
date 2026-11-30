@@ -344,6 +344,9 @@ const Cine = {
     this.q.push({ html, dur, slow, free, of: G.stage });
     if (!this.on) this.next();
   },
+  // пауза по просьбе игрока (задание крупно): первой в очереди, лента без паузы уступает сразу
+  /** @param {string} html */
+  now(html) { this.q.unshift({ html, dur: 6, slow: 0, free: false, of: G.stage }); this.next(); },
   // уровень сменился: ленты без паузы прошлого уровня — вон (паузы-открытия досмотреть: это знание)
   leave() {
     this.q = this.q.filter(it => !it.free || it.of === G.stage);

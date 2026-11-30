@@ -22,7 +22,7 @@ test('лавка: «Кварки I» — запас u/d растёт в ту ж�
   const g = lit();
   assert.equal(g.ev('G.stage.udRes.length'), 0);
   const n0 = g.ev(`G.stage.p.filter(o => (o.sp === 'u' || o.sp === 'd') && o.uni && ${inView}(o)).length`);
-  assert.match(g.ev(`G.stage.resList().find(r => r.k === 'q1').about(0)`), /^сразу: \+3 ◉ в запас u\/d/);
+  assert.match(g.ev(`G.stage.resList().find(r => r.k === 'q1').about(0)`), /^Сразу в запас ляжет 3 ◉/);
   buy(g, 'q1');
   assert.equal(g.ev('G.stage.udRes.length'), g.ev('NOW_UD'), 'запас — сразу, не по таймеру');
   assert.equal(g.ev('G.stage.udRes.slice().sort().join()'), 'd,u,u', 'поровну: сложится тройка');
@@ -73,7 +73,7 @@ test('лавка: эпоха 3 — закон для задания: горяч�
   assert.equal(g.ev('G.stage.taskRes()'), null, 'закон не «для задания»: руками распад достижим');
   g.ev('G.stage._pk = G.stage.taskRes()'); // как в renderShop
   assert.ok(g.ev(`G.stage.shopItems().some(it => it.r && it.r.k === 'q2')`), '«Кварки II» в лавке');
-  assert.match(g.ev(`G.stage.resList().find(r => r.k === 'q2').about(0)`), /^сразу: горячая точка родит c/);
+  assert.match(g.ev(`G.stage.resList().find(r => r.k === 'q2').about(0)`), /^Сразу горячая точка родит c/);
   buy(g, 'q2');
   g.step(60 * 2);
   assert.ok(g.ev(`G.stage.hot.some(h => h.sp === 'c' && h.done) || G.stage.p.some(o => o.sp === 'c' && !o.dead)`), 'c родился у горячей точки за 2 с');
