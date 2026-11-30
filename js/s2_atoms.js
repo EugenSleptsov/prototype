@@ -61,6 +61,10 @@ const NET_R0 = 1, NET_GROW = 1.3, NET_SAFE = 3.2, NET_KNOCK = .5;
 const NET_T = .45, NET_R = [2, 3, 4, 5, 6], NET_LV0 = 3, TAP_T = .25, BK_SPD = 12; // TAP_T — короче этого нажатие — клик (горсть); BK_SPD — скорость лукошка за курсором
 // улучшения за ✦ (петля: собрал → одел → ✦ → лукошко больше, сеть шире): цена ступени
 const UP_COST = [15, 30, 50], UP_CAP = 10;
+// стратегия лукошка (автор 30.11: «собрал/отдал, никакой стратегии»): недоодетый C, N, O теряет внешний e⁻ раз в PART_T с
+// (и жёсткий свет бьёт только по недоодетым), одетый целиком держит; запас лукошка утекает — BK_LEAK от запаса в секунду
+// (полнее — быстрее), «Лукошко холоднее» — утечка ×LEAK_UP за ступень. Копить горсть на целый O — или нести сразу
+const PART_T = 7, BK_LEAK = .02, LEAK_UP = .6;
 const AT_EL = { 1: ['H', [235, 235, 240]], 2: ['He', [200, 250, 255]], 3: ['Li', [200, 120, 255]], 6: ['C', [150, 150, 165]], 7: ['N', [110, 145, 255]], 8: ['O', [250, 95, 80]] };
 const atSym = Z => (AT_EL[Z] || [elemOf(Z)[0]])[0];
 const atCol = Z => (AT_EL[Z] || [0, [220, 220, 230]])[1];
@@ -98,7 +102,7 @@ const Atoms = {
     const P1 = this.plan(this.bk.x, this.bk.y, this.bk.n, this.pourR());
     if (!P1.length) return null;
     const full = P1.filter(([io, k]) => io.ne + (io.pend || 0) + k >= io.Z).length;
-    const txt = P1.slice(0, 3).map(([io, k]) => `${ionSym(io.Z, io.ne + (io.pend || 0))} +${k}${io.ne + (io.pend || 0) + k >= io.Z ? ` → ${atSym(io.Z)}` : ''}`).join(' · ') + (P1.length > 3 ? ' …' : '');
+    const txt = P1.slice(0, 3).map(([io, k]) => { const h = io.ne + (io.pend || 0), left = io.Z - h - k; return `${ionSym(io.Z, h)} +${k}${left <= 0 ? ` → ${atSym(io.Z)}` : ` (не хватит ${left})`}`; }).join(' · ') + (P1.length > 3 ? ' …' : '');
     return { label: txt, c: full ? [170, 255, 210] : [255, 225, 150] };
   },
   // кого одеть горстью из n электронов у точки (x, y): голые ионы в HF_R, ближние — первыми, каждому сколько не хватает
@@ -134,7 +138,7 @@ const Atoms = {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
-    this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0 };
+    this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0 };
     this.hfs = []; this.fe = []; this.recT = 0; // горсти в полёте; электроны горсти, что летят к своему иону; накопитель закона
     // scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
     this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, ups: 0, knocked: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set();
@@ -324,6 +328,23 @@ const Atoms = {
     if (G.T - (this.knockT || -9) > 1.2) { this.knockT = G.T; this.float(io.x, io.y - .8, `сеть сорвала e⁻ с ${atSym(io.Z)}`, [255, 140, 120], 12); }
     this.once('knock', 'Слишком широкая сеть срывает электроны с одетых атомов. Рядом с атомами отпускай её раньше');
   },
+  leak() { return BK_LEAK * LEAK_UP ** this.up.cold; }, // доля запаса лукошка, что утекает в секунду
+  // электрон вырвался из лукошка: летит прочь, его можно поймать снова
+  leakOne() {
+    const b = this.bk; b.n--; const a = Math.random() * TAU;
+    this.el.push({ x: b.x, y: b.y, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, k: 1, slow: 0, brk: .6, by: null, age: 1 });
+    if (G.T - (b.lkT || -9) > 2) { b.lkT = G.T; this.float(b.x, b.y + 1.6, 'e⁻ утёк из лукошка', [255, 190, 150], 11); }
+    this.spot(this.bk, 'Электроны утекают', 'горячие электроны вырываются из лукошка: чем полнее оно, тем быстрее. Копи горсть, только если несёшь её на тяжёлый ион', 1.4);
+  },
+  // недоодетый ион потерял внешний электрон: с него уходит и твоя работа
+  /** @param {any} io */
+  shed(io) {
+    io.ne--; if ((io.hN || 0) > io.ne) io.hN = Math.max(0, io.hN - 1);
+    const a = Math.random() * TAU; this.el.push({ x: io.x, y: io.y, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, k: 1, slow: 0, brk: .4, by: null, age: 1 });
+    fxRing(io.x, io.y, .3, [255, 190, 150], 1, .35);
+    if (inView(io.x, io.y, 0)) this.float(io.x, io.y - .8, `${ionSym(io.Z, io.ne)} недоодет: потерял e⁻`, [255, 190, 150], 11);
+    this.spot(io, 'Недоодетый ион', 'пока атом не одет до конца, внешние электроны уходят с него, и жёсткий свет их выбивает. Одетый целиком держит. Неси горсть на весь ион', 1.4, () => !io.dead && this.ions.includes(io));
+  },
   // электрон попал в сеть: кружит в ней, пока держишь (лукошко полно — не ловится)
   /** @param {any} e */
   netCatch(e) {
@@ -367,7 +388,7 @@ const Atoms = {
     if (io.ne >= io.Z) { // нейтральный атом: вспышка своей линии; своими руками — дороже; ✦ — раз на ион
       const paid = io.pd; io.pd = true;
       fxFlash(io.x, io.y, me ? 1.8 : 1, c, me ? .7 : .4); fxRing(io.x, io.y, .3, c, me ? 2.6 : 1.4, .6);
-      Codex.note('a:' + io.Z); if (!paid) pts += me && (io.hN || 0) * 2 >= io.Z ? 4 : 2; txt = s; // ручная цена — если хотя бы половину электронов посадил ты
+      Codex.note('a:' + io.Z); if (!paid) pts += me && (io.hN || 0) * 2 >= io.Z ? (io.Z > 2 ? 2 * io.Z : 4) : 2; txt = s; // C, N, O своими руками — 12–16 ✦: копить горсть стоит // ручная цена — если хотя бы половину электронов посадил ты
       if (!this.seenN.has(io.Z)) { this.seenN.add(io.Z); pts += 10; txt = `НОВЫЙ АТОМ ${s} · ${elemOf(io.Z)[1].toLowerCase()}`; big = true; Sfx.play('fresh'); }
       // счёт шага «Одеть ядра»: каждый ион — раз (выбил свет и одел снова — не второй атом); сколько из скольки — в надписи
       // H и He закон одевает сам до 65 %: в счёт — только где хоть один электрон посадил ты (REVIEW_FABLE_5, «Атомы» №5)
@@ -424,6 +445,16 @@ const Atoms = {
     }
     this.fe = this.fe.filter(f => !f.done && !f.io.dead);
     // «Рекомбинация»: Вселенная сажает электроны на голые ионы сама, пока нейтральных меньше REC_TOP
+    // недоодетый ион теряет внешний электрон раз в PART_T с (K-оболочка и гелий держат; на виду — как и свет)
+    if (run && this.doneAt === null) for (const io of this.ions) {
+      if (io.dead || io.ne >= io.Z || (io.pend || 0) > 0 || ionE(io.Z, io.ne) === Infinity || !inRef(io.x, io.y)) { io.lk = 0; continue; }
+      if ((io.lk = (io.lk || 0) + dt) >= PART_T) { io.lk = 0; this.shed(io); }
+    }
+    // запас лукошка утекает: полнее — быстрее
+    if (live && this.doneAt === null && this.bk.n > 0) {
+      this.bk.lk = (this.bk.lk || 0) + dt * this.bk.n * this.leak();
+      while (this.bk.lk >= 1 && this.bk.n > 0) { this.bk.lk--; this.leakOne(); }
+    }
     if (run && this.recOn() && this.doneAt === null && this.neutral() < REC_TOP) {
       this.recT += dt * REC_RATE;
       while (this.recT >= 1) {
@@ -483,7 +514,7 @@ const Atoms = {
         if (io.ne <= 0) continue;
         const d2 = (io.x - p.x) ** 2 + (io.y - p.y) ** 2;
         if (d2 > .8 || !inRef(io.x, io.y)) continue; // ободок за краем свет не трогает: ионизация там была бы невидимой порчей
-        if (p.E >= ionE(io.Z, io.ne)) this.ionize(io, p); else this.shield(io);
+        if (p.E >= ionE(io.Z, io.ne) && io.ne < io.Z) this.ionize(io, p); else this.shield(io); // одетый целиком держит
         p.dead = true; break;
       }
     }
@@ -547,7 +578,8 @@ const Atoms = {
     if (G.T - (io.shT || -9) < .4) return;
     io.shT = G.T; this.st.shield++;
     fxRing(io.x, io.y, .5, [160, 240, 255], 1.2, .35);
-    this.once('shield', io.Z === 2 ? 'Гелий держит жёсткий свет: его оболочка закрыта' : 'Закрытую K-оболочку жёсткий свет не берёт');
+    if (io.ne >= io.Z && io.Z !== 2) this.once('full', 'Одетый целиком атом держит жёсткий свет: луч бьёт только по недоодетым');
+    else this.once('shield', io.Z === 2 ? 'Гелий держит жёсткий свет: его оболочка закрыта' : 'Закрытую K-оболочку жёсткий свет не берёт');
   },
   // «Разлёт туманности»: туманность поредела — луч УФ уходит из неё мимо атомов и гаснет вдали (✦ — Вселенной)
   escape(p) {
@@ -576,6 +608,7 @@ const Atoms = {
     // улучшения: лукошко вмещает больше, сеть растёт шире
     const uc = this.up.cap, un = this.up.net;
     if (this.st.throws > 0 && uc < UP_COST.length) L.push({ k: 'cap', ic: '◡', name: 'Лукошко больше', about: `вмещает ${this.cap() + UP_CAP} e⁻ вместо ${this.cap()}`, c: UP_COST[uc], opt: true });
+    if (this.st.scoop > 0 && this.up.cold < UP_COST.length) L.push({ k: 'cold', ic: '❄', name: 'Лукошко холоднее', about: `запас утекает на ${Math.round((1 - LEAK_UP) * 100)} % медленнее`, c: UP_COST[this.up.cold], opt: true });
     if (this.st.scoop > 0 && this.netLv() < NET_R.length) L.push({ k: 'net', ic: '◎', name: 'Сеть шире', about: `ещё ступень: радиус ${NET_R[this.netLv()]} вместо ${NET_R[this.netLv() - 1]}`, c: UP_COST[un], opt: true });
     return L;
   },
@@ -584,7 +617,7 @@ const Atoms = {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 1, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
-    if (it.k === 'cap' || it.k === 'net') { // улучшение, не закон
+    if (it.k === 'cap' || it.k === 'net' || it.k === 'cold') { // улучшение, не закон
       this.spent += it.c; this.up[it.k]++; this.st.ups++; Sfx.play('upgrade');
       fxRing(this.bk.x, this.bk.y, .5, GOLD, 3, 1); this.float(this.bk.x, this.bk.y - 1.5, `${it.ic} ${it.name}`, GOLD, 15); return;
     }
@@ -602,7 +635,7 @@ const Atoms = {
       { t: 'Поймать электроны сетью', h: `подвести лукошко к электронам, ${touch ? 'зажать ◉' : 'зажать мышь'} и подержать: сеть вокруг лукошка растёт и ловит их. Отпустить: улов в лукошке`, s: 'электрон в лукошке', d: this.st.scoop > 0 },
       { t: 'Рассыпать горсть на ион', h: `подвести лукошко к голым ионам и ${touch ? 'тап по ◉' : 'клик'}: горсть сядет на ионы в круге`, s: 'электрон сел на ион', d: this.caps.hand > 0 },
       { t: 'Сформировать закон «Рекомбинация»', h: `${touch ? 'в лавке' : 'клавиша 1'} за ${A_COST} ✦`, s: 'рекомбинация', d: this.rs.rec > 0, res: 'rec' }, // закон — до счётчиков: иначе он спрятан за шагом на 100–200 с («Атомы» №9)
-      { t: 'Одеть атомы для молекул', h: `из них сложатся вода, углекислый газ, аммиак; в счёт атом, где хотя бы половину электронов посадил ты. Горсть из лукошка на голые ионы в круге: подпись над лукошком покажет, сколько сядет; тяжёлым нужно 6–8 · ${this.fromStars && this.own.length ? (this.short && this.short.length ? `C, N, O: что выковала твоя звезда и пыль (${this.short.map(Z => `${atSym(Z)} +${this.need[Z] - this.ownN[Z]}`).join(', ')})` : 'C, N, O: сколько выковала твоя звезда') : 'C, N, O: сколько нужно звезде к сверхновой'} · гелий и закрытую K-оболочку жёсткий свет не берёт` + dust,
+      { t: 'Одеть атомы для молекул', h: `из них сложатся вода, углекислый газ, аммиак; в счёт атом, где хотя бы половину электронов посадил ты. Горсть из лукошка на голые ионы в круге: подпись над лукошком покажет, сколько сядет; тяжёлым нужно 6–8 · ${this.fromStars && this.own.length ? (this.short && this.short.length ? `C, N, O: что выковала твоя звезда и пыль (${this.short.map(Z => `${atSym(Z)} +${this.need[Z] - this.ownN[Z]}`).join(', ')})` : 'C, N, O: сколько выковала твоя звезда') : 'C, N, O: сколько нужно звезде к сверхновой'} · недоодетый C, N, O теряет электроны, одетый целиком держит: неси горсть на весь ион` + dust,
         items: AT_NEED.map(Z => { const [d, n] = this.dressN(Z); return [`${atSym(Z)} ${d}/${n}`, d >= n]; }), pr: AT_NEED.reduce((a, Z) => { const [d, n] = this.dressN(Z); return a + Math.min(d, n); }, 0), s: 'H, He, C, N, O', d: this.dressDone() }, // «Атомы» №3
     ];
   },
@@ -663,6 +696,7 @@ const Atoms = {
         ball(sx + Math.cos(an) * R, sy + Math.sin(an) * R, Math.max(1.4, .09 * z), [200, 235, 255], a);
       }
       // подпись — над внешней орбитой и на плашке: у гелия свечение почти белое, белые буквы на нём терялись
+      if (io.lk > 0) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(sx, sy, .95 * z + r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - io.lk / PART_T)); ctx.strokeStyle = rgb([255, 170, 120], .75 * a); ctx.lineWidth = 2; ctx.stroke(); } // недоодетый: время до потери e⁻
       const top = gn > 2 ? .95 * z + r : gn > 0 ? .55 * z + r : r;
       tag(ionSym(io.Z, io.ne), sx, sy - top - 13, 12, Q > 0 ? [255, 190, 205] : [255, 255, 255], .9 * a, 700);
     }

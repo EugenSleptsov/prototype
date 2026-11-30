@@ -9,7 +9,7 @@ function atoms() {
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.step(240);
   // пустой кадр: свои ионы и электроны — только из теста; свет не летит
-  g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9; G.stage.tide = () => {}`);
+  g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9; G.stage.tide = () => {}; G.stage.leak = () => 0`); // утечка лукошка — в своём тесте
   return g;
 }
 const ionAt = (name, Z, dx = 0, ne = 0) => `globalThis.${name} = G.stage.ion(${Z}, P.x + ${dx}, P.y, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
@@ -163,4 +163,19 @@ test('абуз закрыт: сорвал сетью с нейтрального
   // честный: голый C, 6 своих — в счёт
   g.ev(ionCam('__d', 6, -2.5, 0)); g.ev(`for (let i = 0; i < 6; i++) G.stage.seat(__d, 'hand')`);
   assert.equal(g.ev('G.stage.dressed[6] || 0'), d0 + 1);
+});
+
+test('стратегия: недоодетый C теряет внешний e⁻, одетый целиком держит; лукошко утекает, «холоднее» — медленнее', () => {
+  const g = atoms();
+  g.ev('Known.add("spot:Недоодетый ион"); Known.add("spot:Электроны утекают")'); // стоп-кадры не останавливают время теста
+  g.ev(ionCam('__p', 6, 2.5, 4)); g.ev(ionCam('__f', 8, -2.5, 8));
+  g.step(Math.ceil(60 * (g.ev('PART_T') + .5)));
+  assert.equal(g.ev('__p.ne'), 3, 'недоодетый потерял внешний');
+  assert.equal(g.ev('__f.ne'), 8, 'одетый целиком держит');
+  g.ev('G.stage.leak = function () { return BK_LEAK * LEAK_UP ** this.up.cold; }; G.stage.bk.n = 30; G.stage.bk.lk = 0');
+  g.step(240);
+  const lost = 30 - g.ev('G.stage.bk.n');
+  assert.ok(lost >= 1, 'полное лукошко утекает');
+  g.ev('G.stage.up.cold = 3; G.stage.bk.n = 30; G.stage.bk.lk = 0'); g.step(240);
+  assert.ok(30 - g.ev('G.stage.bk.n') < lost, 'холоднее — медленнее');
 });
