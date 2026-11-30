@@ -131,8 +131,8 @@ test('адроны: «Конфайнмент» — Вселенная сама �
 
 test('адроны: всё сделано — уровень кончается, нуклоны уходят в ядра на своих местах', () => {
   const g = hadrons(); empty(g);
-  for (let i = 0; i < 12; i++) { g.ev(B('__x', i < 10 ? [[0, 'u'], [1, 'u'], [2, 'd']] : [[0, 'u'], [1, 'd'], [2, 'd']], (i % 4) * 1.5 - 2, Math.floor(i / 4) * 1.5 - 2)); g.ev('__x.byHand = __x.mine = true; __x.hc = CH_GOAL'); }
-  g.ev(`(() => { const S = G.stage; S.handN = 12; S.made.p = 10; S.made.n = 2; S.st.mesons = MESON_N; S.st.cueQ = 1; S.rs.conf = 1; })()`);
+  for (let i = 0; i < 12; i++) { g.ev(B('__x', i < 8 ? [[0, 'u'], [1, 'u'], [2, 'd']] : [[0, 'u'], [1, 'd'], [2, 'd']], (i % 4) * 1.5 - 2, Math.floor(i / 4) * 1.5 - 2)); g.ev('__x.byHand = __x.mine = true; __x.hc = CH_GOAL'); }
+  g.ev(`(() => { const S = G.stage; S.handN = 12; S.made.p = 8; S.made.n = 4; S.st.mesons = MESON_N; S.st.cueQ = 1; S.rs.conf = 1; })()`);
   assert.equal(g.ev('G.stage.steps().map(s => +s.d).join("")'), '111111');
   g.step(10);
   assert.notEqual(g.ev('G.stage.doneAt'), null);
@@ -144,7 +144,7 @@ test('адроны: всё сделано — уровень кончается,
 
 test('адроны: последний шаг — и твой: 12 нуклонов Вселенной мало, нужно 5 своих', () => {
   const g = hadrons(); empty(g);
-  for (let i = 0; i < 12; i++) g.ev(B('__x', i < 10 ? [[0, 'u'], [1, 'u'], [2, 'd']] : [[0, 'u'], [1, 'd'], [2, 'd']], (i % 4) * 1.5 - 2, Math.floor(i / 4) * 1.5 - 2));
+  for (let i = 0; i < 12; i++) g.ev(B('__x', i < 8 ? [[0, 'u'], [1, 'u'], [2, 'd']] : [[0, 'u'], [1, 'd'], [2, 'd']], (i % 4) * 1.5 - 2, Math.floor(i / 4) * 1.5 - 2));
   assert.equal(g.ev('G.stage.steps()[5].d'), false);
   g.ev('G.stage.o.slice(0, 5).forEach(o => { o.byHand = true; o.hc = CH_GOAL; })');
   assert.equal(g.ev('G.stage.steps()[5].d'), true);
