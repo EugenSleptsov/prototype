@@ -10,14 +10,34 @@ const toMols = () => {
   return g;
 };
 
-test('«Молекулы» → «Органика»: каждое соединение бульона — горсть нуклеотидов ×CARRY_K', () => {
+test('«Молекулы» → «Органика»: каждое соединение бульона — горсть частей ×CARRY_K (основание и остов)', () => {
   const g = toMols();
   g.ev(`G.stage.soupList = Array.from({ length: 7 }, () => ({ f: 'CH₄', n: 'метан', v: 60, src: 'hand', star: false }))`);
   g.ev('G.stage.endNow(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'organics');
   assert.equal(g.ev('G.stage.startN'), 7 * g.ev('CARRY_K.organics'));
-  assert.equal(g.ev('G.stage.n.length'), 42);
-  assert.match(g.ev('G.stage.startMsg'), /7 соединений, каждое ×6: 42 нуклеотидов/);
+  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 'b').length`), 42);
+  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 's').length`), 42);
+  assert.match(g.ev('G.stage.startMsg'), /соединений 7, каждое ×6: оснований 42, остовов 42/);
+});
+
+test('«Органика»: буква в остов — нуклеотид; буква в букву отскакивает; собранную руками букву лужа собирает сама', () => {
+  const g = toMols();
+  g.ev('advance(); G.trans = 99; Spot.clear(); Cine.clear()');
+  g.ev(`(() => { const S = G.stage; S.n = []; const a = S.addPart('b', 'A', 0, 0), b = S.addPart('b', 'G', 3, 0); a.vx = 30;
+    S.hit(a, { t: 'nt', o: b, i: 0, x: 3, y: 0 }, 'hand'); })()`);
+  assert.equal(g.ev('G.stage.ch.length'), 0, 'буквы без остова не сцепляются');
+  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 'nt').length`), 0);
+  g.ev(`(() => { const S = G.stage; const a = S.n.find(o => o.l === 'A'), s = S.addPart('s', '', 6, 0); a.vx = 30;
+    S.hit(a, { t: 'nt', o: s, i: 0, x: 6, y: 0 }, 'hand'); })()`);
+  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(G.stage.n.filter(o => o.k === 'nt').map(o => o.l))`)), ['A']);
+  assert.equal(g.ev(`G.stage.made.has('A')`), true);
+  // лужа повторяет: A собирается сама, G — нет (её ещё не собирал)
+  g.ev(`(() => { const S = G.stage; S.addPart('b', 'A', 20, 0); S.addPart('s', '', 21, 0); S.addPart('s', '', 3.5, 0); for (let i = 0; i < 3; i++) S.autoNt(); })()`);
+  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(G.stage.n.filter(o => o.k === 'nt').map(o => o.l).sort())`)), ['A', 'A']);
+  assert.equal(g.ev(`G.stage.n.some(o => o.k === 'b' && o.l === 'G')`), true, 'G ждёт рук');
+  // основание в цепочку не встаёт
+  assert.equal(g.ev(`G.stage.verdict({ k: 'b', l: 'U' }, { t: 'end', o: {}, i: 0 }, 30)[2]`), false);
 });
 
 test('«Органика»: цепочка → матрица → пары (не та буква отскакивает) → тепло делит нить надвое', () => {
