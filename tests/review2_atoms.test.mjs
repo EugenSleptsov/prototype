@@ -53,7 +53,7 @@ test('№6: звезда выковала C, N, O — чужих нет, стр�
   g.step(2.7 * 60);
   assert.equal(g.ev('G.stage.key'), 'atoms');
   assert.equal(g.ev('G.stage.alien.join()'), '');
-  assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×\d+, N ×\d+, O ×\d+\./, 'сколько чего принесла звезда');
+  assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×\d+, N ×\d+, O ×\d+ \(в туманности каждого ×2\)\./, 'сколько чего принесла звезда');
   const h = heavyShare(g);
   assert.ok(h > .08 && h < .12, `${h}`);
   assert.doesNotMatch(g.ev('G.stage.steps()[3].h'), /пыль/);

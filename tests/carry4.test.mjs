@@ -21,8 +21,8 @@ test('«Молекулы»: искра «твоей звезды» — толь�
   g.ev('advance(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'molecules');
   const star = g.ev(`JSON.stringify(G.stage.m.filter(m => m.atoms.some(a => a.star)).map(m => m.atoms[0].el).sort())`);
-  assert.equal(star, JSON.stringify(['C', 'O']), 'раньше искру получали и три H');
-  assert.equal(g.ev('G.stage.starN'), 2);
+  assert.equal(star, JSON.stringify(['C', 'C', 'C', 'O', 'O', 'O']), 'раньше искру получали и три H');
+  assert.equal(g.ev('G.stage.starN'), 6);
 });
 
 test('«Молекулы»: ★ «3 в бульоне — из твоих звёзд» не выпадает, когда атомов твоих звёзд меньше трёх', () => {

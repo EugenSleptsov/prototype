@@ -1,5 +1,5 @@
 "use strict";
-const STAGES = [Particles, Quarks, Nuclei, Stars, Atoms, Mols];
+const STAGES = [Particles, Quarks, Nuclei, Stars, Atoms, Mols, Orgs];
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Протоклетки', 'Клетки', 'Организмы'];
 const TRANS_DUR = 3, CTL_T = 15; // CTL_T — сколько секунд в первый визит видна строка управления
 // Управление — окном по кнопке (заставка: «Управление» сверху; игра: ☰ → «Управление», K), а не списком на заставке
@@ -42,7 +42,7 @@ document.getElementById('ctl').onclick = () => Ctl.open();
 const recM = /** @type {HTMLElement} */ (document.getElementById('recm'));
 /** @type {HTMLElement} */ (document.getElementById('rec')).onclick = () => { recM.style.display = 'flex'; recBoard(/** @type {HTMLElement} */ (document.getElementById('recb'))); Tel.ev('rec'); };
 recM.onclick = e => { const t = /** @type {HTMLElement} */ (e.target); if (t.id === 'recm' || t.closest('#recx')) recM.style.display = 'none'; };
-// Путь Вселенной на заставке: где ты сейчас и куда идёшь (дальше «Молекул» — ещё в разработке)
+// Путь Вселенной на заставке: где ты сейчас и куда идёшь (дальше «Органики» — ещё в разработке)
 // путь Вселенной в заставке; готовые уровни можно нажать — забег начнётся с него (проверить уровень, не проходя всё заново)
 G.fromI = 0;
 function drawPath() {

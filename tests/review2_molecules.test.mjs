@@ -51,12 +51,12 @@ test('второе ревью № 6: твои C, N, O из «Атомов» — 
     for (const [Z, n] of [[6, 3], [7, 2], [8, 4]]) for (let j = 0; j < n; j++, k++) S.ions.push(Object.assign(S.ion(Z, P.x + (k % 3 - 1) * 1.2, P.y + ((k / 3 | 0) - 1) * 1.2, 1), { ne: Z, mine: true })); })()`);
   g.ev('advance(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'molecules');
-  assert.deepEqual(J(g, 'G.stage.brought'), { C: 3, N: 2, O: 4 });
-  assert.equal(g.ev(`${heavyFree}.length`), 9, 'в бульоне — ровно твои тяжёлые: Вселенная своих не подложила');
+  assert.deepEqual(J(g, 'G.stage.brought'), { C: 9, N: 6, O: 12 }, 'каждый одетый ×3');
+  assert.equal(g.ev(`${heavyFree}.length`), 27, 'в бульоне — ровно твои тяжёлые: Вселенная своих не подложила');
   assert.ok(g.ev(`${heavyFree}.every(m => m.mine)`));
   g.step(2);
   const fl = g.ev(`G.stage.floats.map(f => f.txt)`);
-  assert.ok(fl.includes('из «Атомов»: C ×3 · N ×2 · O ×4'), fl.join(' | '));
+  assert.ok(fl.includes('из «Атомов» (каждый одетый ×3): C ×9 · N ×6 · O ×12'), fl.join(' | '));
   assert.ok(fl.includes('всё своё; приток — водород, тяжёлые редко'), fl.join(' | '));
   // израсходовал своё — следующий тяжёлый придёт не раньше M_DRIP с
   g.ev('G.stage.autoChem = () => {}'); g.step(60);

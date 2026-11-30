@@ -74,9 +74,14 @@ const Stars = {
     this.heP = this.Yin === null ? ST_HE0 : Math.min(ST_HEMAX, this.Yin); this.yShown = this.Yin === null;
     // газ — твои ядра с уровня ядер, за 380 000 лет поймавшие электроны: каждое там же, где было (облачко атомов H или He);
     // Li и Be — свои облачка (сиреневые): в недрах звезды они сгорают в гелий (⁷Li + p → 2 ⁴He)
-    this.gas = [];
+    this.gas = []; this.ownGas = 0; // ownGas — облачков-копий твоих ядер (перенос ×CARRY_K)
     // чужие (не твои) ядра тора — облачка с долей гелия heP, как в подписи: иначе в кадре видно 3–5 % («Ядра» №4)
-    if (prev && prev.o) for (const o of prev.o) if (!o.dead) this.gas.push({ x: o.x, y: o.y, vx: o.vx * .5, vy: o.vy * .5, he: o.Z >= 3 || (o.mine ? o.Z >= 2 : Math.random() < this.heP), li: o.Z >= 3, age: 1, s: 1, mine: true, src: o });
+    if (prev && prev.o) for (const o of prev.o) if (!o.dead) {
+      const he = o.Z >= 3 || (o.mine ? o.Z >= 2 : Math.random() < this.heP);
+      this.gas.push({ x: o.x, y: o.y, vx: o.vx * .5, vy: o.vy * .5, he, li: o.Z >= 3, age: 1, s: 1, mine: true, src: o });
+      // твоё ядро — образец: таких облачков ×CARRY_K рядом (газ «Звёзд» крупнее ядер); чужое — одно
+      if (o.mine) for (const [x, y] of carryAt(o.x, o.y, .7, CARRY_K.stars - 1)) { this.gas.push({ x, y, vx: o.vx * .5 + randn() * .1, vy: o.vy * .5 + randn() * .1, he, li: o.Z >= 3, age: 1, s: 1, mine: true, src: null }); this.ownGas++; }
+    }
     // остальное облако — за краем кадра (камера отъедет и откроет); с нуля — и в кадре
     const z1 = zoomFor(this), want = popWant(ST_GAS_D, ST_GAS_CAP, z1);
     for (let k = 0; this.gas.length < want && k < want * 3; k++) {
@@ -418,7 +423,7 @@ const Stars = {
     if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; P.vx = P.vy = 0; }
     if (live && !this.yShown && !G.prev) { // итог «Ядер» — в облаке: сколько в нём гелия (подольше обычного всплывающего)
       const y = Math.round(/** @type {number} */ (this.Yin) * 100), cut = y > Math.round(this.heP * 100);
-      this.yShown = true; this.float(P.x, P.y + 2.5, `гелий из «Ядер»: ${y} %${cut ? ` — в облаке ${Math.round(this.heP * 100)} %: водород нужен азоту` : ''}`, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;
+      this.yShown = true; this.float(P.x, P.y + 2.5, `${this.ownGas ? `твои ядра ×${CARRY_K.stars} · ` : ''}гелий из «Ядер»: ${y} %${cut ? ` — в облаке ${Math.round(this.heP * 100)} %: водород нужен азоту` : ''}`, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;
     }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.6);

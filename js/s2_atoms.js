@@ -157,6 +157,8 @@ const Atoms = {
         continue;
       }
       this.ions.push(Object.assign(this.ion(o.Z, o.x, o.y, 1), { vx: o.vx, vy: o.vy, mine: true, src: o }));
+      // тяжёлое ядро звезды — образец: ионов ×CARRY_K рядом (твои, ✦ вдвое; в цель уровня не идут — цель по самой звезде)
+      if (o.Z >= 6 && o.mine) for (const [x, y] of carryAt(o.x, o.y, .8, CARRY_K.atoms - 1)) this.ions.push(Object.assign(this.ion(o.Z, x, y, 1), { vx: o.vx + randn() * .2, vy: o.vy + randn() * .2, mine: true, cp: true }));
     }
     // с нуля — набор по умолчанию в кадре
     if (!prev) for (const Z of [...[6, 7, 8].flatMap(Z => Array(atStarNeed(Z)).fill(Z)), 2, 2, 2, ...Array(14).fill(1)]) { // тяжёлых — по цели «Звёзд»
@@ -167,7 +169,7 @@ const Atoms = {
     this.own = this.fromStars ? [6, 7, 8].filter(Z => this.ions.some(i => i.mine && i.Z === Z)) : [6, 7, 8];
     this.alien = [6, 7, 8].filter(Z => !this.own.includes(Z));
     // сколько одеть: тяжёлых — сколько принесла звезда (ownN), в пределах [цель «Звёзд», AT_HMAX]; H и He — AT_HHE
-    this.ownN = /** @type {Record<number, number>} */ ({}); for (const Z of [6, 7, 8]) this.ownN[Z] = this.fromStars ? this.ions.filter(i => i.mine && i.Z === Z).length : 0;
+    this.ownN = /** @type {Record<number, number>} */ ({}); for (const Z of [6, 7, 8]) this.ownN[Z] = this.fromStars ? this.ions.filter(i => i.mine && !i.cp && i.Z === Z).length : 0;
     this.need = /** @type {Record<number, number>} */ ({ ...AT_HHE }); for (const Z of [6, 7, 8]) this.need[Z] = clamp(this.ownN[Z], atStarNeed(Z), AT_HMAX);
     // ионы Вселенной — за краем кадра; каждого нужного атома — хотя бы по одному (чужой тяжёлый — нет: он придёт пылью).
     // Мир — тор: ионы по плотности A_DENS во всём торе, за кадром масштаба z1 (камера отъедет — не на глазах)
@@ -187,7 +189,7 @@ const Atoms = {
     }
     this.Zsum = this.ions.reduce((s, i) => s + i.Z, 0);
     // строка на старте — что из твоей звезды (с титула звезды не было — молчим)
-    const own = this.own.map(Z => `${atSym(Z)} ×${this.ownN[Z]}`).join(', '), alien = this.alien.map(atSym).join(', ');
+    const own = this.own.map(Z => `${atSym(Z)} ×${this.ownN[Z]}`).join(', ') + (this.ions.some(i => i.cp) ? ` (в туманности каждого ×${CARRY_K.atoms})` : ''), alien = this.alien.map(atSym).join(', ');
     this.origin = !this.fromStars ? '' : !alien ? `Из твоей звезды: ${own}. Тяжёлые атомы из своей звезды ценятся вдвое`
       : own ? `Из твоей звезды: ${own} (✦ вдвое). ${alien} она не выковала, их принесёт пыль соседних сверхновых: позже и реже`
         : 'Твоя звезда не выковала C, N, O, их принесёт пыль соседних сверхновых: позже и реже';

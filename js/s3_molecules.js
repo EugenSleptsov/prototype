@@ -198,6 +198,12 @@ const Mols = {
         // «Звёзд», и H с такой искрой делал H₂O за 45 вместо 30 (REVIEW_NEON_4 «Молекулы» №2)
         if (io.mine && io.Z >= 6) { m.atoms[0].star = true; this.starN++; }
         if (this.brought && el in this.brought && m.mine) this.brought[el]++;
+        // одетый своими руками — образец: таких атомов ×CARRY_K рядом (мир здесь в M_U раз крупнее: атом «Атомов» — горсть)
+        if (m.mine) for (const [x, y] of carryAt(m.x, m.y, 30, CARRY_K.molecules - 1)) {
+          const q = this.newMol(el, x, y); q.vx = m.vx + randn() * 3; q.vy = m.vy + randn() * 3; q.age = 1; q.mine = true;
+          if (m.atoms[0].star) { q.atoms[0].star = true; this.starN++; }
+          if (this.brought && el in this.brought) this.brought[el]++;
+        }
       }
     }
     // с титула «Атомов» не было — стартовый набор, как средний их итог (иначе первые полминуты не из чего строить)
@@ -812,6 +818,8 @@ const Mols = {
     this.endNow();
   },
   endNow() {
+    // дальше — «Органика»: бульон становится сырьём (advance сам покажет итоги); рекорд бульона пишет endArt
+    if (G.stageI < STAGES.length - 1) { this.endArt(); this.advanced = true; advance(); return; }
     Tally.show(this); // как у остальных уровней: бонус уровня, доля Вселенной, рекорд
     endGame(this.endText());
   },
@@ -836,7 +844,7 @@ const Mols = {
     if (!c) return [`с нуля: стартовый набор ${els.map(e => `${e} ×${M_START[e]}`).join(' · ')}`, ''];
     const have = els.filter(e => c[e] > 0), miss = els.filter(e => !(c[e] > 0));
     if (!have.length) return ['из «Атомов»: ни C, ни N, ни O', 'их принесёт приток — по одному и не сразу'];
-    return [`из «Атомов»: ${have.map(e => `${e} ×${c[e]}`).join(' · ')}`, miss.length ? `${miss.join(', ')} — притоком, по одному и не сразу` : 'всё своё; приток — водород, тяжёлые редко'];
+    return [`из «Атомов» (каждый одетый ×${CARRY_K.molecules}): ${have.map(e => `${e} ×${c[e]}`).join(' · ')}`, miss.length ? `${miss.join(', ')} — притоком, по одному и не сразу` : 'всё своё; приток — водород, тяжёлые редко'];
   },
   // Shift + колесо — поворот взятого шагом (сразу в угол: скорость вращения Q / E обнуляет каждый кадр)
   wheel(dy) { if (this.sl.held && dy) { this.sl.held.a += Math.sign(dy) * .26; this.sl.held.manRot = true; } },

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 test('рекорды: забег с начала пишет очки каждого уровня, сумма — очки забега', () => {
-  const g = loadGame({ seed: 5 });
+  const g = loadGame({ seed: 5, last: 'molecules' });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`G.stage.steps = () => [{ t: 'шаг', d: true }]`); g.step(2);
   for (let i = 0; i < 5; i++) g.ev('advance(); G.trans = 99'), g.step(3);
@@ -22,14 +22,14 @@ test('рекорды: забег с начала пишет очки каждо�
 });
 
 test('рекорды: забег не с начала в таблицу не идёт', () => {
-  const g = loadGame({ seed: 5 });
+  const g = loadGame({ seed: 5, last: 'molecules' });
   g.ev(`G.fromI = 5; document.getElementById('go').onclick()`); g.step(3);
   g.ev(`Tally.show(G.stage); endGame('конец')`);
   assert.equal(g.ev(`(JSON.parse(localStorage.getItem(LB_KEY) || '{}').runs || []).length`), 0);
 });
 
 test('рекорды: накопительный режим — сумма с первого уровня, пропуск уровня — пусто', () => {
-  const g = loadGame({ seed: 1 });
+  const g = loadGame({ seed: 1, last: 'molecules' });
   const cell = (lv, c, cum) => g.ev(`mxCell({ n: 'a', lv: ${JSON.stringify(lv)}, s: 99, t: 1, d: 1 }, ${c}, ${cum})`);
   assert.equal(cell([100, 200, 300, null, null, null], 2, false), 300);
   assert.equal(cell([100, 200, 300, null, null, null], 2, true), 600);
@@ -39,7 +39,7 @@ test('рекорды: накопительный режим — сумма с п
 });
 
 test('рекорды: сортировка по столбцу, в общей — лучший забег каждого игрока по этому столбцу', () => {
-  const g = loadGame({ seed: 1 });
+  const g = loadGame({ seed: 1, last: 'molecules' });
   const J = e => JSON.parse(g.ev(`JSON.stringify(${e})`));
   g.ev(`globalThis.__l = [
     { n: 'Аня', lv: [500, 100, 0, 0, 0, 900], s: 1500, t: 900, d: 1 },
@@ -56,7 +56,7 @@ test('рекорды: сортировка по столбцу, в общей �
 });
 
 test('рекорды: браузер хранит то, что входит в десятку хоть одного столбца', () => {
-  const g = loadGame({ seed: 1 });
+  const g = loadGame({ seed: 1, last: 'molecules' });
   g.ev(`for (let i = 0; i < 30; i++) Runs.add({ n: 'x', lv: [i, i, i, i, i, i === 3 ? 9999 : i], s: i, t: 60, d: i })`);
   const ds = JSON.parse(g.ev(`JSON.stringify(Runs.load().map(r => r.d))`));
   assert.ok(ds.includes(3), 'рекорд «Молекул» остался, хоть сумма мала');

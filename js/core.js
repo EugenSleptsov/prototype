@@ -108,6 +108,12 @@ function rimPos(m, z) {
   if (Math.random() * (hw + hh) < hw) return { x: cam.x + rnd(-hw, hw), y: cam.y + s * (hh + m), nx: 0, ny: -s };
   return { x: cam.x + s * (hw + m), y: cam.y + rnd(-hh, hh), nx: -s, ny: 0 };
 }
+// Перенос между уровнями (автор 30.11: «создали не один атом, и он стал всего одним материалом, а нужно количество,
+// существенное по здравому смыслу»). Сделанное на прошлом уровне — образец, а не штука: каждый масштаб крупнее прошлого,
+// и на следующем уровне сделанного становится ×CARRY_K[key] — рядом с ним, твоё. Фон Вселенной добирает только остаток.
+const CARRY_K = /** @type {Record<string, number>} */ ({ quarks: 2, nuclei: 3, stars: 2, atoms: 2, molecules: 3, organics: 6 });
+/** k копий вокруг точки: [[x, y]…] в пределах r @param {number} x @param {number} y @param {number} r @param {number} k */
+const carryAt = (x, y, r, k) => Array.from({ length: Math.max(0, k) }, () => { const a = Math.random() * TAU, d = r * (.4 + .6 * Math.random()); return [x + Math.cos(a) * d, y + Math.sin(a) * d]; });
 /** Точка в кадре будущего масштаба z1, но за краем нынешнего: туда Вселенная кладёт вещество заранее,
  * и камера, отъезжая, его открывает. anywhere — и в нынешнем кадре (запуск этапа с нуля) @param {number} z1 @param {number} m @param {boolean} [anywhere] @returns {[number, number] | null} */
 function beyondPos(z1, m, anywhere) {

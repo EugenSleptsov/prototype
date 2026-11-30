@@ -59,7 +59,8 @@ function seeded(seed) { // mulberry32
 }
 
 // Загрузить игру. Возвращает { ev(expr), step(n), frame(), ... } — ev выполняет код внутри игры
-export function loadGame({ seed = 1, touch = false, storage = {} } = {}) {
+// last — ключ последнего уровня забега (тесты конца «Молекул»: после них игра кончалась, теперь дальше — «Органика»)
+export function loadGame({ seed = 1, touch = false, storage = {}, last = '' } = {}) {
   const els = new Map(), store = new Map(Object.entries(storage));
   const body = fakeEl('body'); if (touch) body.classList.add('touch');
   const document = lax({
@@ -100,6 +101,7 @@ export function loadGame({ seed = 1, touch = false, storage = {} } = {}) {
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   }
   const ev = code => vm.runInContext(code, ctx);
+  if (last) ev(`STAGES.length = STAGES.findIndex(s => s.key === '${last}') + 1`);
   ev(`globalThis.__step = (n, dt = 1 / 60, draw = false) => { for (let i = 0; i < n; i++) { update(dt); if (draw) { render(); hud(); } } };`);
   // как в игре: ленты и стоп-кадры держат мир (step — только мир, для тестов механики)
   ev(`globalThis.__play = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) tick(dt); };`);

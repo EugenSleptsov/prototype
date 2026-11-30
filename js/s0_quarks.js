@@ -29,7 +29,7 @@ const Q_R0 = 6.4, QK_VIEW = 7.4, Q_COOL = 120, FREEZE_T = 2.5;
 // Потолок — у сильной победы (60 кварков); было 1,5 — потолок брала любая победа, от 30 (REVIEW_NEON_4 «Адроны» №10)
 const HEAT_PER = .75, HEAT_MAX = 45;
 // материал: кварков не меньше (поровну цветов), пар антикварк + кварк; доля u среди лёгких
-const Q_TOTAL = 54, ANTI_N = 6, U_SHARE = .6;
+const Q_TOTAL = 54, ANTI_N = 6, U_SHARE = .6, Q_OWN_MAX = 90; // Q_OWN_MAX — больше своих кварков плазма не берёт (перенос ×CARRY_K)
 // бросок: скорость полной резинки, сколько пролетает самое меньшее, сколько летит самое меньшее
 const Q_VMAX = 13, Q_REACH = 6, Q_FLY = .8;
 const DELTA_T = 1.6, MESON_T = 2.6; // жизнь Δ и пиона
@@ -118,10 +118,13 @@ const Quarks = {
     // сбережённые кварки вырываются из детектора там же, где кружили, оставляя треки
     for (const h of src) { const o = this.mk([{ col: h.col, fl: h.fl, anti: false }], h.x, h.y, h.vx, h.vy); o.age = 1; o.mine = true; o.tr = [[h.x, h.y]]; }
     this.nSaved = src.length;
+    // сбережённый кварк — образец: в плазме таких ×CARRY_K (того же цвета и аромата, рядом, твои); плазма растёт, если сберёг много
+    for (const h of src.slice(0, Q_OWN_MAX / CARRY_K.quarks)) for (const [x, y] of carryAt(h.x, h.y, .35, CARRY_K.quarks - 1)) { const o = this.mk([{ col: h.col, fl: h.fl, anti: false }], x, y, h.vx + randn() * .2, h.vy + randn() * .2); o.age = 1; o.mine = true; }
+    this.nOwn = this.o.length;
     // итог «Частиц» решает, сколько живёт плазма: твоё вещество горячее — остынет позже (с титула — как было)
     this.heat = Math.round(Math.min(HEAT_MAX, HEAT_PER * this.nSaved)); this.coolT = Q_COOL + this.heat;
     this.heatMsg = !prev ? null : this.nSaved
-      ? `Из «Частиц»: ${this.nSaved} твоих кварков — плазма горячее: остынет за ${fmtClock(this.coolT)} (+${this.heat} с)`
+      ? `Из «Частиц»: ${this.nSaved} кварков, в плазме их ×${CARRY_K.quarks}: ${this.nOwn} твоих. Плазма горячее: остынет за ${fmtClock(this.coolT)} (+${this.heat} с)`
       : `Из «Частиц» не сбережено ни одного кварка — плазме нечем греться: остынет за ${fmtClock(this.coolT)}`;
     // остальная плазма — поровну трёх цветов (иначе кому-то не хватит пары), лёгкие — с долей u
     // законы поколений: в плазме и тяжёлые кварки (у разных цветов, из добавленных) — добавленных у цвета не меньше,

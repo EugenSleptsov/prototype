@@ -95,7 +95,10 @@ const Nuclei = {
       if (grp.kind !== 'p' && grp.kind !== 'n') continue;
       const c = centroid(grp.m), v = grp.m.reduce((s, q) => [s[0] + q.vx / 3, s[1] + q.vy / 3], [0, 0]);
       const o = this.mk(grp.kind === 'p' ? 1 : 0, grp.kind === 'n' ? 1 : 0, c.x, c.y, v[0], v[1]); o.src = grp; o.mine = true;
+      // барион — образец: нуклонов такого сорта ×CARRY_K рядом, твои (фон Вселенной добирает только остаток кадра)
+      for (const [x, y] of carryAt(c.x, c.y, 1.6, CARRY_K.nuclei - 1)) { const q = this.mk(o.Z, o.N, x, y, v[0] + randn() * .3, v[1] + randn() * .3); q.mine = true; }
     }
+    if (this.npMsg && mp + mn) this.npMsg = `Каждый барион ×${CARRY_K.nuclei}: ${CARRY_K.nuclei * (mp + mn)} нуклонов твои. ` + this.npMsg;
     // остальная Вселенная — за краем кадра: камера отъедет к масштабу ядер и откроет её (с нуля — она и в кадре, из тумана)
     const z1 = zoomFor(this), want = popWant(N_DENS, N_CAP, z1);
     for (let i = this.o.length, k = 0; i < want && k < want * 3; k++) {
