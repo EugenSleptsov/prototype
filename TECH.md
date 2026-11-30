@@ -1091,7 +1091,8 @@ u или d в запас `udRes` (потолок `udCap`: 6, +6 за второ�
 - `supabase/events.sql` (выполнить один раз): таблица `events` (читать — всем, писать — только функцией), функция
   `tel(s, evs)` (`security definer`: до 200 событий за раз, имя события `^[a-z][a-z0-9_]{0,23}$`, уровень из шести,
   `d` до 4 КБ, до 20 000 событий на сессию) и сводки `tel_funnel`, `tel_steps`, `tel_quit`, `tel_pauses`, `tel_school`,
-  `tel_tips`, `tel_errors`, `tel_perf`. Протокол живого теста — `PLAYTEST.md`. Тест `telemetry.test.mjs`.
+  `tel_tips`, `tel_errors`, `tel_perf`. Пределы чисел — `tel_clamp` (null остаётся null: `least`/`greatest` его пропускают;
+  правка для уже выполненного — `supabase/events_fix1.sql`). Протокол живого теста — `PLAYTEST.md`. Тест `telemetry.test.mjs`.
 
 ## Следующие шаги
 

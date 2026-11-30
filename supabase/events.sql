@@ -37,6 +37,9 @@ create policy "read all" on public.events for select to anon using (true);
 -- число из JSON или null (кривое поле не валит всю пачку)
 create or replace function public.tel_num(x jsonb) returns double precision language sql immutable as $$
   select case when jsonb_typeof(x) = 'number' then x::text::double precision end $$;
+-- число в пределах; null остаётся null (least / greatest в Postgres null пропускают и вернули бы границу)
+create or replace function public.tel_clamp(x double precision, lo double precision, hi double precision) returns double precision
+language sql immutable as $$ select case when x is null then null else greatest(lo, least(hi, x)) end $$;
 
 -- пачка событий: s = { sid, pid, ver, tag }, evs = [{ n, ms, ev, lvl, step, lt, d }]; вернёт, сколько записано
 create or replace function public.tel(s jsonb, evs jsonb) returns integer
@@ -49,11 +52,11 @@ begin
   insert into public.events (sid, pid, ver, tag, n, ms, ev, lvl, step, lt, d)
   select v_sid, left(coalesce(s->>'pid', ''), 40), left(s->>'ver', 16), left(s->>'tag', 32),
     greatest(0, least(2000000000, coalesce(tel_num(e->'n'), 0)))::integer,
-    greatest(0, least(2000000000, tel_num(e->'ms')))::integer,
+    tel_clamp(tel_num(e->'ms'), 0, 2000000000)::integer,
     e->>'ev',
     case when e->>'lvl' in ('particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules') then e->>'lvl' end,
-    greatest(-1, least(99, tel_num(e->'step')))::smallint,
-    greatest(-1, least(100000, tel_num(e->'lt')))::real,
+    tel_clamp(tel_num(e->'step'), -1, 99)::smallint,
+    tel_clamp(tel_num(e->'lt'), -1, 100000)::real,
     case when jsonb_typeof(e->'d') = 'object' and pg_column_size(e->'d') <= 4096 then e->'d'
          when e->'d' is null then null else '{"big": true}'::jsonb end
   from jsonb_array_elements(evs) with ordinality as x(e, i)
