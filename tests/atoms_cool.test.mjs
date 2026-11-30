@@ -21,29 +21,6 @@ test('атомы: часы остывания не идут, пока до ох�
   assert.equal(g.ev('G.stage.doneAt'), null);
 });
 
-test('атомы: застрял ниже 90 % — с A_LATE часы, стоп-кадр; вышли — остыла сама, без бонуса, дальше «Молекулы»', () => {
-  const g = atoms();
-  assert.equal(g.ev('G.stage.huntList().length'), 0, 'ниже HUNT_AT и без часов — ионы не отмечены');
-  g.ev('G.stage.clock = A_LATE + .1'); g.step(1);
-  assert.ok(g.ev('G.stage.coolAt') !== null, 'часы пошли');
-  assert.ok(g.ev('G.stage.neutral()') < g.ev('HUNT_AT') && g.ev('G.stage.huntList().length') > 0, 'часы идут ниже HUNT_AT — голые ионы отмечены, к ним стрелки');
-  assert.equal(g.ev('Spot.on'), true); assert.equal(g.ev('Spot.txt'), 'Туманность остывает');
-  g.ev('Spot.end()');
-  // на экране — сколько осталось
-  const txt = g.ev(`(() => { const L = []; const f = label; label = (t, ...r) => { L.push(t); }; G.stage.overlay(1); label = f; return L.join('|'); })()`);
-  assert.match(txt, new RegExp('остынет сама через ' + g.ev('fmtClock(G.stage.coolLen)'))); // срок — от оставшейся работы (REVIEW_FABLE_5, «Атомы» №1)
-  assert.ok(g.ev('G.stage.coolLen > A_COOL && G.stage.coolLen <= A_COOL + A_COOL_MAX'), 'недоделанным счётчикам — больше времени');
-  g.step(60 * 2);
-  assert.equal(g.ev('G.stage.doneAt'), null, 'пока часы идут — играешь');
-  g.ev('G.stage.clock = G.stage.coolAt + G.stage.coolLen'); g.step(1);
-  assert.equal(g.ev('G.stage.failed'), true);
-  assert.ok(g.ev('G.stage.doneAt') !== null);
-  assert.equal(g.ev('G.stage.steps()[4].d'), false, 'цель не засчитана: 90 % не снижены');
-  assert.match(g.ev('JSON.stringify(G.stage.tally().rows)'), /доля нейтральных/);
-  g.step(60 * 3);
-  assert.equal(g.ev('G.stage.key'), 'molecules', 'уровень кончился — не бесконечный');
-});
-
 test('атомы: часы идут с охоты, но не раньше A_EARLY; успел к 90 % — пройден с бонусом', () => {
   const g = atoms();
   g.ev('globalThis.__n0 = G.stage.neutral; G.stage.neutral = () => .8'); g.step(60);

@@ -47,27 +47,6 @@ test('№12: набранные ~90 % дрейф из-за края не отк�
   assert.ok(r.n > n0 - .06 && r.n > .85, `доля ${n0} → ${r.n}`);
 });
 
-test('№12: выше HUNT_AT голые ионы в счёте доли отмечены, за краем — стрелки; дальше A_REFM — нет', () => {
-  const g = toStage('atoms'); g.step(240);
-  g.ev(`(() => { const S = G.stage; S.phT = -1e9; S.ph = []; S.el = []; S.tide = () => {}; S.zFloor = () => 0;
-    for (const i of S.ions) { i.ne = i.Z; i.ex = 0; }
-    const [hw] = halfView(refZ());
-    for (let k = 0; k < 12; k++) { const h = S.ion(1, cam.x + k - 6, cam.y + 1, 9); h.ne = 1; h.vx = h.vy = 0; S.ions.push(h); } // кадр не пуст
-    globalThis.__in = S.ion(8, cam.x + hw + 2, cam.y, 9); globalThis.__far = S.ion(8, cam.x + hw + A_REFM + 3, cam.y, 9);
-    for (const o of [__in, __far]) { o.vx = o.vy = 0; o.ne = 5; S.ions.push(o); } })()`);
-  assert.ok(g.ev('G.stage.neutral()') > g.ev('HUNT_AT'));
-  assert.equal(g.ev('G.stage.huntList().includes(__in)'), true, 'за краем экрана, но в счёте доли');
-  assert.equal(g.ev('G.stage.huntList().includes(__far)'), false, 'дальше A_REFM за кадром — в долю не идёт');
-  const L = g.ev(`(() => { const L = [], e0 = edgeArrows; edgeArrows = (pts, n) => L.push(...pts.map(p => p[2])); try { G.stage.drawPlayer(1); } finally { edgeArrows = e0; } return L; })()`);
-  assert.ok(L.includes('O³⁺'), JSON.stringify(L));
-  assert.match(g.ev('G.stage.steps()[4].h'), /отмечены/);
-  g.step(1);
-  // нейтральных мало — охоты нет, задание прежнее
-  g.ev('for (const i of G.stage.ions) i.ne = 0');
-  assert.equal(g.ev('G.stage.huntList().length'), 0);
-  assert.doesNotMatch(g.ev('G.stage.steps()[4].h'), /отмечены/);
-});
-
 test('№6: звезда выковала C, N, O — чужих нет, строка «из твоей звезды», тяжёлые в притоке сразу', () => {
   const g = toStage('stars');
   g.ev('G.stage.cheat(); G.stage.supernova()');
