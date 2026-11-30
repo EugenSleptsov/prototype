@@ -409,6 +409,7 @@ const Orgs = {
     const z = cam.z, [cx, cy] = W2S(this.C.x, this.C.y);
     if (this.warm) { ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 120, 60], .07 * al); ctx.fillRect(0, 0, G.W, G.H); }
     ring(cx, cy, O_POOL * z, [210, 190, 140], .35 * al, 3); // берег лужи
+    this.hov = null; let hd = Infinity; // матрица под курсором (или взятая): её строка свойств — поверх всего, в drawPlayer
     for (const c of this.ch) {
       if (c.dead) continue;
       const a = al * appear(c.age), P0 = c.s.map((_, i) => W2S(...this.pos(c, i))), tpl = this.isTpl(c);
@@ -420,8 +421,10 @@ const Orgs = {
       }
       if (tpl && onScreen(...P0[0], 40)) { // свойства матрицы и сколько прочности осталось
         const [mx, my] = W2S(...this.pos(c, (c.s.length - 1) / 2)), f = clamp(c.hp / (c.pr.hp || 1), 0, 1), dup = c.cp && c.cp.length === c.s.length;
-        const fx = Object.keys(c.pr.fx).map(k => FX[k][0]).join(''), top = my - ((c.s.length - 1) / 2 * O_D + O_PW + O_R) * z; // над кругом, который матрица заметает, вращаясь
-        label(`♥${Math.ceil(c.hp)} ⚡${c.pr.sp.toFixed(1)} ♨${c.pr.mt.toFixed(1)} ${c.pr.rot < 0 ? '↺' : '↻'}${Math.abs(c.pr.rot).toFixed(2)}${fx ? ' ' + fx : ''}`, mx, top - 14, 11, f < .3 ? [255, 150, 120] : [210, 225, 235], .85 * a, 700);
+        const R = ((c.s.length - 1) / 2 * O_D + O_PW + O_R) * z; // круг, который матрица заметает, вращаясь
+        const top = Math.min(...c.s.flatMap((_, i) => [W2S(...this.pos(c, i))[1], W2S(...this.slot(c, i))[1]])) - O_R * z - 4; // над верхней буквой
+        const d = c.held ? 0 : mouse.has && !mouse.idle ? Math.hypot(mouse.x - mx, mouse.y - my) : Infinity;
+        if (d < R && d < hd) { hd = d; this.hov = { c, x: mx, y: top - 10, f, a }; }
         const w = (c.s.length - 1) * O_D * z; ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .12 * a); ctx.fillRect(mx - w / 2, top - 7, w, 2.5);
         ctx.fillStyle = rgb(f < .3 ? [255, 140, 110] : [140, 235, 170], .7 * a); ctx.fillRect(mx - w / 2, top - 7, w * f, 2.5);
         if (dup && this.warm) label(`расходится ${Math.min(c.heat, c.pr.mt).toFixed(1)} / ${c.pr.mt.toFixed(1)} с`, mx, my + O_PW * z + O_R * z + 14, 11, [255, 190, 140], .85 * a, 700);
@@ -447,7 +450,21 @@ const Orgs = {
     this.sl.draw(al);
     if (G.started && !G.paused && !G.prev && this.doneAt === null && !this.sl.held) this.drawHint(al);
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.8 - fl.t, 0, 1), 700); }
+    if (this.hov && !this.hov.c.dead) this.drawStats(this.hov, al);
     ctx.globalAlpha = 1;
+  },
+  // строка свойств матрицы — слоем поверх, только при наведении (или пока матрица в руке)
+  /** @param {{ c: any, x: number, y: number, f: number, a: number }} h @param {number} al */
+  drawStats(h, al) {
+    const c = h.c, a = al * h.a;
+    const t1 = `♥${Math.ceil(c.hp)} ⚡${c.pr.sp.toFixed(1)} ♨${c.pr.mt.toFixed(1)} ${c.pr.rot < 0 ? '↺' : '↻'}${Math.abs(c.pr.rot).toFixed(2)}`;
+    const t2 = Object.entries(c.pr.fx).map(([k, n]) => `${FX[k][0]} ${FX[k][1].toLowerCase()}${n > 1 ? ' ×' + n : ''}`).join(' · ');
+    ctx.font = '700 13px system-ui,sans-serif'; let w = ctx.measureText(t1).width;
+    if (t2) { ctx.font = '700 12px system-ui,sans-serif'; w = Math.max(w, ctx.measureText(t2).width); }
+    w += 20; const hh = t2 ? 42 : 26, x = clamp(h.x, w / 2 + 4, G.W - w / 2 - 4), y = clamp(h.y - hh / 2 - 4, hh / 2 + 4, G.H - hh / 2 - 4);
+    ctx.globalAlpha = 1; ctx.fillStyle = rgb([14, 12, 26], .88 * a); ctx.beginPath(); ctx.roundRect(x - w / 2, y - hh / 2, w, hh, 9); ctx.fill();
+    label(t1, x, y - (t2 ? 8 : 0), 13, h.f < .3 ? [255, 150, 120] : [225, 235, 245], a, 700);
+    if (t2) label(t2, x, y + 10, 12, [130, 220, 255], a, 700);
   },
   // подсказка шага: кольцо держится за одну цель (Pin), строка — на месте над лавкой
   drawHint(al) {
