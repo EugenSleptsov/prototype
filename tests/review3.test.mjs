@@ -35,47 +35,6 @@ test('REVIEW_DESIGN 5.1: после доли Вселенной бульон д�
   assert.equal(g.ev('G.stage.st.soup'), g.ev('M_SOUP_UNI') + 1, 'вода рогаткой идёт в бульон сверх доли законов');
 });
 
-const toAtoms = (seed = 3) => { const g = loadGame({ seed });
-  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
-  g.step(30); return g; };
-// «умелый» игрок: короткие росчерки поперёк электронов у голых ионов, через дрожащие атомы, поперёк УФ; закон — как только по карману
-const SKILL = `globalThis.__skill = (secs, opt = {}) => { const S = G.stage; let q = [], cool = 0, n0 = null;
-  const rows = [];
-  for (let f = 0; f < 60 * secs && S.doneAt === null; f++) {
-    if (!S.rs.rec && S.shopItems().some(it => it.k === 'rec') && S.bal() >= A_COST) S.buy(S.shopItems().findIndex(it => it.k === 'rec'));
-    if (!q.length && (cool -= 1 / 60) <= 0 && S.ink >= (opt.ink ?? 2.2)) {
-      let a = null, b = null;
-      const exI = S.ions.find(i => i.ex > 0 && G.T - i.exAt > .3 && inView(i.x, i.y, -1));
-      if (exI) { a = [exI.x - .8, exI.y]; b = [exI.x + .8, exI.y]; }
-      else {
-        const uv = S.ph.find(p => p.hard && !p.esc && inView(p.x, p.y, -1));
-        const e = S.el.filter(e => !e.dead && e.slow <= 0 && inView(e.x, e.y, -1) && S.ions.some(i => i.ne < i.Z && Math.hypot(i.x - e.x, i.y - e.y) < 2.5))[0];
-        const t = e || uv;
-        if (t) { const sp = Math.hypot(t.vx, t.vy) || 1, nx = -t.vy / sp, ny = t.vx / sp, ax = t.x + t.vx * .12, ay = t.y + t.vy * .12; a = [ax - nx * .8, ay - ny * .8]; b = [ax + nx * .8, ay + ny * .8]; }
-      }
-      if (a) { for (let k = 0; k <= 4; k++) q.push([a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4]); q.push(null); cool = opt.cool ?? .15; }
-    }
-    if (q.length) { const p = q.shift(); if (p) { const [x, y] = W2S(p[0], p[1]); mouse.x = x; mouse.y = y; mouse.down = true; } else mouse.down = false; }
-    update(1 / 60);
-    if (f % 1200 === 1199) rows.push(Math.round(S.clock) + ':' + Math.round(S.neutral() * 100) + '%');
-  }
-  mouse.down = false;
-  return { done: S.doneAt !== null, t: Math.round(S.doneAt ?? S.clock), n: Math.round(S.neutral() * 100), seen: [...S.seenN].join(','), rec: !!S.rs.rec, rows: rows.join(' '), kn: Math.round(S.kn) };
-};`;
-
-const INK_MAX_OF = g => g.ev('INK_MAX');
-
-test('REVIEW_DESIGN 5.2: запас кончился — след рвётся; разрыв не тормозит и кончает «росчерк»', () => {
-  const g = toAtoms(); g.ev('G.stage.el = []; G.stage.ph = []; G.stage.tide = () => {}; G.stage.ink = 1');
-  g.ev(`(() => { const [x, y] = W2S(P.x - 6, P.y + 3); mouse.x = x; mouse.y = y; mouse.down = true; update(1 / 60);
-    for (let k = 1; k <= 30; k++) { const [x2, y2] = W2S(P.x - 6 + k * .4, P.y + 3); mouse.x = x2; mouse.y = y2; update(1 / 60); } })()`);
-  assert.equal(g.ev('G.stage.dry'), true, 'запаса на 12 ед. не хватило');
-  g.ev('for (let i = 0; i < 60; i++) update(1 / 60)'); // копится, след продолжается с разрывом
-  assert.ok(g.ev('G.stage.tr.some(p => p.gap)'), 'точка после разрыва помечена');
-  g.ev('mouse.down = false; update(1 / 60)');
-});
-
 // взять тело рогаткой, оттянуть на полрезинки, отменить — тело остаётся, броска нет, отпускание — не бросок
 const HOLD_CANCEL = `(() => { const S = G.stage, sl = S.sl;
   const b = S.bodies().filter(o => !o.dead && inView(o.x, o.y, -2)).sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0];

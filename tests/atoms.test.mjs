@@ -1,4 +1,4 @@
-// «Атомы»: лукошко лептонов (росчерк зачерпывает, рогатка рассыпает горсть на голые ионы), перехват УФ следом.
+// «Атомы»: лукошко лептонов (сеть ловит электроны, рогатка рассыпает горсть на голые ионы), УФ гаснет в сети.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -14,17 +14,18 @@ function atoms() {
 }
 const ionAt = (name, Z, dx = 0, ne = 0) => `globalThis.${name} = G.stage.ion(${Z}, P.x + ${dx}, P.y, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
 
-test('атомы: след поперёк луча УФ — рассеян (+1 ✦), до иона не долетает', () => {
+test('атомы: луч УФ влетел в сеть — рассеян (+1 ✦), до иона не долетает', () => {
   const g = atoms();
   g.ev(ionAt('__h', 1, 0, 1));
   g.ev(`G.stage.ph.push(globalThis.__p = { x: __h.x - 3, y: __h.y, vx: 13, vy: 0, t: 0, hard: true, E: 20, life: 3 });
-    G.stage.tr = [{ x: __h.x - 2.9, y: __h.y - 1, t: G.T }, { x: __h.x - 2.9, y: __h.y + 1, t: G.T }]`);
+    G.stage.net = { x: __h.x - 2.9, y: __h.y, t: 1, n: 0, lv: 2, r: 1 }; G.stage.was = true; mouse.down = true;
+    [mouse.x, mouse.y] = W2S(__h.x - 2.9, __h.y)`);
   const kn = g.ev('G.stage.kn');
   g.ev('G.stage.update(1 / 60, true)');
   assert.equal(g.ev('__p.hard'), false);
   assert.equal(g.ev('G.stage.st.cut'), 1);
   assert.equal(g.ev('G.stage.kn') - kn, 1);
-  g.ev('G.stage.tr = []'); g.step(30);
+  g.ev('mouse.down = false'); g.step(30);
   assert.equal(g.ev('__h.ne'), 1, 'водород цел');
 });
 
@@ -59,17 +60,34 @@ test('атомы: «Разлёт туманности» — после перв�
 const throwTo = dx => `G.stage.throwHf(${dx} * HF_DRAG + HF_STOP, 0)`;
 const ionCam = (name, Z, dx = 0, ne = 0) => `globalThis.${name} = G.stage.ion(${Z}, cam.x + ${dx}, cam.y, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
 
-test('лукошко: росчерк через электрон — зачерпнул, электрон долетел в лукошко', () => {
+test('лукошко: зажал — сеть растёт ступенями, ловит электрон; отпустил — улов в лукошке', () => {
   const g = atoms();
-  g.ev(`G.stage.el.push(globalThis.__e = { x: cam.x + 3, y: cam.y, vx: 0, vy: 0, k: 1, slow: 0, brk: 0, by: null, age: 1 });
-    G.stage.tr = [{ x: cam.x + 3, y: cam.y - 1, t: G.T }, { x: cam.x + 3, y: cam.y + 1, t: G.T }]`);
+  g.ev(`G.stage.el.push(globalThis.__e = { x: cam.x + 6, y: cam.y + 3.5, vx: 0, vy: 0, k: 0, slow: 0, brk: 0, by: null, age: 1 })`);
   const n0 = g.ev('G.stage.bk.n');
-  g.ev('G.stage.update(1 / 60, true)');
+  g.ev('const [x, y] = W2S(cam.x + 6, cam.y); mouse.x = x; mouse.y = y; mouse.down = true');
+  g.step(2);
+  assert.equal(g.ev('G.stage.net.lv'), 1);
+  assert.equal(g.ev('!!__e.net'), false, 'на первой ступени не достаёт');
+  g.step(60);
+  assert.equal(g.ev('G.stage.net.lv'), 3, 'выросла до третьей');
+  assert.equal(g.ev('!!__e.net'), true, 'поймала');
+  g.ev('mouse.down = false'); g.step(1);
+  assert.equal(g.ev('G.stage.net'), null);
   assert.equal(g.ev('G.stage.st.scoop'), 1);
-  assert.notEqual(g.ev('__e.fly'), undefined, 'летит в лукошко');
-  g.ev('G.stage.tr = []'); g.step(40);
+  g.step(40);
   assert.equal(g.ev('__e.dead'), true);
   assert.equal(g.ev('G.stage.bk.n'), n0 + 1);
+});
+
+test('лукошко: улучшения за ✦ — лукошко вмещает больше, сеть растёт шире', () => {
+  const g = atoms();
+  g.ev('G.stage.st.scoop = 1; G.stage.st.throws = 1; G.stage.kn += 200');
+  const cap = g.ev('G.stage.cap()'), lv = g.ev('G.stage.netLv()');
+  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'cap'))`);
+  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'net'))`);
+  assert.equal(g.ev('G.stage.cap()'), cap + 10);
+  assert.equal(g.ev('G.stage.netLv()'), lv + 1);
+  assert.equal(g.ev('G.stage.st.ups'), 2);
 });
 
 test('лукошко: пунктир говорит, кто оденется; горсть берёт ровно столько и одевает ион', () => {
