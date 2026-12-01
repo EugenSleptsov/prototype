@@ -142,3 +142,17 @@ test('стоп-кадр приглушает панели страницы (кр
   g.ev('Spot.t = 1; Spot.skip()');
   assert.equal(g.ev(`document.body.classList.contains('spotting')`), false);
 });
+
+test('обучение: не раскачал вовсе — вспышка всё равно даёт свет, «Собрать весь свет» не засчитывается сам (урок 105)', () => {
+  const g = loadGame({ seed: 3 });
+  g.ev(PREP.start);
+  // раскачки не было: света нет; вспышка (поле распалось само)
+  g.ev('(() => { const S = G.stage; for (const o of S.p) if (o.sp === "ph") o.dead = true; S.inf.made = S.inf.made.map(() => 0); S.ignite(); })()');
+  g.ev(`Cine.clear(); Spot.clear()`);
+  assert.ok(g.ev('G.stage.stashN') > 0 && g.ev("G.stage.stashN") === g.ev("STASH_E"), 'вспышка дала мягкий свет');
+  assert.equal(nPh(g), g.ev('G.stage.stashN'));
+  g.step(60 * 5);
+  assert.equal(g.ev('G.stage.outAt'), -1, 'свет ещё не собран');
+  assert.equal(first(g), 'Собрать весь свет');
+  assert.doesNotMatch(g.ev('JSON.stringify(G.stage.steps().find(s => s.t === "Собрать весь свет").p)'), /\[0,0\]/);
+});

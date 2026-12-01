@@ -509,6 +509,40 @@ function gluonCoil(sx, sy, dx, dy, cols, a, lw, roll) {
   }
   ctx.stroke();
 }
+// Спрайты для экранов открытий и законов (урок 106, автор: «все такие экраны надо сопроводить фактическим спрайтом
+// того, что используется в игре»): тот же рисунок, что в мире, на маленьком холсте; кэш по облику
+/** @type {Map<string, string>} */ const SPRITES = new Map();
+/** @param {SprLook} o @returns {string} data URL или '' */
+function spriteURL(o) {
+  if (!SM[o.sp]) return '';
+  const key = [o.sp, o.anti ? 1 : 0, o.col ?? 0, o.col2 ?? '', o.pc ?? ''].join(':');
+  let u = SPRITES.get(key); if (u !== undefined) return u;
+  const q = o.sp === 'ph' || o.sp === 'g', W = q ? 76 : 56, H = q ? 40 : 56;
+  u = snap(W, H, () => drawSprite(o, W / 2, H / 2));
+  SPRITES.set(key, u); return u;
+}
+/** @param {SprLook} o @param {number} x @param {number} y */
+function drawSprite(o, x, y) {
+  const S = Particles, s = SM[o.sp], lk = { sp: o.sp, anti: !!o.anti, col: o.col ?? 0, col2: o.col2 };
+  if (o.sp === 'ph') { // волновой пакет: жёсткий — короче волна и холоднее цвет (как в мире: λ ~ 1/E)
+    const hard = (o.pc ?? 0) >= PH_TOP, c = mixc([255, 200, 120], [220, 235, 255], hard ? 1 : .3);
+    glow(x, y, hard ? 16 : 11, c, .3); wavePacket(x, y, 1, 0, 70, hard ? 7 : 15, 6, 0, c, .95, 2.2); return;
+  }
+  if (o.sp === 'g') { const c = QCOL[lk.col]; glow(x, y, 10, c, .25); gluonCoil(x, y, 1, 0, [c, QANTI[lk.col2 ?? (lk.col + 1) % 3]], .95, 2.2, 0); return; }
+  const c = S.color(lk), r = 13, fs = Math.max(9, r * .95);
+  if (s.kind !== 'nu') S.drawLook(/** @type {Q} */ (/** @type {unknown} */ ({ ...lk, ph: 0, dx: 1, dy: 0, v: C_LIGHT * .5, p: 1 })), x, y, r, c, false);
+  if (s.kind === 'nu') { ring(x, y, r * .95, NU_C, .9, 1.5, [2.5, 3.5]); label(S.lab(lk), x, y + .5, fs * .85, NU_C, 1, 700); }
+  else if (s.kind === 'quark') { if (!lk.anti) glow(x, y, r * 1.6, c, .3); quark(x, y, r * (lk.anti ? 1.05 : .95), c, o.sp, lk.anti, .95); label(S.lab(lk), x, y + .5, fs * (lk.anti ? .9 : 1), lk.anti ? c : [6, 9, 19], 1, 800); }
+  else if (lk.anti && s.kind !== 'boson') { ring(x, y, r, c, .95, 2.4); arc(x, y, r - 4, 0, Math.PI * 1.4, [255, 255, 255], .8, 1.2, [4, 4]); label(S.lab(lk), x, y + .5, fs * .9, c, 1, 700); }
+  else {
+    glow(x, y, r * (o.sp === 'H' ? 3 : s.kind === 'boson' ? 2.4 : 1.6), c, .3);
+    const g = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, r * 1.4);
+    g.addColorStop(0, '#fff'); g.addColorStop(.35, rgb(c)); g.addColorStop(1, rgb(c, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgb(c); ctx.beginPath(); ctx.arc(x, y, r * .88, 0, TAU); ctx.fill();
+    label(S.lab(lk), x, y + .5, fs, [6, 9, 19], 1, 800);
+  }
+}
 // Дуга-клин: толщина растёт от w0 у начала до w1 у конца — «набираешь» видно по толщине
 /** @param {number} x @param {number} y @param {number} r @param {number} a0 @param {number} a1 @param {number} w0 @param {number} w1 @param {RGB} c @param {number} a */
 function wedge(x, y, r, a0, a1, w0, w1, c, a) {
@@ -782,6 +816,15 @@ const Particles = {
     for (const c of this.madeCls()) { const o = phs.find(q => this.phClass(q) === c); if (o) keep.add(o); }
     let e = 0; for (const o of keep) e += eOf(o);
     for (const o of phs) if (!keep.has(o) && e < STASH_E) { keep.add(o); e += eOf(o); }
+    // света раскачки нет (не раскачал вовсе или всё уже поймал): вспышка светит сама, мягким, на шкалу ⚡ — иначе глава
+    // «Свет» просила собрать 0 фотонов и засчитывалась сама (автор 01.12, урок 105)
+    if (!keep.size) {
+      const B = this.infBowl(), R = this.hr() * .4, C = PH_CLS[0];
+      for (let k = 0; k < STASH_E / C.e / 2; k++) {
+        const a = Math.random() * TAU, p = this.T * rnd(Math.max(.6, C.x + .2), phHi(0) - .2);
+        for (const s of [0, Math.PI]) { const o = this.mk('ph', false, B.bx + Math.cos(a + s) * R, B.by + Math.sin(a + s) * R, a + s, p); keep.add(o); phs.push(o); }
+      }
+    }
     for (const o of phs) { if (!keep.has(o)) { o.fade = 1; continue; } const dx = o.x - P.x, dy = o.y - P.y, d = Math.hypot(dx, dy); if (d > 1e-3) { o.dx = dx / d; o.dy = dy / d; } }
     this.stashN = keep.size; // глава «Свет»: собрать весь — нового до закона не будет
     // разогрев — чистый скилл: очки за каждый процент шкалы и отдельный рекорд температуры
@@ -1668,14 +1711,19 @@ const Particles = {
 
   // Схема реакции для сцены открытия: что столкнулось (или распалось) и что родилось; k — сила удара (ступень)
   /** @param {Q[]} l @param {Q[]} r @param {number} k @returns {Rx} */
-  rx(l, r, k) { const s = (/** @type {Q} */ o) => /** @type {[string, string]} */ ([this.lab(o), SM[o.sp].kind]); return { l: l.map(s), r: r.map(s), k }; },
+  rx(l, r, k) { const s = (/** @type {Q} */ o) => /** @type {RxIc} */ ([this.lab(o), SM[o.sp].kind, this.look(o)]); return { l: l.map(s), r: r.map(s), k }; },
+  // как частица выглядит в мире — для спрайта на экранах открытий (урок 106)
+  /** @param {Q} o @returns {SprLook} */
+  look(o) { return { sp: o.sp, anti: !!o.anti, col: o.col, col2: o.col2, pc: o.sp === 'ph' && this.lit ? this.phClass(o) : 0 }; },
   // Как родить вид по матрице — для открытия частицы, которую родила сама Вселенная (схемы на ней нет)
   /** @param {string} sp @returns {Rx | undefined} */
   rxOf(sp) {
-    if (sp === 'ph') return { l: [['поле', 'fld']], r: [['γ', 'boson'], ['γ', 'boson']], k: 0 }; // свет родило поле-инфлатон
+    // свет родило поле-инфлатон: спрайты — созданные раскачкой классы (оба, если создан и жёсткий)
+    if (sp === 'ph') { const m = this.madeCls(), c0 = m[0] ?? 0, c1 = m[m.length - 1] ?? c0; return { l: [['поле', 'fld']], r: [['γ', 'boson', { sp: 'ph', pc: c0 }], ['γ', 'boson', { sp: 'ph', pc: c1 }]], k: 0 }; }
     const c = this.cellOf(sp); if (!c) return undefined;
-    const [kinds, k] = c, q = (/** @type {string} */ t) => /** @type {[string, string]} */ ([t, 'boson']), a = { sp, anti: false, col: 0 }, b = { sp, anti: true, col: 0 };
-    return { l: kinds === 'phph' ? [q('γ'), q('γ')] : kinds === 'gph' ? [q('γ'), q('g')] : [q('g'), q('g')], r: [[this.lab(a), SM[sp].kind], [this.lab(b), SM[sp].kind]], k };
+    const [kinds, k] = c, a = { sp, anti: false, col: 0 }, b = { sp, anti: true, col: 0 };
+    const q = (/** @type {string} */ t) => /** @type {RxIc} */ ([t, 'boson', t === 'g' ? { sp: 'g', col: 0, col2: 1 } : { sp: 'ph', pc: 0 }]);
+    return { l: kinds === 'phph' ? [q('γ'), q('γ')] : kinds === 'gph' ? [q('γ'), q('g')] : [q('g'), q('g')], r: [[this.lab(a), SM[sp].kind, a], [this.lab(b), SM[sp].kind, b]], k };
   },
 
   // ---------- действие игрока: снимок ----------
@@ -1801,6 +1849,13 @@ const Particles = {
   qVal(k) { return Math.max(...QGEN[k].map(sp => this.value(sp))); },
   // виды закона вещества: поколение кварков или лептон
   /** @param {string} k @returns {string[]} */
+  // спрайты того, что закон рождает, как в мире (урок 106): свет — созданные классы, глюон, кварки поколения, лептон
+  /** @param {string} k */
+  lawSpr(k) {
+    /** @type {SprLook[]} */ const L = k === 'ph' ? this.madeCls().map(pc => ({ sp: 'ph', pc })) : k === 'g' ? [{ sp: 'g', col: 0, col2: 1 }] : this.lawSps(k).map((sp, i) => ({ sp, anti: false, col: i }));
+    return L.map(lk => sprImg(lk)).join('');
+  },
+  /** @param {string} k */
   lawSps(k) { return QGEN[k] || (LGEN[k] ? [k] : []); },
   // вид задания эпохи 3, который закон k отдаст горячей точке сразу (распад ещё не снят, вид создан игроком)
   /** @param {string} k */
@@ -1972,7 +2027,7 @@ const Particles = {
       : k === 'g' ? 'Мир наполняется глюонами: клей, что свяжет кварки'
       : k === 'cp' ? 'Вещество больше не сгорает: тройки сберегаются' : this.lawNext(k);
     const first = !this.learn.taught; this.learn.taught = true;
-    const html = `<div class="ck">Закон сформирован</div><div class="rx"><span class="cs res">${r.ic}</span></div><div class="cn">${r.name}</div>` +
+    const html = `<div class="ck">Закон сформирован</div><div class="rx">${this.lawSpr(k)}<span class="cs res">${r.ic}</span></div><div class="cn">${r.name}</div>` +
       `<div class="cp">${what}${coll ? '. Кванты сталкиваются и сами, рождая вещество' : ''}</div>` + (now ? `<div class="cg">Сразу: ${now}</div>` : '');
     const pay = `<div class="cg"><small>и понемногу ✦: +${fmtPm(pm)} в минуту</small></div>`;
     // первый закон — важное знание (так устроена вся игра): кадр-пауза; дальше — сцена над лавкой

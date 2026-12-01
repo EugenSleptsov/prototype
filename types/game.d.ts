@@ -157,9 +157,13 @@ interface Q {
 }
 /** Схема реакции: что вошло → что вышло ([символ, вид]), k — сила удара (0 — без удара) */
 /** k — ступень удара 1–4, 0 — без удара, −1 — сила не названа (игрок подбирает сам) */
-interface Rx { l: [string, string][]; r: [string, string][]; k: number }
+interface Rx { l: RxIc[]; r: RxIc[]; k: number }
+/** значок схемы: символ, вид (класс CSS) и, если есть, как выглядит в мире — для спрайта (урок 106) */
+type RxIc = [string, string] | [string, string, SprLook];
 /** То, что нужно для цвета и подписи: частица или её описание в следе */
 interface Look { sp: string; anti: boolean; col: number; col2?: number }
+/** облик для спрайта: pc — класс фотона (0 мягкий, 1 жёсткий) */
+interface SprLook { sp: string; anti?: boolean; col?: number; col2?: number; pc?: number }
 
 /** Клетка матрицы рождения: вид (или 'WW') и третья струя-глюон */
 interface Cell { c: string; glu?: boolean }

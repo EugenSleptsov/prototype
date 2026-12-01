@@ -45,7 +45,18 @@ const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], 
 /** Элемент страницы по id — для тех, что точно есть в index.html (нет — ошибка сразу, а не null дальше) */
 const byId = (/** @type {string} */ id) => { const el = document.getElementById(id); if (!el) throw new Error('нет #' + id); return el; };
 const cv = /** @type {HTMLCanvasElement} */ (byId('c'));
-const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
+let ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
+// Нарисовать картинку w×h (CSS px) теми же примитивами, что мир: ctx на время fn — свой холст.
+// Спрайты для HTML-экранов (урок 106). '' — холста нет (тесты в vm)
+/** @param {number} w @param {number} h @param {() => void} fn @returns {string} data URL */
+function snap(w, h, fn) {
+  const c = /** @type {HTMLCanvasElement} */ (document.createElement('canvas')), d = Math.min(2, devicePixelRatio || 1);
+  c.width = w * d; c.height = h * d;
+  const c2 = c.getContext && c.getContext('2d'); if (!c2 || typeof c.toDataURL !== 'function') return '';
+  c2.scale(d, d); const was = ctx; ctx = c2;
+  try { fn(); } finally { ctx = was; }
+  const u = c.toDataURL(); return typeof u === 'string' && u.startsWith('data:') ? u : '';
+}
 
 // Кварк: аромат — форма, цвет — заливка. u ● круг, d ◆ ромб, s ▲ треугольник, c ■ квадрат, b ⬢ шестиугольник, t — круг.
 // Антикварк — полый, той же формы и того же цвета (антицвет: «красный» + «полый красный» = бесцветный мезон).

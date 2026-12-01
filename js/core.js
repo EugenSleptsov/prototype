@@ -710,7 +710,7 @@ const KIND_C = { quark: [122, 61, 154], lepton: [47, 122, 78], nu: [47, 122, 78]
 /** @param {Rx} rx @param {number} x @param {number} y — верх строки @param {number} a @param {boolean} draw */
 function drawRecipe(rx, x, y, a, draw) {
   const h = 22, x0 = x;
-  /** @param {[string, string]} c */
+  /** @param {RxIc} c */
   const chip = ([t, kind]) => {
     ctx.font = '800 14px system-ui,sans-serif'; const w = Math.max(26, ctx.measureText(t).width + 12);
     if (draw) { ctx.fillStyle = rgb(KIND_C[kind] || KIND_C.boson, .95 * a); ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill(); label(t, x + w / 2, y + h / 2 + .5, 14, [255, 255, 255], a, 800); }

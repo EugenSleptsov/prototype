@@ -311,9 +311,22 @@ let cardT = 0, cardBig = false;
 const SCENE_T = 4.8, SCENE_SLOW = 1.3;
 // Схема реакции значками: «γ + γ ▮▯▯▯ → e⁻ e⁺»; me — символ, который только что открыт (подсвечен)
 function rxHtml(rx, me) {
-  const ic = ([t, kind]) => `<span class="cs ${kind}${me && t.startsWith(me) ? ' me' : ''}">${t}</span>`;
+  const ic = ([t, kind, lk]) => { const cs = `<span class="cs ${kind}${me && t.startsWith(me) ? ' me' : ''}">${t}</span>`, im = sprImg(lk); return im ? `<span class="ic">${im}${cs}</span>` : cs; }; // спрайт — на тёмном, перед плашкой
   const lv = rx.k ? `<span class="lv" title="сила удара">${[1, 2, 3, 4].map(i => `<b class="${i <= rx.k ? 'on' : ''}"></b>`).join('')}<small>${rx.k > 0 ? rx.k : '?'} ⚡</small></span>` : '';
   return `<div class="rx">${rx.l.map(ic).join('<i>+</i>')}${lv}<i>→</i>${rx.r.map(ic).join(' ')}</div>`;
+}
+// спрайт частицы, как она выглядит в мире (урок 106); нет облика или холста — ничего
+/** @param {SprLook} [lk] @param {string} [cls] */
+function sprImg(lk, cls = 'spr') {
+  const u = lk && typeof spriteURL === 'function' ? spriteURL(lk) : '';
+  return u ? `<img class="${cls}${lk && (lk.sp === 'ph' || lk.sp === 'g') ? ' q' : ''}" src="${u}" alt="">` : '';
+}
+// облик открытой частицы для строки имени: свет — созданного класса, остальное — как в мире по умолчанию
+/** @param {string} k @returns {SprLook | undefined} */
+function sprOf(k) {
+  const st = /** @type {any} */ (G.stage);
+  if (!SM[k] || !st || st.key !== 'particles') return undefined;
+  return k === 'ph' ? { sp: 'ph', pc: st.madeCls ? Math.max(0, ...st.madeCls()) : 0 } : { sp: k, anti: false, col: 0, col2: 1 };
 }
 // Сцена: крупно в нижней трети, игру не останавливает; slow — секунды замедления времени
 function showScene(html, dur = SCENE_T, slow = 0) {
@@ -388,13 +401,13 @@ function showCard(k, first, extra, rx) {
   // впервые в жизни: первый свет и поле Хиггса — кадр-пауза на весь экран; остальное — сцена без остановки (с замедлением)
   if (first && !CINE_K.has(k)) {
     showScene(`<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn"><span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
+      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
       (extra ? `<div class="cg">${extra}</div>` : ''), 6, SCENE_SLOW);
     return;
   }
   if (first) { // снял — сначала мир живёт BEAT_T с (игрок видит снимок), потом пауза (урок 96)
     const html = `<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn"><span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
+      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
       (extra ? `<div class="cg">${extra}</div>` : '');
     Beat.after(() => Cine.show(html, 6.5, SCENE_SLOW));
     return;
@@ -402,7 +415,7 @@ function showCard(k, first, extra, rx) {
   // открытие в забеге — сцена: «это с тем столкнулось — появилось вот это» и одна строка простыми словами
   if (rx) {
     showScene(`<div class="ck">${first ? 'Новое открытие' : 'Открыто в этом забеге'}</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn"><span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
+      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
       (extra ? `<div class="cg">${extra}</div>` : ''), extra ? SCENE_T : 3.2);
     return;
   }
