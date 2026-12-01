@@ -49,17 +49,26 @@ const GOAL_N = 12, OWN_N = 5, GOAL_NN = 4, HAND_Q = 2, CONF_COST = 25, AUTO_CD =
 // главы: 10 «Цвет» — WHITE_N барионов руками; 11 «Аромат» — ещё p⁺ и n⁰, уже зная формы; 12 «Антицвет» — антикварки
 // приходят только теперь, погасить MESON_N; 13 «Холод» — плазма начинает остывать, нуклон — шар; 14 «Закон»; 15 — экзамен
 const CH_COLOR = 10, CH_FLAV = 11, CH_ANTI = 12, CH_COLD = 13, CH_LAW = 14, CH_GOAL = 15, WHITE_N = 3, MESON_N = 2;
-/** @type {Record<number, { n: string, line: string }>} */
+// Финалы глав (урок 100, как в «Частицах»): то же умение на счёт. Части 10.5 «Серия» и 11.5 «Заказ» — плазма горячая,
+// часов уровня нет. Кварки приходят волнами (FIN_CD с, в живых не больше FIN_CAP из волн); белое финала уходит в счёт
+// за FIN_GONE с, кварки плазмы из него в конце финала возвращаются (материал экзамена не тратится), остаток волн уходит.
+// «Серия»: белое без промаха дороже — ×1, ×2… до SR_MAX ✦; одинаковый цвет или мимо — серия сгорает.
+// «Заказ»: Вселенная просит p⁺ или n⁰; заказанный — OR_HIT ✦, другой нуклон — 1 ✦, Δ сжигает заказ
+const SR_T = 45, OR_T = 45, FIN_CD = 4.5, FIN_CAP = 12, FIN_GONE = 1.4, FIN_IDLE = 15, SR_MAX = 5, OR_HIT = 2;
+/** @type {Record<number, { n: string, line: string, stop?: boolean }>} */
 const HCHAP = {
   10: { n: 'Цвет', line: 'Цвет кварка — его заряд. Кварк один не живёт: три разных цвета вместе — белое, а белое переживёт остывание' },
+  10.5: { n: 'Серия', line: 'Плазма кипит, кварки приходят волнами. 45 секунд: складывай белое бросок за броском. Без промаха каждое следующее белое дороже', stop: true }, // 45 — SR_T
   11: { n: 'Аромат', line: 'Форма — аромат: ● u, ◆ d. Два u и d — протон, u и два d — нейтрон. Три одинаковых — Δ: распадётся' },
+  11.5: { n: 'Заказ', line: 'Вселенная заказывает то протон, то нейтрон. 45 секунд: собирай заказанное, читай формы ● и ◆ до броска', stop: true }, // 45 — OR_T
   12: { n: 'Антицвет', line: 'Из вакуума пришли антикварки — полые. Антицвет гасит свой цвет: кварк с антикварком — мезон, тоже белый' },
   13: { n: 'Холод', line: 'Плазма остывает: край сжимается, за ним цветное вымерзает. Рукой его там не взять — сбей готовым нуклоном, как шаром' },
   14: { n: 'Закон', line: 'Белое ты собрал руками — отдай знания ✦ закону «Конфайнмент», и Вселенная станет собирать сама' },
   15: { n: 'Вещество для ядер', line: `Экзамен: ${GOAL_N} нуклонов, среди них нейтроны и ${OWN_N} сложенных твоими руками уже сейчас, — пока плазма не остыла. Из них будут ядра` },
 };
 // на экране главы уровня — с 1 (урок 65: глава нумеруется в своём уровне); в коде и Known — сквозные 10–15
-const HCH_N = Object.keys(HCHAP).length, hChap = (/** @type {number} */ ch) => ch - CH_COLOR + 1;
+// части 10.5 и 11.5 (финалы) — в своей главе: «Глава 1 из 6 · Цвет» / «Серия»
+const HCH_N = Object.keys(HCHAP).filter(k => +k % 1 === 0).length, hChap = (/** @type {number} */ ch) => Math.floor(ch) - CH_COLOR + 1;
 // «Адронный зоопарк» — ключи кодекса 'h:…'
 const HADRON = {
   p: ['p⁺', 'протон', 'uud'], n: ['n⁰', 'нейтрон', 'udd'], delta: ['Δ', 'дельта-барион', 'uuu (Δ⁺⁺) или ddd (Δ⁻)'], meson: ['π', 'пион', 'u d̄ (π⁺) · d ū (π⁻) · u ū, d d̄ (π⁰)'],
@@ -108,6 +117,8 @@ const Quarks = {
     this.advanced = false; this.cheated = false; this.res = null; this.autoCd = 1; this.vacCd = VAC_CD; this.stuckT = 0; this.tk = {}; this.msgs = new Set();
     this.made = { p: 0, n: 0 }; this.pure = { p: 0, n: 0 }; this.handN = 0; this.autoN = 0; this.goneWhite = 0;
     this.chap = CH_COLOR - 1; this.mk11 = null; this.antiIn = false; // глава; p⁺ и n⁰ к началу «Аромата»; антикварки пришли
+    // финалы глав: st 0 — ждёт, 1 — идёт, 2 — сделан; finBack — кварки плазмы из белого финала (вернутся в конце)
+    this.sr = { st: 0, t: 0, n: 0, k: 0, best: 0, w: 0, miss: 0, cd: 0, idle: 0 }; this.or = { st: 0, t: 0, n: 0, ok: 0, want: 'p', cd: 0, idle: 0 }; this.finBack = [];
     this.st = { cueQ: 0, frozen: 0, frozenMine: 0, mesons: 0, delta: 0, deltaG: 0, hyp: 0, hypN: 0, bCasc: 0, pairThrow: 0, bounce: 0, miss: 0, strikes: 0, carom: 0, saved: 0, bank: 0, gen: 0, split: 0, vac: 0 };
     const pr = prev && prev.rs || {};
     this.gen2 = pr.q2 > 0 || pr.q3 > 0; this.gen3 = pr.q3 > 0;
@@ -162,14 +173,16 @@ const Quarks = {
   chapOf() { const cur = this.steps().find(s => !s.d); return cur ? cur.ch : CH_GOAL; },
   tickChapter() {
     if (this.doneAt !== null || this.advanced || G.prev || this.banner < .5) return;
-    const ch = this.chapOf(); if (ch <= this.chap) return;
+    // финал главы (10.5, 11.5) — по сделанному шагу, через паузу: сначала игрок видит своё белое (урок 96)
+    const ch = this.chapOf(); if (!Beat.held('chap', ch > this.chap, ch % 1 ? BEAT_T : 0)) return;
     this.chap = ch;
     if (ch >= CH_FLAV && !this.mk11) this.mk11 = { ...this.pure }; // «Аромат»: p⁺ и n⁰ — новые, уже зная формы
     if (ch >= CH_ANTI) this.addAnti();
     const C = HCHAP[ch];
     if (C) {
       const seen = Known.has('chap:' + ch) || Known.has(learntK('chap:' + ch)); Known.add('chap:' + ch); G.taught.push(learntK('chap:' + ch));
-      Cine.show(`<div class="ck">Глава ${hChap(ch)} из ${HCH_N}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : CH_T, 0, true);
+      const sub = ch % 1 ? ` · ${HCHAP[Math.floor(ch)].n}` : ''; // финал — с именем главы: «Глава 1 из 6 · Цвет» / «Серия»
+      Cine.show(`<div class="ck">Глава ${hChap(ch)} из ${HCH_N}${sub}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : C.stop ? CH_T + 2 : CH_T, 0, seen || !C.stop);
     }
     // стоп-кадры главы — после ленты: иначе кадр мигал и уступал ей, пряча карточку («Адроны» №10); антикварк — ближайший к центру, хоть и проявляется
     if (ch === CH_ANTI) { const aq = this.o.filter(o => o.kind === 'aq' && !o.dead).sort((a, b) => Math.hypot(a.x - this.C.x, a.y - this.C.y) - Math.hypot(b.x - this.C.x, b.y - this.C.y))[0]; if (aq) this.spot(aq, 'Антикварк', 'полый — антицвет: гасит кварк своего цвета. Кварк с антикварком — мезон, тоже белый'); }
@@ -183,7 +196,149 @@ const Quarks = {
   spot(o, t, sub) { Spot.show(o, t, sub, o.rad * 2.2); },
   spotOk() { return this.doneAt === null && !this.advanced; },
   // пропустить главы (чит и тесты механики): сразу экзамен — антикварки в плазме, остывание идёт
-  skipChapters() { this.chap = CH_GOAL; this.addAnti(); this.mk11 = this.mk11 || { p: -1, n: -1 }; },
+  skipChapters() { this.chap = CH_GOAL; this.addAnti(); this.mk11 = this.mk11 || { p: -1, n: -1 }; this.sr.st = this.or.st = 2; },
+  // ---------- финалы глав (урок 100): 10.5 «Серия», 11.5 «Заказ» ----------
+  finAct() { return this.sr.st === 1 || this.or.st === 1; },
+  // текущий шаг — этот финал, его лента прошла
+  /** @param {number} ch */
+  finOn(ch) { return this.chapOf() === ch && this.chap >= ch && !Cine.on && !Spot.on && this.spotOk(); },
+  // волна: кварки из соседнего объёма горячей плазмы (q.w), в живых из волн не больше FIN_CAP.
+  // both — по u и d каждого цвета («Заказ»: из волны выходит и протон, и нейтрон), иначе по кварку на цвет
+  /** @param {boolean} both */
+  finWave(both) {
+    const live = this.o.reduce((n, o) => n + (o.dead ? 0 : o.m.filter(q => q.w).length), 0);
+    /** @type {[number, string][]} */
+    const add = []; for (let c = 0; c < 3; c++) for (const fl of both ? ['u', 'd'] : [Math.random() < U_SHARE ? 'u' : 'd']) add.push([c, fl]);
+    if (live + add.length > FIN_CAP) return;
+    for (const [c, fl] of add) { const [x, y] = this.inDisk(.8); this.mk([{ col: c, fl, anti: false, w: true }], x, y, randn() * .3, randn() * .3); fxFlash(x, y, .5, QCOL[c], .4); }
+    Sfx.play('fresh');
+  },
+  srTitle() {
+    const S = this.sr;
+    if (S.st === 2) return `Серия: +${S.n} ✦, лучшая ×${S.best}`;
+    if (S.st === 1 && S.t >= SR_T) return 'Серия: сложить хотя бы одно белое';
+    return S.st === 1 ? `Серия${S.k ? ` ×${S.k}` : ''}: +${S.n} ✦, осталось ${Math.ceil(Math.max(0, SR_T - S.t))} с` : `Серия: белое бросок за броском, ${SR_T} с`;
+  },
+  orTitle() {
+    const O = this.or;
+    if (O.st === 2) return `Заказ: выполнено ${O.ok}, +${O.n} ✦`;
+    if (O.st === 1 && O.t >= OR_T) return 'Заказ: сложить хотя бы один нуклон';
+    return O.st === 1 ? `Заказ ${HSYM[O.want]}: +${O.n} ✦, осталось ${Math.ceil(Math.max(0, OR_T - O.t))} с` : `Заказ: протон или нейтрон, ${OR_T} с`;
+  },
+  // строка над лавкой, пока идёт финал: счёт, заказ, время
+  finLabel() {
+    const S = this.sr, O = this.or, left = (/** @type {number} */ t, /** @type {number} */ T) => t < T ? ` · осталось ${Math.ceil(T - t)} с` : '';
+    if (S.st === 1) return `серия${S.k ? ` ×${S.k}` : ''} · +${S.n} ✦${left(S.t, SR_T)}`;
+    if (O.st === 1) return `заказ: ${HSYM[O.want]} = ${O.want === 'p' ? '● ● ◆' : '● ◆ ◆'} · +${O.n} ✦${left(O.t, OR_T)}`;
+    return '';
+  },
+  // «Серия», финал главы 1 «Цвет»: SR_T с волны кварков; белое рукой — ✦ по серии (×1, ×2… до SR_MAX), промах её сжигает.
+  // Время вышло без единого белого — финал ждёт первое, волны идут (тупика нет). Рекорд — 'series'
+  /** @param {number} dt */
+  tickSr(dt) {
+    const S = this.sr; if (S.st === 2) return;
+    if (S.st === 0) {
+      if (!this.finOn(CH_COLOR + .5)) return;
+      S.st = 1; S.t = 0; S.cd = FIN_CD; S.idle = 0; this.finWave(false); this.finWave(false); Tel.ev('fin', { k: 'series', st: 'go' });
+      Spot.show({ x: this.C.x, y: this.C.y }, 'Серия', `плазма кипит: кварки приходят волнами.\nСкладывай белое бросок за броском.\nБез промаха каждое следующее дороже:\n×1, ×2, ×3… до ×${SR_MAX}.\nОдинаковый цвет или мимо: серия сгорает`, 2.5);
+      return;
+    }
+    S.t += dt; S.idle += dt;
+    if (S.t >= SR_T && S.n > 0) { this.endSr(); return; }
+    if ((S.cd -= dt) <= 0 && (S.t < SR_T - 1 || !S.n)) { S.cd = FIN_CD; this.finWave(false); }
+    if (S.idle > FIN_IDLE) { const q = this.nearBody(o => o.kind === 'q' && !!o.m[0].w); if (q) { S.idle = 0; this.spot(q, 'Белое из волны', 'зажми кварк, оттяни и отпусти\nв кварк другого цвета. Третьим брось\nнедостающий: пустой кружок у пары\nпокажет, какой цвет нужен'); } }
+  },
+  // «Заказ», финал главы 2 «Аромат»: OR_T с Вселенная просит p⁺ или n⁰; волна — u и d каждого цвета.
+  // Заказанный нуклон — OR_HIT ✦ и новый заказ, другой — 1 ✦, Δ сжигает заказ. Рекорд — 'order'
+  /** @param {number} dt */
+  tickOr(dt) {
+    const O = this.or; if (O.st === 2) return;
+    if (O.st === 0) {
+      if (!this.finOn(CH_FLAV + .5)) return;
+      O.st = 1; O.t = 0; O.cd = FIN_CD; O.idle = 0; O.want = Math.random() < .5 ? 'p' : 'n'; this.finWave(true); Tel.ev('fin', { k: 'order', st: 'go' });
+      Spot.show({ x: this.C.x, y: this.C.y }, 'Заказ', `Вселенная просит то протон, то нейтрон.\nПротон: ● ● ◆, нейтрон: ● ◆ ◆.\nЗаказанный даёт ${OR_HIT} ✦, другой нуклон 1 ✦.\nΔ из трёх одинаковых сжигает заказ`, 2.5);
+      return;
+    }
+    O.t += dt; O.idle += dt;
+    if (O.t >= OR_T && O.n > 0) { this.endOr(); return; }
+    if ((O.cd -= dt) <= 0 && (O.t < OR_T - 1 || !O.n)) { O.cd = FIN_CD; this.finWave(true); }
+    if (O.idle > FIN_IDLE) { const q = this.nearBody(o => o.kind === 'q' && !!o.m[0].w); if (q) { O.idle = 0; this.spot(q, 'Читай формы', 'протон: два ● u и один ◆ d.\nНейтрон: один ● u и два ◆ d.\nЦвета всё так же три разных.\nЗаказ видно над лавкой и в задании'); } }
+  },
+  // белое рукой во время финала: счёт финала вместо обычных ✦
+  /** @param {any} o */
+  finScore(o) {
+    const sym = this.symOf(o);
+    if (this.sr.st === 1) {
+      const S = this.sr; S.k++; S.w++; S.idle = 0; S.best = Math.max(S.best, S.k);
+      const pay = Math.min(S.k, SR_MAX); S.n += pay; this.kn += pay;
+      this.float(o.x, o.y - .6, `${sym} белый ×${S.k} +${pay} ✦`, GOLD, 15 + pay);
+      if (S.k >= 2) fxRing(o.x, o.y, .3, GOLD, 1.4 + .3 * pay, .6);
+      return;
+    }
+    const O = this.or; O.idle = 0;
+    if (o.kind === 'delta') { this.float(o.x, o.y - .6, `${sym}: заказ ${HSYM[O.want]} сгорел`, Q_NO, 15); O.want = Math.random() < .5 ? 'p' : 'n'; return; }
+    const k = o.kind === 'hyp' ? this.fate(o) : o.kind;
+    if (k === O.want) {
+      O.ok++; O.n += OR_HIT; this.kn += OR_HIT; Sfx.play('goal');
+      this.float(o.x, o.y - .6, `заказ ${HSYM[k]} ✓ +${OR_HIT} ✦`, GOLD, 17); fxRing(o.x, o.y, .3, GOLD, 2, .7);
+      O.want = Math.random() < .6 ? (k === 'p' ? 'n' : 'p') : k; // чаще — другой: читать формы, а не повторять бросок
+    } else { O.n += 1; this.kn += 1; this.float(o.x, o.y - .6, `${HSYM[k]} +1 ✦ · заказан ${HSYM[O.want]}`, NP_C[k] || [235, 235, 245], 14); }
+  },
+  // бросок рукой отскочил или ушёл мимо: серия сгорает
+  /** @param {any} o */
+  finMiss(o) {
+    const S = this.sr; if (S.st !== 1) return;
+    S.miss++;
+    if (S.k > 0) { this.float(o.x, o.y - .9, S.k > 1 ? `серия ×${S.k} сгорела` : 'серия сгорела', Q_NO, 14); S.k = 0; }
+  },
+  // белое финала ушло в счёт; кварки плазмы из него вернутся в конце финала (finEnd)
+  /** @param {any} o */
+  finGone(o) {
+    o.dead = true;
+    for (const q of o.m) if (!q.w) this.finBack.push({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved });
+    fxRing(o.x, o.y, .2, GOLD, 1.2, .5); fxFlash(o.x, o.y, .5, [255, 255, 255], .3);
+  },
+  // конец финала: уходящее белое — в счёт, остаток волн уходит, кварки плазмы из белого финала возвращаются
+  finEnd() {
+    for (const o of this.o) {
+      if (o.dead) continue;
+      if (o.gone !== undefined) { this.finGone(o); continue; }
+      if (!o.m.some(q => q.w)) continue;
+      if (o.held) { o.held = false; this.sl.held = null; }
+      o.dead = true; fxFlash(o.x, o.y, .4, QCOL[o.m[0].col], .3);
+      for (const q of o.m) if (!q.w) this.finBack.push({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved });
+    }
+    const back = this.finBack; this.finBack = [];
+    for (const q of back) { const [x, y] = this.inDisk(.8); this.mk([q], x, y, randn() * .3, randn() * .3); }
+    if (back.length) this.float(this.C.x, this.C.y + 1.2, `плазма восполнилась: +${back.length} кварков`, [255, 225, 190], 13);
+    this.o = this.o.filter(o => !o.dead);
+  },
+  endSr() {
+    const S = this.sr, best = LB.best('series');
+    S.st = 2; this.finEnd();
+    const rec = !this.cheated && LB.add('series', { n: LB.name(), s: S.n, t: null, d: Date.now() }).place === 0;
+    fxRing(this.C.x, this.C.y, 1, GOLD, Q_R0, 1.2); Sfx.play(rec ? 'star' : 'goal');
+    this.float(this.C.x, this.C.y - 1.6, `Серия: белых ${S.w}, лучшая ×${S.best} · +${S.n} ✦`, GOLD, 17);
+    this.float(this.C.x, this.C.y - 1, rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд серии') : `рекорд: ${best ? best.s : S.n} ✦`, [255, 236, 170], 13);
+    Tel.ev('fin', { k: 'series', st: 'end', n: S.n, w: S.w, best: S.best, miss: S.miss, rec });
+  },
+  endOr() {
+    const O = this.or, best = LB.best('order');
+    O.st = 2; this.finEnd();
+    const rec = !this.cheated && LB.add('order', { n: LB.name(), s: O.n, t: null, d: Date.now() }).place === 0;
+    fxRing(this.C.x, this.C.y, 1, GOLD, Q_R0, 1.2); Sfx.play(rec ? 'star' : 'goal');
+    this.float(this.C.x, this.C.y - 1.6, `Заказ: выполнено ${O.ok} · +${O.n} ✦`, GOLD, 17);
+    this.float(this.C.x, this.C.y - 1, rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд заказа') : `рекорд: ${best ? best.s : O.n} ✦`, [255, 236, 170], 13);
+    Tel.ev('fin', { k: 'order', st: 'end', n: O.n, ok: O.ok, rec });
+  },
+  // время финала — дугой вокруг плазмы; заказ — крупно над ней
+  /** @param {number} al */
+  drawFin(al) {
+    const F = this.sr.st === 1 ? [this.sr, SR_T] : this.or.st === 1 ? [this.or, OR_T] : null; if (!F) return;
+    const [X, T] = /** @type {[any, number]} */ (F), [cx, cy] = W2S(this.C.x, this.C.y), r = Q_R0 * cam.z + 8;
+    if (X.t < T) arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - X.t / T), T - X.t < 5 ? [255, 170, 140] : GOLD, .6 * al, 3);
+    if (X === this.or && cy - r - 20 > 60) { const w = this.or.want; label(`заказ: ${HSYM[w]} = ${w === 'p' ? '● ● ◆' : '● ◆ ◆'}`, cx, cy - r - 16, 18, NP_C[w], .95 * al, 800); }
+  },
   // точка в горячем диске (доля радиуса), подальше от уже лежащих
   inDisk(k, R0 = Q_R0) {
     let best = [this.C.x, this.C.y], bd = -1;
@@ -345,7 +500,7 @@ const Quarks = {
   split(b, vx, vy) {
     b.dead = true; this.st.split++; this.st.strikes++;
     const s = Math.hypot(vx, vy) || 1, px = -vy / s, py = vx / s;
-    b.m.forEach((q, i) => { const k = i ? 1 : -1, o = this.mk([{ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved }], q.x, q.y, vx * .5 + px * k * 2.5, vy * .5 + py * k * 2.5); o.age = 9; o.mine = b.mine; o.nb = .6; });
+    b.m.forEach((q, i) => { const k = i ? 1 : -1, o = this.mk([{ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved, w: q.w }], q.x, q.y, vx * .5 + px * k * 2.5, vy * .5 + py * k * 2.5); o.age = 9; o.mine = b.mine; o.nb = .6; });
     fxRing(b.x, b.y, .2, [255, 255, 255], 1.6, .5); Sfx.play('pop');
     this.float(b.x, b.y - .7, 'пара разбита', [235, 235, 245], 13);
   },
@@ -391,11 +546,11 @@ const Quarks = {
     const j = this.judge(a, b), hand = src === 'hand';
     if (!j.ok) {
       this.bounce(a, b, hand ? j.label : '');
-      if (hand) { this.st.bounce++; if (j.why === 'same') this.once('same', 'Одинаковые цвета не складываются: в барионе все три разные — красный, зелёный и синий'); }
+      if (hand) { this.st.bounce++; this.finMiss(a); if (j.why === 'same') this.once('same', 'Одинаковые цвета не складываются: в барионе все три разные — красный, зелёный и синий'); }
       return false;
     }
     // paid — кварк уже был в оплаченной паре, saved — уже спасён за ✦: «сложил → разбил нуклоном → сложил» ✦ не печатает
-    const o = this.mk([...b.m, ...a.m].map(q => ({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved })), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4);
+    const o = this.mk([...b.m, ...a.m].map(q => ({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved, w: q.w })), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4);
     o.age = 9; o.nb = .5; o.rot = b.rot; o.mine = a.mine || b.mine || hand; o.byHand = hand || a.byHand || b.byHand;
     o.hc = hand ? this.chap : Math.max(a.hc ?? -1, b.hc ?? -1); // глава последней работы руками: пара из «Антицвета» + закон на экзамене — не «своя» (REVIEW_FABLE_5, «Адроны» №1)
     o.cold = Math.min(a.cold, b.cold); o.src = src;
@@ -422,10 +577,11 @@ const Quarks = {
       return;
     }
     if (hand && pairThrow) this.st.pairThrow++;
+    if (hand && this.finAct()) { o.fin = true; o.gone = FIN_GONE; this.finScore(o); } // белое финала: в счёт и уходит
     if (o.kind === 'delta') { this.zoo('delta', o.x, o.y); if (hand) { this.st.delta++; if (this.chap >= CH_GOAL) this.st.deltaG++; this.float(o.x, o.y - .5, `${this.symOf(o)}: распадётся`, [255, 200, 130], 14); this.spot(o, 'Δ — тяжёлый барион', 'три одинаковых аромата: тяжелее нуклона и тут же распадается в нуклон и пион. Нуклон из Δ — дешевле'); } return; }
     if (o.kind === 'hyp') {
       this.zoo(o.top === 's' ? this.hypOf(o.m).hk : o.top === 'c' ? 'lamc' : 'lamb', o.x, o.y); if (o.top === 'b') o.hadB = true;
-      if (hand) { this.st.hyp++; this.kn += 6; this.float(o.x, o.y - .5, `${o.sym} +6 ✦`, HYP_C[o.top], 15); this.once('hyp', `${o.sym}: гиперон с тяжёлым кварком. Живёт миг, при распаде тяжёлый кварк становится легче и вылетает пион. В конце цепочки выходит нуклон`); }
+      if (hand && !o.fin) { this.st.hyp++; this.kn += 6; this.float(o.x, o.y - .5, `${o.sym} +6 ✦`, HYP_C[o.top], 15); this.once('hyp', `${o.sym}: гиперон с тяжёлым кварком. Живёт миг, при распаде тяжёлый кварк становится легче и вылетает пион. В конце цепочки выходит нуклон`); }
       return;
     }
     this.nucleon(o, src);
@@ -434,12 +590,12 @@ const Quarks = {
   nucleon(o, src) {
     const hand = src === 'hand' || o.byHand, conf = this.rs.conf && !Uni.off(this, 'conf');
     this.made[o.kind]++; if (!o.fromD && !o.fromH) this.pure[o.kind]++;
-    const pts = o.fromD ? DELTA_PTS : 10;
+    const pts = o.fin ? 0 : o.fromD ? DELTA_PTS : 10; // белое финала платит счётом финала
     if (src === 'hand' && o.hc === undefined) o.hc = this.chap; // «свои» экзамена — где руки работали с главы 15 (ownN); hc ставит collide
     if (hand) { this.handN++; Tips.did('quarks:pair'); this.kn += pts; this.learn.bar = true; if (this.handN === 1) this.spot(o, 'Белое!', 'три цвета вместе — бесцветное: сжалось в одно ядрышко. Белое переживёт остывание'); }
     else if (conf) { this.autoN++; Uni.pay(this, 'conf', 3); }
     this.zoo(o.kind, o.x, o.y - .5);
-    if (hand) this.float(o.x, o.y, `${HSYM[o.kind]} белый +${pts} ✦`, GOLD, 16);
+    if (hand && !o.fin) this.float(o.x, o.y, `${HSYM[o.kind]} белый +${pts} ✦`, GOLD, 16);
     else if (onScreen(...W2S(o.x, o.y), 0)) this.float(o.x, o.y, `${HSYM[o.kind]}${conf ? ' +3 ✦' : ''}`, [200, 220, 240], 12);
   },
   // новое в «зоопарке» адронов: в кодекс; гипероны — ещё и ✦
@@ -584,7 +740,7 @@ const Quarks = {
       if (!o.held) {
         if (o.fly > 0) {
           if (isNuc(o) && this.cushion(o, R)) { this.st.bank++; fxRing(o.x, o.y, .15, [255, 235, 200], 1, .35); }
-          if ((o.fly -= dt) <= 0) { o.thrown = null; o.by = null; }
+          if ((o.fly -= dt) <= 0) { if (o.thrown === 'hand' && !isNuc(o)) this.finMiss(o); o.thrown = null; o.by = null; } // бросок рукой ни во что — промах серии
         }
         else {
           const j = .35 * Math.sqrt(dt); o.vx += randn() * j; o.vy += randn() * j; // тепловое дрожание
@@ -633,6 +789,8 @@ const Quarks = {
         }
         this.autoThrow(dt);
       }
+      // белое финала уходит в счёт: кварки плазмы из него вернутся в конце финала
+      for (const o of this.o) if (!o.dead && o.gone !== undefined && (o.gone -= dt) <= 0) this.finGone(o);
       // нестабильное белое: Δ и гипероны распадаются в нуклоны, пионы вспыхивают
       for (const o of this.o) {
         if (o.dead || !(o.kind === 'delta' || o.kind === 'hyp' || o.kind === 'meson') || (o.t -= dt) > 0) continue;
@@ -648,6 +806,7 @@ const Quarks = {
     this.o = this.o.filter(o => !o.dead);
     if (!live) return;
     this.tickChapter();
+    if (this.doneAt === null && !G.prev) { this.tickSr(dt); this.tickOr(dt); }
     if (this.doneAt === null) {
       this.tickStars(false);
       const goal = this.steps().every(s => s.d) && !this.o.some(o => o.kind === 'delta' || (o.kind === 'hyp' && o.byHand));
@@ -814,8 +973,10 @@ const Quarks = {
     const fl = { p: !!m11 && this.pure.p > m11.p, n: !!m11 && this.pure.n > m11.n };
     return [
       { t: 'Собрать белое из трёх цветов', h: 'зажать кварк, оттянуть и отпустить в кварк другого цвета; третьим — недостающий. Цвет дублируют точки: · красный, ·· зелёный, ··· синий', p: [Math.min(this.handN, WHITE_N), WHITE_N], s: 'белое', d: this.handN >= WHITE_N, ch: CH_COLOR },
+      { t: this.srTitle(), h: 'кварки приходят волнами. Складывай белое бросок за броском: без промаха каждое следующее дороже, до ×5', s: 'серия', d: this.sr.st === 2, ch: CH_COLOR + .5 },
       { t: 'Протон и нейтрон', h: `теперь — зная формы: ● u, ◆ d. Протон — ● ● ◆, нейтрон — ● ◆ ◆${this.gen2 ? `; тяжёлые ▲ s, ■ c${this.gen3 ? ', ⬢ b' : ''} дают гиперон` : ''}`,
         items: [['p⁺ = ● ● ◆', fl.p], ['n⁰ = ● ◆ ◆', fl.n]], s: 'протон и нейтрон', d: fl.p && fl.n, ch: CH_FLAV },
+      { t: this.orTitle(), h: `протон: ● ● ◆, нейтрон: ● ◆ ◆. Заказанный даёт ${OR_HIT} ✦, другой нуклон 1 ✦, Δ из трёх одинаковых сжигает заказ`, s: 'заказ', d: this.or.st === 2, ch: CH_FLAV + .5 },
       { t: 'Погасить антикварк', h: 'полый — антикварк: бросить его в кварк своего цвета (или кварк в него). Мезон тоже белый', p: [Math.min(this.st.mesons, MESON_N), MESON_N], s: 'мезон', d: this.st.mesons >= MESON_N, ch: CH_ANTI },
       { ht: [15, 30], t: 'Нуклон — шар: сбить кварк', h: 'зажать готовый нуклон, оттянуть, отпустить в цветное: собьёт его в пару, в барион или из холода обратно в тепло', s: 'бильярд', d: this.st.cueQ > 0, ch: CH_COLD },
       { t: 'Сформировать закон «Конфайнмент»', h: `${touch || !this.keyOf('conf') ? 'в лавке' : `клавиша ${this.keyOf('conf')}`} за ${CONF_COST} ✦`, s: 'конфайнмент', d: this.rs.conf > 0, ch: CH_LAW },
@@ -871,7 +1032,7 @@ const Quarks = {
   draw(al) {
     const z = cam.z;
     ctx.globalAlpha = 1;
-    this.drawPlasma(al);
+    this.drawPlasma(al); this.drawFin(al);
     // треки вылета из детектора
     for (const o of this.o) {
       if (!o.tr || o.tr.length < 2) continue;
@@ -886,7 +1047,7 @@ const Quarks = {
   drawBody(o, al) {
     const z = cam.z, [sx, sy] = W2S(o.x, o.y);
     if (!onScreen(sx, sy, o.rad * z + 40)) return;
-    const k = appear(o.age), a = (o.mine && G.prev && G.prev !== this ? 1 : al) * k, zs = z * popIn(k); // сбережённые видны всю смену уровня
+    const k = appear(o.age), a = (o.mine && G.prev && G.prev !== this ? 1 : al) * k * (o.gone !== undefined ? clamp(o.gone / .6, 0, 1) : 1), zs = z * popIn(k); // белое финала тает, уходя в счёт // сбережённые видны всю смену уровня
     if (a <= 0) return;
     const pts = o.m.map(q => [sx + (q.x - o.x) * zs, sy + (q.y - o.y) * zs]);
     if (o.thrown) { const c = o.thrown === 'hand' ? GOLD : [150, 205, 255]; line(sx, sy, sx - o.vx * .1 * z, sy - o.vy * .1 * z, c, .5 * a, Math.max(2, o.rad * z * .7)); }
@@ -1023,7 +1184,9 @@ const Quarks = {
     if (!G.prev && this.doneAt === null) {
       const rest = Math.max(0, this.coolT - this.cool), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
       // «белое %» — пока учат цвет (тёплые главы); с «Холода» — то, что считает цель (ответ автора, REVIEW_FABLE_5 §5 в. 7)
-      label(this.warm() ? `белое ${Math.round(this.white() * 100)} % · плазма горячая: держит всё` : `${this.chap >= CH_GOAL ? `своих ${Math.min(this.ownN(), OWN_N)}/${OWN_N} · ` : ''}нуклонов ${p + n}/${GOAL_N} · остынет через ${fmtClock(rest)}`, G.W / 2, aboveShop(), 13, this.warm() ? [255, 205, 170] : c, .85 * al, 700);
+      const fin = this.finLabel();
+      if (fin) label(fin, G.W / 2, aboveShop(), 16, this.or.st === 1 ? NP_C[this.or.want] : GOLD, .95 * al, 800); // финал главы: счёт и время
+      else label(this.warm() ? `белое ${Math.round(this.white() * 100)} % · плазма горячая: держит всё` : `${this.chap >= CH_GOAL ? `своих ${Math.min(this.ownN(), OWN_N)}/${OWN_N} · ` : ''}нуклонов ${p + n}/${GOAL_N} · остынет через ${fmtClock(rest)}`, G.W / 2, aboveShop(), 13, this.warm() ? [255, 205, 170] : c, .85 * al, 700);
     }
     hudBanner(this.banner, 'УРОВЕНЬ 2 · 10⁻⁶ с', 'Адроны', this.nSaved ? `${this.nSaved} сбережённых кварков: всё должно стать белым` : 'всё должно стать белым: три цвета или цвет и антицвет', al, 'из кварков → протоны и нейтроны → без них не будет ни одного ядра');
     ctx.globalAlpha = 1;

@@ -79,7 +79,7 @@ test('адроны: антикварк в свой цвет — мезон: бе
   g.step(20);
   assert.equal(kinds(g), 'meson');
   assert.equal(g.ev('G.stage.o[0].pk'), 'pi-');
-  assert.equal(g.ev('G.stage.steps()[2].p[0]'), 1, 'шаг «Погасить антикварк»: 1 из MESON_N');
+  assert.equal(g.ev('G.stage.steps()[4].p[0]'), 1, 'шаг «Погасить антикварк»: 1 из MESON_N');
   assert.equal(g.ev('G.stage.white()') > 0, true);
   g.step(60 * 3);
   assert.equal(g.ev('G.stage.o.length'), 0, 'пион вспыхнул');
@@ -132,8 +132,8 @@ test('адроны: «Конфайнмент» — Вселенная сама �
 test('адроны: всё сделано — уровень кончается, нуклоны уходят в ядра на своих местах', () => {
   const g = hadrons(); empty(g);
   for (let i = 0; i < 12; i++) { g.ev(B('__x', i < 8 ? [[0, 'u'], [1, 'u'], [2, 'd']] : [[0, 'u'], [1, 'd'], [2, 'd']], (i % 4) * 1.5 - 2, Math.floor(i / 4) * 1.5 - 2)); g.ev('__x.byHand = __x.mine = true; __x.hc = CH_GOAL'); }
-  g.ev(`(() => { const S = G.stage; S.handN = 12; S.made.p = 8; S.made.n = 4; S.st.mesons = MESON_N; S.st.cueQ = 1; S.rs.conf = 1; })()`);
-  assert.equal(g.ev('G.stage.steps().map(s => +s.d).join("")'), '111111');
+  g.ev(`(() => { const S = G.stage; S.handN = 12; S.made.p = 8; S.made.n = 4; S.st.mesons = MESON_N; S.st.cueQ = 1; S.rs.conf = 1; S.sr.st = S.or.st = 2; })()`); // финалы глав 1–2 сыграны (урок 100)
+  assert.equal(g.ev('G.stage.steps().map(s => +s.d).join("")'), '11111111');
   g.step(10);
   assert.notEqual(g.ev('G.stage.doneAt'), null);
   assert.equal(g.ev('G.stage.failed'), false);
@@ -145,9 +145,9 @@ test('адроны: всё сделано — уровень кончается,
 test('адроны: последний шаг — и твой: 12 нуклонов Вселенной мало, нужно 5 своих', () => {
   const g = hadrons(); empty(g);
   for (let i = 0; i < 12; i++) g.ev(B('__x', i < 8 ? [[0, 'u'], [1, 'u'], [2, 'd']] : [[0, 'u'], [1, 'd'], [2, 'd']], (i % 4) * 1.5 - 2, Math.floor(i / 4) * 1.5 - 2));
-  assert.equal(g.ev('G.stage.steps()[5].d'), false);
+  assert.equal(g.ev('G.stage.steps()[7].d'), false);
   g.ev('G.stage.o.slice(0, 5).forEach(o => { o.byHand = true; o.hc = CH_GOAL; })');
-  assert.equal(g.ev('G.stage.steps()[5].d'), true);
+  assert.equal(g.ev('G.stage.steps()[7].d'), true);
 });
 
 test('адроны: плазма остыла — цветное вымерзает, цель не выполнена, но уровень идёт дальше', () => {

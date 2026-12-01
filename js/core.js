@@ -333,8 +333,8 @@ function pointAt(el, fromX, fromY) {
 
 // ---------- стоп-кадр со стрелкой: важное родилось на поле — время на миг стоит, вокруг темнеет ----------
 // Светлое пятно на цели, золотая стрелка к ней и короткая строка «что сделать» — для тех, кто не читает,
-// хватает стрелки. Сам не уходит (урок 63: пауза ждёт игрока) — клик, тап или клавиша «дальше» (не раньше 0,5 с; строка
-// «касание: дальше» под объяснением), потом миг замедления.
+// хватает стрелки. Сам не уходит (урок 63: пауза ждёт игрока) — закрывается только кнопкой ✕ у заголовка (автор 01.12:
+// клик куда угодно или клавиша смахивали паузу не читая; не раньше 0,5 с), потом миг замедления.
 // Новое понятие (горячая область, цветной вихрь) — тот же стоп-кадр: пятно размером с область (r — радиус в мире)
 // и объяснение в несколько строк (\n в sub).
 // Очередь (REVIEW_NEON_4, тема А): стоп-кадр не встаёт под лентой (Cine), посреди зажатия или с телом в рогатке, на переходе
@@ -385,10 +385,14 @@ const Spot = {
   tick(dt) {
     if (!this.on) { this.pump(); return this.on; }
     if (Cine.on && this.cur) { const s = this.cur; Known.forget(s.k); this.q.unshift(s); this.on = false; this.o = this.cur = null; this.dim(false); return false; } // лента поверх — покажется после неё
+    if (this.cur && this.cur.ok && !this.cur.ok()) { this.end(); return false; } // уже не нужно (сделал то, о чём он: нажал кнопку закона)
     this.t += dt; // без срока: снимает только игрок (skip)
     return this.on;
   },
   skip() { if (this.on && this.t > .5) this.end(); },
+  /** @type {[number, number, number] | null} кнопка ✕ на экране: x, y, радиус */ xb: null,
+  /** нажатие в кнопку ✕ (с запасом под палец) @param {number} x @param {number} y */
+  hitX(x, y) { const b = this.xb; return !!b && Math.hypot(x - b[0], y - b[1]) < b[2] + 12; },
   end() { if (!this.on) return; Tel.ev('spot', { k: this.txt, held: telR(this.t) }); this.on = false; this.o = this.cur = null; G.slowT = Math.max(G.slowT || 0, 1); this.dim(false); },
   // панели страницы (законы, лавка, кодекс, шкала уровней) лежат поверх холста: на стоп-кадре приглушены, кроме цели
   // (29.11, живая проверка: текст стоп-кадра уходил под «Законы Вселенной» и не читался)
@@ -413,8 +417,8 @@ const Spot = {
     return null;
   },
   draw() {
-    if (!this.on || !this.o || Cine.on) return;
-    const pt = this.at(this.o); if (!pt) return;
+    if (!this.on || !this.o || Cine.on) { this.xb = null; return; }
+    const pt = this.at(this.o) || [G.W / 2, G.H / 2, 0]; // цель ушла с экрана — пятно посреди: кнопка ✕ всё равно видна
     const [x, y, Re] = pt, a = smooth(0, .25, this.t), R = Math.max(34, Re || this.r * cam.z);
     // объяснение — с переносом по ширине экрана (на телефоне длинная строка уходила за край, REVIEW_NEON_4 «Атомы» №9);
     // строк больше одной — блок текста выше
@@ -453,8 +457,12 @@ const Spot = {
     }
     label(this.txt, tx, ty - 9, 22, [255, 255, 255], a, 800);
     L.forEach((s, i) => label(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
-    // ждёт игрока: под объяснением — как у кадра-паузы, чем снять (появляется, когда снять уже можно)
-    label(`${isTouch() ? 'касание' : 'клик или любая клавиша'}: дальше`, tx, ty + 15 + 19 * L.length + 2, 12, [238, 242, 250], .8 * smooth(.5, .9, this.t), 600);
+    // ждёт игрока: закрыть — только кнопкой ✕ у заголовка (появляется, когда снять уже можно)
+    const xr = 18, xx = clamp(tx + hw + 6, xr + 6, G.W - xr - 6), xy = clamp(ty - 14, xr + 6, G.H - xr - 6), xa = smooth(.4, .7, this.t);
+    this.xb = xa > .5 ? [xx, xy, xr] : null;
+    ctx.save(); ctx.globalAlpha = xa; ctx.fillStyle = '#04060de6'; ctx.beginPath(); ctx.arc(xx, xy, xr, 0, TAU); ctx.fill(); ctx.restore();
+    ring(xx, xy, xr, SPOT_C, xa, 2);
+    line(xx - 6, xy - 6, xx + 6, xy + 6, SPOT_C, xa, 2.5); line(xx + 6, xy - 6, xx - 6, xy + 6, SPOT_C, xa, 2.5);
   },
 };
 

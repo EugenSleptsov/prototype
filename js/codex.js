@@ -361,7 +361,7 @@ const Cine = {
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
     document.getElementById('cinein').innerHTML = it.html +
-      (it.free ? '' : `<div class="go"><span>${isTouch() ? 'касание' : 'клик или любая клавиша'}: дальше</span></div>`);
+      (it.free ? '' : '<button class="cx" aria-label="Закрыть" title="Закрыть">✕</button>'); // пауза закрывается только крестиком (автор 01.12: иначе пропускают не читая)
     document.getElementById('card').style.opacity = 0; cardT = 0; // маленькая сцена под лентой не нужна
     el.classList.add('on'); void el.offsetWidth; el.classList.add('show');
   },

@@ -93,3 +93,25 @@ test('карточка открытия глюона: дальше — зако�
   assert.match(card(g), /Дальше: закон глюонов/);
   assert.equal(g.ev(`G.stage.seeNext('e')`), '', 'у других — без этой строки');
 });
+
+// автор 01.12: «закрытие паузы по КРЕСТИКУ, ЯВНО! И ничем другим. Иначе люди просто могут пропустить»
+test('пауза и стоп-кадр закрываются только кнопкой ✕: клик мимо и клавиши не снимают', () => {
+  const g = loadGame({ seed: 2 });
+  g.ev(PREP.start); g.ev('Cine.clear(); Spot.clear()');
+  const down = (x) => g.ev(`dispatchEvent({ type: 'pointerdown', pointerType: 'mouse', button: 0, clientX: ${x[0]}, clientY: ${x[1]}, target: { closest: q => ${x[2] ? `q === '#cine .cx' ? {} : null` : 'null'} }, stopPropagation() {}, preventDefault() {} })`);
+  const key = code => g.ev(`dispatchEvent(new KeyboardEvent('keydown', { code: '${code}' }))`);
+  g.ev('Cine.show("<div class=\\"cn\\">Пауза</div>", 6)'); g.ev('Cine.tick(1)');
+  assert.equal(g.ev('Cine.stop'), true);
+  assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /class="cx"/, 'у паузы есть ✕');
+  down([400, 300]); key('Space'); key('Enter'); key('Escape');
+  assert.equal(g.ev('Cine.stop'), true, 'клик мимо и клавиши паузу не снимают');
+  down([0, 0, true]);
+  assert.equal(g.ev('Cine.on'), false, '✕ закрыл');
+  g.ev(`Spot.show({ x: P.x, y: P.y }, 'Проба', 'текст'); Spot.tick(1); render()`);
+  assert.equal(g.ev('Spot.on'), true);
+  down([5, 5]); key('Space');
+  assert.equal(g.ev('Spot.on'), true, 'стоп-кадр: клик мимо и клавиша не снимают');
+  const xb = g.ev('Spot.xb'); assert.ok(xb, 'кнопка ✕ нарисована');
+  down([xb[0], xb[1]]);
+  assert.equal(g.ev('Spot.on'), false, '✕ закрыл стоп-кадр');
+});

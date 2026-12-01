@@ -205,8 +205,9 @@ function markDbl(e) {
 }
 addEventListener('pointerdown', e => {
   Sfx.unlock(); G.inT = G.T; // звук включается первым жестом игрока (так требует браузер); inT — игрок здесь (законы платят)
-  if (Cine.stop) { e.stopPropagation(); Cine.skip(); if (e.pointerType !== 'mouse') touchMode(); return; } // кадр-пауза: касание — дальше, в игру не идёт
-  if (Spot.on) { e.stopPropagation(); Spot.skip(); return; } // стоп-кадр со стрелкой: так же
+  // кадр-пауза и стоп-кадр закрываются только кнопкой ✕ (автор 01.12): нажатие мимо в игру не идёт и паузу не снимает
+  if (Cine.stop) { e.stopPropagation(); const t = /** @type {any} */ (e.target); if (t && t.closest && t.closest('#cine .cx')) Cine.skip(); if (e.pointerType !== 'mouse') touchMode(); return; }
+  if (Spot.on) { e.stopPropagation(); if (Spot.hitX(e.clientX, e.clientY)) Spot.skip(); return; }
   // открытый список законов (телефон): касание мимо — свернуть; касание поля только сворачивает и в игру не идёт
   { const u = byId('uni'); if (u.classList.contains('open') && !(e.target instanceof Node && u.contains(e.target))) { u.classList.remove('open'); if (e.target === cv) { e.stopPropagation(); return; } } }
   if (e.pointerType === 'mouse') {
@@ -316,9 +317,9 @@ addEventListener('wheel', e => {
 addEventListener('keydown', e => {
   keys.add(e.code); Sfx.unlock(); G.inT = G.T;
   if (e.code === 'KeyM' && document.activeElement !== pname) { const m = Sfx.toggle(); if (G.started) msg(m ? 'звук выкл. · M' : 'звук вкл. · M', 1.2); }
-  // кадр-пауза: любая клавиша — дальше; автоповтор зажатой (ведёшь карту D или стрелкой) — нет (REVIEW_FABLE_5, «Ядра» №5)
-  if (Cine.stop) { if (e.code !== 'KeyM') { e.preventDefault(); if (!e.repeat) Cine.skip(); } return; }
-  if (Spot.on && e.code !== 'KeyM') { e.preventDefault(); if (!e.repeat) Spot.skip(); return; }
+  // кадр-пауза и стоп-кадр: клавиши их не снимают — только кнопка ✕ (автор 01.12), и в игру не идут
+  if (Cine.stop) { if (e.code !== 'KeyM') e.preventDefault(); return; }
+  if (Spot.on && e.code !== 'KeyM') { e.preventDefault(); return; }
   // кодекс: C — открыть / закрыть, Esc — закрыть; пока открыт, игра стоит и клавиши не доходят до этапа
   if (Codex.isOpen) { if (e.code === 'KeyC' || e.code === 'Escape') Codex.close(); return; }
   if (Ctl.on) { if (e.code === 'Escape' || e.code === 'KeyK') Ctl.close(); return; }

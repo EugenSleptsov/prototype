@@ -56,6 +56,7 @@ test('«Адроны»: стоп-кадр «Антикварк» больше н
   g.ev('Cine.clear(); Spot.clear()'); g.step(60 * 3);
   // главы 10–11 — нуклоны рогаткой (как в hadrons_chapters.test), лента главы 12 идёт как в игре
   const nuc = k => g.ev(`(() => { const S = G.stage, o = S.mk(${JSON.stringify(k === 'p' ? ['u', 'u', 'd'] : ['u', 'd', 'd'])}.map((fl, col) => ({ col, fl, anti: false })), S.C.x, S.C.y); o.age = 9; o.byHand = o.mine = true; S.nucleon(o, 'hand'); })()`);
+  g.ev('G.stage.sr.st = G.stage.or.st = 2'); // финалы глав 1–2 — в hadrons_finals.test (урок 100)
   nuc('p'); nuc('n'); nuc('p'); g.step(2); nuc('p'); g.step(2); nuc('n'); g.ev('Cine.clear(); Spot.clear()'); g.play(2);
   assert.equal(g.ev('G.stage.chap'), 12); assert.equal(g.ev('Cine.on'), true);
   assert.ok(until(g, 'Spot.on', 60 * 12), 'показан'); assert.equal(g.ev('Spot.txt'), 'Антикварк');

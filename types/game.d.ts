@@ -281,7 +281,7 @@ interface ParticlesState {
   /** финал главы 3 «Белое»: ячейки цвета q, белых троек n, перекрасок rc */ wh: { st: number, t: number, n: number, q: { fl: string, col: number }[], idle: number, rc?: number };
   /** финал главы 4 «Фронт»: фронт — точка (ox, oy), нормаль (nx, ny), сдвиг s; ✦ n, Z z, аннигиляций a */ frt: { st: number, t: number, n: number, z: number, a?: number, cd: number, s: number, ox: number, oy: number, nx: number, ny: number, idle: number };
   /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
-  /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number };
+  /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, max?: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number };
   spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;

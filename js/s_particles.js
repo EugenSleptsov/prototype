@@ -555,7 +555,7 @@ const Particles = {
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.epClock = 0; this.epKn0 = 0; this.doneAt = null; this.lvlTotal = 0; this.cheated = false;
     this.school = null; this.chap = 1; this.inVoid = true; this.voidT = 0;
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
-    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { st: 0, t: 0, n: 0, cd: 0 }; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.frt = { st: 0, t: 0, n: 0, z: 0, cd: 0, s: 0, ox: 0, oy: 0, nx: 1, ny: 0, idle: 0 }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.spendFx = []; // обучение эпохи 1
+    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { st: 0, t: 0, n: 0, cd: 0 }; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, max: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.frt = { st: 0, t: 0, n: 0, z: 0, cd: 0, s: 0, ox: 0, oy: 0, nx: 1, ny: 0, idle: 0 }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
@@ -2701,7 +2701,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     W.fx += dt; W.idle = (W.idle || 0) + dt;
     const vis = onScreen(...W2S(W.x, W.y), 0);
     if (vis) W.off = 0; else if ((W.off = (W.off || 0) + dt) > 2.5) { this.placeWall(); fxRing(W.x, W.y, .2, WALL_C, WALL_R * 1.6, .8); } // улетел — барьер снова в кадре
-    if (W.hp < WALL_HP) W.hp = Math.min(WALL_HP, W.hp + WALL_HEAL * dt);
+    const top = W.max ?? WALL_HP; if (W.hp < top) W.hp = Math.min(top, W.hp + WALL_HEAL * dt); // зарастает до своего максимума: электрон его снижает
     for (const o of this.p) {
       if (o.dead || o.cap || o.born < .5 || o.fade >= 0 || !(o.sp in WALL_DMG)) continue;
       const dx = W.x - o.x, dy = W.y - o.y, d = Math.hypot(dx, dy);
@@ -2721,7 +2721,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {Q} o */
   wallHit(o) {
     const W = this.wall, dmg = WALL_DMG[o.sp];
-    o.dead = true; W.hp -= dmg; W.hits[o.sp]++; W.idle = 0; W.hitT = G.T;
+    o.dead = true; W.hp -= dmg; W.hits[o.sp]++;
+    if (o.sp === 'e') { W.max = (W.max ?? WALL_HP) - dmg; W.hp = Math.min(W.hp, W.max); } // электрон бьёт по максимуму: зарастание его не вернёт (автор 01.12, на экране не пишется) W.idle = 0; W.hitT = G.T;
     /** @type {RGB} */
     const C = o.sp === 'e' ? [140, 220, 255] : o.sp === 'mu' ? [120, 255, 190] : [255, 150, 120];
     fxRing(o.x, o.y, .05, C, .4 + .15 * dmg, .45); Sfx.play('pop');

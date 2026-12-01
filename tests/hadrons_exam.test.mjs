@@ -25,11 +25,11 @@ test('экзамен: нуклоны, сложенные рукой в глав�
   assert.equal(g.ev('__old0.hc'), g.ev('CH_FLAV'));
   g.ev('G.stage.skipChapters()');
   assert.equal(g.ev('G.stage.ownN()'), 0, 'пять нуклонов «Аромата» на экзамене не считаются');
-  assert.equal(g.ev('G.stage.steps()[5].items[1][0]'), 'своих 0/5');
+  assert.equal(g.ev('G.stage.steps()[7].items[1][0]'), 'своих 0/5');
   hand(g, '__new', 3);
   assert.equal(g.ev('G.stage.ownN()'), 1);
-  assert.equal(g.ev('G.stage.steps()[5].items[1][0]'), 'своих 1/5');
-  assert.match(g.ev('G.stage.steps()[5].h'), /сложенных рогаткой уже сейчас/);
+  assert.equal(g.ev('G.stage.steps()[7].items[1][0]'), 'своих 1/5');
+  assert.match(g.ev('G.stage.steps()[7].h'), /сложенных рогаткой уже сейчас/);
 });
 
 test('экзамен: закон без рук цель не берёт — 12 нуклонов Вселенной и 5 старых своих мало', () => {
@@ -39,9 +39,9 @@ test('экзамен: закон без рук цель не берёт — 12 �
   g.ev('G.stage.skipChapters()');
   for (let i = 0; i < 7; i++) g.ev(B('__u' + i, [[0, 'u'], [1, 'd'], [2, 'd']], (i % 4) * 1.5 - 2, 2 + (i / 4 | 0) * 1.5));
   assert.equal(g.ev('G.stage.liveNP().p + G.stage.liveNP().n'), 12);
-  assert.equal(g.ev('G.stage.steps()[5].d'), false);
+  assert.equal(g.ev('G.stage.steps()[7].d'), false);
   for (let i = 0; i < 5; i++) hand(g, '__n' + i, i - 2 + .5);
-  assert.equal(g.ev('G.stage.steps()[5].d'), true, 'свои сложены на экзамене — цель взята');
+  assert.equal(g.ev('G.stage.steps()[7].d'), true, 'свои сложены на экзамене — цель взята');
 });
 
 test('экзамен: закон оставляет кварки на твои нуклоны — мало материала, не бросает; привалило — бросает', () => {
