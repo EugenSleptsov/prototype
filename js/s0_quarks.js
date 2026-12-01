@@ -55,12 +55,12 @@ const CH_COLOR = 10, CH_FLAV = 11, CH_ANTI = 12, CH_COLD = 13, CH_LAW = 14, CH_G
 // «Серия»: белое без промаха дороже — ×1, ×2… до SR_MAX ✦; одинаковый цвет или мимо — серия сгорает.
 // «Заказ»: Вселенная просит p⁺ или n⁰; заказанный — OR_HIT ✦, другой нуклон — 1 ✦, Δ сжигает заказ
 const SR_T = 45, OR_T = 45, FIN_CD = 4.5, FIN_CAP = 12, FIN_GONE = 1.4, FIN_IDLE = 15, SR_MAX = 5, OR_HIT = 2;
-/** @type {Record<number, { n: string, line: string, stop?: boolean }>} */
+/** @type {Record<number, { n: string, line: string, stop?: boolean, exam?: string }>} exam — финал-проверка: ключ рекорда ('' — без рекорда), экран «Проверка» (урок 111) */
 const HCHAP = {
   10: { n: 'Цвет', line: 'Цвет: заряд кварка. Три разных цвета дают белое, и только оно переживёт остывание' },
-  10.5: { n: 'Серия', line: 'Кварки идут волнами. 45 секунд складывай белое: без промаха каждое следующее дороже', stop: true }, // 45 — SR_T
+  10.5: { n: 'Серия', line: 'Кварки идут волнами. 45 секунд складывай белое: без промаха каждое следующее дороже', stop: true, exam: 'series' }, // 45 — SR_T
   11: { n: 'Аромат', line: 'Форма: аромат, ● u и ◆ d. Протон ● ● ◆, нейтрон ● ◆ ◆. Три одинаковых: Δ, распадётся' },
-  11.5: { n: 'Заказ', line: 'Вселенная заказывает p⁺ или n⁰. 45 секунд собирай заказанное по формам ● и ◆', stop: true }, // 45 — OR_T
+  11.5: { n: 'Заказ', line: 'Вселенная заказывает p⁺ или n⁰. 45 секунд собирай заказанное по формам ● и ◆', stop: true, exam: 'order' }, // 45 — OR_T
   12: { n: 'Антицвет', line: 'Пришли полые антикварки. С кварком своего цвета они дают белый мезон' },
   13: { n: 'Холод', line: 'Плазма остывает: за краем цветное вымерзает. Сбей его обратно нуклоном, как шаром' },
   14: { n: 'Закон', line: 'Отдай ✦ закону «Конфайнмент», и белое Вселенная станет собирать сама' },
@@ -182,7 +182,8 @@ const Quarks = {
     if (C) {
       const seen = Known.has('chap:' + ch) || Known.has(learntK('chap:' + ch)); Known.add('chap:' + ch); G.taught.push(learntK('chap:' + ch));
       const sub = ch % 1 ? ` · ${HCHAP[Math.floor(ch)].n}` : ''; // финал — с именем главы: «Глава 1 из 6 · Цвет» / «Серия»
-      Cine.show(`<div class="ck">Глава ${hChap(ch)} из ${HCH_N}${sub}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : C.stop ? CH_T + 2 : CH_T, 0, seen || !C.stop);
+      if (C.exam !== undefined) Cine.show(examHtml(`Глава ${hChap(ch)} из ${HCH_N}${sub}`, C.n, C.line, C.exam), CH_T + 2); // финал — экран «Проверка» (урок 111)
+      else Cine.show(`<div class="ck">Глава ${hChap(ch)} из ${HCH_N}${sub}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : C.stop ? CH_T + 2 : CH_T, 0, seen || !C.stop);
     }
     // стоп-кадры главы — после ленты: иначе кадр мигал и уступал ей, пряча карточку («Адроны» №10); антикварк — ближайший к центру, хоть и проявляется
     if (ch === CH_ANTI) { const aq = this.o.filter(o => o.kind === 'aq' && !o.dead).sort((a, b) => Math.hypot(a.x - this.C.x, a.y - this.C.y) - Math.hypot(b.x - this.C.x, b.y - this.C.y))[0]; if (aq) this.spot(aq, 'Антикварк', 'полый: гасит кварк своего цвета, вместе они белый мезон'); }

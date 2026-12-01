@@ -52,12 +52,12 @@ test('обучение: закон «Свет» генерирует свет п
   assert.equal(g.ev('G.stage.rs.ph'), 2);
   assert.equal(g.ev('G.stage.hz.length'), 2, '«Свет II» — сразу 2 горячих источника у детектора');
   assert.equal(g.ev('G.stage.hzN()'), 2);
-  assert.equal(first(g), 'Поймать 5 γ у горячего источника');
+  assert.equal(first(g), 'Поймать 20 γ у горячего источника');
   // свет у источника: пойманный фотон рядом с пятном
-  g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x; P.y = z.y; S.hzCaught = 4;
+  g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x; P.y = z.y; S.hzCaught = HZ_CATCH - 1;
     const o = S.mk('ph', false, z.x, z.y, 0, S.T); o.born = 1; S.absorb(o); })()`);
   g.step(2);
-  assert.ok(g.ev('G.stage.hzCaught') >= 5, 'фотон у источника засчитан');
+  assert.ok(g.ev('G.stage.hzCaught') >= g.ev('HZ_CATCH'), 'фотон у источника засчитан');
   // урок 97: финал главы 1 — «Ливень»; соединение открывает его конец
   assert.match(first(g), /^Ливень/);
   assert.equal(g.ev('G.stage.fieldOn()'), false, 'сначала ливень');
@@ -87,20 +87,20 @@ test('обучение: зарядка тратит ⚡ по ступени и �
   assert.ok(Math.abs(r.back - 10) < 1e-6, `разжал — ⚡ вернулись: ${r.back}`);
 });
 
-// до шага «Поймать 5 γ у горячего источника»: «Свет II» куплен, источники горят
+// до шага «Поймать 20 γ у горячего источника»: «Свет II» куплен, источники горят
 function toHz() {
   const g = lit();
   g.ev('(() => { const S = G.stage; for (const o of S.p) if (o.sp === "ph") o.dead = true; })()');
   g.step(60 * 5);
   g.ev(`(() => { const S = G.stage; S.kn += 900; S.chap = 4; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); S.lawCaught = 15;
     S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); })()`);
-  g.ev(`Cine.clear(); Cine.tick(99); Spot.clear(); Beat.clear(); Known.add('spot:Горячий источник')`); // Beat — сцены законов не ждём (урок 96)
+  g.ev(`Cine.clear(); Cine.tick(99); Spot.clear(); Beat.clear(); Known.add('spot:Горячий источник'); Known.add('spot:Энергия ⚡')`); // шкалу ⚡ объяснили раньше, в главе «Свет»; Beat — сцены законов не ждём (урок 96)
   return g;
 }
 
 test('источник (урок 66): шаг стоит HZ_HELP с — стоп-кадр «Лови здесь» на источнике в кадре; увёл экран — компас у круга и «Источник там»', () => {
   const g = toHz();
-  assert.equal(first(g), 'Поймать 5 γ у горячего источника');
+  assert.equal(first(g), 'Поймать 20 γ у горячего источника');
   assert.equal(g.ev('G.stage.hzTask()'), true);
   // источник в кадре, круг не в нём, ничего не ловим
   g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; cam.x = P.x; cam.y = P.y; })()`);

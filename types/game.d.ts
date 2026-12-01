@@ -205,6 +205,8 @@ interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */
 interface HotZone { x: number; y: number; r: number; t: number; L: number; em?: number }
 interface Ripple { x: number; y: number; t: number }
+/** возмущение в источнике (урок 108): зона, вид квантов отклика, точка клика, возраст */
+interface Pert { z: HotZone; sp: string; x: number; y: number; t: number; done?: boolean }
 /** Эпоха 4: волна антивещества (cur — летящая сейчас) */
 /** edu — впервые первая волна учебная (две медленные античастицы) */
 interface Wave { n: number; cd: number; dir: number | null; cur: { list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number } | null; edu?: boolean }
@@ -222,7 +224,7 @@ interface CoachPick { kind: string; o?: Q; o2?: Q; el?: HTMLElement }
 interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2?: Q | null; el?: HTMLElement | null }
 /** Освоенные жесты (подсказки гаснут) */
 interface Learn {
-  absorb?: boolean; snap?: boolean; snapNew?: boolean; hold?: boolean; smash?: boolean; lv?: boolean; throw?: boolean; drop?: boolean;
+  absorb?: boolean; pert?: boolean; snap?: boolean; snapNew?: boolean; hold?: boolean; smash?: boolean; lv?: boolean; throw?: boolean; drop?: boolean;
   hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean;
   /** первая покупка в лавке показана сценой обучения */
   taught?: boolean;
@@ -273,7 +275,7 @@ interface ParticlesState {
   /** что уже показано стоп-кадром (Spot) в этом забеге; когда жест «зажми у двух» не вышел */
   spotted: Set<string>; missT: number;
   /** энергия детектора ⚡ */
-  en: number; enFx: number;
+  en: number; enFx: number; enGain?: number;
   shotCd: number; shotFx: number;
   tracks: Track[]; floats: Float[];
   seenN: Record<string, number>;
@@ -289,7 +291,7 @@ interface ParticlesState {
   spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;
-  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; uniOff: Set<string>;
+  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */

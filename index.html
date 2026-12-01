@@ -346,6 +346,13 @@
   #cine .cx{position:absolute;top:10px;right:max(14px,7%);width:46px;height:46px;border-radius:50%;border:2px solid #ffd27a;background:#04060ce6;color:#ffd27a;font:800 22px/1 system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .3s .6s,background .15s;z-index:1}
   #cine.show .cx{opacity:1}
   #cine .cx:hover{background:#ffd27a;color:#04060c}
+  /* экран «Проверка» перед финалом главы (урок 111): тёплая полоса, двойная золотая рамка, кнопка старта */
+  #cine.exam .band{background:linear-gradient(90deg,#140c0000,#1c1407f7 12%,#1c1407f7 88%,#140c0000);padding-top:22px;padding-bottom:20px}
+  #cine.exam .band::before,#cine.exam .band::after{height:3px;left:4%;right:4%;background:linear-gradient(90deg,#0000,#ffd27a,#0000)}
+  #cine.exam .exk{display:inline-block;font:900 30px/1 system-ui,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:#04060c;background:#ffd27a;padding:7px 14px 7px 22px;border-radius:10px;margin-bottom:10px;box-shadow:0 0 28px #ffd27a66}
+  #cine.exam .exr{margin-top:8px;font-size:15px;font-weight:700;color:#ffd27a}
+  #cine .cx.go{position:static;display:inline-block;width:auto;height:auto;margin-top:14px;padding:11px 28px;border-radius:999px;background:#ffd27a;color:#04060c;font:800 19px/1.1 system-ui,sans-serif;border:2px solid #ffd27a;box-shadow:0 0 22px #ffd27a55}
+  #cine .cx.go:hover{background:#fff1c4;border-color:#fff1c4}
   #cine .go{margin:14px auto 0;width:min(240px,60vw);display:flex;flex-direction:column;gap:6px;align-items:center;font-size:14px;opacity:.55}
   @media (max-width:700px),(max-height:600px){#cine .bar{height:7vh}#cine .band{padding:12px 12px 10px}#cine .rx{font-size:20px;gap:5px}#cine .rx .cs{min-width:30px}#cine .cn{font-size:22px}#cine .cn.lvl{font-size:32px}#cine .pth{font-size:13px}#cine .cn .cs{font-size:20px}#cine .cp{font-size:17px}#cine .cg{font-size:15px}}
   #card .ck{font-size:13px;opacity:.6;text-transform:uppercase;letter-spacing:.08em}
@@ -630,22 +637,22 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=245"></script>
-<script src="js/gestures.js?v=245"></script>
-<script src="js/audio.js?v=245"></script>
-<script src="js/core.js?v=245"></script>
-<script src="js/universe.js?v=245"></script>
-<script src="js/codex.js?v=245"></script>
-<script src="js/sling.js?v=245"></script>
-<script src="js/s0_quarks.js?v=245"></script>
-<script src="js/s_particles.js?v=245"></script>
-<script src="js/s1_nuclei.js?v=245"></script>
-<script src="js/s_stars.js?v=245"></script>
-<script src="js/s2_atoms.js?v=245"></script>
-<script src="js/s3_molecules.js?v=245"></script>
-<script src="js/s4_organics.js?v=245"></script>
-<script src="js/online.js?v=245"></script>
-<script src="js/telemetry.js?v=245"></script>
-<script src="js/main.js?v=245"></script>
+<script src="js/util.js?v=246"></script>
+<script src="js/gestures.js?v=246"></script>
+<script src="js/audio.js?v=246"></script>
+<script src="js/core.js?v=246"></script>
+<script src="js/universe.js?v=246"></script>
+<script src="js/codex.js?v=246"></script>
+<script src="js/sling.js?v=246"></script>
+<script src="js/s0_quarks.js?v=246"></script>
+<script src="js/s_particles.js?v=246"></script>
+<script src="js/s1_nuclei.js?v=246"></script>
+<script src="js/s_stars.js?v=246"></script>
+<script src="js/s2_atoms.js?v=246"></script>
+<script src="js/s3_molecules.js?v=246"></script>
+<script src="js/s4_organics.js?v=246"></script>
+<script src="js/online.js?v=246"></script>
+<script src="js/telemetry.js?v=246"></script>
+<script src="js/main.js?v=246"></script>
 </body>
 </html>

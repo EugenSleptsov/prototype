@@ -349,6 +349,18 @@ function sceneAbove(el) {
 // идёт, ввод проходит в игру, полос и затемнения нет.
 // Лента без паузы (глава, закон) — про свой уровень: сменился уровень — недосмотренные снимаются (leave), иначе главы 14–15
 // «Адронов» шли поверх «Ядер» и откладывали их ленту (REVIEW_NEON_4, «Адроны» №7).
+// Экран «Проверка» перед финалом главы (урок 111, автор: «переход к экзамену (Ливень и прочее) не должен быть обычным
+// экраном паузы. Нужно обозначить, что сейчас будет проверка»): свой облик (золотая рамка, «ПРОВЕРКА» крупно), правила,
+// рекорд игрока и кнопка «Начать проверку» — пауза, как и прежде, снимается только явной кнопкой
+/** @type {Record<string, string>} */
+const EXAM_U = { shower: 'γ', white: 'троек', front: '✦', cascade: '✦', series: '✦', order: '✦' };
+/** @param {string} head «Глава M из K · имя» @param {string} name @param {string} line @param {string} key ключ рекорда ('' — без) */
+function examHtml(head, name, line, key) {
+  const b = key ? LB.best(key) : null;
+  const rec = key ? (b ? `твой рекорд: ${b.s} ${EXAM_U[key] || ''}` : 'первая попытка: рекорда ещё нет') : '';
+  return `<div class="exam"><div class="exk">Проверка</div><div class="ck">${head}</div><div class="cn">${name}</div><div class="cp">${line}</div>` +
+    (rec ? `<div class="exr">${rec.trim()}</div>` : '') + '</div>';
+}
 const Cine = {
   on: false, free: false, t: 0, dur: 0, slow: 0, k: '', /** @type {{html: string, dur: number, slow: number, free: boolean, of: Stage}[]} */ q: [],
   /** @type {Stage | null} */ of: null,
@@ -370,11 +382,12 @@ const Cine = {
     if (!it) { this.on = false; el.classList.remove('show'); setTimeout(() => { if (!this.on) el.classList.remove('on'); }, 400); return; }
     this.on = true; this.free = it.free; this.t = 0; this.dur = it.dur; this.slow = it.slow; this.of = it.of;
     this.k = ((/class="cn">(.*?)<\/div>/.exec(it.html) || /class="ck">(.*?)<\/div>/.exec(it.html) || ['', ''])[1]).replace(/<[^>]*>/g, '').trim().slice(0, 60);
-    el.classList.toggle('free', it.free);
+    el.classList.toggle('free', it.free); const exam = it.html.includes('class="exam"'); el.classList.toggle('exam', exam);
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
     document.getElementById('cinein').innerHTML = it.html +
-      (it.free ? '' : '<button class="cx" aria-label="Закрыть" title="Закрыть">✕</button>'); // пауза закрывается только крестиком (автор 01.12: иначе пропускают не читая)
+      (it.free ? '' : '<button class="cx" aria-label="Закрыть" title="Закрыть">✕</button>') + // пауза закрывается только крестиком (автор 01.12: иначе пропускают не читая)
+      (exam ? '<button class="cx go">Начать проверку</button>' : ''); // проверка — ещё и явная кнопка старта (урок 111)
     document.getElementById('card').style.opacity = 0; cardT = 0; // маленькая сцена под лентой не нужна
     el.classList.add('on'); void el.offsetWidth; el.classList.add('show');
   },

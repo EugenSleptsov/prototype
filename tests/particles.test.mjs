@@ -128,7 +128,7 @@ test('круг заряда пары квантов: ступень 1 — пус
 
 test('новое понятие — пауза и объяснение: первый горячий источник в кадре ставит стоп-кадр с его описанием (раз за игру), не поверх ленты; до «Света II» источников нет', () => {
   const g = loadGame();
-  g.ev(PREP.start); g.ev("Known.add('done:light')"); g.ev(PREP.pump()); g.ev('Cine.clear(); Cine.tick(99)'); // свет объяснён (урок 69)
+  g.ev(PREP.start); g.ev("Known.add('done:light'); Known.add('spot:Энергия ⚡')"); g.ev(PREP.pump()); g.ev('Cine.clear(); Cine.tick(99)'); // свет объяснён (урок 69)
   g.ev('G.stage.tickChapter = () => {}'); g.step(60 * 5);
   assert.equal(g.ev('G.stage.chap'), 1); assert.equal(g.ev('G.stage.hz.length'), 0, 'до закона источников нет');
   g.ev('G.stage.chap = 3; G.stage.rs.ph = 1; G.stage.hzCd = 0'); g.step(60 * 5);
@@ -138,13 +138,13 @@ test('новое понятие — пауза и объяснение: перв
   assert.equal(g.ev('Spot.on'), false, 'поверх ленты стоп-кадра нет');
   g.ev('Cine.clear()'); g.step(2);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Горячий источник');
-  assert.match(g.ev('Spot.sub'), /свет рождается прямо в нём/);
+  assert.match(g.ev('Spot.sub'), /возмущение за 1 ⚡ родит свет/);
   assert.ok(g.ev('Spot.r') > 1, 'пятно — размером с область');
   g.ev('Spot.clear(); G.stage.hz = []; G.stage.hzSeen = false; G.stage.hzCd = 0'); g.step(60 * 4);
-  assert.equal(g.ev('Spot.on'), false, 'во второй раз — без паузы');
+  assert.equal(g.ev('Spot.on && Spot.txt'), false, 'во второй раз — без паузы');
   g.ev('G.stage.hz = []; G.stage.hzCd = 999; G.stage.rs.g = 1; G.stage.cz = []; G.stage.czSeen = false; G.stage.czCd = 0'); g.step(60 * 4); // закон «Глюоны» — первый цветной вихрь (в кадре есть место)
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Цветной вихрь');
-  assert.match(g.ev('Spot.sub'), /рождаются глюоны/);
+  assert.match(g.ev('Spot.sub'), /возмущение за 1 ⚡\sродит глюоны/);
 });
 
 test('новое понятие — пауза и объяснение: аннигиляция, масса, вершина распада, щит и ядро, волна антивещества, перекраска — по одному, не посреди зажатия и не до ленты главы', () => {

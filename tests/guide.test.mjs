@@ -73,8 +73,8 @@ test('«Распады»: после первой вершины — стоп-к
   assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /появится в лавке, когда создашь c сам/);
 });
 
-// Просьба 28.11: «Свет II» не куплен 10 с, хотя ✦ хватает, — стрелка к кнопке и просьба нажать, без паузы
-test('«Свет II»: через 10 с шага — стрелка к кнопке и пульс, время идёт; купил — пропала', () => {
+// Просьба 28.11: «Свет II» не куплен NUDGE_T с, хотя ✦ хватает, — стрелка к кнопке и просьба нажать, без паузы (урок 107: 4 с, было 10)
+test('«Свет II»: через NUDGE_T с шага — стрелка к кнопке и пульс, время идёт; купил — пропала', () => {
   const g = lit();
   g.ev(`(() => { const b = { cls: new Set(), offsetParent: {}, classList: { add: c => b.cls.add(c), remove: c => b.cls.delete(c) },
     getBoundingClientRect: () => ({ left: 300, top: 600, right: 500, bottom: 640, width: 200, height: 40 }) };
@@ -82,8 +82,8 @@ test('«Свет II»: через 10 с шага — стрелка к кноп�
   g.ev(`const S = G.stage; S.outAt = 1; S.rs.ph = 1; S.lawCaught = 15; S.joinOk = false; S.nudgeT = 0; Known.add("done:light"); Cine.clear(); Spot.clear()`); // свет объяснён (урок 69): стоп-кадры фотона не крадут время
   assert.equal(g.ev('G.stage.taskRes()'), 'ph');
   const run = s => { for (let i = 0; i < s * 2; i++) { g.play(30); g.ev('Cine.clear(); Spot.clear()'); } }; // карточка главы — мимо
-  run(9);
-  assert.equal(g.ev('G.stage.nudgeEl()'), null, 'первые 10 с — не мешаем');
+  run(g.ev('NUDGE_T') - 1);
+  assert.equal(g.ev('G.stage.nudgeEl()'), null, 'первые NUDGE_T с — не мешаем');
   const T0 = g.ev('G.T'); run(2);
   assert.equal(g.ev('G.stage.nudgeEl() === BTN'), true);
   assert.equal(g.ev('Spot.on || !!Cine.stop'), false, 'не пауза');

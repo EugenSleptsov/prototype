@@ -100,8 +100,8 @@ const BOT = `globalThis.__casual = (secs) => {
 };`;
 
 test('лавка: необязательный закон стоит 20–40 с дохода среднего игрока; вся необязательная лавка — не больше 300 ✦', () => {
-  // доход среднего — по трём забегам (один сид шумит: 1,0–1,7 ✦/с)
-  const rate = [1, 3, 5].map(seed => {
+  // доход среднего — по шести забегам: один сид шумит (0,6–1,2 ✦/с), огибание источников (урок 109) меняет ход случая
+  const rate = [1, 2, 3, 4, 5, 6].map(seed => {
     const g = loadGame({ seed });
     g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.hit); g.ev(BOT);
     g.ev(`(() => { const S = G.stage; S.chap = 4; const ph = () => S.shopItems().findIndex(it => it.r && it.r.k === 'ph');
@@ -110,7 +110,7 @@ test('лавка: необязательный закон стоит 20–40 с 
     const k0 = g.ev('G.stage.kn'), t0 = g.ev('G.stage.t');
     g.ev('__casual(120)');
     return (g.ev('G.stage.kn') - k0) / (g.ev('G.stage.t') - t0); // ✦ в секунду
-  }).reduce((s, r) => s + r, 0) / 3;
+  }).reduce((s, r) => s + r, 0) / 6;
   const g = loadGame();
   const opt = g.ev(`[...RES_COST.ph.slice(1), ...Object.values(LAW_COST)]`);
   const total = opt.reduce((s, c) => s + c, 0);
