@@ -118,3 +118,65 @@ test('шесть глав: части эпохи 1 на экране — гла�
   assert.equal(g.ev('[2, 3, 4, 4.5, 5, 5.5, 5.7, 6, 7, 8, 9].map(chOf).join()'), '1,1,1,1,2,2,2,3,4,5,6');
   assert.equal(g.ev('CH_N'), 6);
 });
+
+// до «Белого»: барьер пробит, глюон, закон глюонов и первое поколение есть (урок 98)
+const toWhite = () => {
+  const g = toWall();
+  g.ev(`(() => { const S = G.stage; Codex.see('ta'); Codex.see('g'); Codex.see('u'); Codex.see('d'); S.wall.st = 2; S.rs.g = 1; S.need0 = ['u', 'd', 'e']; Cine.clear(); Spot.clear(); })()`);
+  return g;
+};
+const startWhite = g => { g.ev('G.stage.chap = 6.5; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear(); Known.add("spot:Глюон перекрашивает")'); };
+const quarkIn = (g, sp, col, anti = false) => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${anti}, P.x, P.y, 0, .5); o.col = ${col}; o.born = 1; update(1 / 60); return JSON.stringify(S.wh.q.map(q => q.col)); })()`);
+
+test('«Белое»: шаг после первого поколения; идёт после ленты со стоп-кадром; часы WH_T с', () => {
+  const g = toWhite();
+  assert.match(cur(g), /^Белое: собрать как можно больше белых троек за 60 с/);
+  assert.equal(g.ev('G.stage.chapOf()'), 6.5);
+  g.step(2); assert.equal(g.ev('G.stage.wh.st'), 0, 'лента ещё не прошла');
+  g.ev('G.stage.chap = 6.5; Cine.clear(); Spot.clear()'); g.step(1);
+  assert.equal(g.ev('G.stage.wh.st'), 1);
+  assert.equal(g.ev('Spot.txt'), 'Белое', 'новое понятие — стоп-кадр');
+  assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
+  g.ev('Spot.clear()'); g.step(60 * 2);
+  assert.match(cur(g), /^Белое: троек 0, осталось 5[78] с/);
+});
+
+test('«Белое»: кварк в круге — в ячейку, антикварк — нет; три разных цвета — белая тройка, +WH_PAY ✦; полно — старый вылетает', () => {
+  const g = toWhite(); startWhite(g);
+  assert.equal(quarkIn(g, 'u', 0, true), '[]', 'антикварк не встаёт');
+  assert.equal(quarkIn(g, 'u', 0), '[0]');
+  assert.equal(quarkIn(g, 'd', 0), '[0,0]');
+  assert.equal(quarkIn(g, 'u', 1), '[0,0,1]');
+  assert.equal(quarkIn(g, 'd', 1), '[0,1,1]', 'полно, цвет не новый — вылетел старший');
+  const kn = g.ev('G.stage.kn');
+  assert.equal(quarkIn(g, 'u', 2), '[]', 'полно, но синего нет: вылетел лишний зелёный, R·G·B ушли белой тройкой');
+  assert.equal(g.ev('G.stage.wh.n'), 1);
+  assert.ok(g.ev('G.stage.kn') - kn >= g.ev('WH_PAY'));
+});
+
+test('«Белое»: глюон через круг перекрашивает кварк ячейки (антицвет → цвет) и может замкнуть тройку', () => {
+  const g = toWhite(); startWhite(g);
+  quarkIn(g, 'u', 0); quarkIn(g, 'd', 0); quarkIn(g, 'u', 1);
+  // глюон «зелёный → синий»: зелёный один, не лишний — пролетает, ячейки те же
+  g.ev(`(() => { const S = G.stage; globalThis.__g0 = S.mk('g', false, P.x, P.y, 0, .5); __g0.col = 2; __g0.col2 = 1; __g0.born = 1; update(1 / 60); })()`);
+  assert.equal(g.ev('JSON.stringify(G.stage.wh.q.map(q => q.col))'), '[0,0,1]', 'глюон берёт только лишний цвет');
+  assert.equal(g.ev('__g0.dead'), false);
+  g.ev('__g0.dead = true');
+  // глюон «красный → синий»: забирает красный, даёт синий
+  g.ev(`(() => { const S = G.stage, o = S.mk('g', false, P.x, P.y, 0, .5); o.col = 2; o.col2 = 0; o.born = 1; update(1 / 60); })()`);
+  assert.equal(g.ev('G.stage.wh.n'), 1, 'R R G → B R G: белое');
+  assert.equal(g.ev('JSON.stringify(G.stage.wh.q)'), '[]');
+  assert.equal(g.ev('G.stage.wh.rc'), 1);
+});
+
+test('«Белое»: время вышло — итог, рекорд white, эпоха 1 сделана; без единой тройки — ждёт первую без часов', () => {
+  const g = toWhite(); startWhite(g);
+  g.ev('G.stage.wh.t = WH_T'); g.step(2);
+  assert.equal(g.ev('G.stage.wh.st'), 1, 'троек нет — финал не кончается');
+  assert.equal(cur(g), 'Белое: собрать хотя бы одну белую тройку');
+  quarkIn(g, 'u', 0); quarkIn(g, 'd', 1);
+  g.ev(`(() => { const S = G.stage, o = S.mk('u', false, P.x, P.y, 0, .5); o.col = 2; o.born = 1; update(1 / 60); update(1 / 60); })()`);
+  assert.equal(g.ev('G.stage.wh.st'), 2);
+  assert.equal(g.ev(`LB.best('white').s`), 1);
+  assert.ok(g.ev('G.stage.steps().every(s => s.d)'), 'все шаги эпохи 1 сделаны');
+});

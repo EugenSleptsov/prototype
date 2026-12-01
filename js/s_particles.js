@@ -243,6 +243,9 @@ const schTxt = tc => ({
 // Законы вещества впервые в лавке (29.11, игрок: «каждое новое понятие должно быть объяснено: Лептоны I, II, Кварки I.
 // Хотя бы первый уровень. Может прямо с кодексом»): сначала стоп-кадр с сеткой поколений, как в кодексе, потом — на кнопке
 // закона, что он даёт. Каждый забег, пока такой закон не сформирован хоть раз (Known 'done:gen', 'done:<закон>').
+// стоп-кадр «что это» — только у первой ступени закона: II и III тот же жест, нового игрок не узнаёт (автор 01.12, урок 98);
+// их текст — в подсказке кнопки
+const LAW_TEACH = new Set(['q1', 'e']);
 /** @type {Record<string, string>} */
 const LAW_TXT = {
   q1: 'Кварки u и d, самые лёгкие.\nСформируй закон, и они начнут рождаться сами.\nТы будешь копить их в запас,\nа потом сложишь из них протоны и нейтроны',
@@ -375,6 +378,7 @@ const CHAPTERS = {
   5.5: { n: 'Зарядка', line: 'Держишь дольше — удар сильнее: ступени 1 → 2 → 3, и каждая берёт 1 ⚡ со шкалы. Чем тяжелее лептон, тем сильнее нужен удар: 2 ⚡ мюон, 3 ⚡ тау', stop: true },
   5.7: { n: 'Барьер', line: 'Пробей барьер лептонами. Лептон, рождённый рядом с ним, летит в барьер. Электрон, мюон или тау: выбирай, каким ударом бить', stop: true },
   6: { n: 'Глюоны', line: 'Удар в полную силу, 4 ⚡, рождает три струи, одна из них глюон: клей вещества. Из глюонов и света родятся кварки', stop: true },
+  6.5: { n: 'Белое', line: 'У кварка есть цвет: красный, зелёный или синий. Три разных цвета вместе дают белое. 60 секунд: собери сколько успеешь белых троек', stop: true }, // 60 — WH_T
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Масса — это вес: тяжёлое тянется медленно, и полем его можно удержать. Частица с античастицей, отпущенные в золотой полосе, — Z' },
   8: { n: 'Распады', line: 'Тяжёлое живёт миг и распадается цепочкой: t → b → c, τ → μ. Снимок — по золотой вершине, где оно распалось' },
@@ -391,6 +395,9 @@ const chOf = p => p < 5 ? 1 : p < 6 ? 2 : p < 7 ? 3 : p < 8 ? 4 : p < 9 ? 5 : 6;
 // каждые FC_PAY пойманных; «Барьер» — пробить лептонами: урон по массе (WALL_DMG за лептон, пара — два удара), затягивается
 // WALL_HEAL в секунду, лептоны ближе WALL_PULL летят в него
 const FC_T = 30, FC_CD = .7, FC_N = 6, FC_PAY = 3, FC_LIFE = 4; // FC_LIFE — сколько живёт кольцо вспышки
+// «Белое» (финал главы 3, урок 98): длительность, ячеек цвета в круге, ✦ за белую тройку, бездействие до подсказки
+const WH_T = 60, WH_CAP = 3, WH_PAY = 3, WH_IDLE = 25;
+const FIN_CH = [4.5, 5.7, 6.5]; // части-финалы эпохи 1
 const WALL_HP = 48, WALL_R = 1.1, WALL_D = 3.4, WALL_PULL = 4.5, WALL_HEAL = .6, WALL_PAY = 15, WALL_C = [196, 150, 255];
 /** @type {Record<string, number>} */
 const WALL_DMG = { e: 1, mu: 3, ta: 6 };
@@ -539,7 +546,7 @@ const Particles = {
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.epClock = 0; this.epKn0 = 0; this.doneAt = null; this.lvlTotal = 0; this.cheated = false;
     this.school = null; this.chap = 1; this.inVoid = true; this.voidT = 0;
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
-    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { st: 0, t: 0, n: 0, cd: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.spendFx = []; // обучение эпохи 1
+    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { st: 0, t: 0, n: 0, cd: 0 }; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
@@ -1071,7 +1078,7 @@ const Particles = {
     const o = this.mk(sp, false, x, y, Math.random() * TAU, 0);
     o.p = o.sp === 'ph' ? this.phP() : this.thermalP(this.T);
     if (hp && hard) o.p = o.sp === 'ph' ? Math.min(o.p * HZ_P, Math.max(o.p, this.phTop())) : o.p * HZ_P; // в горячей области — жёстче, но в пределах созданных классов
-    if (o.sp === 'g' && this.ep === 3 && this.stock > 0 && Math.random() < .6) {
+    if (o.sp === 'g' && (this.ep === 3 && this.stock > 0 || this.wh.st === 1 && this.wh.q.length > 1) && Math.random() < (this.ep === 3 ? .6 : .4)) { // в «Белом» lo — недостающий, hi — лишний
       const c = this.colCnt(), lo = c.indexOf(Math.min(...c)), hi = c.indexOf(Math.max(...c));
       if (lo !== hi) { o.col = lo; o.col2 = hi; }
     }
@@ -2055,12 +2062,13 @@ const Particles = {
     el.classList.toggle('nokeys', !this.learn.buy);
     if (!el.onclick) el.onclick = e => { const bt = /** @type {HTMLElement} */ (e.target).closest('button'); const S = G.stage; if (bt && S && S.buy) S.buy(Number(bt.dataset.i)); };
     el.style.display = 'flex';
-    for (const x of items) if (LAW_TXT[x.r.k]) this.teachLaw(x.r.k, x.r.name);
+    for (const x of items) if (LAW_TEACH.has(x.r.k)) this.teachLaw(x.r.k, x.r.name);
   },
   // закон вещества впервые в лавке: сетка поколений (раз), потом кнопка закона — что он даёт (см. LAW_TXT)
   /** @param {string} k @param {string} name */
   teachLaw(k, name) {
     if (Known.has('done:' + k) || Known.has('spot:' + name + ': что это') || Beat.busy) return; // кнопка закона появилась после снимка — сначала сцена открытия (урок 96)
+    if (this.finStep()) return; // идёт финал главы — урок лавки подождёт (урок 98)
     const gen = QROM[k] ? +k[1] : SM[k].gen || 1, hl = QGEN[k] ? 'q' : 'l';
     if (!Known.has('done:gen')) Spot.show({ x: 0, y: 0, scr: () => [G.W / 2, G.H * .5, clamp(Math.min(G.W * .42, G.H * .26), 95, 150)], anim: (t, x, y, R) => genGrid(t, x, y, R, hl, gen) },
       'Три поколения вещества', 'вещество бывает трёх поколений: I, II, III.\nII и III: те же частицы, только тяжелее.\nКварки I: u и d.\nЛептоны I: электрон e. Лептоны II: мюон μ');
@@ -2201,6 +2209,10 @@ const Particles = {
       if (ep4 && !this.advanced && (o.sp === 'u' || o.sp === 'd') && d < this.coreR() * (o.anti ? .55 : .75)) this.store(o);
       if (o.sp === 'ph' && this.ep !== 3 && G.started && this.enOn() && !this.focus && d < this.hr() && !o.cap && !(o.flung > 0) && o.born > .5 && o.cd <= 0) this.absorb(o);
       if (ep4 && o.sp === 'g' && !this.advanced && d < this.coreR() * .9 && o.born > .5) this.recolor(o);
+      if (this.wh.st === 1 && !o.dead && !o.cap) { // «Белое»: кварк в круге — в ячейку, глюон в круге — перекрашивает
+        if (SM[o.sp].kind === 'quark' && !o.anti && d < this.hr() * 1.2) this.whCatch(o);
+        else if (o.sp === 'g' && d < this.hr() && o.born > .5 && this.recolor(o)) { this.wh.idle = 0; this.wh.rc = (this.wh.rc || 0) + 1; this.whTrio(); }
+      }
     }
     if (act) {
       // сталкивает только поле: квант встречает своего напарника — или, брошенный рогаткой, любой встречный квант
@@ -2226,7 +2238,7 @@ const Particles = {
       this.attractE(dt);
       if (this.ep === 3 && !this.advanced) this.annihilateAll(); else if (this.ep < 3) this.annihilateMet();
       if (!this.advanced) this.populate(dt);
-      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.tickFc(dt); this.tickWall(dt); this.tickExplain(dt); this.tickCx();
+      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickExplain(dt); this.tickCx();
       if (!this.advanced && this.ep === 3 && this.T < T_END4) {
         // аннигиляция догорает: антивещество вспыхивает, неспасённое гаснет; в детекторе — только твои кварки.
         // Цель не выполнена (Вселенная остыла раньше) — сбережённое всё равно уходит дальше, но без бонуса уровня
@@ -2628,6 +2640,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     Spot.show(z, t, sub, z.r); return Spot.on;
   },
   // ---------- финалы глав эпохи 1 (урок 97) ----------
+  // текущий шаг — финал главы (ждёт ленту или идёт)
+  finStep() { const cur = this.ep === 0 && this.steps().find(s => !s.d); return !!cur && FIN_CH.includes(/** @type {number} */ (cur.ch)); },
   // Шаг финала стал текущим и его лента прошла: финал начинается. ch — часть главы из CHAPTERS
   /** @param {number} ch */
   finOn(ch) { const cur = this.steps().find(s => !s.d); return !!cur && cur.ch === ch && this.chap >= ch && !Cine.on && !Spot.on; },
@@ -2704,6 +2718,70 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const h = W.hits; this.float(W.x, W.y - WALL_R + .1, `e ×${h.e} · μ ×${h.mu} · τ ×${h.ta}`, [230, 220, 255], 13, -.3);
     Tel.ev('fin', { k: 'wall', st: 'end', ...h });
   },
+  // «Белое», финал главы 3: WH_T с кварки (не антикварки), прошедшие через круг, встают в WH_CAP ячеек по цвету.
+  // Три разных цвета — белая тройка: ✦ + WH_PAY, ячейки пустеют. Полно без тройки — новый кварк выталкивает старый.
+  // Глюон через круг перекрашивает кварк (recolor по ringQ): так лишний цвет становится недостающим. Рекорд — 'white'.
+  // Время вышло без единой тройки — финал ждёт первую, без часов (тупика нет)
+  whTitle() {
+    const W = this.wh;
+    if (W.st === 1 && W.t >= WH_T) return 'Белое: собрать хотя бы одну белую тройку';
+    return W.st === 1 ? `Белое: троек ${W.n}, осталось ${Math.ceil(Math.max(0, WH_T - W.t))} с` : `Белое: собрать как можно больше белых троек за ${WH_T} с`;
+  },
+  /** @param {number} dt */
+  tickWh(dt) {
+    const W = this.wh; if (this.ep !== 0 || this.school || W.st === 2) return;
+    if (W.st === 0) {
+      if (!this.finOn(6.5)) return;
+      W.st = 1; W.t = 0; W.n = 0; W.q = []; W.idle = 0; Tel.ev('fin', { k: 'white', st: 'go' });
+      Spot.show({ x: P.x, y: P.y }, 'Белое', 'у кварка есть цвет: красный, зелёный или синий.\nТри ячейки в круге ждут три разных цвета.\nВместе они дают белое: так кварки\nдержатся в веществе. Лови кварки кругом', this.hr() * 1.4);
+      return;
+    }
+    W.t += dt; W.idle += dt;
+    if (W.t >= WH_T && W.n > 0) { this.endWh(); return; }
+    // лишний цвет в ячейках, а в кадре глюон, который его перекрасит, — понятие «глюон перекрашивает» (один раз)
+    if (W.q.length >= 2 && !Known.has('spot:Глюон перекрашивает')) {
+      const g = this.p.find(o => o.sp === 'g' && !o.dead && !o.cap && o.born > .5 && this.helpGlu(o) && onScreen(...W2S(o.x, o.y), -20));
+      if (g) this.explain({ get x() { return g.x; }, get y() { return g.y; }, r: 0 }, 'Глюон перекрашивает', 'над глюоном видно: какой цвет он заберёт\nи какой даст. Проведи круг через него,\nи кварк в ячейке сменит цвет');
+    }
+    if (W.idle > WH_IDLE && this.explain({ x: P.x, y: P.y, r: this.hr() * 1.4 }, 'Кварки из ударов', `${isTouch() ? 'держи ◉' : 'зажми'} у фотона и глюона: удар в 1 ⚡ даёт u.\nДва глюона в 1 ⚡ дают d.\nКварк родится в круге и встанет в ячейку`)) W.idle = 0;
+  },
+  /** @param {Q} o */
+  whCatch(o) {
+    const W = this.wh; o.dead = true; W.idle = 0;
+    if (W.q.length >= WH_CAP) { // полно: новый цвет недостаёт — вылетает старший из лишнего цвета, иначе просто старший
+      const c = this.colCnt(), i = c[o.col] ? 0 : W.q.findIndex(q => c[q.col] > 1); W.q.splice(Math.max(0, i), 1); this.float(P.x, P.y + this.hr() + .3, 'ячейки полны: лишний кварк вылетел', [255, 190, 170], 12); }
+    W.q.push({ fl: o.sp, col: o.col });
+    fxRing(P.x, P.y, this.hr() * .4, QCOL[o.col], this.hr(), .4); Sfx.play('grab');
+    this.whTrio();
+  },
+  // три разных цвета в ячейках — белая тройка
+  whTrio() {
+    const W = this.wh, c = this.colCnt(); if (c.some(n => !n)) return;
+    for (let k = 0; k < 3; k++) W.q.splice(W.q.findIndex(s => s.col === k), 1);
+    W.n++; this.kn += WH_PAY;
+    fxFlash(P.x, P.y, this.hr() * .8, [255, 255, 255], .6); fxRing(P.x, P.y, this.hr() * .5, [255, 255, 255], this.hr() * 2.4, .8); Sfx.play('goal');
+    this.float(P.x, P.y - this.hr() - .3, `белое! +${WH_PAY} ✦`, [255, 255, 255], 16);
+  },
+  endWh() {
+    const W = this.wh, best = LB.best('white');
+    W.st = 2; W.q = [];
+    const rec = !this.cheated && LB.add('white', { n: LB.name(), s: W.n, t: null, d: Date.now() }).place === 0;
+    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
+    this.float(P.x, P.y - this.hr() - .7, `Белое: троек ${W.n} · +${W.n * WH_PAY} ✦`, GOLD, 17);
+    this.float(P.x, P.y - this.hr() - .2, rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд белого') : `рекорд: ${best ? best.s : W.n}`, [255, 236, 170], 13, -.3);
+    Tel.ev('fin', { k: 'white', st: 'end', n: W.n, rc: W.rc || 0, rec });
+  },
+  /** @param {number} alpha */
+  drawWh(alpha) {
+    const W = this.wh; if (W.st !== 1) return;
+    const [sx, sy] = W2S(P.x, P.y), r = this.hr() * cam.z, rr = Math.max(9, r * .42), qr = Math.max(5, r * .17);
+    for (let i = 0; i < WH_CAP; i++) {
+      const a = -Math.PI / 2 + i * TAU / WH_CAP, x = sx + Math.cos(a) * rr, y = sy + Math.sin(a) * rr, q = W.q[i];
+      if (q) { glow(x, y, qr * 2, QCOL[q.col], .35 * alpha); quark(x, y, qr, QCOL[q.col], q.fl, false, alpha); }
+      else ring(x, y, qr, [235, 240, 255], .35 * alpha, 1.2, [2, 3]);
+    }
+    if (W.t < WH_T) arc(sx, sy, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - W.t / WH_T), WH_T - W.t < 5 ? [255, 170, 140] : [255, 255, 255], .7 * alpha, 3);
+  },
   /** @param {number} alpha */
   drawFin(alpha) {
     const W = this.wall, F = this.fc;
@@ -2728,6 +2806,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         }
       }
     }
+    this.drawWh(alpha);
     if (F.st === 1) {
       const [sx, sy] = W2S(P.x, P.y), r = this.hr() * cam.z, left = Math.max(0, FC_T - F.t);
       // счёт и секунды — в строке шага над детектором; здесь — время дугой вокруг круга
@@ -2871,9 +2950,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {Q} g */
   recolor(g) {
     const c2 = /** @type {number} */ (g.col2); // у глюона антицвет есть всегда
-    const i = this.stockQ.findIndex(s => s.col === c2); if (i < 0 || g.col === c2) return false;
+    const Q = this.ringQ(), i = Q.findIndex(s => s.col === c2); if (i < 0 || g.col === c2) return false;
     const was = this.colCnt(), good = was[g.col] < was[c2];
-    this.stockQ[i].col = g.col; g.dead = true; this.st.recol++; this.learn.recol = true;
+    if (this.wh.st === 1 && was[c2] < 2) return false; // «Белое»: глюон забирает только лишний цвет (урок 98)
+    Q[i].col = g.col; g.dead = true; this.st.recol++; this.learn.recol = true;
     fxRing(P.x, P.y, this.hr() * .3, QCOL[g.col], this.hr() * 1.3, .6);
     this.float(P.x, P.y - this.hr() - .2, `глюон: ${COL_N[c2]} → ${COL_N[g.col]}`, good ? GOLD : QCOL[g.col], 14);
     Sfx.play(good ? 'recolor' : 'pop');
@@ -2881,7 +2961,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   },
   // глюон, который выровняет цвета: заберёт лишний цвет и даст недостающий
   /** @param {Q} g */
-  helpGlu(g) { const c = this.colCnt(), c2 = /** @type {number} */ (g.col2); return c[c2] > 0 && c[g.col] < c[c2] && c[g.col] === Math.min(...c); },
+  helpGlu(g) { const c = this.colCnt(), c2 = /** @type {number} */ (g.col2); return this.wh.st === 1 ? c[c2] > 1 && !c[g.col] : c[c2] > 0 && c[g.col] < c[c2] && c[g.col] === Math.min(...c); },
   /** @param {Q} o */
   store(o) {
     o.dead = true;
@@ -2942,6 +3022,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         { t: 'Сформировать закон глюонов', h: `сформируй закон глюонов ${buy('g')} за знания ✦: глюоны появятся по всему миру`, s: 'глюоны в мире', d: this.rs.g > 0, res: 'g', ch: 6 },
         { t: next0 ? this.howTo(next0) : 'Открыть первое поколение', h: `затем ${tap} по новой частице: снимок. Из первого поколения сделано всё вокруг`,
           items: this.need0.map(sp => [sym(sp), has(sp)]), s: 'частицы открыты', d: this.need0.every(has), rx: next0 ? this.rxOf(next0) : undefined, ch: 6 },
+        // финал главы 3 «Белое» (урок 98): кварки в круге по цвету, три разных — белая тройка; глюон перекрашивает
+        { t: this.whTitle(), h: `лови кварки кругом: удар в 1 ⚡ по свету и глюону даёт u, по двум глюонам d. Три разных цвета в круге дают белое. Лишний цвет перекрасит глюон: проведи круг через него`,
+          s: this.wh.st === 2 ? `белое: троек ${this.wh.n}, +${this.wh.n * WH_PAY} ✦` : 'белое собрано', d: this.wh.st === 2, ch: 6.5 },
       ];
       case 1: return [
         { t: 'Поле Хиггса застывает', h: 'частицы тяжелеют и замедляются: у них появляется масса. Часы пока стоят', s: 'у частиц есть масса', d: this.hig >= 1, wait: true },
@@ -3070,7 +3153,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   },
   // Что сейчас нужно снять: в эпохе 2 — H и W/Z, в эпохе 3 — распады цепочек
   // Эпоха 4: каких цветов в детекторе меньше всего — такие кварки и нужны
-  colCnt() { const c = [0, 0, 0]; for (const s of this.stockQ) c[s.col]++; return c; },
+  colCnt() { const c = [0, 0, 0]; for (const s of this.ringQ()) c[s.col]++; return c; },
+  // кварки, которые перекрашивает глюон: в «Белом» — ячейки круга, иначе запас эпохи 4
+  ringQ() { return this.wh.st === 1 ? this.wh.q : this.stockQ; },
   /** @param {number} col */
   needCol(col) { const c = this.colCnt(); return c[col] === Math.min(...c); },
   /** @param {string} sp @param {Q} [o] */
@@ -3381,9 +3466,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         } else {
           glow(sx, sy, 7, c, .25 * a);
           gluonCoil(sx, sy, o.dx, o.dy, gc, .85 * a, 2, o.ph + G.T * GLU_SPIN);
-          if (this.ep !== 3) this.qTag(o, sx, sy, [255, 170, 205], a);
+          if (this.ep !== 3 && this.wh.st !== 1) this.qTag(o, sx, sy, [255, 170, 205], a);
           // эпоха 4: что глюон сделает с кварком в детекторе — «антицвет → цвет»; полезный — в золотом кольце
-          if (this.ep === 3 && !this.stockOut) {
+          if (this.ep === 3 && !this.stockOut || this.wh.st === 1) {
             const help = this.helpGlu(o), y = sy - 15; // метка — на оси, чтобы не прыгала с волной
             ball(sx - 7, y, 3.2, QCOL[/** @type {number} */ (o.col2)]); line(sx - 3, y, sx + 3, y, [235, 240, 250], .8 * a, 1.2); ball(sx + 7, y, 3.2, QCOL[o.col]);
             if (help && !this.advanced) ring(sx, sy - 5, 15 + 1.5 * Math.sin(G.T * 8), GOLD, .85 * a, 2);

@@ -67,6 +67,17 @@ test('закон вещества впервые в лавке: сетка по�
   assert.ok(!spots(g).includes('Три поколения вещества'));
 });
 
+// автор 01.12 (урок 98): «Лептоны II, III и Кварки II, III — тот же жест, нового игрок не узнаёт»: стоп-кадр — только у I
+test('стоп-кадр «что это» — только у Кварков I и Лептонов I; ступени II и III — без паузы', () => {
+  const g = lit();
+  g.ev('G.stage.chap = 4; G.stage.pairs = 1');
+  const called = g.ev(`(() => { const S = G.stage, out = [], t = S.teachLaw, si = S.shopItems;
+    const mk = (k, name) => ({ r: { k, name, ic: k, about: () => '', cost: [1] }, c: 1, pri: false });
+    S.shopItems = () => ['q1', 'q2', 'q3', 'e', 'mu', 'ta'].map(k => mk(k, k)); S.teachLaw = k => out.push(k);
+    try { S.renderShop(document.getElementById('shop')); } finally { S.teachLaw = t; S.shopItems = si; } return out.join(); })()`);
+  assert.equal(called, 'q1,e');
+});
+
 test('сетка поколений рисуется без ошибок; кнопка лавки помечена законом (data-k)', () => {
   const g = lit();
   g.ev(`genGrid(1, 200, 200, 120, 'l', 2); genGrid(0, 200, 200, 120, 'q', 1)`);

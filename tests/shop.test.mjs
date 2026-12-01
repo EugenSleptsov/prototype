@@ -125,7 +125,7 @@ test('лавка: обязательные законы по-прежнему з
   g.ev(`Cine.clear(); Cine.tick(99); G.stage.pairs = 1; G.stage.full = true; G.stage.kn += 40; Codex.see('e'); Codex.see('g'); Codex.see('mu'); Codex.see('ta'); G.stage.wall.st = 2`); // электрон, глюон, мюон и тау сняты, барьер пробит (урок 97); свет скуп до закона — ✦ на глюоны доложим
   assert.equal(g.ev('G.stage.taskRes()'), 'g');
   assert.equal(buy(g, 'g'), 40);
-  g.ev(`['u', 'd', 'e'].forEach(k => Codex.see(k)); G.stage.checkGoals()`);
+  g.ev(`['u', 'd', 'e'].forEach(k => Codex.see(k)); G.stage.wh.st = 2; G.stage.checkGoals()`); // финал «Белое» сыгран (урок 98)
   assert.equal(g.ev('G.stage.epDone'), true, 'эпоха 1 выполнена: свет и глюоны — законы, шкала ⚡ наполнена, первое поколение открыто');
   // эпоха 4: тройки руками → «Асимметрия» → Вселенная сберегает тройки сама
   g.ev(`(() => { const S = G.stage; S.startEpoch(3); S.hig = 1; S.stockQ = Array.from({ length: 15 }, (_, i) => ({ fl: i % 3 ? 'u' : 'd', col: i % 3 })); S.stock = 15; Cine.clear(); Cine.tick(99); })()`);

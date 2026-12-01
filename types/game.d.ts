@@ -273,6 +273,7 @@ interface ParticlesState {
   /** обучение эпохи 1: свет вспышки (сколько, когда кончился), пойманный после закона и у источника, соединение открыто, вспышки трат ⚡ */
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
   /** финал главы 1 «Ливень»: 0 ждёт, 1 идёт, 2 сделан */ fc: { st: number, t: number, n: number, cd: number };
+  /** финал главы 3 «Белое»: ячейки цвета q, белых троек n, перекрасок rc */ wh: { st: number, t: number, n: number, q: { fl: string, col: number }[], idle: number, rc?: number };
   /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number };
   spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
