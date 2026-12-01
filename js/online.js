@@ -44,8 +44,10 @@ const Online = {
     if (!LB.named()) { this.pending.push([board, score, secs, lv]); return false; } // безымянное в общую таблицу не шлём
     /** @type {Record<string, unknown>} */
     const body = { board, name: this.name(), score: Math.round(score), secs: secs == null ? null : Math.round(secs), v: ONLINE.v };
-    if (lv && await this.hasLv()) body.lv = lv;
-    return this.req('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }).then(() => true, () => false);
+    const post = (/** @type {Record<string, unknown>} */ b) => this.req('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(b) }).then(() => true, () => false);
+    if (!(lv && await this.hasLv())) return post(body);
+    // база со старой проверкой (lv до 6 уровней, до supabase/organics_fix.sql) не примет строку из 7 — тогда хотя бы сумма
+    return await post({ ...body, lv }) || post(body);
   },
   /** очки одного уровня — в level_scores; true — принято @param {string} lvl @param {number} score @param {number} secs @param {number} stars */
   async sendLevel(lvl, score, secs, stars) {
@@ -76,11 +78,11 @@ const Online = {
 };
 
 // ---------- Матрица рекордов ----------
-// Строка — забег, столбцы — уровни 1–6 и Σ. «По уровням» — очки уровня; «накопительный» — сумма с первого уровня
+// Строка — забег, столбцы — уровни 1–7 и Σ. «По уровням» — очки уровня; «накопительный» — сумма с первого уровня
 // по этот (кто впереди к концу «Ядер»). Сортировка — по выбранному столбцу; золото — лучший в столбце.
 // В браузере — все свои забеги; в общей таблице — лучший забег каждого игрока по выбранному столбцу.
 /** @typedef {{ n: string, lv: (number | null)[] | null, s: number, t: number | null, d: number }} RunRow */
-const MX_LV = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы'], MX_AB = ['Част', 'Адр', 'Ядра', 'Звёзд', 'Атом', 'Мол'];
+const MX_LV = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика'], MX_AB = ['Част', 'Адр', 'Ядра', 'Звёзд', 'Атом', 'Мол', 'Орг'];
 const MX_SUM = MX_LV.length, MX_TOP = 10, MX_KEEP = 10;
 const Runs = {
   /** свои забеги и старые суммы (до матрицы — без уровней) @returns {RunRow[]} */
@@ -116,7 +118,7 @@ function mxBest(l, c, cum) {
   for (const r of mxSort(l, c, cum)) { const k = r.n.toLowerCase(); if (!m.has(k)) m.set(k, r); }
   return [...m.values()];
 }
-/** HTML матрицы: переключатель режима, шапка-сортировка, первая десятка и своя строка (в накопительном Σ нет: это столбец «Молекул»)
+/** HTML матрицы: переключатель режима, шапка-сортировка, первая десятка и своя строка (в накопительном Σ нет: это столбец последнего уровня)
  * @param {RunRow[]} rows отсортированные @param {number} c столбец @param {boolean} cum @param {(r: RunRow) => boolean} isMe @param {string} src */
 function mxHtml(rows, c, cum, isMe, src) {
   /** @type {Record<string, string>} */
@@ -144,7 +146,7 @@ function mxHtml(rows, c, cum, isMe, src) {
 function mxMount(el, all, online, isMe, src) {
   let c = MX_SUM, cum = false;
   const draw = () => {
-    const k = cum && c === MX_SUM ? MX_SUM - 1 : c; // Σ в накопительном — столбец «Молекул»
+    const k = cum && c === MX_SUM ? MX_SUM - 1 : c; // Σ в накопительном — столбец последнего уровня
     el.innerHTML = mxHtml(online ? mxBest(all, k, cum) : mxSort(all, k, cum), k, cum, isMe, src);
   };
   el.onclick = e => {

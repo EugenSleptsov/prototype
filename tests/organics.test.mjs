@@ -36,12 +36,16 @@ test('«Органика»: буква в остов — нуклеотид; б�
     S.hit(a, { t: 'nt', o: b, i: 0, x: 3, y: 0 }, 'hand'); })()`);
   assert.equal(g.ev('G.stage.ch.length'), 0, 'буквы без остова не сцепляются');
   assert.equal(g.ev(`G.stage.n.filter(o => o.k === 'nt').length`), 0);
-  g.ev(`(() => { const S = G.stage; const a = S.n.find(o => o.l === 'A'), s = S.addPart('s', '', 6, 0); a.vx = 30;
+  // со стороны метки (дуга остова смотрит на букву) — ровный
+  g.ev(`(() => { const S = G.stage; const a = S.n.find(o => o.l === 'A'), s = S.addPart('s', '', 6, 0); a.x = a.y = 0; a.vx = 30; s.a = Math.PI; s.w = 0;
     S.hit(a, { t: 'nt', o: s, i: 0, x: 6, y: 0 }, 'hand'); })()`);
   assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(G.stage.n.filter(o => o.k === 'nt').map(o => o.l))`)), ['A']);
   assert.equal(g.ev(`G.stage.made.has('A')`), true);
-  // лужа повторяет: A собирается сама, G — нет (её ещё не собирал)
+  // лужа повторяет: A собирается сама, G — нет (её ещё не собирал); основание подплывает к остову, а не прирастает сразу
   g.ev(`(() => { const S = G.stage; S.addPart('b', 'A', 20, 0); S.addPart('s', '', 21, 0); S.addPart('s', '', 3.5, 0); for (let i = 0; i < 3; i++) S.autoNt(); })()`);
+  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 'nt').length`), 1, 'ещё летит');
+  assert.equal(g.ev(`G.stage.n.filter(o => o.fly).length`), 1);
+  g.step(90);
   assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(G.stage.n.filter(o => o.k === 'nt').map(o => o.l).sort())`)), ['A', 'A']);
   assert.equal(g.ev(`G.stage.n.some(o => o.k === 'b' && o.l === 'G')`), true, 'G ждёт рук');
   // основание в цепочку не встаёт
@@ -76,7 +80,12 @@ test('«Органика»: закон «Спаривание» ставит п�
   const g = toMols();
   g.ev('advance(); G.trans = 99; Spot.clear(); Cine.clear()');
   g.ev(`(() => { const S = G.stage; S.n = []; S.newChain(['A', 'G', 'C', 'U', 'A'], 0, 0, 0, true, 0); for (const l of ['U', 'C', 'G', 'A', 'U', 'U']) { const o = S.addNt(l, 4, 4); o.thrown = 9; }
-    S.res.add('pair'); Uni.learn(S, 'pair', '⇄', 'Спаривание'); S.cyc = 0; S.warm = false; for (let i = 0; i < 5; i++) S.autoChem(O_AUTO / S.ch[0].pr.sp + .01); })()`);
+    S.res.add('pair'); Uni.learn(S, 'pair', '⇄', 'Спаривание'); S.cyc = 0; S.warm = false; })()`);
+  // буква подплывает к месту пары, а не встаёт туда мгновенно
+  g.ev('G.stage.autoChem(O_AUTO / G.stage.ch[0].pr.sp + .01)');
+  assert.equal(g.ev('G.stage.ch[0].cp'), null, 'ещё летит');
+  assert.equal(g.ev(`G.stage.n.filter(o => o.fly).length`), 1);
+  for (let i = 0; i < 5; i++) { g.ev('G.stage.autoChem(O_AUTO / G.stage.ch[0].pr.sp + .01)'); g.step(100); }
   assert.equal(g.ev('G.stage.ch[0].cp.join("")'), 'UCGAU');
   assert.equal(g.ev('G.stage.st.auto'), 5);
 });
@@ -127,4 +136,56 @@ test('«Органика»: вращение — само, по звеньям; 
   g.step(1);
   assert.equal(g.ev('__c.cp.length'), 1);
   assert.equal(g.ev('G.stage.st.swept'), 1);
+});
+
+test('«Органика»: основание мимо дуги остова — кривой нуклеотид: букву лужа не учит, в цепочку встаёт, пары напротив нет, матрица не в счёт', () => {
+  const g = organics();
+  g.ev(`(() => { const S = G.stage, a = S.addPart('b', 'G', 0, 0), s = S.addPart('s', '', 3, 0); s.a = 0; s.w = 0; a.vx = 30; // дуга смотрит от буквы
+    S.hit(a, { t: 'nt', o: s, i: 0, x: 3, y: 0 }, 'hand'); })()`);
+  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 'nt' && o.cr).length`), 1);
+  assert.equal(g.ev(`G.stage.made.has('G')`), false, 'кривой не учит лужу');
+  assert.equal(g.ev('G.stage.st.crook'), 1);
+  // пунктир заранее говорит «криво»
+  assert.match(g.ev(`G.stage.verdict({ k: 'b', l: 'A', x: 0, y: 0 }, { t: 'nt', o: { k: 's', x: 3, y: 0, a: 0, w: 0 }, i: 0 }, 30)[0]`), /^криво/);
+  assert.match(g.ev(`G.stage.verdict({ k: 'b', l: 'A', x: 0, y: 0 }, { t: 'nt', o: { k: 's', x: 3, y: 0, a: Math.PI, w: 0 }, i: 0 }, 30)[0]`), /^нуклеотид A/);
+  // кривая буква в матрице: напротив неё пары нет, звенья с ней слабые, в мир РНК не идёт
+  g.ev(`(() => { const S = G.stage; S.n = []; globalThis.__c = S.newChain('GACAU'.split(''), 0, 0, 0, true, 0, [false, false, true, false, false]); __c.w = 0; })()`);
+  assert.equal(g.ev('G.stage.kin()'), 0);
+  assert.ok(g.ev('__c.pr.hp') < 5.5 - 1);
+  g.ev(`(() => { const S = G.stage; for (const l of ['C', 'U']) { const o = S.addNt(l, 0, 0); o.vx = 30; S.hit(o, { t: 'pair', o: __c, i: S.nextSlot(__c), x: 0, y: 0 }, 'hand'); } })()`);
+  assert.equal(g.ev('__c.cp.join("")'), 'CU');
+  assert.match(g.ev(`G.stage.verdict({ k: 'nt', l: 'G' }, { t: 'pair', o: __c, i: 2 }, 30)[0]`), /напротив кривого/);
+  // разорвать перед кривым и после — две ровные цепочки и кривой свободен
+  g.ev(`(() => { const S = G.stage; __c.cp = null; S.cut(__c, 2); })()`);
+  assert.equal(g.ev(`G.stage.n.filter(o => o.cr).length`), 0, 'кривой ещё в куске CAU');
+  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(G.stage.ch.map(c => c.kr.map(Number).join('')))`)), ['00', '100']);
+});
+
+test('«Органика»: в тепле свободный кривой нуклеотид распадается обратно на основание и остов', () => {
+  const g = organics();
+  g.ev(`(() => { const S = G.stage, o = S.addNt('A', 0, 0); o.cr = true; S.melt(); })()`);
+  assert.equal(g.ev(`G.stage.n.filter(o => !o.dead && o.k === 'nt').length`), 0);
+  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(G.stage.n.filter(o => !o.dead).map(o => o.k + o.l).sort())`)), ['bA', 's']);
+});
+
+test('«Органика»: одна пара букв частая, другая редкая (по забегу); над лавкой — счёт', () => {
+  for (const seed of [3, 4, 5, 6]) {
+    const g = loadGame({ seed });
+    g.ev('G.started = true; for (let i = 0; i < 5; i++) { advance(); G.trans = 99; }');
+    g.ev(`G.stage.soupList = [...Array.from({ length: 8 }, () => ({ f: 'CH₄', n: 'метан', v: 60, src: 'hand', star: false })), ...Array.from({ length: 2 }, () => ({ f: 'HPO₃', n: 'метафосфат', v: 360, src: 'hand', star: false }))]`);
+    g.ev('G.stage.endNow(); G.trans = 99');
+    assert.equal(g.ev('G.stage.key'), 'organics');
+    const st = JSON.parse(g.ev('JSON.stringify(G.stage.stock().n)')), rich = JSON.parse(g.ev('JSON.stringify(G.stage.rich)'));
+    const poor = 'AUGC'.split('').filter(l => !rich.includes(l));
+    assert.ok(rich.every(l => st[l] > st[poor[0]] + 4), JSON.stringify({ st, rich }));
+    assert.match(g.ev('G.stage.startMsg'), new RegExp(`много ${rich[0]} и ${rich[1]}, мало ${poor[0]} и ${poor[1]}`));
+  }
+});
+
+test('«Органика»: приток с берега считает, сколько выйдет нуклеотидов, а не все части вместе (бульон с перекосом не запирает)', () => {
+  const g = organics();
+  // 30 оснований и ни одного остова: раньше 30 ≥ O_LOW держали приток закрытым
+  g.ev(`(() => { const S = G.stage; S.ch = []; for (let i = 0; i < 30; i++) S.addPart('b', 'A', (i % 6) * 3, Math.floor(i / 6) * 3).thrown = 9; })()`);
+  g.step(60 * 10);
+  assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's').length`) >= 2, 'берег несёт остовы');
 });

@@ -31,10 +31,11 @@ test('рекорды: забег не с начала в таблицу не и�
 test('рекорды: накопительный режим — сумма с первого уровня, пропуск уровня — пусто', () => {
   const g = loadGame({ seed: 1, last: 'molecules' });
   const cell = (lv, c, cum) => g.ev(`mxCell({ n: 'a', lv: ${JSON.stringify(lv)}, s: 99, t: 1, d: 1 }, ${c}, ${cum})`);
-  assert.equal(cell([100, 200, 300, null, null, null], 2, false), 300);
-  assert.equal(cell([100, 200, 300, null, null, null], 2, true), 600);
-  assert.equal(cell([100, 200, 300, null, null, null], 3, true), null);
-  assert.equal(cell([100, 200, 300, null, null, null], 6, true), 99, 'Σ — очки забега');
+  assert.equal(cell([100, 200, 300, null, null, null, null], 2, false), 300);
+  assert.equal(cell([100, 200, 300, null, null, null, null], 2, true), 600);
+  assert.equal(cell([1, 2, 3, 4, 5, 6], 6, false), null, 'старый забег из 6 уровней: «Органика» пуста');
+  assert.equal(cell([100, 200, 300, null, null, null, null], 3, true), null);
+  assert.equal(cell([100, 200, 300, null, null, null, null], 7, true), 99, 'Σ — очки забега (столбец 7: уровней 7)');
   assert.equal(g.ev(`mxCell({ n: 'a', lv: null, s: 7, t: 1, d: 1 }, 0, false)`), null, 'старая сумма без уровней');
 });
 
@@ -42,11 +43,11 @@ test('рекорды: сортировка по столбцу, в общей �
   const g = loadGame({ seed: 1, last: 'molecules' });
   const J = e => JSON.parse(g.ev(`JSON.stringify(${e})`));
   g.ev(`globalThis.__l = [
-    { n: 'Аня', lv: [500, 100, 0, 0, 0, 900], s: 1500, t: 900, d: 1 },
-    { n: 'аня', lv: [100, 900, 0, 0, 0, 100], s: 1100, t: 800, d: 2 },
-    { n: 'Боря', lv: [800, 800, 0, 0, 0, 0], s: 1600, t: 700, d: 3 },
+    { n: 'Аня', lv: [500, 100, 0, 0, 0, 900, 0], s: 1500, t: 900, d: 1 },
+    { n: 'аня', lv: [100, 900, 0, 0, 0, 100, 0], s: 1100, t: 800, d: 2 },
+    { n: 'Боря', lv: [800, 800, 0, 0, 0, 0, 0], s: 1600, t: 700, d: 3 },
   ]`);
-  assert.deepEqual(J(`mxSort(__l, 6, false).map(r => r.d)`), [3, 1, 2]);
+  assert.deepEqual(J(`mxSort(__l, 7, false).map(r => r.d)`), [3, 1, 2]);
   assert.deepEqual(J(`mxSort(__l, 5, false).map(r => r.d)`), [1, 2, 3], 'по «Молекулам»');
   assert.deepEqual(J(`mxSort(__l, 1, true).map(r => r.d)`), [3, 2, 1], 'накопительно к «Адронам»: 1600, 1000, 600');
   assert.deepEqual(J(`mxBest(__l, 1, false).map(r => r.d)`), [2, 3], 'Аня одна, лучшим забегом по «Адронам»');
