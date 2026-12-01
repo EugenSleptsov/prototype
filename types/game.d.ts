@@ -138,6 +138,8 @@ interface Q {
   lv: number | null; lvAt: number;
   /** первая пара e⁻ e⁺ рукой: летит прямо, не аннигилирует */
   calm?: boolean;
+  /** родился во вспышке «Ливня» (время мира) — гаснет через FC_LIFE */ fcB?: number;
+  /** летит в барьер (calm поставил барьер) */ wallC?: boolean;
   /** струя первого глюона, которую не исследовать: гаснет */
   veil?: boolean;
   /** гаснет (−1 — нет); «твоё» на виду, секунды; отброшен щитом; втягивается щитом */
@@ -269,7 +271,10 @@ interface ParticlesState {
   ejected: number;
   /** эпоха 0…3 */
   /** обучение эпохи 1: свет вспышки (сколько, когда кончился), пойманный после закона и у источника, соединение открыто, вспышки трат ⚡ */
-  stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean; spendFx: { k: number, t: number }[];
+  stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
+  /** финал главы 1 «Ливень»: 0 ждёт, 1 идёт, 2 сделан */ fc: { st: number, t: number, n: number, cd: number };
+  /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number };
+  spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;
   hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; uniOff: Set<string>;

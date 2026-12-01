@@ -28,7 +28,7 @@ test('пауза после успеха: собрал весь свет — г�
   assert.equal(g.ev('G.stage.shopOk()'), false, 'лавка ждёт главу');
   assert.equal(g.ev('Spot.on'), false, 'и стоп-кадра нет');
   g.play(60 * 2);
-  assert.match(ribbon(g), /Глава 3 из 9/, 'через BEAT_T с — лента главы');
+  assert.match(ribbon(g), /Глава 1 из 6 · Свет.*Закон/, 'через BEAT_T с — лента главы');
   assert.equal(g.ev('Cine.stop'), true, 'впервые — пауза');
   assert.equal(g.ev('G.stage.shopOk()'), true);
 });

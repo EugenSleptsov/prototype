@@ -172,13 +172,18 @@ test('новое понятие — пауза и объяснение: анни
   assert.equal(ex('S.learn.shield = false'), null, 'во второй раз — без паузы');
 });
 
-test('поле (соединение) включается, только когда пойман свет горячего источника — после «Света II»', () => {
+test('поле (соединение) включается после «Света II», пойманного света источника и «Ливня» (урок 97)', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev(PREP.pump());
   g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); for (const c of S.madeCls()) S.measure(c); })()`);
   assert.equal(g.ev('G.stage.fieldOn()'), false, 'свет измерен и закон есть — соединять ещё рано');
   g.ev(`(() => { const S = G.stage; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); S.hzCaught = HZ_CATCH; })()`); g.step(2);
-  assert.equal(g.ev('G.stage.fieldOn()'), true);
+  assert.equal(g.ev('G.stage.fieldOn()'), false, 'источник пойман — сначала финал главы, «Ливень»');
+  g.ev('G.stage.chap = 4.5; Cine.clear(); Spot.clear()'); g.step(2);
+  assert.equal(g.ev('G.stage.fc.st'), 1, 'ливень идёт');
+  g.ev('G.stage.fc.t = FC_T'); g.step(2);
+  assert.equal(g.ev('G.stage.fc.st'), 2);
+  assert.equal(g.ev('G.stage.fieldOn()'), true, 'ливень кончился — соединение');
 });
 
 test('ступени удара: каждая стоит 1 ⚡, одиночный квант не заряжается', () => {

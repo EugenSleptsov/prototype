@@ -1,5 +1,5 @@
-// Главы «Частиц» (урок 42): эпоха 1 — главы 1–6 по шагам задания, эпохи 2–4 — глава на эпоху (7 Хиггс, 8 Распады,
-// 9 Аннигиляция). Лента главы без паузы; впервые в забеге — дольше, второй раз в забеге — коротко (урок 66). Норматива времени нет нигде,
+// Главы «Частиц» (урок 42, с урока 97 — шесть на экране): эпоха 1 — главы 1–3 по шагам задания, эпохи 2–4 — глава на эпоху
+// (4 Масса, 5 Распады, 6 Аннигиляция; в коде части 7–9). Лента главы без паузы; впервые в забеге — дольше, второй раз в забеге — коротко (урок 66). Норматива времени нет нигде,
 // ★ «быстрее» нет. Передышка между эпохами впервые длиннее. Впервые первая волна эпохи 4 — учебная.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,32 +17,33 @@ const toEpoch = (i, storage, pre = '') => {
 // кадр-пауза знания (впервые в жизни) идёт раньше — лента главы ждёт в очереди; паузу закрываем кликом
 const ribbon = g => { for (let k = 0; k < 60 * 8; k++) { g.step(1); g.ev('if (Cine.stop) { Cine.t = 1; Cine.skip(); }'); if (g.ev('Cine.on && Cine.free && /Глава/.test(document.getElementById("cinein").innerHTML)')) return html(g); } return ''; };
 
-for (const [i, ch, name] of [[1, 7, 'Хиггс'], [2, 8, 'Распады'], [3, 9, 'Аннигиляция']]) {
-  test(`глава ${ch} «${name}»: эпоха ${i + 1} — лента после плашки эпохи, без паузы; шапка «УРОВЕНЬ 1 · ГЛАВА ${ch} ИЗ 9»; в новом забеге снова полная, в том же — короткая`, () => {
+// урок 97: на экране шесть глав — эпоха 1 это главы 1–3 (Свет, Лептоны, Глюоны), эпохи 2–4 — главы 4–6; в коде части 7–9
+for (const [i, ch, name, n] of [[1, 7, 'Масса', 4], [2, 8, 'Распады', 5], [3, 9, 'Аннигиляция', 6]]) {
+  test(`глава ${n} «${name}»: эпоха ${i + 1} — лента после плашки эпохи, без паузы; шапка «УРОВЕНЬ 1 · ГЛАВА ${n} ИЗ 6»; в новом забеге снова полная, в том же — короткая`, () => {
     const g = toEpoch(i);
     assert.equal(g.ev('G.stage.chapOf()'), ch);
     g.step(60 * 2);
     assert.equal(g.ev('G.stage.chap') < ch, true, 'пока идёт плашка эпохи — ленты главы нет');
     const h = ribbon(g);
-    assert.match(h, new RegExp(`Глава ${ch}`)); assert.match(h, new RegExp(name));
+    assert.match(h, new RegExp(`Глава ${n} из 6`)); assert.match(h, new RegExp(name));
     assert.equal(g.ev('Cine.stop'), false, 'лента не останавливает игру');
     assert.equal(g.ev('Cine.dur'), 6.5, 'впервые — дольше');
     assert.equal(g.ev(`Known.has('chap:${ch}')`), true);
     // новый забег (то же хранилище): обучение на забег — лента снова полная (урок 66)
     const g2 = toEpoch(i, Object.fromEntries(g.store));
-    assert.match(ribbon(g2), new RegExp(`Глава ${ch}`));
+    assert.match(ribbon(g2), new RegExp(`Глава ${n} из 6`));
     assert.equal(g2.ev('Cine.dur'), 6.5, 'новый забег — снова полная');
     // в этом забеге глава уже была — коротко
     const g3 = toEpoch(i, undefined, `Known.add('chap:${ch}')`);
-    assert.match(ribbon(g3), new RegExp(`Глава ${ch}`));
+    assert.match(ribbon(g3), new RegExp(`Глава ${n} из 6`));
     assert.equal(g3.ev('Cine.dur'), 3, 'знакомая в забеге глава — коротко');
   });
 }
 
-test('шапка задания: «УРОВЕНЬ 1 · ГЛАВА M ИЗ 9» — эпохи на экране нет (урок 65)', () => {
+test('шапка задания: «УРОВЕНЬ 1 · ГЛАВА M ИЗ 6» — эпохи на экране нет (уроки 65, 97)', () => {
   const g = toEpoch(1);
   const kick = g.ev(`(() => { let k = ''; const f = hudTask; hudTask = (a, tk, kicker, ...r) => { k = kicker; }; G.stage.drawClock(1); hudTask = f; return k; })()`);
-  assert.equal(kick, 'УРОВЕНЬ 1 · ГЛАВА 7 ИЗ 9');
+  assert.equal(kick, 'УРОВЕНЬ 1 · ГЛАВА 4 ИЗ 6');
 });
 
 test('норматива нет: в итогах эпохи нет строки «быстрее», ★ «быстрее» нет ни в одной эпохе', () => {

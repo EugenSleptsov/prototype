@@ -7,7 +7,7 @@ import { loadGame, PREP } from './harness.mjs';
 const lit = (storage) => {
   const g = loadGame({ seed: 7, storage });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); g.ev(PREP.hit);
-  g.ev(`G.stage.chap = 6; Cine.clear(); Cine.tick(99); Spot.clear()`); // глава «Зарядка»: её лента — не этот урок
+  g.ev(`G.stage.chap = 6; G.stage.wall.st = 2; Cine.clear(); Cine.tick(99); Spot.clear()`); // глава «Глюоны»: её лента — не этот урок; барьер пробит — удар в полную силу (урок 97)
   return g;
 };
 // вокруг детектора — пусто (или только то, что поставили)
@@ -61,14 +61,15 @@ test('стоп-кадр новой частицы: снята в этом заб
 
 test('стоп-кадр новой частицы: что родилось и от какого удара; не та, что ждёт шаг, — «шаг пока другой»', () => {
   const g = lit();
-  g.ev(`G.stage.pairs = 1; Codex.see('e'); Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии')`);
-  assert.equal(g.ev('G.stage.steps().find(s => !s.d).sp'), 'g', 'шаг ждёт глюон');
-  const r = g.ev(`__hit('ph', 'ph', 2)`);
-  assert.ok(r.born.includes('mu'), `родилось: ${r.born}`);
+  // урок 97: после электрона шаг ждёт мюон (глава 2); удар в полную силу — уже после барьера (lit его пробивает)
+  g.ev(`G.stage.pairs = 1; Codex.see('e'); Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии'); Known.add('done:light'); Spot.clear()`);
+  assert.equal(g.ev('G.stage.steps().find(s => !s.d).sp'), 'mu', 'шаг ждёт мюон');
+  const r = g.ev(`__hit('ph', 'ph', LV_N)`);
+  assert.ok(r.born.includes('g'), `родилось: ${r.born}`);
   assert.equal(g.ev('Spot.on'), true);
-  assert.match(g.ev('Spot.txt'), /μ/);
+  assert.match(g.ev('Spot.txt'), /глюон/);
   const sub = g.ev('Spot.sub');
-  assert.match(sub, /удара в 2 ⚡/); assert.match(sub, /снимок/); assert.match(sub, /Шаг задания пока другой/);
+  assert.match(sub, /удара в 4 ⚡/); assert.match(sub, /снимок/); assert.match(sub, /Шаг задания пока другой/);
   assert.doesNotMatch(sub, /—/, 'без длинного тире');
 });
 

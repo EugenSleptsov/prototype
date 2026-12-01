@@ -105,7 +105,7 @@ test('лавка: необязательный закон стоит 20–40 с 
     const g = loadGame({ seed });
     g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.hit); g.ev(BOT);
     g.ev(`(() => { const S = G.stage; S.chap = 4; const ph = () => S.shopItems().findIndex(it => it.r && it.r.k === 'ph');
-      S.kn += 35; S.buy(ph()); S.buy(ph()); S.kn -= 35; S.joinOk = true; })()`); // обучение 28.11: соединять — после «Света II» и света из его источников
+      S.kn += 35; S.buy(ph()); S.buy(ph()); S.kn -= 35; S.joinOk = true; S.wall.st = 2; })()`); // обучение 28.11: соединять — после «Света II» и света из его источников; урок 97: барьер пробит — удар в полную силу
     g.ev('__casual(20)'); // разогнался: измерил свет — дальше ровный темп
     const k0 = g.ev('G.stage.kn'), t0 = g.ev('G.stage.t');
     g.ev('__casual(120)');
@@ -122,7 +122,7 @@ test('лавка: необязательный закон стоит 20–40 с 
 test('лавка: обязательные законы по-прежнему закрывают задания — «Свет» I и «Глюоны» эпоху 1, «Асимметрия» свой шаг эпохи 4', () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`Cine.clear(); Cine.tick(99); G.stage.pairs = 1; G.stage.full = true; G.stage.kn += 40; Codex.see('e'); Codex.see('g'); Codex.see('mu')`); // электрон, глюон и мюон сняты; свет скуп до закона — ✦ на глюоны доложим
+  g.ev(`Cine.clear(); Cine.tick(99); G.stage.pairs = 1; G.stage.full = true; G.stage.kn += 40; Codex.see('e'); Codex.see('g'); Codex.see('mu'); Codex.see('ta'); G.stage.wall.st = 2`); // электрон, глюон, мюон и тау сняты, барьер пробит (урок 97); свет скуп до закона — ✦ на глюоны доложим
   assert.equal(g.ev('G.stage.taskRes()'), 'g');
   assert.equal(buy(g, 'g'), 40);
   g.ev(`['u', 'd', 'e'].forEach(k => Codex.see(k)); G.stage.checkGoals()`);

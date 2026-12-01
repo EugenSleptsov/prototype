@@ -30,7 +30,7 @@ test('обучение: свет вспышки кончается, нового
   assert.ok(g.ev('G.stage.shopOk()'), 'лавка открыта — там закон');
 });
 
-test('обучение: закон «Свет» генерирует свет по Вселенной; «Свет II» впервые зажигает 2 источника; свет из них открывает соединение', () => {
+test('обучение: закон «Свет» генерирует свет по Вселенной; «Свет II» впервые зажигает 2 источника; свет из них, потом «Ливень» открывают соединение', () => {
   const g = lit();
   g.ev('(() => { const S = G.stage; for (const o of S.p) if (o.sp === "ph") o.dead = true; })()');
   g.step(60 * 5);
@@ -58,6 +58,11 @@ test('обучение: закон «Свет» генерирует свет п
     const o = S.mk('ph', false, z.x, z.y, 0, S.T); o.born = 1; S.absorb(o); })()`);
   g.step(2);
   assert.ok(g.ev('G.stage.hzCaught') >= 5, 'фотон у источника засчитан');
+  // урок 97: финал главы 1 — «Ливень»; соединение открывает его конец
+  assert.match(first(g), /^Ливень/);
+  assert.equal(g.ev('G.stage.fieldOn()'), false, 'сначала ливень');
+  g.ev('G.stage.chap = 4.5; Cine.clear(); Spot.clear()'); g.step(2);
+  g.ev('G.stage.fc.t = FC_T'); g.step(2);
   assert.equal(g.ev('G.stage.joinOk'), true);
   assert.equal(g.ev('G.stage.fieldOn()'), true, 'соединение открыто');
   assert.equal(first(g), 'Соединить два фотона: электрон');
