@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm run check)",
+      "Bash(npm run typecheck)",
+      "Bash(node --test *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git blame*)",
+      "Bash(git branch --list*)",
+      "Bash(git worktree list*)",
+      "Bash(git rev-parse*)",
+      "PowerShell(npm test)",
+      "PowerShell(npm run check)",
+      "PowerShell(npm run typecheck)",
+      "PowerShell(node --test *)",
+      "PowerShell(git status*)",
+      "PowerShell(git diff*)",
+      "PowerShell(git log*)",
+      "PowerShell(git show*)",
+      "PowerShell(git blame*)"
+    ],
+    "deny": [
+      "Read(//c/Users/Eugen/Downloads/Telegram Desktop/proto-type.zip)"
+    ]
+  }
+}
