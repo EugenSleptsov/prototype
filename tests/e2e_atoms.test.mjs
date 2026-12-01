@@ -14,15 +14,15 @@ function to(key, seed) {
 }
 const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip();';
 
-// lawLast — «Рекомбинацию» купить, когда тяжёлые одеты (закон сам одевает ионы, и ручных тяжёлых не остаётся — см. todo ниже)
+// lawLast — «Рекомбинацию» купить, когда тяжёлые одеты; по умолчанию — сразу, как велят шаги задания
 const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {
   const S = G.stage, dt = 1 / 60; let mode = 'go', hold = 0, think = 0, tgt = null; const log = { nets: 0, pours: 0, buys: [] };
   mouse.has = true; mouse.idle = false;
   const d = o => Math.hypot(torD(o.x - P.x), torD(o.y - P.y));
   const aim = (x, y) => { const [sx, sy] = W2S(P.x + torD(x - P.x), P.y + torD(y - P.y)); mouse.x = clamp(sx, 10, G.W - 10); mouse.y = clamp(sy, 10, G.H - 10); };
   const free = r => S.el.filter(e => !e.dead && !e.net && e.fly === undefined && d(e) < r);
-  // нужен: элемент ещё не набран, ион не одет и больше половины электронов на него посадишь ты (иначе в счёт не пойдёт)
-  const want = () => S.ions.filter(i => !i.dead && !i.dn && i.Z in S.need && (S.dressed[i.Z] || 0) < S.need[i.Z] && i.ne + (i.pend || 0) < i.Z && i.ne * 2 < i.Z);
+  // нужен: элемент ещё не набран, ион не одет и хотя бы половину электронов на него посадишь ты (иначе в счёт не пойдёт)
+  const want = () => S.ions.filter(i => !i.dead && !i.dn && i.Z in S.need && (S.dressed[i.Z] || 0) < S.need[i.Z] && i.ne + (i.pend || 0) < i.Z && ((i.hN || 0) + i.Z - i.ne) * 2 >= i.Z);
   const heavyDone = () => AT_NEED.every(Z => Z < 3 || (S.dressed[Z] || 0) >= S.need[Z]);
   for (let i = 0; i < secs * 60 && S.doneAt === null; i++) {
     ${PAUSES}
@@ -60,21 +60,34 @@ const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {
     dressed: AT_NEED.map(Z => atSym(Z) + (S.dressed[Z] || 0) + '/' + S.need[Z]).join(' '), ...log, left: S.left() };
 };`;
 
-test('«Атомы» насквозь: бот с мышью (сеть, горсть, закон последним) одевает атомы для молекул до остывания', () => {
+test('«Атомы» насквозь: бот с мышью (сеть, горсть, закон по порядку шагов) одевает атомы для молекул до остывания', () => {
   const won = [];
-  for (const seed of [3, 5, 7]) {
+  for (const [seed, last] of [[3, false], [5, false], [7, false], [11, true]]) {
     const g = to('atoms', seed);
     g.ev(ABOT);
-    const r = g.ev('__abot(420, .25, true)');
-    won.push(`зерно ${seed}: ${JSON.stringify(r)}`);
+    const r = g.ev(`__abot(420, .25, ${last})`);
+    won.push(`зерно ${seed}${last ? ', закон последним' : ''}: ${JSON.stringify(r)}`);
     assert.ok(r.done && !r.failed, won.join('\n'));
     assert.ok(r.t < 240, `быстрее часов остывания (A_LATE): ${won.join('\n')}`);
   }
 });
 
-// Ловушка (найдена ботом 01.12, ждёт решения автора): шаги просят закон третьим, а «Рекомбинация» за секунды одевает
-// ионы в счёте доли — и тяжёлые C, N, O, P, S — почти до Z − 1; пыль соседних сверхновых приходит так же (inflow).
-// В счёт идёт атом, где половину электронов посадил ты (seat: hN·2 ≥ Z), и shortOf считает эти ионы «рядом» —
-// новая пыль не идёт. Бот, купивший закон сразу (тот же, lawLast = false), на зёрнах 3 и 5 остывает на 300 с
-// с 0–3 тяжёлыми из 15. Когда автор выберет исправление — снять todo: тот же бот с lawLast = false должен пройти.
-test.todo('«Атомы»: закон «Рекомбинация», купленный по порядку шагов, не отнимает у игрока тяжёлые атомы');
+// Ловушка, найденная ботом 01.12 и закрытая уроком 94 (выбор автора — вариант А): «Рекомбинация» одевала ионы в счёте доли,
+// и тяжёлые C, N, O, P, S тоже, почти до Z − 1, а такие в счёт уже не шли (seat: hN·2 ≥ Z), и пыль не шла, пока они «рядом».
+// Теперь закон одевает только H и He и не трогает пыль; тяжёлый из-за края — голый; shortOf не считает тех, кого не засчитать.
+// Заодно: голый H больше не «теряет» электрон и не уходит в минус.
+test('«Атомы»: закон «Рекомбинация» не одевает тяжёлые ионы и пыль', () => {
+  const g = to('atoms', 3);
+  g.ev(`G.started = true; const S = G.stage; S.rs.rec = 1;
+    for (const io of S.ions) if (S.counted(io)) io.ne = 0;
+    globalThis.__d = S.ion(1, S.zc.x, S.zc.y, 1); __d.dust = true; S.ions.push(__d);`);
+  g.step(600);
+  const r = g.ev(`(() => { const S = G.stage, c = S.ions.filter(i => !i.dead && S.counted(i));
+    return { heavy: c.filter(i => i.Z > 2 && !i.mine).reduce((s, i) => s + i.ne - (i.hN || 0), 0), light: c.filter(i => i.Z <= 2 && !i.dust).reduce((s, i) => s + i.ne, 0),
+      dust: __d.ne, far: S.inflow(S.ion(8, 0, 0, 0)).ne, caps: S.caps.auto, neg: Math.min(...S.ions.map(i => i.ne)) }; })()`);
+  assert.equal(r.heavy, 0, 'тяжёлые закон не одевает: ' + JSON.stringify(r));
+  assert.equal(r.dust, 0, 'пыль закон не одевает: ' + JSON.stringify(r));
+  assert.equal(r.far, 0, 'тяжёлый из-за края — голый: ' + JSON.stringify(r));
+  assert.ok(r.light > 0 && r.caps > 0, 'H и He закон одевает: ' + JSON.stringify(r));
+  assert.ok(r.neg >= 0, 'голый ион не теряет электрон, которого нет: ' + JSON.stringify(r));
+});

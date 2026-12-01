@@ -16,7 +16,8 @@ const heavyShare = (g, n = 6000) => g.ev(`(() => { let h = 0; for (let i = 0; i 
 // войти в «Атомы» с выдуманной звездой: ядра Z в кадре (prev.o — всё, что «Атомы» берут со «Звёзд»)
 const enterWith = Zs => `G.stage.enter({ o: [${Zs.map((Z, k) => `{ Z: ${Z}, x: P.x + ${k % 5 - 2} * 2, y: P.y + ${Math.floor(k / 5)} * 2, vx: 0, vy: 0 }`).join(', ')}] })`;
 
-test('№12: выше REC_TOP ион из-за края одет на долю нейтральных — и без закона; ниже — как раньше', () => {
+// урок 94: тяжёлый ион из-за края — голый всегда (закон их не одевает, и за краем их никто не одел)
+test('№12: выше REC_TOP H и He из-за края одеты на долю нейтральных — и без закона; ниже — как раньше; тяжёлые голые', () => {
   const g = toStage('atoms'); g.step(60);
   const r = g.ev(`(() => { const S = G.stage, n0 = S.neutral; S.neutral = () => .85;
     const O = Array.from({ length: 400 }, () => S.inflow(S.ion(8, 0, 0, 0))), H = Array.from({ length: 400 }, () => S.inflow(S.ion(1, 0, 0, 0)));
@@ -25,12 +26,10 @@ test('№12: выше REC_TOP ион из-за края одет на долю �
     return { oMean: O.reduce((s, i) => s + i.ne, 0) / O.length / 8, oMin: Math.min(...O.map(i => i.ne)), oK: O.every(i => i.kDone),
       hN: H.filter(i => i.ne === 1).length / H.length, low: low.every(i => i.ne === 0),
       recAll: rec.every(i => i.ne === 0 || i.ne === 8), recN: rec.filter(i => i.ne === 8).length / rec.length }; })()`);
-  assert.ok(Math.abs(r.oMean - .85) < .03, `O: ${r.oMean}`);
-  assert.ok(r.oMin >= 6, 'голого O⁸⁺ (и O³⁺) выше REC_TOP не приплывает');
-  assert.ok(r.oK, 'K-оболочку закрыл не ты — награды за неё не будет');
+  assert.equal(r.oMean, 0, 'тяжёлый O из-за края голый и выше REC_TOP: одеть его — твоя работа');
   assert.ok(Math.abs(r.hN - .85) < .06, `H: ${r.hN}`);
   assert.ok(r.low, 'без «Рекомбинации» ниже REC_TOP приток голый');
-  assert.ok(r.recAll && Math.abs(r.recN - .5) < .08, `с законом ниже REC_TOP — целиком одет с долей нейтральных: ${r.recN}`);
+  assert.ok(r.recAll && r.recN === 0, `с законом ниже REC_TOP тяжёлый всё равно голый: ${r.recN}`);
 });
 
 test('№12: набранные ~90 % дрейф из-за края не откатывает (далёкое остывает так же — одето на долю кадра)', () => {

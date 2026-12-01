@@ -140,12 +140,13 @@ test('лукошко: улучшения за ✦ — лукошко вмеща�
   assert.ok(g.ev('G.stage.pourR()') > r);
 });
 
-test('лукошко: «Рекомбинация» сажает электроны сама, без горстей', () => {
+test('лукошко: «Рекомбинация» сажает электроны сама, без горстей, — только на H и He (урок 94)', () => {
   const g = atoms();
-  g.ev(ionCam('__c', 6, 2));
+  g.ev(ionCam('__h', 2, 2)); g.ev(ionCam('__c', 6, 2.5));
   g.ev('G.stage.rs.rec = 1');
   g.step(240);
-  assert.ok(g.ev('__c.ne') > 0);
+  assert.ok(g.ev('__h.ne') > 0, 'гелий закон одевает');
+  assert.equal(g.ev('__c.ne'), 0, 'углерод — твой: закон его не трогает');
   assert.equal(g.ev('G.stage.caps.hand'), 0);
 });
 
