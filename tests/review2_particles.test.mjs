@@ -26,7 +26,7 @@ test('№7a свет регистрируется сам, клик по свет
   assert.match(st[7], /^Снять электрон/);
   // свет, который ещё не зарегистрирован, подсказка-жест не предлагает снимать
   assert.notEqual(g.ev(`(() => { const S = G.stage; S.learn.snapNew = false; const o = S.mk('ph', false, P.x + 1, P.y, 0, S.T); o.born = 1; const k = S.coachPick(); o.dead = true; return k && k.kind; })()`), 'snap');
-  g.step(60 * 3);
+  g.step(60 * 4); // после вспышки — BEAT_T с (урок 96)
   assert.equal(g.ev(`Codex.has('ph')`), true, 'фотон зарегистрировался сам');
   // клик по одному свету: «снимать нечего», ⚡ цела
   const said = g.ev(`(() => { const S = G.stage, out = [], f = S.float; for (const o of S.p) o.dead = true; S.p = []; S.tracks = [];

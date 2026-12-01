@@ -458,6 +458,39 @@ const Spot = {
   },
 };
 
+// ---------- Пауза после успеха (просьба автора 01.12, урок 96) ----------
+// «Собрал свет — и сразу пауза „ты всё собрал!“, а игрок ещё не осознал»: сделал шаг — мир живёт ещё BEAT_T с, игрок
+// видит, что сделали его руки, и только потом лента главы или стоп-кадр-реакция. Время мировое (G.T): под паузой, в меню,
+// под лентой и стоп-кадром оно стоит. Отложенное — про свой уровень: сменился уровень — снимается.
+// Не откладываются стоп-кадры понятия в миг его появления (правило «новое понятие — пауза»): за 3 с оно уходит из кадра.
+const BEAT_T = 3.5;
+const Beat = {
+  /** @type {{ at: number, fn: () => void, of: Stage }[]} */ q: [],
+  /** @type {Record<string, number>} */ since: {},
+  /** @type {Stage | null} */ of: null,
+  /** событие: показать через t с мирового времени @param {() => void} fn @param {number} [t] */
+  after(fn, t = BEAT_T) { this.q.push({ at: G.T + t, fn, of: G.stage }); },
+  /** условие (опрос каждый кадр): true один раз, когда оно держится t с подряд @param {string} k @param {boolean} on @param {number} [t] */
+  held(k, on, t = BEAT_T) {
+    if (this.of !== G.stage) { this.since = {}; this.of = G.stage; }
+    if (!on) { delete this.since[k]; return false; }
+    if (!(k in this.since)) this.since[k] = G.T;
+    if (G.T - this.since[k] < t) return false;
+    delete this.since[k]; return true;
+  },
+  /** реакция на успех ещё ждёт — стоп-кадры понятий не встают перед ней */
+  get busy() { return this.q.some(b => b.of === G.stage) || (this.of === G.stage && Object.keys(this.since).length > 0); },
+  // из update (мир идёт): подошедшее — показать по порядку
+  tick() {
+    if (!this.q.length) return;
+    this.q = this.q.filter(b => b.of === G.stage);
+    const due = this.q.filter(b => G.T >= b.at); if (!due.length) return;
+    this.q = this.q.filter(b => G.T < b.at);
+    for (const b of due) b.fn();
+  },
+  clear() { this.q = []; this.since = {}; },
+};
+
 // Попытка не удалась — в первый раз объяснить стоп-кадром, почему (просьба 28.11: «не хватило — объясняем»;
 // дальше по той же причине — только надпись на месте: Spot показывает заголовок один раз за жизнь)
 /** лавка: на покупку не хватает ✦ @param {{ x: number, y: number }} at @param {number} cost @param {number} bal */

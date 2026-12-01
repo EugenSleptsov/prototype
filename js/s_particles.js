@@ -221,6 +221,9 @@ const SMASH_LEARN = 2, UNSNAP_HITS = 2;
 // «sum» — картинками, чему научился (перед рогаткой), «fin» — обучение пройдено. Каждая сцена жеста начинается стоп-кадром
 // со сценкой (schDemo), не справился — ещё стоп-кадр «как»
 const SCHOOL = ['move', 'look', 'join', 'drop', 'sum', 'sling', 'fin'], SCH_N = 3, SCH_EDGE = 2, SCH_IDLE = 3.5, FL_C = [175, 165, 255];
+// жест сделан — сцена живёт ещё SCH_DONE с, потом следующая со своим стоп-кадром (урок 96: было 1,3 с — «сразу пауза»;
+// жест короткий, поэтому нижний край просьбы «3–5 с», а не BEAT_T)
+const SCH_DONE = 3;
 const SCH_I = (/** @type {string} */ k) => SCHOOL.indexOf(k);
 // рогатка школы — тугая резинка (игрок: «шарик всё падает»): до прицела STIFF_AIM тянется легко, дальше в 1/STIFF_F раз туже
 // и краснеет. Только в школе: в игре резинка обычная
@@ -511,6 +514,7 @@ const Particles = {
   },
 
   enter() {
+    Beat.clear(); // отложенное прошлого забега — не в этот
     this.p = []; this.t = 0; this.T = T_START; this.hig = 0; this.higT = -1; this.higC = { x: 0, y: 0 }; this.ripples = []; this.ripCd = 0; this.ff = 1;
     this.advanced = false;
     this.gOn = false; this.full = false; this.spCd = 0; // эволюция эпохи 1: сперва пустота, потом свет, потом глюоны
@@ -882,7 +886,7 @@ const Particles = {
     if (SCHOOL[S.i] === 'drop') this.schoolOk(); else this.float(P.x, P.y - this.hr(), 'разжато без удара', [200, 210, 230], 13);
     return true;
   },
-  schoolOk() { const S = /** @type {School} */ (this.school); if (!(S.done > 0)) Tel.ev('school', { i: S.i, k: SCHOOL[S.i] }); S.done = 1.3; S.idle = 0; },
+  schoolOk() { const S = /** @type {School} */ (this.school); if (!(S.done > 0)) Tel.ev('school', { i: S.i, k: SCHOOL[S.i] }); S.done = SCH_DONE; S.idle = 0; },
   schoolNext() {
     const S = /** @type {School} */ (this.school); S.i++; S.done = 0;
     if (S.i >= SCHOOL.length) this.endSchool(true); else this.schoolSpawn();
@@ -981,9 +985,12 @@ const Particles = {
   // главы: в эпохе 1 — по шагам задания (ch), эпохи 2–4 — глава на эпоху (7–9).
   // Шаг из новой главы стал текущим — лента с названием и одной мыслью (игра идёт); в эпохах 2–4 — после плашки эпохи
   chapOf() { if (this.ep) return 6 + this.ep; const cur = this.steps().find(s => !s.d); return cur && cur.ch || this.chap; },
+  // Глава эпохи 1 приходит по сделанному шагу (собрал свет → «Закон»): сначала мир живёт BEAT_T с — игрок видит, что сделал,
+  // потом лента (урок 96). Вместе с главой ждут лавка (shopOk) и стоп-кадры её шагов (chap ≥ 3, ≥ 5). Глава «Свет» и главы
+  // эпох 2–4 и так приходят не сразу: через 4 с после вспышки и через 4,5 с после плашки эпохи
   tickChapter() {
-    if (this.epDone || this.advanced || (this.ep ? this.epT < 4.5 : !this.lit || this.litT < 4)) return;
-    const ch = this.chapOf(); if (ch <= this.chap) return;
+    const go = !(this.epDone || this.advanced || (this.ep ? this.epT < 4.5 : !this.lit || this.litT < 4)), ch = go ? this.chapOf() : 0;
+    if (!Beat.held('chap', ch > this.chap, this.ep === 0 && ch > 2 ? BEAT_T : 0)) return;
     this.chap = ch; const C = CHAPTERS[ch]; if (!C) return;
     const seen = Known.has('chap:' + ch) || Known.has(learntK('chap:' + ch)); Known.add('chap:' + ch); G.taught.push(learntK('chap:' + ch)); // знакомая глава — коротко, без паузы
     Cine.show(`<div class="ck">Глава ${ch} из ${CH_N}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : C.stop ? CH_T + 2 : CH_T, 0, seen || !C.stop);
@@ -1688,7 +1695,7 @@ const Particles = {
       const n = this.seenN[sp] = (this.seenN[sp] || 0) + 1, v = this.value(sp) * Math.max(.05, 1 / (1 + n / 3)) * combo;
       gain += v;
     }
-    if (fresh) { this.learn.snapNew = true; this.unsnapHits = 0; }
+    if (fresh) { this.learn.snapNew = true; this.unsnapHits = 0; Beat.after(() => {}); } // снял новое: сцена открытия видна, стоп-кадры понятий ждут BEAT_T с (урок 96)
     gain = Math.round(gain * 10) / 10;
     this.kn += gain;
     if (gain > 0) this.float(P.x, P.y - R0, `+${gain} ✦` + (combo > 1 ? ` ×${combo}` : ''), [140, 220, 255], 16);
@@ -1927,10 +1934,12 @@ const Particles = {
     const pay = `<div class="cg"><small>и понемногу ✦: +${fmtPm(pm)} в минуту</small></div>`;
     // первый закон — важное знание (так устроена вся игра): кадр-пауза; дальше — сцена над лавкой
     if (LGEN[k] && !this.lepDone && this.lepAll()) { this.lepBranch(); return; } // третий лептонный закон — ветка завершена: своя сцена
-    if (first) { Cine.show(html + `<div class="cg">Закон работает сам, всю игру, и понемногу приносит ✦: +${fmtPm(pm)} в минуту</div>`, 6, .8);
-      Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'здесь все законы, которые ты сформировал, и сколько ✦ в минуту они приносят. Щелчок по строке выключает закон'); } // где они — показываем, а не пишем «справа» (урок 66)
+    // первый закон: сначала мир живёт BEAT_T с — свет уже рождается сам, игрок видит это, потом пауза (урок 96)
+    if (first) Beat.after(() => { Cine.show(html + `<div class="cg">Закон работает сам, всю игру, и понемногу приносит ✦: +${fmtPm(pm)} в минуту</div>`, 6, .8);
+      Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'здесь все законы, которые ты сформировал, и сколько ✦ в минуту они приносят. Щелчок по строке выключает закон'); }); // где они — показываем, а не пишем «справа» (урок 66)
     else if (k === 'g' && l === 1 && this.ep === 0) Cine.show(html + this.gluPairs() + pay, 8, .8, true); // лента без паузы
     else showScene(html + pay, 3.4);
+    if (!first) Beat.after(() => {}, 3.4); // сцена закона видна целиком: стоп-кадр понятия (горячий источник после «Свет II») ждёт её (урок 96)
   },
   // Ветка лептонов завершена: золотая вспышка, кадр-пауза и бонус «Лептонная универсальность»
   lepBranch() {
@@ -2031,7 +2040,7 @@ const Particles = {
   // закон вещества впервые в лавке: сетка поколений (раз), потом кнопка закона — что он даёт (см. LAW_TXT)
   /** @param {string} k @param {string} name */
   teachLaw(k, name) {
-    if (Known.has('done:' + k) || Known.has('spot:' + name + ': что это')) return;
+    if (Known.has('done:' + k) || Known.has('spot:' + name + ': что это') || Beat.busy) return; // кнопка закона появилась после снимка — сначала сцена открытия (урок 96)
     const gen = QROM[k] ? +k[1] : SM[k].gen || 1, hl = QGEN[k] ? 'q' : 'l';
     if (!Known.has('done:gen')) Spot.show({ x: 0, y: 0, scr: () => [G.W / 2, G.H * .5, clamp(Math.min(G.W * .42, G.H * .26), 95, 150)], anim: (t, x, y, R) => genGrid(t, x, y, R, hl, gen) },
       'Три поколения вещества', 'вещество бывает трёх поколений: I, II, III.\nII и III: те же частицы, только тяжелее.\nКварки I: u и d.\nЛептоны I: электрон e. Лептоны II: мюон μ');
@@ -2123,7 +2132,7 @@ const Particles = {
     if (this.rs.ph) this.autoT += dt;
     // свет открыт, когда шкала разогрева погасла: карточка не ложится поверх неё
     // свет регистрируется сам — и в обучении так же (второе ревью №7: обучение просило снимок фотона, а игра снимать свет не даёт)
-    if (this.lit && this.litT > 2.6 && !Codex.has('ph')) { Codex.see('ph', this.rxOf('ph')); this.kn += 10; }
+    if (this.lit && this.litT > BEAT_T && !Codex.has('ph')) { Codex.see('ph', this.rxOf('ph')); this.kn += 10; }
     this.bg = mixc(mixc([7, 7, 12], [44, 34, 14], this.lit ? smooth(0, 3, this.litT) : 0), [16, 12, 30], this.hig);
     const red = this.T / prevT; // расширение: импульсы краснеют вместе с температурой
     if (live && own) { this.input(dt0); this.tickShield(dt0); this.tickCoach(dt0); this.tickNudge(dt0); }
@@ -2596,7 +2605,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // (клик «дальше» отпустил бы удар) — подождёт следующего кадра. true — показано
   /** @param {{ x: number, y: number, r: number }} z @param {string} t @param {string} sub */
   explain(z, t, sub) {
-    if (Cine.on || Spot.on || this.advanced || this.epDone || this.school || this.holding || this.focus || (this.ep && this.chap < 6 + this.ep)) return false;
+    if (Cine.on || Spot.on || Beat.busy || this.advanced || this.epDone || this.school || this.holding || this.focus || (this.ep && this.chap < 6 + this.ep)) return false; // Beat — сначала реакция на успех (урок 96)
     Spot.show(z, t, sub, z.r); return Spot.on;
   },
   // Остальные понятия поля (горячие области и вихри — в tickHz / tickCz): по одному, первое в кадре.
@@ -2921,7 +2930,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   enterKey() { this.ff = this.ff > 1 ? 1 : 4; msg(this.ff > 1 ? '×4' : '×1', 1); },
   cheat() {
     for (const k of Object.keys(SM)) { Codex.see(k); this.handSp.add(k); }
-    Cine.clear(); // чит — без кадров-пауз на каждое открытие
+    Cine.clear(); Beat.clear(); // чит — без кадров-пауз на каждое открытие (и отложенных, урок 96)
     this.kn += 100; this.pairs++; this.cheated = true; this.en = E_CAP; this.joinOk = true; if (!this.lit) this.ignite(); this.rs.ph = Math.max(1, this.rs.ph); Codex.auto.add('ph'); Codex.auto.add('g'); this.rs.g = 1; PH_CLS.forEach((c, i) => this.phSeen.add(i)); this.full = true; if (!this.gOn) this.unlockGluons();
     for (const sp of CHAINS.flat()) this.decSeen.add(sp);
     if (this.ep === 1) this.higT = 99;

@@ -156,8 +156,8 @@ test('новое понятие — пауза и объяснение: анни
   assert.equal(ex('S.holding = true'), null, 'посреди зажатия — без паузы (клик «дальше» отпустил бы удар)');
   assert.equal(ex('S.holding = false; S.focus = null'), 'Аннигиляция');
   assert.match(g.ev('Spot.sub'), /античастиц/);
-  // эпоха 2, после H: вещество с массой в кадре; до ленты главы 7 — ждёт
-  const e2 = `S.ep = 1; S.hig = 1; S.epDone = false; Codex.see('H'); S.p.filter(o => !o.dead && !S.isQ(o)).forEach(o => o.dead = true); const o = S.mk('u', false, P.x + 1, P.y, 0, 1); o.born = 1`;
+  // эпоха 2, после H: вещество с массой в кадре; до ленты главы 7 — ждёт (отложенный кадр Хиггса снят: Beat.clear, урок 96)
+  const e2 = `S.ep = 1; S.hig = 1; S.epDone = false; Codex.see('H'); Beat.clear(); S.p.filter(o => !o.dead && !S.isQ(o)).forEach(o => o.dead = true); const o = S.mk('u', false, P.x + 1, P.y, 0, 1); o.born = 1`;
   assert.equal(ex(e2 + '; S.chap = 6'), null, 'не до ленты главы эпохи');
   assert.equal(ex(e2 + '; S.chap = 7'), 'Масса — это вес');
   assert.match(g.ev('Spot.sub'), /золотой полосе/);
@@ -310,7 +310,7 @@ test('школа жестов: впервые пролог учит жесты �
   // 1 — вести: круг сквозь три сгустка
   for (let t = 0; t < 60 && g.ev('G.stage.school.n') < 3; t++) { const b = sch(g, 'G.stage.school.fl.find(b => !b.dead)'); goTo(g, b.x, b.y, 5); } // сгусток дрейфует — круг гонится за ним
   assert.equal(g.ev('G.stage.school.n'), 3);
-  g.step(90, true); assert.equal(g.ev('G.stage.school.i'), 1, 'вести — освоено');
+  g.step(Math.ceil(60 * g.ev('SCH_DONE')) + 10, true); assert.equal(g.ev('G.stage.school.i'), 1, 'вести — освоено');
   // 2 — посмотреть: клик мимо — «пусто», клик с кругом на сгустке — снимок
   const far = sch(g, 'G.stage.school.fl[0]');
   g.ev(`mouse.clicked = true; mouse.down = true`); g.step(2); g.ev('mouse.down = false'); g.step(2);
@@ -318,7 +318,7 @@ test('школа жестов: впервые пролог учит жесты �
   goTo(g, far.x, far.y);
   g.ev(`mouse.clicked = true; mouse.down = true`); g.step(2); g.ev('mouse.down = false'); g.step(2);
   assert.ok(g.ev('G.stage.school.done') > 0, 'снимок сгустка');
-  g.step(90, true); assert.equal(g.ev('G.stage.school.i'), 2);
+  g.step(Math.ceil(60 * g.ev('SCH_DONE')) + 10, true); assert.equal(g.ev('G.stage.school.i'), 2);
   // 3 — свести: зажать у двух, сила копится засечками, отпустить — столкнулись
   const mid = () => sch(g, '(() => { const [a, b] = G.stage.school.fl; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; })()');
   let m = mid(); goTo(g, m.x, m.y);
@@ -327,7 +327,7 @@ test('школа жестов: впервые пролог учит жесты �
   assert.ok(g.ev('G.stage.school.lv') >= 2, 'держал 2 с — не меньше двух засечек');
   g.ev('mouse.down = false'); g.step(2);
   assert.ok(g.ev('G.stage.school.done') > 0, 'столкнулись');
-  g.step(90, true); assert.equal(g.ev('G.stage.school.i'), 3);
+  g.step(Math.ceil(60 * g.ev('SCH_DONE')) + 10, true); assert.equal(g.ev('G.stage.school.i'), 3);
   // 4 — разжать: отпустить — не то (столкнулись, новая пара); правая кнопка — то
   m = mid(); goTo(g, m.x, m.y);
   g.ev(`mouse.clicked = true; mouse.down = true`); g.step(30); g.ev('mouse.down = false'); g.step(2);
@@ -337,7 +337,7 @@ test('школа жестов: впервые пролог учит жесты �
   g.ev(`mouse.clicked = true; mouse.down = true`); g.step(30);
   assert.equal(g.ev('stCanDrop()'), true, '✕ на сенсоре видна: есть что разжать');
   assert.equal(g.ev('stDrop()'), true);
-  g.step(90, true);
+  g.step(Math.ceil(60 * g.ev('SCH_DONE')) + 10, true);
   assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sum', 'разжать — освоено; дальше картинки: чему научился');
   g.ev('mouse.clicked = true'); g.step(1);
   assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sum', 'сразу клик не уводит: картинки видны хотя бы миг');

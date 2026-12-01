@@ -392,10 +392,11 @@ function showCard(k, first, extra, rx) {
       (extra ? `<div class="cg">${extra}</div>` : ''), 6, SCENE_SLOW);
     return;
   }
-  if (first) {
-    Cine.show(`<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +
+  if (first) { // снял — сначала мир живёт BEAT_T с (игрок видит снимок), потом пауза (урок 96)
+    const html = `<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +
       `<div class="cn"><span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
-      (extra ? `<div class="cg">${extra}</div>` : ''), 6.5, SCENE_SLOW);
+      (extra ? `<div class="cg">${extra}</div>` : '');
+    Beat.after(() => Cine.show(html, 6.5, SCENE_SLOW));
     return;
   }
   // открытие в забеге — сцена: «это с тем столкнулось — появилось вот это» и одна строка простыми словами

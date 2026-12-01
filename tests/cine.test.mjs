@@ -16,6 +16,8 @@ const card = g => g.ev(`document.getElementById('card').innerHTML`);
 test('кадр-пауза: поле Хиггса впервые в жизни — пауза с лентой, потом замедление; клик раньше 0,6 с не смахивает', () => {
   const g = lit({});
   g.ev(`Codex.see('H')`);
+  assert.equal(g.ev('Cine.on'), false, 'снял — сначала мир живёт BEAT_T с (урок 96)');
+  g.step(Math.ceil(60 * g.ev('BEAT_T')) + 1);
   assert.equal(g.ev('Cine.on'), true);
   assert.equal(g.ev('Cine.stop'), true);
   assert.match(html(g), /Новое знание/);
@@ -42,6 +44,8 @@ test('кадр-пауза: первый закон — пауза, следую�
   const g = lit({ protoCodex: JSON.stringify(['ph']) });
   g.ev(`Codex.see('ph'); G.stage.kn += 500; Cine.clear(); Cine.tick(99)`);
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.r && it.r.k === 'ph'))`);
+  assert.equal(g.ev('Cine.on'), false, 'сначала мир живёт BEAT_T с (урок 96)');
+  g.step(Math.ceil(60 * g.ev('BEAT_T')) + 1);
   assert.equal(g.ev('Cine.on'), true);
   assert.match(html(g), /Закон сформирован/);
   g.ev('Cine.tick(99)'); assert.equal(g.ev('Cine.on'), true, 'кадр-пауза сама не уходит (урок 63)'); g.ev('Cine.skip()');

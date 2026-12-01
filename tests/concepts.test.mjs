@@ -38,7 +38,8 @@ test('первый свет: объяснение каждый забег, по�
   g.ev(`globalThis.__s = []; const f = Spot.show.bind(Spot); Spot.show = (o, t, ...r) => { __s.push(t); return f(o, t, ...r); }; globalThis.__c = ''`);
   for (let i = 0; i < 60 * 8 && !g.ev('Codex.has("ph")'); i++) { g.play(1); if (g.ev('Spot.on')) g.ev('Spot.t = 1; Spot.skip()'); if (g.ev('Cine.on && Cine.stop')) g.ev('Cine.t = 1; Cine.skip()'); }
   assert.ok(!JSON.parse(g.ev('JSON.stringify(__s)')).includes('Фотон γ: частица света'), 'свет уже собирал: без стоп-кадров');
-  assert.ok(g.ev('Codex.has("ph")')); assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /фотон/, 'обычная карточка');
+  assert.ok(g.ev('Codex.has("ph")')); g.play(Math.ceil(60 * g.ev('BEAT_T')) + 1); // кадр открытия — через BEAT_T с (урок 96)
+  assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /фотон/, 'обычная карточка');
   // свет собран — запомнено по имени игрока
   const h = lit();
   h.ev('G.stage.outAt = -1; G.stage.litT = 5; G.stage.phLeft = () => 0; G.stage.rs.ph = 0'); h.step(2);

@@ -443,7 +443,7 @@ document.getElementById('tutskip').onclick = () => { const S = G.stage; if (S.en
 function update(dt) {
   G.T += dt; P.dashCd -= dt; P.dashT -= dt;
   Tel.tick();
-  Tally.tick(dt); Hint.tick(dt); Fly.tick(dt);
+  Tally.tick(dt); Hint.tick(dt); Fly.tick(dt); Beat.tick(); // пауза после успеха: отложенная лента или стоп-кадр
   if (G.stage.sling) tickPan(dt);
   G.stage.update(dt, true);
   if (G.stage.wrap) G.stage.wrap(torL()); // тор: всё — в образ, ближайший к камере (шов — за краем экрана)

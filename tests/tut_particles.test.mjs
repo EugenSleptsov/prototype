@@ -89,7 +89,7 @@ function toHz() {
   g.step(60 * 5);
   g.ev(`(() => { const S = G.stage; S.kn += 900; S.chap = 4; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); S.lawCaught = 15;
     S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); })()`);
-  g.ev(`Cine.clear(); Cine.tick(99); Spot.clear(); Known.add('spot:Горячий источник')`);
+  g.ev(`Cine.clear(); Cine.tick(99); Spot.clear(); Beat.clear(); Known.add('spot:Горячий источник')`); // Beat — сцены законов не ждём (урок 96)
   return g;
 }
 
