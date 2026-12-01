@@ -391,9 +391,10 @@ const Spot = {
   },
   skip() { if (this.on && this.t > .5) this.end(); },
   /** @type {[number, number, number] | null} кнопка ✕ на экране: x, y, радиус */ xb: null,
+  /** мышь над ✕ (ховер, как у кнопки ✕ ленты-паузы) */ hot: false,
   /** нажатие в кнопку ✕ (с запасом под палец) @param {number} x @param {number} y */
   hitX(x, y) { const b = this.xb; return !!b && Math.hypot(x - b[0], y - b[1]) < b[2] + 12; },
-  end() { if (!this.on) return; Tel.ev('spot', { k: this.txt, held: telR(this.t) }); this.on = false; this.o = this.cur = null; G.slowT = Math.max(G.slowT || 0, 1); this.dim(false); },
+  end() { if (!this.on) return; this.hot = false; Tel.ev('spot', { k: this.txt, held: telR(this.t) }); this.on = false; this.o = this.cur = null; G.slowT = Math.max(G.slowT || 0, 1); this.dim(false); },
   // панели страницы (законы, лавка, кодекс, шкала уровней) лежат поверх холста: на стоп-кадре приглушены, кроме цели
   // (29.11, живая проверка: текст стоп-кадра уходил под «Законы Вселенной» и не читался)
   /** @param {boolean} on */
@@ -460,9 +461,10 @@ const Spot = {
     // ждёт игрока: закрыть — только кнопкой ✕ у заголовка (появляется, когда снять уже можно)
     const xr = 18, xx = clamp(tx + hw + 6, xr + 6, G.W - xr - 6), xy = clamp(ty - 14, xr + 6, G.H - xr - 6), xa = smooth(.4, .7, this.t);
     this.xb = xa > .5 ? [xx, xy, xr] : null;
-    ctx.save(); ctx.globalAlpha = xa; ctx.fillStyle = '#04060de6'; ctx.beginPath(); ctx.arc(xx, xy, xr, 0, TAU); ctx.fill(); ctx.restore();
+    const hot = this.hot && !!this.xb, xc = hot ? [4, 6, 13] : SPOT_C; // под мышью — кнопка заливается золотом, крестик тёмный
+    ctx.save(); ctx.globalAlpha = xa; ctx.fillStyle = hot ? rgb(SPOT_C, 1) : '#04060de6'; ctx.beginPath(); ctx.arc(xx, xy, xr, 0, TAU); ctx.fill(); ctx.restore();
     ring(xx, xy, xr, SPOT_C, xa, 2);
-    line(xx - 6, xy - 6, xx + 6, xy + 6, SPOT_C, xa, 2.5); line(xx + 6, xy - 6, xx - 6, xy + 6, SPOT_C, xa, 2.5);
+    line(xx - 6, xy - 6, xx + 6, xy + 6, xc, xa, 2.5); line(xx + 6, xy - 6, xx - 6, xy + 6, xc, xa, 2.5);
   },
 };
 

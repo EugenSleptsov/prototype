@@ -177,7 +177,8 @@ addEventListener('pointermove', e => {
     if (mpan) { panBy(e.clientX - mpan.x, e.clientY - mpan.y); mpan = { x: e.clientX, y: e.clientY }; }
     // курсор над лавкой, кодексом, законами — детектор стоит (просьба 28.11: шёл к кнопке лавки — детектор уезжал вниз)
     // и над панелью задания (просьба 30.11): курсор-рука, клик по ней — задание крупно
-    const ot = !mpan && !mouse.down && e.target === cv && overTask(e.clientX, e.clientY); cv.style.cursor = ot ? 'pointer' : '';
+    const ot = !mpan && !mouse.down && e.target === cv && overTask(e.clientX, e.clientY);
+    Spot.hot = Spot.on && Spot.hitX(e.clientX, e.clientY); cv.style.cursor = ot || Spot.hot ? 'pointer' : ''; // ✕ стоп-кадра под мышью — рука и подсветка
     if (!mpan && !mouse.down && (e.target !== cv || ot)) { mouse.idle = true; return; }
     mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; mouse.idle = false; return;
   }
