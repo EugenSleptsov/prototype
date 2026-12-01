@@ -1,5 +1,6 @@
 // Финалы глав «Частиц» (урок 97): глава 1 «Свет» кончается «Ливнем» (лови сколько успеешь за FC_T с, рекорд в браузере),
-// глава 2 «Лептоны» — «Барьером» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него)
+// глава 2 «Лептоны» — «Барьером» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него),
+// глава 3 — «Белым» (урок 98), глава 4 «Масса» — «Фронтом», глава 5 «Распады» — «Каскадом» (урок 99)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -115,7 +116,7 @@ test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальш�
 
 test('шесть глав: части эпохи 1 на экране — главы 1–3', () => {
   const g = loadGame();
-  assert.equal(g.ev('[2, 3, 4, 4.5, 5, 5.5, 5.7, 6, 7, 8, 9].map(chOf).join()'), '1,1,1,1,2,2,2,3,4,5,6');
+  assert.equal(g.ev('[2, 3, 4, 4.5, 5, 5.5, 5.7, 6, 6.5, 7, 7.5, 8, 8.5, 9].map(chOf).join()'), '1,1,1,1,2,2,2,3,3,4,4,5,5,6');
   assert.equal(g.ev('CH_N'), 6);
 });
 
@@ -179,4 +180,87 @@ test('«Белое»: время вышло — итог, рекорд white, э
   assert.equal(g.ev('G.stage.wh.st'), 2);
   assert.equal(g.ev(`LB.best('white').s`), 1);
   assert.ok(g.ev('G.stage.steps().every(s => s.d)'), 'все шаги эпохи 1 сделаны');
+});
+
+// ---------- эпохи 2–3: «Фронт» и «Каскад» (урок 99) ----------
+// эпоха ep, все шаги до финала сделаны
+const toEp = ep => {
+  const g = loadGame({ seed: 3 });
+  g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
+  g.ev(`(() => { ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 't', 'mu', 'ta'].forEach(k => Codex.see(k)); const S = G.stage;
+    S.startEpoch(${ep}); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[${ep}].startT; S.epT = 9;
+    for (const sp of S.need2) S.decSeen.add(sp); Cine.clear(); Spot.clear(); Beat.clear(); })()`);
+  g.step(1);
+  return g;
+};
+const startFin = (g, ch) => { g.ev(`G.stage.chap = ${ch}; Cine.clear(); Spot.clear()`); g.step(1); };
+// частица и античастица у детектора навстречу друг другу, √s = 2p (p = 45,6 — резонанс Z)
+const smashAt = (g, p) => g.ev(`(() => { const S = G.stage, a = S.mk('e', false, P.x, P.y, 0, ${p}), b = S.mk('e', true, P.x, P.y, Math.PI, ${p});
+  a.born = b.born = 1; const kn = S.kn; S.smash(a, b); return S.kn - kn; })()`);
+
+test('«Фронт»: шаг после Z; после ленты — стоп-кадр; впереди фронта пары без массы, поле их не берёт; догнал — тяжелеют', () => {
+  const g = toEp(1);
+  assert.match(cur(g), /^Фронт: столкнуть как можно больше пар за 45 с/);
+  assert.equal(g.ev('G.stage.chapOf()'), 7.5);
+  assert.equal(g.ev('G.stage.frt.st'), 0, 'лента ещё не прошла');
+  startFin(g, 7.5);
+  assert.equal(g.ev('G.stage.frt.st'), 1);
+  assert.equal(g.ev('Spot.txt'), 'Фронт', 'новое понятие — стоп-кадр');
+  assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
+  assert.doesNotMatch(g.ev('CHAPTERS[7.5].line + CHAPTERS[8.5].line'), /—|справа|внизу/);
+  g.ev('Spot.clear()');
+  const fast = g.ev(`JSON.stringify(G.stage.p.filter(o => o.fzF != null).map(o => [o.calm, G.stage.speed(o) === C_LIGHT]))`);
+  assert.ok(JSON.parse(fast).length >= 2, 'пары впереди фронта');
+  assert.ok(JSON.parse(fast).every(([c, v]) => c && v), 'без массы: летят со скоростью света, поле не берёт (calm)');
+  g.ev(`(() => { const S = G.stage; globalThis.__fz = S.p.filter(o => o.fzF != null); })()`);
+  g.step(60 * 6);
+  assert.ok(g.ev('__fz.filter(o => !o.dead).every(o => o.fzF == null && !o.calm)'), 'фронт догнал всех: масса есть');
+  assert.ok(g.ev('__fz.filter(o => !o.dead).every(o => G.stage.speed(o) < C_LIGHT * .5)'), 'тяжелеют и плывут медленно');
+  assert.match(cur(g), /^Фронт: \+0 ✦, осталось (39|40) с/);
+});
+
+test('«Фронт»: аннигиляция пары — 1 ✦, Z — FR_Z ✦; время вышло — итог, рекорд front, эпоха сделана; без удара — ждёт', () => {
+  const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
+  g.ev('G.stage.frt.t = FR_T'); g.step(2);
+  assert.equal(g.ev('G.stage.frt.st'), 1, 'ни одного удара — финал не кончается');
+  assert.equal(cur(g), 'Фронт: столкнуть хотя бы одну пару за фронтом');
+  assert.equal(smashAt(g, 45.6), g.ev('FR_Z'), 'Z в золотой полосе');
+  assert.equal(smashAt(g, 3), 1, 'аннигиляция');
+  assert.deepEqual(g.ev('[G.stage.frt.n, G.stage.frt.z, G.stage.frt.a].join()'), '4,1,1');
+  g.step(2);
+  assert.equal(g.ev('G.stage.frt.st'), 2);
+  assert.equal(g.ev(`LB.best('front').s`), 4);
+  assert.ok(g.ev('G.stage.epDone'), 'эпоха 2 сделана: финал — последний шаг');
+});
+
+test('«Каскад»: шаг после распадов; после ленты — стоп-кадр; Вселенная рождает тяжёлое в кадре', () => {
+  const g = toEp(2);
+  assert.match(cur(g), /^Каскад: снять как можно больше звеньев за 45 с/);
+  assert.equal(g.ev('G.stage.chapOf()'), 8.5);
+  startFin(g, 8.5);
+  assert.equal(g.ev('G.stage.cs.st'), 1);
+  assert.equal(g.ev('Spot.txt'), 'Каскад');
+  assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
+  g.ev('Spot.clear()'); g.step(60);
+  assert.ok(g.ev(`G.stage.p.some(o => o.csL && ['t', 'b', 'ta'].includes(o.sp) || o.csL && o.trk)`), 'начало цепочки родилось');
+});
+
+test('«Каскад»: снимок вершины — звено, бесплатно; осколок снятой вершины медленнее, его распад — ×2; итог и рекорд', () => {
+  const g = toEp(2); startFin(g, 8.5); g.ev('Spot.clear()');
+  const r = g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = []; S.cs.cd = 99; S.en = E_CAP;
+    const t = S.mk('t', false, P.x, P.y, 0, 10); t.csL = true; S.decay(t);
+    const b = S.p.find(o => o.sp === 'b'); S.shotCd = 0; S.snapshot();
+    const n1 = S.cs.n, en = S.en, slow = b.p <= S.meff(b) * .8 + .02;
+    b.x = P.x; b.y = P.y; S.decay(b); S.shotCd = 0; S.snapshot();
+    return JSON.stringify({ n1, en, slow, n2: S.cs.n, k: S.cs.k, v: S.cs.v, en2: S.en }); })()`);
+  const o = JSON.parse(r);
+  assert.equal(o.n1, 1, 'первое звено: +1 ✦');
+  assert.equal(o.en, g.ev('E_CAP'), 'снимок вершины в финале бесплатный');
+  assert.ok(o.slow, 'осколок цепочки медленнее');
+  assert.equal(o.n2, 3, 'второе звено после снятого: ×2');
+  assert.equal(o.k, 2); assert.equal(o.v, 2);
+  g.ev('G.stage.cs.t = CS_T'); g.step(2);
+  assert.equal(g.ev('G.stage.cs.st'), 2);
+  assert.equal(g.ev(`LB.best('cascade').s`), 3);
+  assert.ok(g.ev('G.stage.epDone'), 'эпоха 3 сделана');
 });

@@ -366,7 +366,7 @@ function schDemo(kind, t, x, y, s, al) {
 // Шесть глав (урок 97, автор 01.12: «удлинить, чтобы игрок успел осознать»): у каждой — обучение, закон и финал, где
 // понятым играют. Внутри главы — части со своей лентой: ключ части (this.chap, шаг .ch) — число, и дробные части — финалы
 // и новые куски между старыми номерами (старые 1–9 остались: на них опираются лавка, стоп-кадры и память 'chap:N').
-// Глава на экране — chOf(часть): 1 «Свет» (1–4.5), 2 «Лептоны» (5–5.7), 3 «Глюоны» (6–6.5), 4 «Масса» (7), 5 «Распады» (8),
+// Глава на экране — chOf(часть): 1 «Свет» (1–4.5), 2 «Лептоны» (5–5.7), 3 «Глюоны» (6–6.5), 4 «Масса» (7–7.5), 5 «Распады» (8–8.5),
 // 6 «Аннигиляция» (9)
 /** @type {Record<number, { n: string, line: string, stop?: boolean }>} */
 const CHAPTERS = {
@@ -381,7 +381,9 @@ const CHAPTERS = {
   6.5: { n: 'Белое', line: 'У кварка есть цвет: красный, зелёный или синий. Три разных цвета вместе дают белое. 60 секунд: собери сколько успеешь белых троек', stop: true }, // 60 — WH_T
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Масса — это вес: тяжёлое тянется медленно, и полем его можно удержать. Частица с античастицей, отпущенные в золотой полосе, — Z' },
+  7.5: { n: 'Фронт', line: 'Поле Хиггса застывает волной. Впереди фронта у частиц нет массы, за ним они тяжелеют. 45 секунд: сталкивай пары за фронтом, Z в золотой полосе дороже', stop: true }, // 45 — FR_T
   8: { n: 'Распады', line: 'Тяжёлое живёт миг и распадается цепочкой: t → b → c, τ → μ. Снимок — по золотой вершине, где оно распалось' },
+  8.5: { n: 'Каскад', line: 'Тяжёлое распадается цепочкой. 45 секунд: снимай вершины одну за другой и веди круг за осколком. Чем длиннее цепочка, тем больше ✦', stop: true }, // 45 — CS_T
   9: { n: 'Аннигиляция', line: 'Экзамен: Вселенная остывает, часы идут. Зажми — щит отталкивает антикварки; кварки трёх цветов — тройка R·G·B, она переживёт' },
 };
 // лента главы: впервые — дольше, в повторном забеге — коротко (главу уже знаешь)
@@ -401,6 +403,13 @@ const FIN_CH = [4.5, 5.7, 6.5]; // части-финалы эпохи 1
 const WALL_HP = 48, WALL_R = 1.1, WALL_D = 3.4, WALL_PULL = 4.5, WALL_HEAL = .6, WALL_PAY = 15, WALL_C = [196, 150, 255];
 /** @type {Record<string, number>} */
 const WALL_DMG = { e: 1, mu: 3, ta: 6 };
+// финалы глав 4–5 (урок 99). «Фронт»: FR_T с по кадру идёт фронт застывания поля Хиггса (FR_V, быстрее света); впереди
+// пары без массы летят со скоростью света, догнал — тяжелеют и медленно плывут: бери пару, Z — FR_Z ✦, аннигиляция — 1 ✦.
+// «Каскад»: CS_T с Вселенная рождает в кадре тяжёлое раз в CS_CD с; снимок вершины — звено, звено цепочки после снятого — ×k ✦
+const FR_T = 45, FR_V = 1.6, FR_CD = 1.1, FR_Z = 3, FR_IDLE = 18, FR_FIRST = 2.4;
+/** @type {RGB} */
+const FR_C = [255, 205, 120];
+const CS_T = 45, CS_CD = 4, CS_IDLE = 20, CS_HEADS = ['t', 'b', 'ta'];
 // Пустота — шаг ноль: игра начинается с ничего. Строки предыстории проявляются по одной, «зажми» — с VOID_MIN с;
 // первое нажатие проявляет поле и сразу становится первым толчком.
 const VOID_MIN = .3, VOID_STEP = 1.3; // .3 — только чтобы нажатие «Начать» не стало толчком: дальше старт по первому нажатию (разбор ревью)
@@ -546,7 +555,7 @@ const Particles = {
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.epClock = 0; this.epKn0 = 0; this.doneAt = null; this.lvlTotal = 0; this.cheated = false;
     this.school = null; this.chap = 1; this.inVoid = true; this.voidT = 0;
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
-    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { st: 0, t: 0, n: 0, cd: 0 }; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.spendFx = []; // обучение эпохи 1
+    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { st: 0, t: 0, n: 0, cd: 0 }; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.frt = { st: 0, t: 0, n: 0, z: 0, cd: 0, s: 0, ox: 0, oy: 0, nx: 1, ny: 0, idle: 0 }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
@@ -1415,7 +1424,8 @@ const Particles = {
     if (this.isQ(a) && this.isQ(b)) return this.collide(a, b);
     a.mate = b.mate = null; a.thrown = b.thrown = false; a.flung = b.flung = 0; a.v = b.v = undefined;
     if (!this.antiPair(a, b)) return false;
-    this.annihilate(a, b); this.pairs++; this.st.pairs++; this.learn.ann = true;
+    const made = this.annihilate(a, b); this.pairs++; this.st.pairs++; this.learn.ann = true;
+    if (this.frt.st === 1) this.frtScore(made, (a.x + b.x) / 2, (a.y + b.y) / 2);
     return true;
   },
   // Эпоха 4: щит. Тянет кварки вещества к детектору, отталкивает антикварки. Заряд щита ограничен:
@@ -1622,6 +1632,8 @@ const Particles = {
       fxRing(P.x, P.y, this.hr(), PH_C, this.hr() * 1.8, .8);
       this.float(P.x, P.y + this.hr() + .3, 't → ⚡ полный заряд', PH_C, 15, -.3);
     }
+    // «Каскад»: осколки цепочки, рождённой финалом, летят медленнее — за ними можно успеть кругом
+    if (o.csL) for (const q of made) { q.csL = true; q.p = Math.min(q.p, this.meff(q) * .8 + .02); }
     this.event(made, o.x, o.y, o, this.rx([o], made, 0));
   },
   // Кузница: распад научённого тяжёлого — лёгкое в запас (кварк — к эпохе 4 и «Адронам», электрон — к «Атомам»)
@@ -1647,8 +1659,11 @@ const Particles = {
   event(made, x, y, parent, rx) {
     const sps = made.map(m => m.sp); if (parent) sps.push(parent.sp);
     if (rx) for (const m of made) m.rx = rx;
-    this.tracks.push({ x, y, t: this.t, life: parent ? VERT_T : PAIR_T, sps, parent: parent && parent.sp, col: parent && this.color(parent), rx,
-      angs: made.map(m => Math.atan2(m.dy, m.dx)), dsp: made.map(m => [m.sp, m.anti, m.col, m.col2]) });
+    /** @type {Track} */
+    const tr = { x, y, t: this.t, life: parent ? VERT_T : PAIR_T, sps, parent: parent && parent.sp, col: parent && this.color(parent), rx,
+      angs: made.map(m => Math.atan2(m.dy, m.dx)), dsp: made.map(m => [m.sp, m.anti, m.col, m.col2]), src: parent && parent.trk };
+    for (const m of made) m.trk = tr; // где родился: звено цепочки распадов («Каскад»)
+    this.tracks.push(tr);
   },
 
   // Схема реакции для сцены открытия: что столкнулось (или распалось) и что родилось; k — сила удара (ступень)
@@ -1688,7 +1703,8 @@ const Particles = {
       if (this.t - tr.t >= tr.life || Math.hypot(tr.x - P.x, tr.y - P.y) >= R0) continue;
       for (const sp of tr.sps) if (!got.has(sp) || !got.get(sp).rx) got.set(sp, { x: tr.x, y: tr.y, rx: tr.rx });
       if (tr.parent && !tr.rec) {
-        tr.rec = true;
+        tr.rec = true; tr.dep = tr.src && tr.src.rec ? (tr.src.dep || 1) + 1 : 1; // звено: родитель распался в снятой вершине
+        if (this.cs.st === 1) { this.csLink(tr); refund = true; } // «Каскад»: снимок вершины бесплатный
         if (!this.decSeen.has(tr.parent)) {
           this.decSeen.add(tr.parent); this.kn += 5; Sfx.play('goal');
           this.float(tr.x, tr.y + .4, `${SM[tr.parent].sym}→ ✓ +5`, [255, 215, 110], 15, -.3);
@@ -2238,7 +2254,7 @@ const Particles = {
       this.attractE(dt);
       if (this.ep === 3 && !this.advanced) this.annihilateAll(); else if (this.ep < 3) this.annihilateMet();
       if (!this.advanced) this.populate(dt);
-      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickExplain(dt); this.tickCx();
+      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickFrt(dt); this.tickCs(dt); this.tickExplain(dt); this.tickCx();
       if (!this.advanced && this.ep === 3 && this.T < T_END4) {
         // аннигиляция догорает: антивещество вспыхивает, неспасённое гаснет; в детекторе — только твои кварки.
         // Цель не выполнена (Вселенная остыла раньше) — сбережённое всё равно уходит дальше, но без бонуса уровня
@@ -2782,9 +2798,163 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     }
     if (W.t < WH_T) arc(sx, sy, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - W.t / WH_T), WH_T - W.t < 5 ? [255, 170, 140] : [255, 255, 255], .7 * alpha, 3);
   },
+  // ---------- финалы глав эпох 2–3 (урок 99) ----------
+  // «Фронт», финал главы 4: поле Хиггса застывает волной. Фронт идёт по кадру быстрее света; впереди него Вселенная
+  // рождает пары без массы (летят со скоростью света, поле их не берёт: calm). Фронт догнал — тяжелеют и плывут медленно:
+  // их можно взять полем и столкнуть. Аннигиляция 1 ✦, Z в золотой полосе FR_Z ✦ (smash → frtScore). Рекорд — 'front'.
+  // Время вышло без единого удара — финал ждёт первый, без часов (тупика нет)
+  frtTitle() {
+    const F = this.frt;
+    if (F.st === 1 && F.t >= FR_T) return 'Фронт: столкнуть хотя бы одну пару за фронтом';
+    return F.st === 1 ? `Фронт: +${F.n} ✦, осталось ${Math.ceil(Math.max(0, FR_T - F.t))} с` : `Фронт: столкнуть как можно больше пар за ${FR_T} с`;
+  },
+  // где кончается кадр вдоль нормали фронта (от центра): за этим фронт уже не виден
+  frtD() { const F = this.frt, [hw, hh] = halfView(); return hw * Math.abs(F.nx) + hh * Math.abs(F.ny) + 1; },
+  // новый проход фронта: направление случайное, из-за края кадра; первый — у самого детектора, чтобы его было видно
+  /** @param {boolean} [first] */
+  frtPass(first) {
+    const F = this.frt, a = Math.random() * TAU;
+    F.nx = Math.cos(a); F.ny = Math.sin(a); F.ox = cam.x; F.oy = cam.y; F.s = first ? -FR_FIRST : -this.frtD();
+  },
+  // пара без массы впереди фронта, в кадре (на узком экране тоже): летит в его сторону, но вдоль нормали медленнее
+  // его — фронт её догонит
+  frtSpawn() {
+    const F = this.frt, fl = ['e', 'u', 'd'].filter(sp => Codex.has(sp)); if (!fl.length) return;
+    const [hw, hh] = halfView();
+    for (let i = 0; i < 12; i++) {
+      const x = cam.x + rnd(-.85, .85) * hw, y = cam.y + rnd(-.85, .85) * hh, ahead = (x - F.ox) * F.nx + (y - F.oy) * F.ny - F.s;
+      if (ahead < .8 || ahead > 4.5 || Math.hypot(x - P.x, y - P.y) < this.hr() * 1.2) continue;
+      const a0 = Math.atan2(F.ny, F.nx) + rnd(-1.1, 1.1), sp = pick(fl);
+      for (const an of [false, true]) { const o = this.mk(sp, an, x, y, a0 + (an ? .12 : -.12), .05); o.fzF = this.t; o.calm = true; o.v = C_LIGHT; }
+      return;
+    }
+  },
+  // фронт догнал: масса есть — частица тяжелеет и плывёт медленно, поле может её взять
+  /** @param {Q} o */
+  frtFreeze(o) {
+    o.fzF = undefined; o.calm = false; o.v = undefined; o.p = this.meff(o) * .3; o.cd = .6;
+    if (onScreen(...W2S(o.x, o.y), 0)) fxRing(o.x, o.y, .05, FR_C, .35, .4);
+  },
+  /** @param {number} dt */
+  tickFrt(dt) {
+    const F = this.frt; if (this.ep !== 1 || F.st === 2) return;
+    if (F.st === 0) {
+      if (!this.finOn(7.5)) return;
+      F.st = 1; F.t = 0; F.n = 0; F.z = 0; F.a = 0; F.cd = FR_CD; F.idle = 0; this.frtPass(true); Tel.ev('fin', { k: 'front', st: 'go' });
+      for (let i = 0; i < 3; i++) this.frtSpawn();
+      Spot.show({ x: F.ox + F.nx * F.s, y: F.oy + F.ny * F.s }, 'Фронт', 'поле Хиггса застывает волной, она идёт по кадру.\nВпереди фронта у частиц нет массы:\nлетят со скоростью света, поле их не берёт.\nФронт догнал: тяжелеют и плывут медленно.\nТогда бери пару и сталкивай, в золотой полосе Z', this.hr() * 1.4);
+      return;
+    }
+    F.t += dt; F.idle += dt; F.s += FR_V * dt;
+    if (F.s - ((cam.x - F.ox) * F.nx + (cam.y - F.oy) * F.ny) > this.frtD()) this.frtPass(false); // прошёл весь кадр
+    if ((F.cd -= dt) <= 0) { F.cd = FR_CD; this.frtSpawn(); }
+    for (const o of this.p) if (o.fzF != null && !o.dead && ((o.x - F.ox) * F.nx + (o.y - F.oy) * F.ny < F.s || this.t - o.fzF > 7)) this.frtFreeze(o);
+    if (F.t >= FR_T && F.n > 0) { this.endFrt(); return; }
+    if (F.idle > FR_IDLE && this.explain({ x: P.x, y: P.y, r: this.hr() * 1.4 }, 'Бери за фронтом', `за фронтом пары тяжёлые и медленные.\n${isTouch() ? 'держи ◉' : 'зажми'} у частицы и её античастицы:\nполе возьмёт обе. Отпусти, и они столкнутся.\nШкала в золотой полосе: родится Z, +${FR_Z} ✦`)) F.idle = 0;
+  },
+  /** @param {Q[]} made @param {number} x @param {number} y */
+  frtScore(made, x, y) {
+    const F = this.frt, z = !!made[0] && made[0].sp === 'Z', v = z ? FR_Z : 1;
+    F.n += v; F.idle = 0; this.kn += v; if (z) F.z++; else F.a = (F.a || 0) + 1;
+    this.float(x, y - .5, z ? `Z! +${v} ✦` : `+${v} ✦`, z ? GOLD : FR_C, z ? 17 : 13, -.4);
+  },
+  endFrt() {
+    const F = this.frt, best = LB.best('front');
+    F.st = 2;
+    for (const o of this.p) if (o.fzF != null && !o.dead) this.frtFreeze(o);
+    const rec = !this.cheated && LB.add('front', { n: LB.name(), s: F.n, t: null, d: Date.now() }).place === 0;
+    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
+    this.float(P.x, P.y - this.hr() - .7, `Фронт: Z ×${F.z}${F.a ? `, аннигиляций ×${F.a}` : ''} · +${F.n} ✦`, GOLD, 17);
+    this.float(P.x, P.y - this.hr() - .2, rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд фронта') : `рекорд: ${best ? best.s : F.n} ✦`, [255, 236, 170], 13, -.3);
+    Tel.ev('fin', { k: 'front', st: 'end', n: F.n, z: F.z, a: F.a || 0, rec });
+  },
+  // «Каскад», финал главы 5: CS_T с Вселенная рождает в кадре тяжёлое начало цепочки (t, b, τ — что уже создано),
+  // не больше трёх живых звеньев сразу. Снимок вершины распада — звено (бесплатно, refund в snapshot): +k ✦, где k —
+  // номер звена: родитель распался в снятой вершине (tr.dep). Осколки цепочки медленнее (decay, csL) — за ними успеть.
+  // Рекорд — 'cascade'; время вышло без единого снимка — финал ждёт первый
+  csTitle() {
+    const C = this.cs;
+    if (C.st === 1 && C.t >= CS_T) return 'Каскад: снять хотя бы одну вершину распада';
+    return C.st === 1 ? `Каскад: +${C.n} ✦, осталось ${Math.ceil(Math.max(0, CS_T - C.t))} с` : `Каскад: снять как можно больше звеньев за ${CS_T} с`;
+  },
+  csSpawn() {
+    const heads = CS_HEADS.filter(sp => Codex.has(sp)), sp = heads.length ? pick(heads) : 'b';
+    const [x, y] = this.inViewPos(), o = this.mk(sp, Math.random() < .5, x, y, Math.random() * TAU, SM[sp].m * this.hig * .4);
+    o.csL = true;
+    fxRing(x, y, .1, this.dcol(o), .8, .5); Sfx.play('pop');
+  },
+  /** @param {number} dt */
+  tickCs(dt) {
+    const C = this.cs; if (this.ep !== 2 || C.st === 2) return;
+    if (C.st === 0) {
+      if (!this.finOn(8.5)) return;
+      C.st = 1; C.t = 0; C.n = 0; C.k = 0; C.v = 0; C.cd = .5; C.idle = 0; Tel.ev('fin', { k: 'cascade', st: 'go' });
+      Spot.show({ x: P.x, y: P.y }, 'Каскад', 'тяжёлое распадается цепочкой: t → b → c → s,\nτ → μ → e. Снимок вершины распада: звено.\nОсколок, который распадётся дальше, в кольце:\nведи круг за ним. Следующее звено цепочки\nстоит больше: ×2, ×3, ×4', this.hr() * 1.4);
+      return;
+    }
+    C.t += dt; C.idle += dt;
+    if ((C.cd -= dt) <= 0) { C.cd = CS_CD; if (this.p.filter(o => o.csL && !o.dead && o.life < Infinity && SM[o.sp].kind !== 'nu').length < 3) this.csSpawn(); }
+    if (C.t >= CS_T && C.v > 0) { this.endCs(); return; }
+    if (C.idle > CS_IDLE && this.explain({ x: P.x, y: P.y, r: this.hr() * 1.4 }, 'Снимок вершины', `где тяжёлое распалось, горит золотая вершина.\nНаведи на неё круг и ${isTouch() ? 'нажми ◉' : 'кликни'}: снимок.\nВ «Каскаде» снимок вершины бесплатный`)) C.idle = 0;
+  },
+  // снята вершина распада: звено цепочки
+  /** @param {Track} tr */
+  csLink(tr) {
+    const C = this.cs, k = tr.dep || 1;
+    C.n += k; C.v++; C.k = Math.max(C.k, k); C.idle = 0; this.kn += k;
+    this.float(tr.x, tr.y - .5, k > 1 ? `звено ×${k} · +${k} ✦` : '+1 ✦', k > 1 ? GOLD : [255, 236, 170], 13 + 2 * Math.min(k, 4), -.6);
+    if (k > 1) fxRing(tr.x, tr.y, .1, GOLD, .5 + .3 * k, .6);
+  },
+  endCs() {
+    const C = this.cs, best = LB.best('cascade');
+    C.st = 2;
+    const rec = !this.cheated && LB.add('cascade', { n: LB.name(), s: C.n, t: null, d: Date.now() }).place === 0;
+    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
+    this.float(P.x, P.y - this.hr() - .7, `Каскад: звеньев ${C.v}, цепочка до ×${C.k} · +${C.n} ✦`, GOLD, 17);
+    this.float(P.x, P.y - this.hr() - .2, rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд каскада') : `рекорд: ${best ? best.s : C.n} ✦`, [255, 236, 170], 13, -.3);
+    Tel.ev('fin', { k: 'cascade', st: 'end', n: C.n, v: C.v, len: C.k, rec });
+  },
+  /** @param {number} alpha */
+  drawFrt(alpha) {
+    const F = this.frt; if (F.st !== 1) return;
+    const cx = F.ox + F.nx * F.s, cy = F.oy + F.ny * F.s, L = refRadius() * 2 + 4, w = 1.6;
+    const [ax, ay] = W2S(cx - F.ny * L, cy + F.nx * L), [bx, by] = W2S(cx + F.ny * L, cy - F.nx * L);
+    const [a2x, a2y] = W2S(cx - F.ny * L - F.nx * w, cy + F.nx * L - F.ny * w), [b2x, b2y] = W2S(cx + F.ny * L - F.nx * w, cy - F.nx * L - F.ny * w);
+    const [sx, sy] = W2S(cx, cy), [tx, ty] = W2S(cx - F.nx * w, cy - F.ny * w);
+    // за фронтом поле застыло — тёплая полоса; сам фронт — яркая линия
+    const g = ctx.createLinearGradient(sx, sy, tx, ty);
+    g.addColorStop(0, rgb(FR_C, .28 * alpha)); g.addColorStop(1, rgb(FR_C, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(b2x, b2y); ctx.lineTo(a2x, a2y); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = rgb(FR_C, .85 * alpha); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    // подпись и стрелка, куда идёт фронт, — у точки фронта, ближайшей к детектору
+    const t = (P.x - cx) * -F.ny + (P.y - cy) * F.nx, [qx, qy] = W2S(cx - F.ny * t, cy + F.nx * t);
+    if (onScreen(qx, qy, 0)) {
+      const k = 14; ctx.fillStyle = rgb(FR_C, .9 * alpha); ctx.beginPath();
+      ctx.moveTo(qx + F.nx * k, qy + F.ny * k); ctx.lineTo(qx - F.ny * k * .6, qy + F.nx * k * .6); ctx.lineTo(qx + F.ny * k * .6, qy - F.nx * k * .6); ctx.closePath(); ctx.fill();
+      label('фронт', qx - F.nx * 26, qy - F.ny * 26, 13, FR_C, .9 * alpha, 700);
+    }
+    const [px, py] = W2S(P.x, P.y), r = this.hr() * cam.z;
+    if (F.t < FR_T) arc(px, py, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - F.t / FR_T), FR_T - F.t < 5 ? [255, 170, 140] : FR_C, .7 * alpha, 3);
+  },
+  /** @param {number} alpha */
+  drawCs(alpha) {
+    const C = this.cs; if (C.st !== 1) return;
+    const pulse = .6 + .4 * Math.sin(G.T * 6);
+    // осколок снятой вершины, который ещё распадётся, — следующее звено: кольцо и его цена
+    for (const o of this.p) {
+      if (o.dead || !o.trk || !o.trk.rec || !(o.life < Infinity) || SM[o.sp].kind === 'nu' || o.sp === 'W') continue;
+      const [sx, sy] = W2S(o.x, o.y); if (!onScreen(sx, sy, 20)) continue;
+      ring(sx, sy, 15, GOLD, .8 * pulse * alpha, 1.8, [3, 3]);
+      label(`×${(o.trk.dep || 1) + 1}`, sx, sy - 24, 13, GOLD, .95 * alpha, 800);
+    }
+    const [px, py] = W2S(P.x, P.y), r = this.hr() * cam.z;
+    if (C.t < CS_T) arc(px, py, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - C.t / CS_T), CS_T - C.t < 5 ? [255, 170, 140] : GOLD, .7 * alpha, 3);
+  },
   /** @param {number} alpha */
   drawFin(alpha) {
     const W = this.wall, F = this.fc;
+    if (this.ep === 1) { this.drawFrt(alpha); return; }
+    if (this.ep === 2) { this.drawCs(alpha); return; }
     if (this.ep !== 0) return;
     if (W.st > 0 && !(W.st === 2 && W.fx > 1.6)) {
       const [sx, sy] = W2S(W.x, W.y), R = WALL_R * cam.z, k = alpha * (W.st === 2 ? 1 - W.fx / 1.6 : 1), q = clamp(W.hp / WALL_HP, 0, 1), hit = clamp(1 - (G.T - (W.hitT ?? -9)) / .3, 0, 1);
@@ -3034,19 +3204,25 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
           hx: `столкнуть два фотона на 1 ⚡ — родятся электрон e⁻ и позитрон e⁺. Пока они рядом, ${hold} у обоих: поле возьмёт частицу и её античастицу вместе. До поля Хиггса это было нельзя: без массы они улетали со скоростью света`, d: !!this.learn.pair2 },
         { t: 'Столкнуть частицу с её античастицей: генерация Z', h: 'отпустить, когда шкала в золотой полосе, и сделать снимок', s: 'Z открыт',
           hx: `взять полем частицу и её античастицу — например, e⁻ и e⁺ после удара двух фотонов. Пока держишь, шкала вокруг круга растёт, на ней — золотая полоса со знаком «?». Отпустить, когда шкала внутри полосы: родится Z. Раньше или позже — просто аннигиляция в свет. Затем ${tap} по Z: снимок`, d: has('Z'), rx: { l: [['e⁻', 'lepton'], ['e⁺', 'lepton']], r: [['Z', 'boson']], k: 0 } },
+        // финал главы 4 «Фронт» (урок 99): за фронтом застывания пары тяжелеют, их можно взять и столкнуть; Z дороже
+        { t: this.frtTitle(), h: `фронт застывания идёт по кадру. Впереди него пары без массы, поле их не берёт. За фронтом они тяжёлые и медленные: ${hold} у частицы и её античастицы, отпустить. Аннигиляция даёт 1 ✦, Z в золотой полосе ${FR_Z} ✦`,
+          s: this.frt.st === 2 ? `фронт: Z ×${this.frt.z}, +${this.frt.n} ✦` : 'фронт пройден', d: this.frt.st === 2, ch: 7.5 },
       ];
       // Эпоха 3: золотой плашки «для задания» у законов нет (второе ревью №7c) — покупка здесь никогда не обязательна:
       // руками распад достижим (недостижимое и не созданное reachNeed2 заменяет), а созданное, но уже слишком тяжёлое
       // для удара (2m > удар в полную силу) горячая точка рождает и без закона (hotTarget). Закон лишь ускоряет — он в лавке
       // со строкой «сразу: горячая точка родит …», а шаг называет его как вариант.
-      case 2: return this.need2.map(sp => {
+      case 2: return [...this.need2.map(sp => {
         const pre = genOpen(sp) ? null : genNeed(sp)[0], mk = pre || (Codex.auto.has(sp) ? null : sp);
         return { t: `Снять распад ${sym(sp)}`, h: pre ? `сначала ${this.howTo(pre).toLowerCase()}. Поколения открываются по порядку`
           : Codex.auto.has(sp) ? `Генерация ${sym(sp)} у горячей точки. Снимок: ${tap} по золотой вершине, где он распадётся`
           : `${this.howTo(sp)}, затем ${tap} по золотой вершине, где он распадётся. Или ${this.rs[sp] ? `включить закон ${this.lawName(sp)} в «Законах Вселенной»` : `сформировать закон: ${this.ladder(sp)} (горячая точка родит его сразу)`}`,
           hx: `тяжёлая частица живёт миг и распадается: где она распалась, горит золотая вершина, из неё разлетаются осколки. Сначала родить ${sym(pre || sp)} ударом (рецепт — в карточке; сила «?» — подобрать самому), затем, пока вершина горит, навести на неё круг и ${tap}: снимок распада. Рецепты открытых частиц — в кодексе`,
           s: `распад ${sym(sp)}`, d: this.decSeen.has(sp), res: null, rx: mk ? this.taskRx(mk) : undefined };
-      });
+      }),
+        // финал главы 5 «Каскад» (урок 99): снимки вершин цепочки, следующее звено после снятого стоит больше
+        { t: this.csTitle(), h: `Вселенная рождает тяжёлое рядом. Где оно распалось, горит золотая вершина: ${tap} по ней, снимок бесплатный. Осколок, который распадётся дальше, в кольце: веди круг за ним, следующее звено стоит ×2, ×3, ×4`,
+          s: this.cs.st === 2 ? `каскад: звеньев ${this.cs.v}, до ×${this.cs.k}, +${this.cs.n} ✦` : 'каскад снят', d: this.cs.st === 2, ch: 8.5 }];
       default: {
         const t = this.handTrios();
         const a = this.safe.length;

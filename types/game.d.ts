@@ -140,6 +140,9 @@ interface Q {
   calm?: boolean;
   /** родился во вспышке «Ливня» (время мира) — гаснет через FC_LIFE */ fcB?: number;
   /** летит в барьер (calm поставил барьер) */ wallC?: boolean;
+  /** «Фронт»: без массы впереди фронта (время рождения) */ fzF?: number;
+  /** «Каскад»: звено цепочки, рождённой финалом (осколки медленнее) */ csL?: boolean;
+  /** след, в котором родился (звено цепочки распадов) */ trk?: Track;
   /** струя первого глюона, которую не исследовать: гаснет */
   veil?: boolean;
   /** гаснет (−1 — нет); «твоё» на виду, секунды; отброшен щитом; втягивается щитом */
@@ -190,6 +193,8 @@ interface Track {
   angs: number[]; dsp: [string, boolean, number, number | undefined][];
   rec?: boolean;
   rx?: Rx;
+  /** след, где родился распавшийся (звено цепочки) */ src?: Track;
+  /** номер звена снятой вершины: 1 + звено снятого родителя */ dep?: number;
 }
 interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: number }
 interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
@@ -274,6 +279,8 @@ interface ParticlesState {
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
   /** финал главы 1 «Ливень»: 0 ждёт, 1 идёт, 2 сделан */ fc: { st: number, t: number, n: number, cd: number };
   /** финал главы 3 «Белое»: ячейки цвета q, белых троек n, перекрасок rc */ wh: { st: number, t: number, n: number, q: { fl: string, col: number }[], idle: number, rc?: number };
+  /** финал главы 4 «Фронт»: фронт — точка (ox, oy), нормаль (nx, ny), сдвиг s; ✦ n, Z z, аннигиляций a */ frt: { st: number, t: number, n: number, z: number, a?: number, cd: number, s: number, ox: number, oy: number, nx: number, ny: number, idle: number };
+  /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
   /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number };
   spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;

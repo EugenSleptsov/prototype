@@ -42,7 +42,7 @@ test('№7c эпоха 3: у шагов нет плашки «для задан�
   const g = field();
   g.ev(`(() => { ['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 'mu', 'ta'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); }); const S = G.stage; S.rs.coll = 1;
     S.startEpoch(2); S.hig = 1; S.T = 40; S.need2 = ['c', 'mu', 'b']; S.hot = []; Cine.clear(); Cine.tick(99); })()`);
-  assert.equal(g.ev('JSON.stringify(G.stage.steps().map(s => s.res))'), '[null,null,null]');
+  assert.equal(g.ev('JSON.stringify(G.stage.steps().map(s => s.res))'), '[null,null,null,null]'); // четвёртый — финал «Каскад» (урок 99)
   assert.equal(g.ev('G.stage.taskRes()'), null);
   assert.ok(g.ev(`G.stage.steps()[0].h.includes('закон')`), 'закон по-прежнему назван как вариант');
   // t создан, но остыло: удару не хватает — горячая точка родит его и без закона, поэтому плашки нет и тут
