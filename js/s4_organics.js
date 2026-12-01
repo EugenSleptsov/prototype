@@ -57,10 +57,10 @@ const LINK = /** @type {Record<string, { hp: number, sp: number, mt: number, rot
 });
 // особые свойства: значок у матрицы, имя и что делает (стоп-кадр при первом появлении)
 const FX = /** @type {Record<string, [string, string, string]>} */ ({
-  mag: ['◎', 'Магнит', 'звено G–A притягивает нужную букву к следующей паре матрицы'],
-  fix: ['✚', 'Ремонт', 'звено A–C в прохладе чинит цепочку: прочность растёт обратно'],
-  wob: ['≈', 'Шатание', 'звено G–U принимает и пару G·U: копировать легче, но копия выходит другой'],
-  grip: ['⚓', 'Цепкость', 'звено C–U держит недостроенную копию: в тепле она не рассыпается'],
+  mag: ['◎', 'Магнит', 'звено G–A притягивает нужную букву к паре'],
+  fix: ['✚', 'Ремонт', 'звено A–C в прохладе чинит цепочку'],
+  wob: ['≈', 'Шатание', 'звено G–U принимает пару G·U: копия легче, но другая'],
+  grip: ['⚓', 'Цепкость', 'звено C–U держит недостроенную копию в тепле'],
 });
 const linkK = (/** @type {string} */ a, /** @type {string} */ b) => [a, b].sort().join('');
 // O_HYD — сколько прочности в секунду тепла теряет одиночная цепочка (двойная — вдвое меньше); O_FIX — ремонт за звено A–C в прохладе;
@@ -69,7 +69,7 @@ const O_HYD = .35, O_FIX = .15, O_MAG = 1.2, O_MAG_R = 10;
 
 const Orgs = {
   key: 'organics', name: 'Органика', bg: [6, 30, 30], sling: true,
-  controls: 'Зажать букву, оттянуть, отпустить в остов: нуклеотид · нуклеотид: в другой, в конец цепочки или в пару · зажать на связи: разорвать',
+  controls: 'Букву в остов: нуклеотид · нуклеотид: в другой, в конец или в пару · зажать связь: разорвать',
   gest() { return { obj: 'буква или нуклеотид: оттянуть, отпустить · связь цепочки: зажать, разорвать', empty: 'тянуть: карта' }; },
 
   enter(prev) {
@@ -93,7 +93,7 @@ const Orgs = {
     for (let i = 0; i < this.startS; i++) { const [sx, sy] = at(); this.addPart('s', '', sx, sy); }
     const parts = `оснований ${this.startN}, остовов ${this.startS}`;
     this.startMsg = soup === null ? `с нуля: в луже ${parts}`
-      : !soup ? `бульон пуст: ${parts}, остальное принесёт приток с берега`
+      : !soup ? `бульон пуст: ${parts}, остальное принесёт берег`
         : `из бульона ×${K}: ${phos ? `фосфатов ${phos}, каждый кольцом из ${O_RING}: остовов ${this.startS}` : `фосфата нет: остовов ${this.startS}, их принесёт берег`} · прочих соединений ${soup - phos}: оснований ${this.startN}`;
     this.startMsg += ` · много ${this.rich.join(' и ')}, мало ${this.poor.join(' и ')}`;
     this.shown = false;
@@ -124,11 +124,11 @@ const Orgs = {
     const l = a.k === 'b' ? a.l : o.l, x = o.x, y = o.y;
     a.dead = o.dead = true; const n = this.addNt(l, x, y); n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
-    if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: бей в остов со стороны светлой дуги`, [255, 170, 110], 13); } else this.st.crookAuto++; }
+    if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: бей со светлой дуги`, [255, 170, 110], 13); } else this.st.crookAuto++; }
     else if (me) {
       const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += 1; Tips.did('organics:nt');
-      this.float(x, y - 1.5, fresh ? `нуклеотид ${l}: лужа будет собирать его сама` : `нуклеотид ${l}`, NT[l], 13);
-      this.spot(n, 'Нуклеотид', 'основание, сахар и фосфат вместе: нуклеотид. Фосфат одного сцепляется с сахаром другого: так растёт цепочка');
+      this.float(x, y - 1.5, fresh ? `нуклеотид ${l}: дальше лужа соберёт сама` : `нуклеотид ${l}`, NT[l], 13);
+      this.spot(n, 'Нуклеотид', 'основание, сахар и фосфат. Фосфат цепляет сахар соседа: так растёт цепочка');
     } else this.st.ntAuto++;
     return n;
   },
@@ -141,7 +141,7 @@ const Orgs = {
     this.flyTo(b, () => s.dead || s.held ? null : [s.x, s.y], () => {
       if (s.dead || b.dead) return;
       const n = this.assemble(b, s, false, Math.random() < O_CROOK);
-      this.spot(n, 'Лужа повторяет', 'букву, которую ты собрал, лужа теперь собирает сама: основание само подплывает к остову, понемногу и вслепую, часть выходит кривой. Другие буквы: сначала руками');
+      this.spot(n, 'Лужа повторяет', 'твою букву лужа теперь собирает сама, вслепую: часть выходит кривой. Другие буквы: сначала руками');
     });
   },
   // подплыть к цели: to() — где она сейчас (null — цели нет, полёт отменён), done — что случится по прибытии
@@ -252,10 +252,10 @@ const Orgs = {
       if (ks === 'ss') return ['остову нужна буква', [200, 205, 225], false];
       return ['сначала нуклеотид: брось букву в остов', [200, 205, 225], false];
     }
-    if (h.t === 'side') return ['в бок цепочки: отскочит. Бросай в конец или в пару', [200, 205, 225], false];
+    if (h.t === 'side') return ['в бок отскочит: бросай в конец или в пару', [200, 205, 225], false];
     if (h.t === 'pair') {
       const t = h.o.s[h.i], need = PAIR[t];
-      if (h.o.kr[h.i]) return [`напротив кривого ${t} пары нет: разорви цепочку перед ним`, [255, 140, 120], false];
+      if (h.o.kr[h.i]) return [`у кривого ${t} нет пары: разорви перед ним`, [255, 140, 120], false];
       if (b.cr) return ['кривой в пару не встанет', [255, 140, 120], false];
       if (!this.fits(h.o, t, b.l)) return [`не пара: к ${t} подходит только ${need}`, [255, 140, 120], false];
       if (v < O_EA) return ['слабо: оттянуть сильнее', [255, 200, 110], false];
@@ -288,7 +288,7 @@ const Orgs = {
     if (!ok) { // отскок
       const dx = b.x - h.x, dy = b.y - h.y, L = Math.hypot(dx, dy) || 1; b.vx = dx / L * Math.max(3, v * .4); b.vy = dy / L * Math.max(3, v * .4); b.thrown = 9;
       if (h.t === 'pair' && (h.o.kr[h.i] || b.cr) && src === 'hand') { this.float(h.x, h.y - 1.5, lab, [255, 150, 130], 13); Sfx.play('fizzle'); }
-      if (h.t === 'pair' && !h.o.kr[h.i] && !b.cr && !this.fits(h.o, h.o.s[h.i], b.l)) { this.st.bad++; h.o.bad++; this.float(h.x, h.y - 1.5, `не пара: к ${h.o.s[h.i]} подходит только ${PAIR[h.o.s[h.i]]}`, [255, 150, 130], 13); this.spot(h.o, 'Пары', 'буква встаёт только напротив своей пары: A напротив U, G напротив C. Так копия повторяет матрицу'); Sfx.play('fizzle'); }
+      if (h.t === 'pair' && !h.o.kr[h.i] && !b.cr && !this.fits(h.o, h.o.s[h.i], b.l)) { this.st.bad++; h.o.bad++; this.float(h.x, h.y - 1.5, `не пара: к ${h.o.s[h.i]} подходит только ${PAIR[h.o.s[h.i]]}`, [255, 150, 130], 13); this.spot(h.o, 'Пары', 'встаёт только своя пара: A к U, G к C. Так копия повторяет матрицу'); Sfx.play('fizzle'); }
       return;
     }
     b.dead = true; Sfx.play('snap');
@@ -298,16 +298,16 @@ const Orgs = {
       const c = this.newChain([b.l, h.o.l], (b.x + h.o.x) / 2, (b.y + h.o.y) / 2, a, me, 0, [!!b.cr, !!h.o.cr]); this.linkNote(c, 1); c.vx = (b.vx + h.o.vx) * .15; c.vy = (b.vy + h.o.vy) * .15; c.hand = me ? 1 : 0;
       this.st.bonds++; this.kn += 1; fxRing(h.x, h.y, 1.5, [140, 240, 170], 6, .4);
       this.float(h.x, h.y - 1.5, `${b.l}–${h.o.l}: цепочка`, [140, 240, 170], 13);
-      this.spot(c, 'Цепочка', 'нуклеотиды сцепляются в цепочку. Расти она может с одного конца, там кольцо: бросай туда');
+      this.spot(c, 'Цепочка', 'цепочка растёт с одного конца, где кольцо: бросай туда');
     } else if (h.t === 'end') {
       const c = h.o; c.s.push(b.l); c.kr.push(!!b.cr); c.x += Math.cos(c.a) * O_D / 2; c.y += Math.sin(c.a) * O_D / 2; // середина сдвигается: стоящие буквы на местах
       const was = c.pr.hp; c.pr = this.props(c); c.hp += c.pr.hp - was; this.linkNote(c, c.s.length - 1);
       this.st.ext++; this.kn += 1; if (me) c.mine = true; this.st.long = Math.max(this.st.long, c.s.length);
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
-      if (me && !this.poorShown && this.poor.includes(b.l)) { this.poorShown = true; const sk = this.stock().n; this.spot(c, 'Редкие буквы', `${this.poor.join(' и ')} в этой луже мало (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}), ${this.rich.join(' и ')} много. Каждая копия съест столько же букв, сколько в матрице: из редких она крепкая, но на восемь копий их может не хватить. Счёт букв — над лавкой`); }
+      if (me && !this.poorShown && this.poor.includes(b.l)) { this.poorShown = true; const sk = this.stock().n; this.spot(c, 'Редкие буквы', `${this.poor.join(' и ')} мало (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}), ${this.rich.join(' и ')} много. Копия тратит буквы, как в матрице: из редких крепче, но на восемь копий может не хватить. Счёт над лавкой`); }
       if (c.s.length === O_TPL) {
         this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); this.kn += 5;
-        this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом. Напротив каждой её буквы встаёт пара: A напротив U, G напротив C`);
+        this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом. К её буквам встают пары: A к U, G к C`);
       }
     } else if (h.t === 'pair') {
       const c = h.o; (c.cp || (c.cp = [])).push(b.l); this.st.pairs++; this.kn += 2; if (me) this.st.hand++; else this.st.auto++;
@@ -315,7 +315,7 @@ const Orgs = {
       if (c.cp.length === c.s.length) {
         this.st.dup++; if (!c.bad) this.st.cleanDup++; this.kn += 10; Sfx.play('upgrade');
         const [mx, my] = this.pos(c, c.s.length / 2); this.float(mx, my - 3, 'двойная нить: в тепле разойдётся надвое', GOLD, 15);
-        this.spot(c, 'Двойная нить', 'копия готова и держится за матрицу. В тепле нити разойдутся: станет две цепочки, и обе станут матрицами');
+        this.spot(c, 'Двойная нить', 'копия держится за матрицу. В тепле нити разойдутся в две матрицы');
       }
     }
   },
@@ -340,7 +340,7 @@ const Orgs = {
       d.vx = nx * 2.4; d.vy = ny * 2.4; c.vx -= nx * 1.2; c.vy -= ny * 1.2; c.cp = null; c.bad = 0; c.heat = 0;
       this.st.split++; this.kn += 5; fxRing(sx, sy, 2, [255, 190, 120], 9, .5); this.st.best = Math.max(this.st.best, d.pr.hp, c.pr.hp);
       this.float(sx, sy - 3, 'нити разошлись: две матрицы', [255, 210, 150], 14);
-      this.spot(d, 'Самокопирование', 'из одной цепочки выходят две, из двух четыре: каждая копия сама становится матрицей');
+      this.spot(d, 'Самокопирование', 'одна цепочка даёт две, две дают четыре: каждая копия тоже матрица');
     }
   },
   // закон «Спаривание»: подходящую букву — в следующую пару ближайшей матрицы; «Глина»: свободное — в цепочку
@@ -372,17 +372,17 @@ const Orgs = {
     const live = act && G.started;
     this.t += dt;
     if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; }
-    if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot({ x: P.x, y: P.y, R: 6 }, 'Основания и остовы', 'из бульона вышли буквы будущей жизни: основания A, U, G, C. Сами они не сцепляются. Брось букву в остов, сахар с фосфатом, со стороны его светлой дуги: выйдет нуклеотид'); }
+    if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot({ x: P.x, y: P.y, R: 6 }, 'Основания и остовы', 'основания A, U, G, C сами не сцепляются. Брось букву в остов, сахар с фосфатом, со светлой дуги: выйдет нуклеотид'); }
     // свойства матрицы — после первой копии, в прохладе (не стопкой со «Матрицей»)
-    if (live && !this.crookShown && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.crookShown = true; this.spot(o, 'Кривой нуклеотид', 'основание село в сахар мимо светлой дуги. В цепочку кривой встанет, но напротив него пары нет: копия на нём остановится, и в мир РНК такая матрица не идёт. В тепле свободный кривой распадается обратно'); } }
-    if (live && !this.propsShown && this.st.split > 0 && !this.warm && !Spot.on) { this.propsShown = true; const c = this.ch.find(c => !c.dead && this.isTpl(c)); if (c) this.spot(c, 'Свойства матрицы', 'каждая пара соседних букв что-то даёт: ♥ прочность, ⚡ скорость копии, ♨ сколько тепла нужно, чтобы нить разошлась, ↻ вращение. Наведи на матрицу: увидишь их'); }
+    if (live && !this.crookShown && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.crookShown = true; this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой встанет в цепочку, но без пары: копия застрянет, матрица не в счёт. В тепле свободный распадётся'); } }
+    if (live && !this.propsShown && this.st.split > 0 && !this.warm && !Spot.on) { this.propsShown = true; const c = this.ch.find(c => !c.dead && this.isTpl(c)); if (c) this.spot(c, 'Свойства матрицы', 'соседние пары букв дают: ♥ прочность, ⚡ скорость копии, ♨ порог тепла, ↻ вращение. Наведи на матрицу, увидишь'); }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (live && this.doneAt === null) this.sl.update();
     // тепло и холод
     if (live && this.doneAt === null) {
       this.cyc += dt; const was = this.warm; this.warm = this.cyc % (O_COOL + O_WARM) >= O_COOL;
-      if (this.warm && !was) { this.melt(); Sfx.play('segment'); this.spot(REST_AT, 'Тепло и холод', 'в прохладе пары держатся, в тепле двойные нити расходятся, а цепочки слабеют. Достраивай копию, пока прохладно'); }
+      if (this.warm && !was) { this.melt(); Sfx.play('segment'); this.spot(REST_AT, 'Тепло и холод', 'в прохладе пары держатся, в тепле нити расходятся и слабеют. Строй, пока прохладно'); }
       for (const c of [...this.ch]) {
         if (c.dead) continue;
         const dup = !!c.cp && c.cp.length === c.s.length;
@@ -457,7 +457,7 @@ const Orgs = {
     const [p, q] = [this.pos(c, k - 1), this.pos(c, k)];
     this.st.pop++; fxRing((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 1.5, [255, 150, 120], 7, .4);
     if (inView(c.x, c.y, 0)) this.float((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 1.5, `лопнула по слабому звену ${c.s[k - 1]}–${c.s[k]}`, [255, 160, 130], 12);
-    this.spot(c, 'Прочность', 'в тепле цепочки слабеют. Кончилась прочность — цепочка лопается по самому слабому звену. G–C держит дольше всех');
+    this.spot(c, 'Прочность', 'в тепле прочность тает, цепочка лопается по слабому звену. G–C держит дольше всех');
     this.cut(c, k, .5);
   },
   // лужа держит: у берега — отражение
@@ -516,11 +516,11 @@ const Orgs = {
   steps() {
     const kin = this.kin();
     return [
-      { t: 'Собрать нуклеотиды: A, U, G, C', h: 'брось букву в остов, сахар с фосфатом, со стороны светлой дуги: мимо дуги выйдет кривой. Каждую букву первый раз собери сам ровно, дальше лужа соберёт её сама', p: [this.made.size, 4], s: 'четыре буквы', d: this.made.size >= 4 },
-      { t: 'Сцепить два нуклеотида', h: 'зажать нуклеотид, оттянуть и отпустить в другой', s: 'первая цепочка', d: this.st.bonds > 0 },
-      { t: `Нарастить цепочку до ${O_TPL}`, h: 'бросай нуклеотиды в конец цепочки, там кольцо', p: [Math.min(this.st.long || 2 * +(this.st.bonds > 0), O_TPL), O_TPL], s: 'матрица', d: this.st.long >= O_TPL },
-      { t: 'Достроить копию: A к U, G к C', h: 'бросай пару в светящееся место напротив матрицы, по одной от начала', s: 'двойная нить', d: this.st.dup > 0 },
-      { t: 'Дождаться тепла: нити расходятся', h: 'в тепле двойная нить делится на две матрицы', s: 'самокопирование', d: this.st.split > 0 },
+      { t: 'Собрать нуклеотиды: A, U, G, C', h: 'брось букву в остов со светлой дуги, мимо выйдет кривой. Каждую букву первый раз собери сам, потом лужа сама', p: [this.made.size, 4], s: 'четыре буквы', d: this.made.size >= 4 },
+      { t: 'Сцепить два нуклеотида', h: 'оттянуть нуклеотид, отпустить в другой', s: 'первая цепочка', d: this.st.bonds > 0 },
+      { t: `Нарастить цепочку до ${O_TPL}`, h: 'бросай нуклеотиды в кольцо на конце', p: [Math.min(this.st.long || 2 * +(this.st.bonds > 0), O_TPL), O_TPL], s: 'матрица', d: this.st.long >= O_TPL },
+      { t: 'Достроить копию: A к U, G к C', h: 'пару бросай в свет напротив матрицы, по порядку', s: 'двойная нить', d: this.st.dup > 0 },
+      { t: 'Дождаться тепла: нити расходятся', h: 'в тепле нить делится на две матрицы', s: 'самокопирование', d: this.st.split > 0 },
       { t: 'Сформировать закон «Спаривание»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'}: «Спаривание»`, s: 'закон спаривания', d: this.res.has('pair') },
       { t: `Мир РНК: ${O_GOAL} матриц твоего рода`, h: 'копируй копии: 1 → 2 → 4 → 8', p: [Math.min(kin, O_GOAL), O_GOAL], s: 'мир РНК', d: kin >= O_GOAL },
     ];
@@ -636,7 +636,7 @@ const Orgs = {
       if (!o || !Tips.ok('organics:nt')) return;
       const to = Pin.get('org:s', q => this.n.includes(q) && this.idle(q), () => near(this.n.filter(q => this.idle(q) && q.k === 's' && !(q.res && q.res.fly)), o.x, o.y));
       const [sx, sy] = W2S(o.x, o.y); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * al, 2);
-      tipLine(`собери ${NT_L.filter(l => !this.made.has(l)).join(', ')}: букву в кольце — в остов со стороны светлой дуги`, al);
+      tipLine(`собери ${NT_L.filter(l => !this.made.has(l)).join(', ')}: букву в кольце брось в остов со светлой дуги`, al);
       if (to) { const [tx, ty] = W2S(to.x, to.y); if (onScreen(tx, ty, 0)) ghostSling(sx, sy, tx, ty, al); }
       return;
     }
@@ -645,22 +645,22 @@ const Orgs = {
       if (!o || !Tips.ok('organics:sling')) return;
       const to = Pin.get('org:to', q => q !== o && this.n.includes(q), () => near(free().filter(q => q !== o), o.x, o.y));
       const [sx, sy] = W2S(o.x, o.y); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * al, 2);
-      tipLine('зажать нуклеотид в кольце, оттянуть, отпустить в другой', al);
+      tipLine('нуклеотид в кольце: оттянуть, отпустить в другой', al);
       if (to) { const [tx, ty] = W2S(to.x, to.y); if (onScreen(tx, ty, 0)) ghostSling(sx, sy, tx, ty, al); }
       return;
     }
     if (this.st.tear === 0 && this.st.long >= O_TPL && this.ch.length >= 2 && Tips.ok('organics:tear')) { // лишняя цепочка мешает: зажать на связи — разорвать
       const best = this.ch.reduce((u, v) => v.s.length > u.s.length ? v : u);
       const x = Pin.get('org:tear', q => !q.dead && this.ch.includes(q) && q !== best && onScreen(...W2S(q.x, q.y), -20), () => near(this.ch.filter(q => q !== best && onScreen(...W2S(q.x, q.y), -20)), P.x, P.y));
-      if (x) { const [p, q] = [this.pos(x, 0), this.pos(x, 1)], [bx, by] = W2S((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); tipLine('лишняя цепочка: зажать на её связи, разорвать', al); ghostLong(bx, by, al); return; }
+      if (x) { const [p, q] = [this.pos(x, 0), this.pos(x, 1)], [bx, by] = W2S((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); tipLine('лишняя цепочка: зажать связь, разорвать', al); ghostLong(bx, by, al); return; }
     }
     { // кривая буква в матрице: копия на ней стоит — разорвать перед ней
       const k = this.ch.find(c => !c.dead && c.mine && this.isTpl(c) && this.nextSlot(c) >= 0 && c.kr[this.nextSlot(c)] && onScreen(...W2S(c.x, c.y), -20));
-      if (k && Tips.ok('organics:crook')) { const j = this.nextSlot(k), i = j > 0 ? j : 1, [p, q] = [this.pos(k, i - 1), this.pos(k, i)], [bx, by] = W2S((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); tipLine(`напротив кривого ${k.s[j]} пары нет: зажать на связи рядом, разорвать`, al); ghostLong(bx, by, al); return; }
+      if (k && Tips.ok('organics:crook')) { const j = this.nextSlot(k), i = j > 0 ? j : 1, [p, q] = [this.pos(k, i - 1), this.pos(k, i)], [bx, by] = W2S((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); tipLine(`у кривого ${k.s[j]} нет пары: разорвать связь рядом`, al); ghostLong(bx, by, al); return; }
     }
     const c = Pin.get('org:c', c => !c.dead && this.ch.includes(c) && (this.st.long < O_TPL ? !c.cp && c.s.length < O_MAX : this.nextSlot(c) >= 0), () => this.st.long < O_TPL ? near(this.ch.filter(c => !c.dead && !c.cp), P.x, P.y) : this.ch.find(c => this.nextSlot(c) >= 0));
     if (!c || this.st.dup > 0 || !Tips.ok('organics:grow')) return;
-    if (this.st.long < O_TPL) { const [ex, ey] = W2S(...this.pos(c, c.s.length)); ring(ex, ey, O_R * cam.z + 8, GOLD, .8 * al, 2); tipLine(`бросай нуклеотиды в кольцо на конце цепочки: до ${O_TPL}`, al); }
+    if (this.st.long < O_TPL) { const [ex, ey] = W2S(...this.pos(c, c.s.length)); ring(ex, ey, O_R * cam.z + 8, GOLD, .8 * al, 2); tipLine(`нуклеотиды в кольцо на конце: до ${O_TPL}`, al); }
     else { const j = this.nextSlot(c), [sx, sy] = W2S(...this.slot(c, j)); ring(sx, sy, O_R * cam.z + 8, GOLD, .8 * al, 2); tipLine(`напротив ${c.s[j]} нужна ${PAIR[c.s[j]]}: брось ${PAIR[c.s[j]]} в кольцо`, al); }
   },
   overlay(al) {
@@ -681,7 +681,7 @@ const Orgs = {
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
       ctx.fillStyle = rgb(hot ? [255, 140, 110] : [150, 205, 255], .85 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * clamp(r / this.life, 0, 1), 4);
     }
-    hudBanner(this.banner, 'УРОВЕНЬ 7 · 4 миллиарда лет назад', 'Органика', 'сцепить буквы в цепочку и научить её копировать себя', al, 'молекулы → цепочки → самокопирование');
+    hudBanner(this.banner, 'УРОВЕНЬ 7 · 4 миллиарда лет назад', 'Органика', 'сцепить буквы в цепочку, которая копирует себя', al, 'молекулы → цепочки → самокопирование');
     ctx.globalAlpha = 1;
   },
   showCodex() { return false; },

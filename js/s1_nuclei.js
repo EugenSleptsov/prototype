@@ -88,8 +88,8 @@ const Nuclei = {
     if (prev && prev.groups) for (const grp of prev.groups.values()) { if (grp.kind === 'p') mp++; else if (grp.kind === 'n') mn++; }
     this.nFrac = !prev || !prev.groups ? .25 : mp + mn >= 2 ? clamp(mn / (mp + mn), N_FRAC[0], N_FRAC[1]) : N_FRAC[0];
     this.npMsg = prev && prev.groups ? (mp + mn >= 2
-      ? `Из «Адронов»: ${mn} n⁰ на ${mp} p⁺ — во Вселенной нейтронов ${Math.round(this.nFrac * 100)} %${this.nFrac > .27 ? ': гелий дастся легче' : this.nFrac < .23 ? ': гелий дастся труднее' : ''}`
-      : `В «Адронах» почти нет нуклонов — нейтронов во Вселенной мало (${Math.round(this.nFrac * 100)} %): гелий дастся труднее`) : null;
+      ? `Из «Адронов»: ${mn} n⁰ на ${mp} p⁺, нейтронов ${Math.round(this.nFrac * 100)} %${this.nFrac > .27 ? ': гелий дастся легче' : this.nFrac < .23 ? ': гелий дастся труднее' : ''}`
+      : `Из «Адронов» нуклонов почти нет, нейтронов мало (${Math.round(this.nFrac * 100)} %): гелий дастся труднее`) : null;
     // барионы уровня адронов становятся нуклонами там же, где были
     if (prev && prev.groups) for (const grp of prev.groups.values()) {
       if (grp.kind !== 'p' && grp.kind !== 'n') continue;
@@ -245,7 +245,7 @@ const Nuclei = {
     const j = this.judge(a, b, v), hand = src === 'hand';
     if (j.kind === 'bar') {
       this.bounce(a, b, hand ? 'барьер: нужно сильнее' : '');
-      if (hand) { this.st.bounce++; if (!this.learn.bar) { this.learn.bar = true; this.spot({ x: b.x, y: b.y, rad: b.rad }, 'Кулоновский барьер', 'заряженные ядра отталкиваются: протон в протон, в ²H или ³H бросай сильнее — резинку длиннее. Пунктир у цели пишет заранее: «нужно сильнее»'); } }
+      if (hand) { this.st.bounce++; if (!this.learn.bar) { this.learn.bar = true; this.spot({ x: b.x, y: b.y, rad: b.rad }, 'Кулоновский барьер', 'заряженные ядра отталкиваются: протон в протон, ²H или ³H бросай сильнее. Пунктир у цели подскажет'); } }
       return false;
     }
     if (j.kind === 'no') { this.bounce(a, b, hand ? j.why : '', N_NO); return false; }
@@ -254,7 +254,7 @@ const Nuclei = {
       const other = j.f === a ? b : a, an = Math.atan2(other.y - j.f.y, other.x - j.f.x) + Math.PI / 2;
       other.vx *= -.4; other.vy *= -.4; other.fly = 0; other.thrown = null; other.nb = 1;
       this.split(j.f, an, `${nsym(nkey(j.f))} разбился${hand ? ': нужно мягче' : ''}`); // бросок Вселенной — без совета игроку
-      if (hand) { this.st.shat++; if (!this.learn.shat) { this.learn.shat = true; this.spot({ x: other.x, y: other.y, rad: other.rad }, 'Хрупкое ядро', '²H, ³H и ³He связаны слабо: слишком сильный удар разбивает их. Пунктир у цели пишет «нужно мягче» — резинку короче'); } }
+      if (hand) { this.st.shat++; if (!this.learn.shat) { this.learn.shat = true; this.spot({ x: other.x, y: other.y, rad: other.rad }, 'Хрупкое ядро', '²H, ³H и ³He хрупкие: сильный удар их разобьёт. Пунктир у цели скажет «нужно мягче»'); } }
       return false;
     }
     const r = j.r, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, vx = (a.vx + b.vx) / 4, vy = (a.vy + b.vy) / 4;
@@ -268,7 +268,7 @@ const Nuclei = {
       o.age = 1; o.nb = .8; o.mine = true; if (cos) o.cos = true; if (Z === 0) o.life = Math.min(a.life, b.life, rnd(50, 70));
       if (Z === 2 && N === 2) {
         if (src === 'hand') this.he.hand++; else this.he.auto++;
-        if (!cos) Spot.show(onScreen(...W2S(o.x, o.y), 0) ? o : TASK_AT, 'Доля гелия', `⁴He — 4 нуклона из пробы Вселенной в ${Y_B}: +${HE_STEP} % к доле (и всё, что из него вырастет). Цель — ${Y_GOAL * 100} %, как в нашей Вселенной`, onScreen(...W2S(o.x, o.y), 0) ? Math.max(o.rad, NU_R) * 2.4 : 0);
+        if (!cos) Spot.show(onScreen(...W2S(o.x, o.y), 0) ? o : TASK_AT, 'Доля гелия', `⁴He: 4 нуклона из ${Y_B}, +${HE_STEP} % к доле. Цель: ${Y_GOAL * 100} %, как в нашей Вселенной`, onScreen(...W2S(o.x, o.y), 0) ? Math.max(o.rad, NU_R) * 2.4 : 0);
       }
       this.made(o, i, src);
     });
@@ -309,7 +309,7 @@ const Nuclei = {
     if (!(g.E > N_BIND[k])) return false;
     this.split(o, Math.atan2(g.vy, g.vx) + Math.PI / 2, `γ разбил ${nsym(k)}`);
     if (o.mine || onScreen(...W2S(o.x, o.y), 0)) this.st.broken++; // ★ — по твоим и видимым, не по чужим вдали (REVIEW_DESIGN тема Е)
-    if (!this.learn.gam && onScreen(...W2S(o.x, o.y), 0)) { this.learn.gam = true; this.spot({ x: o.x, y: o.y, rad: o.rad }, 'Свет разбивает ядра', 'пока Вселенная горячая, жёсткие γ разбивают хрупкие ²H, ³H, ³He. ⁴He прочен — свету не по силам: достраивай до гелия быстрее'); }
+    if (!this.learn.gam && onScreen(...W2S(o.x, o.y), 0)) { this.learn.gam = true; this.spot({ x: o.x, y: o.y, rad: o.rad }, 'Свет разбивает ядра', 'пока горячо, γ разбивают хрупкие ²H, ³H, ³He, а ⁴He им не по силам. Достраивай до гелия быстрее'); }
     return true;
   },
   decayN(o) {
@@ -319,7 +319,7 @@ const Nuclei = {
     fxRing(o.x, o.y, .3, [140, 255, 160], 1.6, .6);
     this.float(o.x, o.y, 'n → p + e⁻ + ν̄', [255, 150, 130], 13);
     if (o.mine || onScreen(...W2S(o.x, o.y), 0)) this.st.decayed++;
-    if (onScreen(...W2S(o.x, o.y), 0)) this.spot(o, 'Нейтрон распался', 'свободный нейтрон живёт полторы минуты — дуга вокруг него, последние 15 с красная — и становится протоном. В ядре он не распадается: успей его пристроить');
+    if (onScreen(...W2S(o.x, o.y), 0)) this.spot(o, 'Нейтрон распался', 'свободный нейтрон за полторы минуты (дуга, последние 15 с красная) становится протоном. В ядре он цел: успей пристроить');
   },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot); после конца уровня — уже не нужно
   /** @param {any} o @param {string} t @param {string} sub */
@@ -427,8 +427,8 @@ const Nuclei = {
     if (!live) return;
     if (this.doneAt === null) this.tickStars(false);
     // фоновый гелий и остывание — тоже понятия: стоп-кадр при первой встрече
-    if (this.doneAt === null && this.rs.syn && !this.cosSpot) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.cosSpot = true; this.spot(c, 'Фоновый гелий', 'полупрозрачный, с пунктиром: гелий Вселенной издалека. Он не твой и не в счёте доли, и что из него вырастет, тоже фон'); } }
-    if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; Spot.show(REST_AT, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не стало гелием, останется водородом. Эта строка считает, сколько осталось`); }
+    if (this.doneAt === null && this.rs.syn && !this.cosSpot) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.cosSpot = true; this.spot(c, 'Фоновый гелий', 'полупрозрачный, с пунктиром: дальний гелий Вселенной. Он и его потомки не в счёте доли'); } }
+    if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; Spot.show(REST_AT, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не гелий, останется водородом. Строка считает время`); }
     if (this.doneAt === null && this.overAt === null && this.steps().every(s => s.d)) {
       this.overAt = this.clock; Sfx.play('goal');
       this.float(P.x, P.y - 2.4, `цель! ещё ${N_OVER} с: каждый ⁴He сверху идёт в очки`, [140, 235, 170], 17);
@@ -475,7 +475,7 @@ const Nuclei = {
     this.spent += it.c; this.rs.syn = 1; this.autoCd = .5; Sfx.play('upgrade'); Uni.learn(this, 'syn', '☀', 'Нуклеосинтез', UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4);
     this.float(P.x, P.y - 1.5, '☀ Нуклеосинтез', GOLD, 16);
-    this.spot({ x: P.x, y: P.y, rad: 1.5 }, 'Нуклеосинтез', `Вселенная бросает ядра сама — с тем же барьером и той же хрупкостью — до ${SYN_END} % гелия. Дальше ⁴He — твоими бросками`);
+    this.spot({ x: P.x, y: P.y, rad: 1.5 }, 'Нуклеосинтез', `Вселенная бросает ядра по тем же правилам до ${SYN_END} % гелия. Дальше бросаешь ты`);
   },
   renderShop(el) {
     const items = this.shopItems();
@@ -493,10 +493,10 @@ const Nuclei = {
     const s = this.seen, touch = isTouch(), Y = Math.round(this.Y() * 100);
     return [
       { t: 'Слить нейтрон с протоном', h: 'зажать нейтрон, оттянуть и отпустить в протон', s: 'дейтерий ²H', d: s.has('1,1') },
-      { t: 'Собрать гелий-4', h: 'к ²H нейтрон, потом протон (протон бросать сильнее)',
+      { t: 'Собрать гелий-4', h: 'к ²H нейтрон, потом протон (бросать сильнее)',
         items: [['²H', s.has('1,1')], ['³H или ³He', s.has('1,2') || s.has('2,1')], ['⁴He', s.has('2,2')]], s: 'гелий-4', d: s.has('2,2') },
       // закон «Нуклеосинтез» — не шаг задания (ответ автора 30.11, вариант B): он в лавке по желанию, руками гелий берут и без него
-      { t: 'Набрать 25 % гелия', h: this.rs.syn ? `столько в нашей Вселенной; каждый ⁴He даёт +${HE_STEP} %; «Нуклеосинтез» сам доводит до ${SYN_END} %, дальше ⁴He твоими бросками` : `столько гелия в нашей Вселенной; каждый ⁴He даёт +${HE_STEP} %. Не успеваешь? Сформируй закон «Нуклеосинтез» ${touch ? 'в лавке' : 'клавишей 1'} за ${SYN_COST} ✦`, p: [Math.min(Y, 25), 25], s: 'гелий как в нашей Вселенной', d: this.Y() >= Y_GOAL },
+      { t: 'Набрать 25 % гелия', h: this.rs.syn ? `как в нашей Вселенной; ⁴He даёт +${HE_STEP} %; «Нуклеосинтез» доводит до ${SYN_END} %, дальше ⁴He твоими бросками` : `как в нашей Вселенной; ⁴He даёт +${HE_STEP} %. Не успеваешь? Сформируй закон «Нуклеосинтез» ${touch ? 'в лавке' : 'клавишей 1'} за ${SYN_COST} ✦`, p: [Math.min(Y, 25), 25], s: 'гелий как в нашей Вселенной', d: this.Y() >= Y_GOAL },
     ];
   },
   starPool() {

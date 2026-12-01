@@ -29,7 +29,7 @@ test('экзамен: нуклоны, сложенные рукой в глав�
   hand(g, '__new', 3);
   assert.equal(g.ev('G.stage.ownN()'), 1);
   assert.equal(g.ev('G.stage.steps()[7].items[1][0]'), 'своих 1/5');
-  assert.match(g.ev('G.stage.steps()[7].h'), /сложенных рогаткой уже сейчас/);
+  assert.match(g.ev('G.stage.steps()[7].h'), /сложенных рогаткой сейчас/);
 });
 
 test('экзамен: закон без рук цель не берёт — 12 нуклонов Вселенной и 5 старых своих мало', () => {

@@ -57,7 +57,7 @@ test('второе ревью № 6: твои C, N, O из «Атомов» — 
   g.step(2);
   const fl = g.ev(`G.stage.floats.map(f => f.txt)`);
   assert.ok(fl.includes('из «Атомов» (каждый одетый ×3): C ×9 · N ×6 · O ×12'), fl.join(' | '));
-  assert.ok(fl.includes('P, S — притоком, по одному и не сразу'), fl.join(' | ')); // фосфор и сера (урок 93): не одеты — приток
+  assert.ok(fl.includes('P, S: притоком, не сразу'), fl.join(' | ')); // фосфор и сера (урок 93): не одеты — приток
   // израсходовал своё — следующий тяжёлый придёт не раньше M_DRIP с
   g.ev('G.stage.autoChem = () => {}'); g.step(60);
   g.ev(`for (const m of ${heavyFree}) m.dead = true; G.stage.m = G.stage.m.filter(m => !m.dead); globalThis.__t0 = G.stage.clock;

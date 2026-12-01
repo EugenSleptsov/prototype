@@ -183,7 +183,7 @@ const Mols = {
   key: 'molecules', name: 'Молекулы', bg: [6, 24, 44], sling: true,
   // взятое поворачивают Q / E или Shift + колесо (на сенсоре оно поворачивается само по ходу броска)
   get controls() { return 'Зажать атом, оттянуть, отпустить · зажать на связи: разорвать' + (isTouch() ? '' : ' · Q / E или Shift + колесо: повернуть'); },
-  gest() { return { obj: 'атом: оттянуть, отпустить в свободную связь · связь: зажать — разорвать', empty: 'тянуть: карта' }; },
+  gest() { return { obj: 'атом: оттянуть, отпустить в связь · связь: зажать, разорвать', empty: 'тянуть: карта' }; },
 
   enter(prev) {
     this.m = []; this.t = 0; this.clock = 0; this.hints = []; this.lowEMsgT = 0; this.floats = []; this.tk = {}; this.banner = -1.5;
@@ -314,7 +314,7 @@ const Mols = {
           else if (!free) { label = 'насыщена, отскочит'; c = [170, 175, 195]; }
           else if (sb < 0) { label = 'мимо свободной связи цели'; c = [200, 205, 225]; }
           else if (sa < 0) { label = 'вскользь: бить в лоб'; c = [200, 205, 225]; }
-          else if (!room) { label = 'тесно: атомы налезут — в другую связь'; c = [255, 200, 110]; }
+          else if (!room) { label = 'тесно: целься в другую связь'; c = [255, 200, 110]; }
           else if (vn >= ea) { label = 'на грани барьера: может отскочить'; c = [255, 200, 110]; }
           else { label = 'слабо: барьер, оттянуть сильнее'; c = [255, 200, 110]; }
           const near = this.slotNear(T, ib, th + Math.PI, 9, da), cone = near >= 0 && free ? [pb[0], pb[1], this.slotAng(T, ib, near) + da, sb >= 0 && room, rb] : null;
@@ -447,8 +447,8 @@ const Mols = {
     if (src === 'hand') {
       host.mine = true; host.mineT = this.t; this.st.bonds++;
       // очков за связь нет (раньше +40 за каждую — с бесконечным притоком H это печатало очки): очки — за вехи (шаги, ★, уровень)
-      if (!this.psSpot && host.atoms.some((/** @type {any} */ a) => a.el === 'P' || a.el === 'S')) { this.psSpot = true; this.spot(host, 'Фосфор и сера', 'фосфор держит пять связей, сера две, как кислород. Фосфор с тремя O и одним H: метафосфат, из него остовы РНК. Сера с двумя H: сероводород'); }
-      if (this.st.bonds === 1) this.spot(host, 'Связь', 'общая пара электронов. Сколько связей держит атом — валентность: H — 1, O — 2, N — 3, C — 4. Все заняты и молекула из каталога — открытие');
+      if (!this.psSpot && host.atoms.some((/** @type {any} */ a) => a.el === 'P' || a.el === 'S')) { this.psSpot = true; this.spot(host, 'Фосфор и сера', 'фосфор держит пять связей, сера две. HPO₃: метафосфат, остов РНК. H₂S: сероводород'); }
+      if (this.st.bonds === 1) this.spot(host, 'Связь', 'общая пара электронов. Валентность: H 1, O 2, N 3, C 4. Связи заняты и молекула в каталоге: открытие');
     }
     if (this.freeSlots(host)) return;
     const cp = this.ident(host);
@@ -461,10 +461,10 @@ const Mols = {
     // в бульон — чья молекула: рукой хотя бы половина связей; начатое тобой и достроенное законом сверх его доли — твоё
     const hb = host.hb || 0; let own = !src ? src : hb * 2 >= hb + (host.ab || 0) ? 'hand' : 'auto';
     if (own === 'auto' && hb > 0 && this.st.soupU >= M_SOUP_UNI) own = 'hand';
-    if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `молекула с тяжёлым атомом — в бульон: ценность — тяжёлые атомы × связи. ${M_SOUP} — бульон готов; законы сварят не больше ${M_SOUP_UNI}`);
+    if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `тяжёлые молекулы в бульон, ценность: тяжёлые атомы × связи. Нужно ${M_SOUP}, законы сварят до ${M_SOUP_UNI}`);
     if (heavy(cp) && own === 'auto' && this.st.soupU < M_SOUP_UNI && this.st.soup < M_SOUP) {
       this.st.soupU++; sv = this.toSoup(host, cp, 'auto');
-      if (this.st.soupU === M_SOUP_UNI) tipMsg('mols:soupU', `Законы сварили ${M_SOUP_UNI} из ${M_SOUP}: остальное бульону — рогаткой`);
+      if (this.st.soupU === M_SOUP_UNI) tipMsg('mols:soupU', `Законы сварили ${M_SOUP_UNI} из ${M_SOUP}: остальное рогаткой`);
     } else if (heavy(cp) && own === 'hand' && this.st.soup < M_SOUP) sv = this.toSoup(host, cp, 'hand'); // рукой — в бульон с первой молекулы, и до закона (ответ автора, REVIEW_FABLE_5 §5 в. 6)
     Codex.note('m:' + cp.f);
     if (!this.found.includes(cp.f)) {
@@ -481,7 +481,7 @@ const Mols = {
     fxRing(x, y, 10, GOLD, 90, 1.6); fxFlash(x, y, 30, [255, 240, 190], .8);
     const own = host.atoms.some((/** @type {any} */ a) => a.star);
     showScene(`<div class="ck">Венец уровня</div><div class="cn">NH₂–CH₂–COOH · глицин</div>` +
-      `<div class="cp">Простейшая аминокислота. Из аминокислот собраны белки всего живого; глицин нашли даже в пыли кометы.</div>` +
+      `<div class="cp">Простейшая аминокислота, кирпич белков. Глицин нашли даже в пыли кометы.</div>` +
       (own ? '<div class="cg">из вещества твоих звёзд</div>' : ''), 6, SCENE_SLOW);
   },
   // ценность соединения в бульоне: тяжёлые атомы × связи (bonds — по одной на кратность); с атомом твоей звезды — дороже.
@@ -650,8 +650,8 @@ const Mols = {
         const on = (/** @type {string} */ f) => this.res.has(f) && !Uni.off(this, f) && this.joinsTo(f, A, B, [ia, ib]);
         const want = (A.auto > 0 && A.law) || (B.auto > 0 && B.law);
         const law = src === 'auto' ? (want && on(want) ? COMP.find(x => x.f === want) : COMP.find(x => on(x.f))) : null;
-        if (src && imp >= ea && (src !== 'auto' || law)) { const n = law ? this.bondFor(law.f, A, ia, B, ib) : Math.min(mx, bondN(imp, ea, mx)); if (this.merge(A, ia, sa, B, ib, sb, src, n)) { if (src === 'hand') { Sfx.play('bond', n); if (n === 3) this.st.triple++; if (n > 1) this.spot(A.dead ? B : A, 'Кратная связь', 'удар сильнее — двойная, ещё сильнее — тройная связь. Засечки на дуге резинки: докуда тянуть'); } return true; } }
-        else if (src === 'hand' && this.lowEMsgT <= 0) { this.lowEMsgT = 5; this.spot(A, 'Энергия активации', 'удар слабее барьера — связь не родилась, отскок. Засечка на дуге натяжения: оттяни до неё — станет зелёной'); }
+        if (src && imp >= ea && (src !== 'auto' || law)) { const n = law ? this.bondFor(law.f, A, ia, B, ib) : Math.min(mx, bondN(imp, ea, mx)); if (this.merge(A, ia, sa, B, ib, sb, src, n)) { if (src === 'hand') { Sfx.play('bond', n); if (n === 3) this.st.triple++; if (n > 1) this.spot(A.dead ? B : A, 'Кратная связь', 'удар сильнее: двойная, ещё сильнее: тройная связь. Тяни до засечек'); } return true; } }
+        else if (src === 'hand' && this.lowEMsgT <= 0) { this.lowEMsgT = 5; this.spot(A, 'Энергия активации', 'удар слабее барьера: отскок. Оттяни до засечки, она позеленеет'); }
       }
       if (imp > BREAK_V && (A.bonds.length || B.bonds.length)) {
         const victim = A.bonds.length && (!B.bonds.length || Math.random() < .5) ? [A, ia] : [B, ib];
@@ -803,8 +803,8 @@ const Mols = {
       this.tide(dt);
       this.tickStars(false);
       if ((this.st.bonds > 0 || this.clock > 30) && !this.cloudSpot) { // по событию, а не на 8-й секунде до первой связи («Молекулы» №8)
-        this.cloudSpot = true; this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', `через ${fmtClock(this.rest())} оно станет звездой: не успеешь, и уровень кончится без бонуса. Сваренное останется`); Spot.show(REST_AT, 'Часы облака', 'эта полоска тает: столько осталось, пока облако не стало звездой. Успей сварить бульон'); }
-      if (!this.warned && this.rest() < M_WARN) { this.warned = true; this.float(cam.x, cam.y - 8, `облако сожмётся через ${Math.ceil(this.rest())} с: дальше — звезда`, [255, 140, 110], 16); Sfx.play('fizzle'); }
+        this.cloudSpot = true; this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', `через ${fmtClock(this.rest())} станет звездой. Не успеешь: без бонуса, но сваренное твоё`); Spot.show(REST_AT, 'Часы облака', 'полоска тает: столько осталось до звезды. Успей сварить бульон'); }
+      if (!this.warned && this.rest() < M_WARN) { this.warned = true; this.float(cam.x, cam.y - 8, `через ${Math.ceil(this.rest())} с облако станет звездой`, [255, 140, 110], 16); Sfx.play('fizzle'); }
       if (this.steps().every(s => s.d)) this.finish(false);
       else if (this.rest() <= 0) this.finish(true);
     }
@@ -819,7 +819,7 @@ const Mols = {
     this.doneAt = this.clock; this.failed = failed; this.sl.held = null; this.tickStars(true);
     if (failed) {
       this.ignite = 0; this.igAt = [cam.x, cam.y]; fxFlash(cam.x, cam.y, 60, [210, 230, 255], .9); Sfx.play('fizzle'); // звезда — там, куда смотришь: её надо увидеть
-      this.float(cam.x, cam.y - 6, 'Облако сжалось: зажглась звезда — бульон, какой успел', [255, 200, 150], 17);
+      this.float(cam.x, cam.y - 6, 'Облако сжалось в звезду: бульон, какой успел', [255, 200, 150], 17);
     }
     addScore(Math.max(0, this.st.soupV)); // ценность бульона — очки уровня сверх вех (в итогах — строкой)
     // глицин закрыл уровень — сцена «Венец» идёт до конца, экран конца — после неё (висел поверх ~5 с, «Молекулы» №7)
@@ -853,8 +853,8 @@ const Mols = {
     const c = this.brought, els = M_HEAVY.map(([e]) => e);
     if (!c) return [`с нуля: стартовый набор ${els.map(e => `${e} ×${M_START[e]}`).join(' · ')}`, ''];
     const have = els.filter(e => c[e] > 0), miss = els.filter(e => !(c[e] > 0));
-    if (!have.length) return ['из «Атомов»: ни C, ни N, ни O', 'их принесёт приток — по одному и не сразу'];
-    return [`из «Атомов» (каждый одетый ×${CARRY_K.molecules}): ${have.map(e => `${e} ×${c[e]}`).join(' · ')}`, miss.length ? `${miss.join(', ')} — притоком, по одному и не сразу` : 'всё своё; приток — водород, тяжёлые редко'];
+    if (!have.length) return ['из «Атомов»: ни C, ни N, ни O', 'их принесёт приток, не сразу'];
+    return [`из «Атомов» (каждый одетый ×${CARRY_K.molecules}): ${have.map(e => `${e} ×${c[e]}`).join(' · ')}`, miss.length ? `${miss.join(', ')}: притоком, не сразу` : 'всё своё; приток: водород, тяжёлые редко'];
   },
   // Shift + колесо — поворот взятого шагом (сразу в угол: скорость вращения Q / E обнуляет каждый кадр)
   wheel(dy) { if (this.sl.held && dy) { this.sl.held.a += Math.sign(dy) * .26; this.sl.held.manRot = true; } },
@@ -870,8 +870,8 @@ const Mols = {
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 10, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
     this.spent += it.c; this.res.add(it.f); this.autoCd = .3; Sfx.play('upgrade'); Uni.learn(this, it.f, it.f, it.about, UNI_LVL);
-    this.float(P.x, P.y - 10, `Синтез ${it.f}: теперь это закон Вселенной`, GOLD, 16);
-    this.spot({ x: P.x, y: P.y, R: 12 }, 'Синтез', `закон бросает за тебя куски, из которых выходит ${it.f}, — и только их`); Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'здесь все твои законы. Щелчок по строке выключает закон, ещё щелчок включает');
+    this.float(P.x, P.y - 10, `Синтез ${it.f}: теперь закон Вселенной`, GOLD, 16);
+    this.spot({ x: P.x, y: P.y, R: 12 }, 'Синтез', `закон сам бросает куски для ${it.f}, и только их`); Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'все твои законы. Щелчок по строке выключает и включает закон');
   },
   renderShop(el) {
     const items = this.shopItems();
@@ -888,13 +888,13 @@ const Mols = {
   steps() {
     const touch = isTouch(), fd = this.found;
     return [
-      { t: 'Связать два атома', h: 'зажать атом, оттянуть и отпустить в другой', s: 'первая связь', d: this.st.bonds > 0 },
+      { t: 'Связать два атома', h: 'оттянуть атом, отпустить в другой', s: 'первая связь', d: this.st.bonds > 0 },
       { t: 'Собрать воду', h: 'кислороду нужны два водорода', s: 'вода H₂O', d: fd.includes('H₂O') },
       { t: 'Открыть 4 соединения', h: 'аммиак NH₃, метан CH₄, перекись H₂O₂…', items: fd.slice(0, 6).map(f => [f, true]), p: [Math.min(fd.length, 4), 4], s: '4 соединения', d: fd.length >= 4 },
-      { pr: this.st.bonds, t: 'Собрать органику: связь C–C, C–O или C–N', h: 'метанол CH₃OH, этан C₂H₆, метиламин CH₃NH₂, эфир CH₃OCH₃; тяжёлое в тяжёлое — бросок сильнее', s: 'органика', d: ORGANIC.some(f => fd.includes(f)) },
+      { pr: this.st.bonds, t: 'Собрать органику: связь C–C, C–O или C–N', h: 'CH₃OH, C₂H₆, CH₃NH₂; тяжёлое в тяжёлое бросай сильнее', s: 'органика', d: ORGANIC.some(f => fd.includes(f)) },
       { t: 'Сформировать законы', h: `${touch ? 'в лавке' : 'клавиши 1–4'}: «Синтез …»`, p: [Math.min(this.res.size, 2), 2], s: 'законы сформированы', d: this.res.size >= 2 },
-      { t: 'Фосфат и сера в бульон', h: 'метафосфат HPO₃: фосфору два O двойной связью, бросок сильнее, и O с водородом. Сероводород H₂S: сере два H', items: [[`${PHOS} ${Math.min(this.inSoup(PHOS), M_PHOS)}/${M_PHOS}`, this.inSoup(PHOS) >= M_PHOS], [`${SULF} ${Math.min(this.inSoup(SULF), M_SULF)}/${M_SULF}`, this.inSoup(SULF) >= M_SULF]], s: 'фосфат и сера', d: this.inSoup(PHOS) >= M_PHOS && this.inSoup(SULF) >= M_SULF },
-      { t: `Первичный бульон · ценность ${this.st.soupV}`, h: G.W < 640 ? `законы — до ${M_SOUP_UNI}, остальное — рогаткой · венец — глицин NH₂CH₂COOH: 750` : `законы сварят до ${M_SOUP_UNI}, остальное — рогаткой · H₂ не в счёт · ценность — тяжёлые атомы × связи: CH₄ 60, CH₃OH 150, этанол 360, венец — глицин NH₂CH₂COOH — 750`, p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP },
+      { t: 'Фосфат и сера в бульон', h: 'HPO₃: фосфору два =O (бросок сильнее) и OH. H₂S: сере два H', items: [[`${PHOS} ${Math.min(this.inSoup(PHOS), M_PHOS)}/${M_PHOS}`, this.inSoup(PHOS) >= M_PHOS], [`${SULF} ${Math.min(this.inSoup(SULF), M_SULF)}/${M_SULF}`, this.inSoup(SULF) >= M_SULF]], s: 'фосфат и сера', d: this.inSoup(PHOS) >= M_PHOS && this.inSoup(SULF) >= M_SULF },
+      { t: `Первичный бульон · ценность ${this.st.soupV}`, h: G.W < 640 ? `законы до ${M_SOUP_UNI}, остальное рогаткой · глицин: 750` : `законы сварят до ${M_SOUP_UNI}, остальное рогаткой · H₂ не в счёт · CH₄ 60, CH₃OH 150, этанол 360, глицин 750`, p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP },
     ];
   },
   /** сколько соединений f в бульоне @param {string} f */
@@ -966,7 +966,7 @@ const Mols = {
       // цель держится, пока жива и на экране (Pin): кольцо не перескакивает на ближайший атом каждый кадр
       const o = Pin.get('mol:o', m => this.m.includes(m) && m.atoms.length === 1 && m.atoms[0].el === 'H' && onScreen(...W2S(m.x, m.y), -20),
         () => this.m.filter(m => m.atoms.length === 1 && m.atoms[0].el === 'H' && m.age > .5).sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0]);
-      if (o && Tips.ok('molecules:sling')) { const [sx, sy] = W2S(o.x, o.y), r = o.R * cam.z + 8 + 3 * Math.sin(G.T * 5); ring(sx, sy, r, GOLD, .8 * al, 2); tipLine('зажать атом в кольце, оттянуть, отпустить в свободную связь другого атома', al);
+      if (o && Tips.ok('molecules:sling')) { const [sx, sy] = W2S(o.x, o.y), r = o.R * cam.z + 8 + 3 * Math.sin(G.T * 5); ring(sx, sy, r, GOLD, .8 * al, 2); tipLine('атом в кольце: оттянуть, отпустить в свободную связь', al);
         // курсор сам бросает этот атом в другой (тот же, пока жив)
         const to = Pin.get('mol:to', m => m !== o && this.m.includes(m), () => this.m.filter(m => m !== o && m.age > .5).sort((u, v) => Math.hypot(u.x - o.x, u.y - o.y) - Math.hypot(v.x - o.x, v.y - o.y))[0]);
         if (to) { const [tx, ty] = W2S(to.x, to.y); if (onScreen(tx, ty, 0)) ghostSling(sx, sy, tx, ty, al); } }
@@ -1023,7 +1023,7 @@ const Mols = {
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
       ctx.fillStyle = rgb(c, .85 * a); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * f, 4);
     }
-    hudBanner(this.banner, 'УРОВЕНЬ 6 · миллиард лет', 'Молекулы', 'собрать соединения и создать законы их синтеза', al, 'атомы → молекулы → первые кирпичики жизни');
+    hudBanner(this.banner, 'УРОВЕНЬ 6 · миллиард лет', 'Молекулы', 'собрать соединения и законы их синтеза', al, 'атомы → молекулы → первые кирпичики жизни');
     ctx.globalAlpha = 1;
   },
   showCodex() { return false; },

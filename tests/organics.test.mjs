@@ -154,7 +154,7 @@ test('«Органика»: основание мимо дуги остова �
   assert.ok(g.ev('__c.pr.hp') < 5.5 - 1);
   g.ev(`(() => { const S = G.stage; for (const l of ['C', 'U']) { const o = S.addNt(l, 0, 0); o.vx = 30; S.hit(o, { t: 'pair', o: __c, i: S.nextSlot(__c), x: 0, y: 0 }, 'hand'); } })()`);
   assert.equal(g.ev('__c.cp.join("")'), 'CU');
-  assert.match(g.ev(`G.stage.verdict({ k: 'nt', l: 'G' }, { t: 'pair', o: __c, i: 2 }, 30)[0]`), /напротив кривого/);
+  assert.match(g.ev(`G.stage.verdict({ k: 'nt', l: 'G' }, { t: 'pair', o: __c, i: 2 }, 30)[0]`), /у кривого \S+ нет пары/);
   // разорвать перед кривым и после — две ровные цепочки и кривой свободен
   g.ev(`(() => { const S = G.stage; __c.cp = null; S.cut(__c, 2); })()`);
   assert.equal(g.ev(`G.stage.n.filter(o => o.cr).length`), 0, 'кривой ещё в куске CAU');

@@ -32,7 +32,7 @@ const Codex = {
     // открылось следующее поколение — сказать на той же карточке, кто теперь может родиться
     const nx = Object.keys(GEN_PREV).filter(sp => GEN_PREV[sp].includes(k) && !this.run.has(sp) && genOpen(sp));
     const then = G.stage && G.stage.seeNext ? G.stage.seeNext(k) : ''; // уровень подсказывает, что дальше
-    showCard(k, first, nx.length ? `Открыто ${GEN_N[SM[nx[0]].gen]} поколение: теперь возможна генерация ${nx.map(sp => SM[sp].sym).join(' и ')}` : then || '', rx);
+    showCard(k, first, nx.length ? `Открыто ${GEN_N[SM[nx[0]].gen]} поколение: можно генерировать ${nx.map(sp => SM[sp].sym).join(' и ')}` : then || '', rx);
 
     return first ? 'new' : 'run';
   },
@@ -109,7 +109,7 @@ const Codex = {
       `<button data-k="${it.k}" class="cc ${it.cls || ''} ${it.st}${this.sel === it.k ? ' sel' : ''}${this.want === it.k && this.tab === 'sm' ? ' want' : ''}"><b>${it.st === 'off' ? '?' : it.sym}</b><small>${it.st === 'off' ? (it.hint || '') : it.sub || ''}</small></button>`).join('');
     const it = items.find(x => x.k === this.sel), w = this.want && this.tab === 'sm' ? this.want : null;
     document.getElementById('cxi').innerHTML = it ? this.card(it) + (it.k === w && G.stage.cxNote ? `<div class="cfx cgd">${G.stage.cxNote(w)}</div>` : '')
-      : `<div class="ce">${w ? `<b class="cgd">Выбери ${SM[w].sym} — золотая клетка: из чего он рождается и как создать его самому</b><br>` : ''}${T.empty}</div>`;
+      : `<div class="ce">${w ? `<b class="cgd">Выбери ${SM[w].sym}, золотую клетку: как создать его самому</b><br>` : ''}${T.empty}</div>`;
     if (it && it.k === w && G.stage.onCxPick) G.stage.onCxPick(w); // выбрал то, к чему вели
   },
   card(it) {

@@ -50,7 +50,7 @@ function drawPath() {
   document.getElementById('path').innerHTML = `<span data-i="-1" class="pick school${G.gest ? ' on' : ''}" title="пройти школу жестов заново">Жесты</span><i>→</i>` +
     LADDER.map((n, i) => (i ? `<i style="animation-delay:${i * .12}s">→</i>` : '') +
     `<span data-i="${i}" class="${i === G.fromI && !G.gest ? 'on ' : ''}${i < STAGES.length ? 'pick' : i === LADDER.length - 1 ? 'goal' : 'soon'}" style="animation-delay:${i * .12}s"${i < STAGES.length ? ` title="начать с уровня «${n}»"` : ''}>${n}</span>`).join('') +
-    `<span class="from">${G.gest ? 'забег начнётся со школы жестов: все жесты игры по одному' : G.fromI ? `начать с уровня «${LADDER[G.fromI]}»: очки уровня пойдут в его рекорды, сумма забега в общую таблицу не пойдёт` : 'уровень можно выбрать: забег начнётся с него'}</span>`;
+    `<span class="from">${G.gest ? 'забег начнётся со школы жестов: все жесты по одному' : G.fromI ? `начать с «${LADDER[G.fromI]}»: очки в рекорды уровня, не в общую таблицу` : 'уровень можно выбрать: забег начнётся с него'}</span>`;
   document.getElementById('go').textContent = G.gest ? 'Начать: Жесты' : G.fromI ? `Начать: ${LADDER[G.fromI]}` : 'Начать';
   const lt = /** @type {HTMLElement} */ (document.getElementById('lvtop'));
   if (G.gest) lt.innerHTML = ''; else lvBoard(lt, G.fromI); // рекорды выбранного уровня
@@ -350,7 +350,7 @@ function helpAgain() {
   Known.forget('ctl:' + S.key); G.ctlT = G.T + CTL_T;
   Known.forgetAll(learntK('')); for (const k of [...Known.r]) if (k.startsWith('spot:')) Known.r.delete(k); // стоп-кадры и ленты уровня — снова, как новичку («Адроны» №7)
   const cur = S.steps ? S.steps().find(s => !s.d) : null; if (cur) Known.forget('step:' + cur.t.replace(/\d+/g, '#'));
-  msg('Подсказки уровня — снова на экране', 2);
+  msg('Подсказки уровня снова на экране', 2);
 }
 /** @type {HTMLElement} */ (document.getElementById('help')).onclick = () => { helpAgain(); /** @type {HTMLElement} */ (document.getElementById('help')).blur(); };
 // Главное меню (☰, Esc; на сенсоре — ☰ в столбце кнопок): пауза, подсказки, кодекс, звук и выход на первую страницу.
@@ -374,7 +374,7 @@ const Menu = {
     const h = /** @type {HTMLElement} */ (document.getElementById('gm-home'));
     h.textContent = this.sure ? 'Точно выйти? Забег прервётся' : 'На главную'; h.classList.toggle('sure', this.sure);
     /** @type {HTMLElement} */ (document.getElementById('gm-tel')).textContent = Tel.off ? 'Статистика игры: не отправляется' : 'Статистика игры: отправляется анонимно';
-    /** @type {HTMLElement} */ (document.getElementById('gmn')).textContent = this.sure ? 'Ещё раз — выйти на первую страницу. Esc — остаться.' : 'Пока меню открыто, Вселенная стоит.';
+    /** @type {HTMLElement} */ (document.getElementById('gmn')).textContent = this.sure ? 'Ещё раз: на первую страницу. Esc: остаться.' : 'Пока меню открыто, Вселенная стоит.';
   },
   home() { if (!this.sure) { this.sure = true; this.draw(); return; } Tel.ev('home'); Tel.flush(true); location.reload(); },
 };

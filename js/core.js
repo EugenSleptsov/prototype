@@ -504,8 +504,7 @@ const Beat = {
 /** лавка: на покупку не хватает ✦ @param {{ x: number, y: number }} at @param {number} cost @param {number} bal */
 function noFunds(at, cost, bal) {
   Tel.ev('nofunds', { cost, bal: Math.floor(bal) });
-  Spot.show(at, 'Не хватает знаний ✦', `это стоит ${cost} ✦, а у тебя ${Math.max(0, Math.floor(bal))} ✦.\n✦ приносят открытия, снимки и шаги задания —
-набери и возвращайся в лавку`);
+  Spot.show(at, 'Не хватает знаний ✦', `это стоит ${cost} ✦, а у тебя ${Math.max(0, Math.floor(bal))} ✦.\n✦ дают открытия, снимки и шаги задания`);
 }
 
 // ---------- ✦ летят в копилку: заработанное — искрами от места к счётчику «знания» ----------
@@ -746,7 +745,7 @@ function taskHelp(tk, cur) {
   tk.help.push(k); Tel.ev('help2', { t: cur.t });
   const its = cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
   Cine.show(`<div class="ck">Задание · как выполнить</div><div class="cn">${cur.t}</div>${cur.rx ? rxHtml(cur.rx) : ''}` +
-    `<div class="cp">${cur.hx || cur.h}</div>${its}<div class="cg">Строка «как» останется в карточке задания. Все подсказки уровня снова — кнопка «?»${isTouch() ? '' : ' или H'}</div>`);
+    `<div class="cp">${cur.hx || cur.h}</div>${its}<div class="cg">Строка «как» останется в карточке. Подсказки уровня снова: кнопка «?»${isTouch() ? '' : ' или H'}</div>`);
 }
 // панель задания под точкой экрана (рисовалась только что, игра идёт): курсор над ней детектор не ведёт, как над лавкой
 /** @param {number} x @param {number} y */

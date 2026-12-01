@@ -26,21 +26,21 @@ test('Частицы → Адроны: каждый сбережённый кв�
   assert.equal(g.ev('G.stage.nSaved'), 20);
   assert.equal(g.ev('G.stage.coolT'), g.ev('Q_COOL + Math.round(Math.min(HEAT_MAX, 20 * HEAT_PER))'));
   assert.ok(g.ev('G.stage.coolT') > g.ev('Q_COOL'), 'твоё вещество — дольше горячо');
-  assert.match(g.ev('G.stage.heatMsg'), /Из «Частиц»: 20 кварков, в плазме их ×2: 40 твоих\. Плазма горячее: остынет за 2:15 \(\+15 с\)/);
+  assert.match(g.ev('G.stage.heatMsg'), /Из «Частиц» 20 кварков ×2: 40 твоих\. Плазма остынет за 2:15 \(\+15 с\)/);
   // на часах — тот же срок; плазма ещё горячая там, где без сбережённого уже остыла бы
   g.ev('G.stage.cool = Q_COOL');
   assert.ok(g.ev('G.stage.hotR()') > 0);
   g.ev('G.stage.cool = 0; globalThis.__msg = []; globalThis.__m0 = msg; msg = (t, d) => { __msg.push(t); __m0(t, d); }');
   g.step(60 * 3);
   assert.equal(g.ev('G.stage.heatMsg'), null, 'строку показали');
-  assert.ok(g.ev('__msg.some(t => /20 кварков, в плазме их ×2/.test(t))'));
+  assert.ok(g.ev('__msg.some(t => /20 кварков ×2/.test(t))'));
   // потолок: сколько ни сбереги — не дольше HEAT_MAX
   g.ev(`G.stage.enter(${saved(200)}); G.stage.skipChapters()`);
   assert.equal(g.ev('G.stage.coolT'), g.ev('Q_COOL + HEAT_MAX'));
   // ничего не сберёг — без запаса тепла, и это сказано
   g.ev(`G.stage.enter(${saved(0)}); G.stage.skipChapters()`);
   assert.equal(g.ev('G.stage.coolT'), g.ev('Q_COOL'));
-  assert.match(g.ev('G.stage.heatMsg'), /не сбережено ни одного кварка/);
+  assert.match(g.ev('G.stage.heatMsg'), /Из «Частиц» кварков нет/);
   g.ev('G.stage.cool = Q_COOL');
   assert.equal(g.ev('G.stage.hotR()'), 0);
   // с титула (без прошлого уровня) — как было: 2 минуты, без строки, плазма полна
