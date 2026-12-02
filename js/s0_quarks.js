@@ -33,8 +33,8 @@ const Q_TOTAL = 54, ANTI_N = 6, U_SHARE = .6, Q_OWN_MAX = 90; // Q_OWN_MAX — �
 // бросок: скорость полной резинки, сколько пролетает самое меньшее, сколько летит самое меньшее
 const Q_VMAX = 13, Q_REACH = 6, Q_FLY = .8;
 const DELTA_T = 1.6, MESON_T = 2.6; // жизнь Δ и пиона
-// белое схлопывается: за SQ_T кварки стягиваются к центру (до SQ_K раскладки: 30 %), цвета сливаются в белый
-const SQ_T = .5, SQ_K = .3, SQ_RAD = .3;
+// белое схлопывается: за SQ_T кварки стягиваются к центру (до SQ_K раскладки: 45 %), цвета сливаются в белый
+const SQ_T = .5, SQ_K = .45, SQ_RAD = .3; // SQ_K .45: внутри белого видны три струны буквой Y (урок 113)
 // бильярд: готовый нуклон — шар; упругость удара (масса — число кварков), сбитое быстрее полной резинки не летит
 const Q_REST = .8, SPLIT_V = 5; // упругость; с какой скорости удара шар разбивает пару
 const CUE_SHOW_T = .4; // призрак удара шаром: как часто перепроверять бросок (симуляция пути — не каждый кадр)
@@ -357,7 +357,7 @@ const Quarks = {
     this.lay(o); this.classify(o); this.o.push(o); return o;
   },
   lay(o) {
-    const n = o.m.length, R = n === 1 ? 0 : n === 2 ? .22 : .3;
+    const n = o.m.length, R = n === 1 ? 0 : n === 2 ? .42 : .38; // кварки врозь: между ними видна струна (урок 113; o.rad, удары — те же)
     o.m.forEach((q, k) => { const a = -Math.PI / 2 + k * TAU / n; q.lx = Math.cos(a) * R; q.ly = Math.sin(a) * R; });
     o.r0 = o.rad = n === 1 ? QR : n === 2 ? .48 : .56;
     this.place(o);
@@ -668,6 +668,8 @@ const Quarks = {
     }
     fxFlash(o.x, o.y, .9, Q_ICE, .45); fxRing(o.x, o.y, .3, Q_ICE, 1.6, .6); Sfx.play('fizzle');
     const C = this.C, d = Math.hypot(o.x - C.x, o.y - C.y) || 1, ux = (C.x - o.x) / d, uy = (C.y - o.y) / d;
+    // струна к теплу рвётся: золотая вспышка там, где из вакуума родилась пара
+    if (!all) { const r = Math.max(0, d - Math.min(this.hotR(), d)) / 2; fxFlash(o.x + ux * r, o.y + uy * r, .7, GOLD, .4); }
     if (!all) for (const q of left) { // второй из вакуумной пары — внутрь, к теплу
       const b = this.mk([q], o.x + ux * 1.2, o.y + uy * 1.2, ux * 1.6, uy * 1.6); b.age = .3; this.Q0 += 1;
     }
@@ -1003,9 +1005,25 @@ const Quarks = {
   },
 
   // ---------- рисование ----------
-  tube(x1, y1, x2, y2, c, w, al) {
-    line(x1, y1, x2, y2, c, .16 * al, w * 3);
-    line(x1, y1, x2, y2, c, .75 * al, Math.max(1, w));
+  // струна — волна, прибитая к концам, с переливом от цвета одного конца (c1) к другому (c2). Натяжение t (0…1):
+  // дрожит чаще и шире, толще и ярче; у разрыва середина белеет, свечение золотое (по образцу protot, урок 113)
+  tube(x1, y1, x2, y2, c1, c2, w, al, t = 0, ph = 0) {
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); if (L < 1 || !(al > 0)) return;
+    const px = -dy / L, py = dx / L, amp = Math.min(L * .15, 2 + 5 * t), k = 1 + 1.6 * t, sp = 5 + 20 * t, N = 14, lw = clamp(w * .4, 1.6, 3) * (1 + .8 * t); // толщина и размах — в пикселях: на любом зуме струна тонкая
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, wv = Math.sin(u * TAU * k - G.T * sp + ph) * amp * Math.sin(u * Math.PI);
+      const x = x1 + dx * u + px * wv, y = y1 + dy * u + py * wv; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    const hot = clamp((t - .55) / .45, 0, 1), mid = mixc(mixc(c1, c2, .5), [255, 255, 255], hot);
+    const grad = (/** @type {number} */ a, /** @type {RGB | null} */ tint) => {
+      const g = ctx.createLinearGradient(x1, y1, x2, y2), f = (/** @type {RGB} */ c) => rgb(tint ? mixc(c, tint, hot * .7) : c, a);
+      g.addColorStop(0, f(c1)); g.addColorStop(.5, f(mid)); g.addColorStop(1, f(c2)); return g;
+    };
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = grad((.16 + .22 * t) * al, GOLD); ctx.lineWidth = lw * 3.2; ctx.stroke(); // свечение
+    ctx.strokeStyle = grad((.75 + .25 * t) * al, null); ctx.lineWidth = lw; ctx.stroke();
+    ctx.lineCap = 'butt';
   },
   drawPlasma(al) {
     const z = cam.z, [cx, cy] = W2S(this.C.x, this.C.y), R = this.hotR() * z, R0 = Q_R0 * z, u = clamp(this.cool / this.coolT, 0, 1);
@@ -1050,25 +1068,38 @@ const Quarks = {
     if (!onScreen(sx, sy, o.rad * z + 40)) return;
     const k = appear(o.age), a = (o.mine && G.prev && G.prev !== this ? 1 : al) * k * (o.gone !== undefined ? clamp(o.gone / .6, 0, 1) : 1), zs = z * popIn(k); // белое финала тает, уходя в счёт // сбережённые видны всю смену уровня
     if (a <= 0) return;
-    const pts = o.m.map(q => [sx + (q.x - o.x) * zs, sy + (q.y - o.y) * zs]);
+    const w = QR * z * .4, white = isWhite(o), e = white ? smooth(0, 1, o.sq) : 0, rr = lerp(.72, .42, e);
+    // белое медленно кружит: кварки внутри адрона вращаются (только рисунок: раскладка и удары — по o.rot)
+    const sp = white ? G.T * .7 + o.id : 0, cs0 = Math.cos(sp), sn0 = Math.sin(sp);
+    const pts = o.m.map(q => { const lx = (q.x - o.x) * zs, ly = (q.y - o.y) * zs; return [sx + lx * cs0 - ly * sn0, sy + lx * sn0 + ly * cs0]; });
     if (o.thrown) { const c = o.thrown === 'hand' ? GOLD : [150, 205, 255]; line(sx, sy, sx - o.vx * .1 * z, sy - o.vy * .1 * z, c, .5 * a, Math.max(2, o.rad * z * .7)); }
-    const w = QR * z * .4, white = isWhite(o);
     // струны и свечение: белое — белое; цветное — смесь своих цветов
     const c = white ? (isNuc(o) ? NP_C[o.kind] : o.kind === 'meson' ? PI_C[o.pk] : o.kind === 'hyp' ? HYP_C[o.top] : [255, 200, 130]) : o.m.length === 2 ? mixc(QCOL[o.m[0].col], QCOL[o.m[1].col], .5) : QCOL[o.m[0].col];
-    if (pts.length === 3) { const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3; for (const p of pts) this.tube(cx, cy, p[0], p[1], [255, 255, 255], w, a); }
-    else if (pts.length === 2) this.tube(pts[0][0], pts[0][1], pts[1][0], pts[1][1], white ? [255, 255, 255] : c, w, a * (white ? 1 : .75 + .25 * Math.sin(G.T * 5)));
-    const e = white ? smooth(0, 1, o.sq) : 0, rr = lerp(.72, .42, e);
+    const qcs = o.m.map(q => mixc(QCOL[q.col], [255, 255, 255], .85 * e)); // цвет кварка; в белом тает в белый
+    // натяжение: цветное за краем плазмы вымерзает, струна тянется к теплу и рвётся (FREEZE_T)
+    const ten = !white && o.cold > 0 && this.doneAt === null ? clamp(o.cold / FREEZE_T, 0, 1) : 0;
+    // размер кварка на экране: в белом сжимается; цветное не мельче Q_MINPX (форма и подпись читаются и на телефоне)
+    const qr = white ? QR * zs * .9 * (1 - .5 * e) : Math.max(Q_MINPX, QR * zs * .9);
+    if (!white) glow(sx, sy, (o.m.length === 2 ? 1.2 : .9) * zs, c, .32 * a);
+    pts.forEach((p, i) => glow(p[0], p[1], qr * 2.6, qcs[i], (white ? .2 * (1 - .6 * e) : .4) * a)); // свечение — под струнами: струна видна
+    if (ten > 0) {
+      const C = this.C, d = Math.hypot(o.x - C.x, o.y - C.y) || 1, R = Math.min(this.hotR(), d), [ex, ey] = W2S(C.x + (o.x - C.x) / d * R, C.y + (o.y - C.y) / d * R);
+      this.tube(ex, ey, sx, sy, [255, 150, 80], c, w, .9 * a, ten, o.id * 1.7);
+    }
+    // барион — три струны сходятся в центре (Y), мезон и пара — одна
+    if (pts.length === 3) { const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3; pts.forEach((p, i) => this.tube(cx, cy, p[0], p[1], [255, 255, 255], qcs[i], w, a, ten, o.id + i * 2.1)); }
+    else if (pts.length === 2) this.tube(pts[0][0], pts[0][1], pts[1][0], pts[1][1], qcs[0], qcs[1], w, a, ten, o.id);
     if (white) {
+      glow(sx, sy, rr * 1.9 * zs, c, .16 * a); // оболочка цвета адрона
       glow(sx, sy, lerp(1.5, 1.1, e) * zs, [255, 255, 255], (.28 + .2 * e) * a);
       ball(sx, sy, rr * .62 * zs, [255, 255, 255], .3 * e * a); // схлопнулась — одно белое ядрышко
       ring(sx, sy, rr * zs, c, .7 * a, 2.5);
       if (o.kind === 'delta' || o.kind === 'hyp' || o.kind === 'meson') arc(sx, sy, (rr + .14) * zs, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(o.t / o.T, 0, 1), c, .8 * a, 2);
       tag(this.symOf(o), sx, sy - rr * zs - 13, clamp(.22 * z, 12, 20), c, .95 * a, 800);
     } else {
-      glow(sx, sy, (o.m.length === 2 ? 1.2 : .9) * zs, c, .32 * a);
-      // пара: на пустом месте — кружок недостающего цвета
+      // пара: на пустом месте — кружок недостающего цвета (сбоку от струны: с парой — треугольник, как у бариона)
       if (o.m.length === 2) {
-        const miss = this.missing(o)[0], cs = Math.cos(o.rot), sn = Math.sin(o.rot), lx = 0, ly = .42;
+        const miss = this.missing(o)[0], cs = Math.cos(o.rot), sn = Math.sin(o.rot), lx = .62, ly = 0;
         const mx = sx + (lx * cs - ly * sn) * zs, my = sy + (lx * sn + ly * cs) * zs;
         ring(mx, my, QR * zs * (1 + .12 * Math.sin(G.T * 5)), QCOL[miss], .75 * a, 2, [3, 3]);
       }
@@ -1076,8 +1107,7 @@ const Quarks = {
     o.m.forEach((q, i) => {
       // в белом цвет кварка тает в белый, сам кварк сжимается
       // цветное не мельче Q_MINPX на экране: форма и подпись читаются и на телефоне
-      const [px, py] = pts[i], r = white ? QR * zs * .9 * (1 - .5 * e) : Math.max(Q_MINPX, QR * zs * .9), qc = mixc(QCOL[q.col], [255, 255, 255], .85 * e);
-      glow(px, py, r * 2.6, qc, (white ? .2 * (1 - .6 * e) : .4) * a);
+      const [px, py] = pts[i], r = qr, qc = qcs[i];
       quark(px, py, r, qc, q.fl, q.anti, a);
       if (!white) {
         // цвет — не только оттенком: точки над кварком (1 — красный, 2 — зелёный, 3 — синий)
