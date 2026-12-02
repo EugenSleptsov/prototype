@@ -996,6 +996,7 @@ const Tally = {
       (svg ? `<div class="tp">${svg}</div>` : '') + (rec ? `<div class="tr">${rec}</div>` : '') +
       (place === 0 ? '<div class="tr">🏆 рекорд</div>' : place != null ? `<div class="tr">#${place + 1} в таблице</div>` : '') +
       (foot ? `<div class="tf">${foot}</div>` : '');
+    el.classList.toggle('art', !!svg); // с портретом — выше ленты следующего уровня и целиком на экране (урок 154)
     el.classList.add('on'); this.t = svg ? TALLY_ART : TALLY_T; // портрет рассматривают
   },
   /** @param {number} dt */

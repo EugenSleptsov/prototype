@@ -752,6 +752,9 @@ const Quarks = {
       if (hand) { if (pay) { this.kn += 2; for (const q of o.m) q.paid = true; } this.float(o.x, o.y - .5, `пара: ждёт ${Q_COLN[this.missing(o)[0]]}${pay ? ' +2 ✦' : ''}`, j.c, 13); this.spot(o, 'Пара: ещё не белое', 'два цвета из трёх. Пустой кружок: нужный третий'); }
     }
     else this.onWhite(o, src, hand && a.kind === 'pair');
+    if (carom && !isWhite(o) && !this.warm() && this.inCold(o)) { // пара карамболя сложилась за краем: шар несёт её в тепло, а не оставляет вымерзать (урок 154)
+      const [kx, ky, to] = this.knock(o, o.x, o.y, 1e-3, 0, 0, null); o.vx = kx; o.vy = ky; o.home = to; o.fly = this.flyT(Math.hypot(kx, ky)); o.thrown = 'cue'; o.rescue = true; o.nb = 0;
+    }
     if (hand) Tips.did('quarks:sling'); // сложил рукой — показ «как» гаснет по делу
     return o;
   },

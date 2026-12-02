@@ -184,3 +184,16 @@ test('«Частицы»: изученные кварки и лептоны ко
   for (const sp of ['u', 'd', 's', 'c', 'mu']) { assert.ok(n(sp) >= 8, `${sp}: накопилось ${n(sp)}`); assert.ok(n(sp) <= 16, `${sp}: не без меры ${n(sp)}`); }
   assert.ok(n('e') >= 4, `электроны копятся, прежде чем гаснуть: ${n('e')}`);
 });
+
+test('«Адроны»: карамболь в кварк за краем складывает пару, и пара летит в тепло, а не вымерзает (урок 154)', () => {
+  const g = toStage('quarks');
+  g.ev('G.stage.skipChapters && G.stage.skipChapters()'); g.step(5);
+  g.ev(`(() => { const S = G.stage, B = (m, x, y) => { const o = S.mk(m.map(([col, fl]) => ({ col, fl, anti: false })), S.C.x + x, S.C.y + y); o.age = 9; o.vx = o.vy = 0; return o; };
+    for (const o of S.o) o.dead = true; S.o = []; S.stuck = () => false; S.coolT = 1e9; S.vacCd = 1e9;
+    const R = S.hotR(); const a = B([[0, 'u']], R + 1.3, 0), b = B([[1, 'u']], R + 1.5, 0);
+    globalThis.__p = S.collide(a, b, 'cue'); })()`);
+  assert.equal(g.ev('__p.kind'), 'pair'); assert.equal(g.ev('G.stage.inCold(__p)'), true);
+  g.step(120);
+  assert.equal(g.ev('__p.dead'), false); assert.equal(g.ev('G.stage.inCold(__p)'), false, 'вернулась в тепло');
+  assert.equal(g.ev('G.stage.st.frozen'), 0);
+});
