@@ -45,7 +45,7 @@ test('«Ядра»: закона «Нуклеосинтез» нет в зада
   assert.ok(!g.ev('G.stage.steps().some(s => /Нуклеосинтез/.test(s.t))'), 'шага закона нет');
   assert.equal(g.ev('G.stage.steps().length'), 3);
   const it = g.ev('G.stage.shopItems()[0]');
-  assert.equal(it.name, 'Нуклеосинтез'); assert.equal(it.opt, true, 'не «для задания»');
+  assert.equal(it.name, 'Нуклеосинтез'); assert.equal(it.pri, false, 'не «для задания»'); assert.ok(!it.opt, 'обычная кнопка, не второстепенная (урок 133)');
   assert.match(g.ev(`G.stage.steps().find(s => s.t === 'Набрать 25 % гелия').h`), /Не успеваешь\? Сформируй закон «Нуклеосинтез»/);
   assert.doesNotMatch(g.ev('G.stage.steps().map(s => s.h).join()'), /—/);
 });

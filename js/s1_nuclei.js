@@ -478,7 +478,7 @@ const Nuclei = {
 
   // ---------- исследование — в лавке ✦ ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  shopItems() { return this.seen.has('2,2') && !this.rs.syn && this.doneAt === null ? [{ ic: '☀', name: 'Нуклеосинтез', about: `ядра сливаются сами, до ${SYN_END} % гелия`, c: SYN_COST, opt: true }] : []; },
+  shopItems() { return this.seen.has('2,2') && !this.rs.syn && this.doneAt === null ? [{ k: 'syn', ic: '☀', name: 'Нуклеосинтез', about: `ядра сливаются сами, до ${SYN_END} % гелия`, c: SYN_COST, pri: false }] : []; },
   keyOf() { return this.shopItems().length ? 1 : null; },
   buy(i) {
     const it = this.shopItems()[i];
@@ -493,7 +493,7 @@ const Nuclei = {
     const items = this.shopItems();
     if (!G.started || this.advanced || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : 'pri'} ${b >= r.c ? 'ok' : 'no'}">${r.opt ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : r.pri === false ? '' : 'pri'} ${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${r.opt || r.pri === false ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
       `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };

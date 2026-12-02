@@ -941,7 +941,7 @@ const Mols = {
     const items = this.shopItems();
     if (!G.started || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal(), pri = this.res.size < 2 && this.found.length >= 4;
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 && pri ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}">${k === 0 && pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 && pri ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${k === 0 && pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
       `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };

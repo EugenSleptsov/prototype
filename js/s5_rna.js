@@ -31,6 +31,8 @@ const O_COOL = 20, O_WARM = 6;
 // приток с берега — как в «Органике» (O_LOW, O_DRIP, O_DRIP_ON, O_FULL); здесь ещё каждая матрица раз в O_FEED с рождает
 // рядом букву, нужную её копии, и остов (двойная нить — вдвое чаще) (автор 02.12: «приток материалов от самих матриц»)
 const O_FEED = 6;
+// на сенсоре: коснулся матрицы — её свойства видны ещё O_PIN с (наведения нет, а долгий зажим на звене рвёт его; урок 133)
+const O_PIN = 2.5;
 // O_CROOK_HP — во сколько слабее звено с кривым нуклеотидом
 const O_CROOK_HP = .4;
 // кривой в цепочке: O_CROOK_COPY — доля кривых пар напротив него; O_CROOK_DECAY — шанс распада за секунду тепла
@@ -419,7 +421,7 @@ const Rna = {
     if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot({ x: P.x, y: P.y, R: 6 }, 'Мир РНК', 'нуклеотиды из твоего бульона. Брось нуклеотид в другой: выйдет цепочка, из пяти букв матрица, по ней копия'); }
     // свойства матрицы — после первой копии, в прохладе (не стопкой со «Матрицей»)
     if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой встаёт в цепочку и в пару, но звено с ним слабое, изъян переходит в копию, а в тепле кривой может распасться и порвать цепочку'); } }
-    if (live && !Spot.had('Свойства матрицы') && this.st.split > 0 && !this.warm && !Spot.on) { const c = this.ch.find(c => !c.dead && this.isTpl(c)); if (c) this.spot(c, 'Свойства матрицы', 'соседние пары букв дают: ♥ прочность, ⚡ скорость копии, ♨ порог тепла, ↻ вращение. Наведи на матрицу, увидишь'); }
+    if (live && !Spot.had('Свойства матрицы') && this.st.split > 0 && !this.warm && !Spot.on) { const c = this.ch.find(c => !c.dead && this.isTpl(c)); if (c) this.spot(c, 'Свойства матрицы', `соседние пары букв дают: ♥ прочность, ⚡ скорость копии, ♨ порог тепла, ↻ вращение. ${isTouch() ? 'Коснись матрицы' : 'Наведи на матрицу'}, увидишь`); }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (live && this.doneAt === null) this.sl.update();
@@ -555,7 +557,7 @@ const Rna = {
     const items = this.shopItems();
     if (!G.started || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
     el.style.display = 'flex';
@@ -605,7 +607,9 @@ const Rna = {
         const [mx, my] = W2S(...this.pos(c, (c.s.length - 1) / 2)), f = clamp(c.hp / (c.pr.hp || 1), 0, 1), dup = c.cp && c.cp.length === c.s.length;
         const R = ((c.s.length - 1) / 2 * O_D + O_PW + O_R) * z; // круг, который матрица заметает, вращаясь
         const top = Math.min(...c.s.flatMap((_, i) => [W2S(...this.pos(c, i))[1], W2S(...this.slot(c, i))[1]])) - O_R * z - 4; // над верхней буквой
-        const d = c.held ? 0 : mouse.has && !mouse.idle ? Math.hypot(mouse.x - mx, mouse.y - my) : Infinity;
+        if (c.held) { this.tapC = c; this.tapT = G.T; } // на сенсоре наведения нет: коснулся — свойства держатся O_PIN с (урок 133)
+        const pin = isTouch() && this.tapC === c && G.T - (this.tapT ?? -1e9) < O_PIN;
+        const d = c.held || pin ? 0 : mouse.has && !mouse.idle ? Math.hypot(mouse.x - mx, mouse.y - my) : Infinity;
         if (d < R && d < hd) { hd = d; this.hov = { c, x: mx, y: top - 10, f, a }; }
         const w = (c.s.length - 1) * O_D * z; ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .12 * a); ctx.fillRect(mx - w / 2, top - 7, w, 2.5);
         ctx.fillStyle = rgb(f < .3 ? [255, 140, 110] : [140, 235, 170], .7 * a); ctx.fillRect(mx - w / 2, top - 7, w * f, 2.5);

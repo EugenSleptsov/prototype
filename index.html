@@ -28,7 +28,7 @@
   #tbar button{width:56px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#0b0f1ccc;color:#dde3f0;font:inherit;font-size:17px;touch-action:none;padding:0}
   body.touch #shop{left:max(12px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - max(12px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)) - 108px);justify-content:flex-start}
   /* узкий сенсорный экран: лавка — одна строка с прокруткой, а не 2–3 ряда поверх поля */
-  @media (max-width:700px){body.touch #shop{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:auto}body.touch #shop::-webkit-scrollbar{display:none}body.touch #shop button{flex:0 0 auto}body.touch #shop i{max-width:118px}body.touch #shop em{max-width:84px}}
+  @media (max-width:700px){body.touch #shop{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:auto}body.touch #shop::-webkit-scrollbar{display:none}body.touch #shop button{flex:0 0 auto}body.touch #shop i{max-width:118px}body.touch #shop em{max-width:84px}body.touch #shop button:not(.sec) b{grid-column:2/4;grid-row:1}body.touch #shop button:not(.sec) i{grid-column:2/4;grid-row:2}} /* название над описанием: цена не уезжает за край (урок 133) */
   #t-drop{border-color:#ff9a8a88!important;color:#ffb4a8!important}
   #t-drop.hot{background:#ff9a8a55!important;border-color:#ffb4a8!important;transform:scale(1.12)}
   body.touch .mo{display:none}
@@ -439,7 +439,7 @@
     #shop em{font-size:14px;padding-left:6px;white-space:normal;max-width:110px;text-align:right}
     #codex{transform:scale(.85);transform-origin:top right}
   }
-  @media (max-width:700px){#shop button.sec b{display:none}#card{left:12px;right:12px;transform:none;max-width:none;padding:8px 12px}#card .cn{font-size:17px}#card .cf{font-size:14px}}
+  @media (max-width:700px){#shop button.sec b{font-size:12px;white-space:normal;max-width:92px;line-height:1.15} /* название на телефоне остаётся (урок 133): без него «☀ 30 ✦» не прочесть */ #card{left:12px;right:12px;transform:none;max-width:none;padding:8px 12px}#card .cn{font-size:17px}#card .cf{font-size:14px}}
   body.touch #shop .k{display:none}
   #shop.nokeys .k{display:none} /* номера клавиш — после первой покупки: сначала пойми, что это лавка */
   #epoch .st{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
@@ -639,23 +639,23 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=267"></script>
-<script src="js/gestures.js?v=267"></script>
-<script src="js/audio.js?v=267"></script>
-<script src="js/core.js?v=267"></script>
-<script src="js/universe.js?v=267"></script>
-<script src="js/codex.js?v=267"></script>
-<script src="js/sling.js?v=267"></script>
-<script src="js/s0_quarks.js?v=267"></script>
-<script src="js/s_particles.js?v=267"></script>
-<script src="js/s1_nuclei.js?v=267"></script>
-<script src="js/s_stars.js?v=267"></script>
-<script src="js/s2_atoms.js?v=267"></script>
-<script src="js/s3_molecules.js?v=267"></script>
-<script src="js/s4_organics.js?v=267"></script>
-<script src="js/s5_rna.js?v=267"></script>
-<script src="js/online.js?v=267"></script>
-<script src="js/telemetry.js?v=267"></script>
-<script src="js/main.js?v=267"></script>
+<script src="js/util.js?v=268"></script>
+<script src="js/gestures.js?v=268"></script>
+<script src="js/audio.js?v=268"></script>
+<script src="js/core.js?v=268"></script>
+<script src="js/universe.js?v=268"></script>
+<script src="js/codex.js?v=268"></script>
+<script src="js/sling.js?v=268"></script>
+<script src="js/s0_quarks.js?v=268"></script>
+<script src="js/s_particles.js?v=268"></script>
+<script src="js/s1_nuclei.js?v=268"></script>
+<script src="js/s_stars.js?v=268"></script>
+<script src="js/s2_atoms.js?v=268"></script>
+<script src="js/s3_molecules.js?v=268"></script>
+<script src="js/s4_organics.js?v=268"></script>
+<script src="js/s5_rna.js?v=268"></script>
+<script src="js/online.js?v=268"></script>
+<script src="js/telemetry.js?v=268"></script>
+<script src="js/main.js?v=268"></script>
 </body>
 </html>

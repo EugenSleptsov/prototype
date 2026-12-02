@@ -1101,7 +1101,7 @@ const Uni = {
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     // над лавкой (она бывает в два ряда) и не налезая на сетку кодекса сверху
     const sh = byId('shop'), cx = byId('codex');
-    const bot = Math.max(G.W <= 700 ? 96 : 110, sh.style.display === 'none' ? 0 : G.H - sh.getBoundingClientRect().top + 10);
+    const bot = Math.max(G.W <= 700 ? 96 : 110, sh.style.display === 'none' ? 0 : G.H - sh.getBoundingClientRect().top + 48); // и над строками уровня над лавкой (часы, остаток: до двух рядов, урок 133)
     const cb = cx.style.display === 'none' ? 0 : cx.getBoundingClientRect().bottom;
     el.style.bottom = bot + 'px'; el.style.maxHeight = Math.max(60, G.H - cb - 10 - bot) + 'px';
     el.style.display = '';
