@@ -831,7 +831,7 @@ const Mols = {
   update(dt, act) {
     const live = act && G.started;
     this.t += dt; this.lowEMsgT -= dt;
-    if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; P.vx = P.vy = 0; }
+    if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; P.vx = P.vy = 0; }
     if (live && !this.broughtShown && !G.prev) { // итог «Атомов» — в бульоне: сколько твоих C, N, O (подольше обычного всплывающего)
       this.broughtShown = true; const [a, b] = this.broughtLine();
       this.float(P.x, P.y + 2.5, a, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;
@@ -860,8 +860,9 @@ const Mols = {
     }
     if (act) this.magnet(dt);
     this.collide();
+    if (this.ignite >= 0) this.ignite += dt; // вспышка коллапса — и на ленте перехода, когда уровень уже уходит (урок 135)
+    if (!live) return; // дальше — только у идущего уровня: на переходе часы и события стоят
     for (const mol of this.m.slice()) if (mol.unst != null && !mol.dead && this.t >= mol.unst) this.decay(mol); // неустойчивое распадается
-    if (!live) return;
     if (this.doneAt === null) {
       this.autoChem(dt);
       this.tide(dt);
@@ -872,7 +873,6 @@ const Mols = {
       if (this.steps().every(s => s.d)) this.finish(false);
       else if (this.rest() <= 0) this.finish(true);
     }
-    if (this.ignite >= 0) this.ignite += dt;
     if (this.endWait > 0 && (this.endWait -= dt) <= 0) this.endNow();
   },
   // сколько секунд до коллапса облака

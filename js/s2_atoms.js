@@ -519,7 +519,7 @@ const Atoms = {
   update(dt, act) {
     const live = act && G.started;
     this.t += dt; this.Ta = Math.max(.1, 1 - this.t / 120);
-    if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; }
+    if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; }
     // что из твоей звезды — каждый забег (не урок, а итог прошлого уровня); кузница — после этой строки
     if (live && this.origin && this.clock > 1.5 && !this.msgs.has('origin')) { this.msgs.add('origin'); msg(this.origin); }
     if (live && this.eForge && this.clock > (this.origin ? 6.5 : 1.5)) this.once('forge', `Кузница частиц: +${this.eForge} холодных e⁻ из распадов μ и τ`);

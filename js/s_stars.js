@@ -338,7 +338,7 @@ const Stars = {
     for (const o of this.o) {
       if (o.dead) continue;
       o.age += dt; o.nb -= dt; o.rot += dt * .6;
-      if (o.Z === 4 && (o.life -= o.held ? dt * .5 : dt) <= 0) { o.held = false; this.beSplit(o, '⁸Be → 2 ⁴He'); continue; } // и в руке живёт миг (вдвое дольше — успеть прицелиться)
+      if (o.Z === 4 && live && (o.life -= o.held ? dt * .5 : dt) <= 0) { o.held = false; this.beSplit(o, '⁸Be → 2 ⁴He'); continue; } // и в руке живёт миг (вдвое дольше — успеть прицелиться)
       if (o.held) continue;
       if (this.doneAt !== null) { const k = Math.exp(-dt * 1.5); o.vx *= k; o.vy *= k; } // выброс сверхновой тормозит и остывает
       else if (o.fly > 0) { if ((o.fly -= dt) <= 0) o.thrown = null; }
@@ -436,7 +436,7 @@ const Stars = {
   update(dt, act) {
     const live = act && G.started;
     this.t += dt;
-    if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; P.vx = P.vy = 0; }
+    if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; P.vx = P.vy = 0; }
     if (live && !this.yShown && !G.prev) { // итог «Ядер» — в облаке: сколько в нём гелия (подольше обычного всплывающего)
       const y = Math.round(/** @type {number} */ (this.Yin) * 100), cut = y > Math.round(this.heP * 100);
       this.yShown = true; this.float(P.x, P.y + 2.5, `${this.ownGas ? `твои ядра ×${CARRY_K.stars} · ` : ''}гелий из «Ядер»: ${y} %${cut ? ` — в облаке ${Math.round(this.heP * 100)} %: водород нужен азоту` : ''}`, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;

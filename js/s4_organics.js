@@ -198,7 +198,7 @@ const Orgs = {
   update(dt, act) {
     const live = act && G.started;
     this.t += dt;
-    if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; }
+    if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; }
     if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot(this.near(), 'Основания и остовы', 'основания A, U, G, C сами не сцепляются. Брось букву в остов, сахар с фосфатом, со светлой дуги: выйдет нуклеотид'); }
     if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой тоже нуклеотид, но в цепочке РНК он даст слабое звено. Итог бульона считает ровные и кривые отдельно'); } }
     for (const f of this.floats) f.t += dt;

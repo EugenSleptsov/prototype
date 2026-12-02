@@ -419,7 +419,7 @@ const Rna = {
   update(dt, act) {
     const live = act && G.started;
     this.t += dt;
-    if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; }
+    if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; }
     { // камера — в луже: дальше берега пусто (урок 134, REVIEW_NEON_6 «Органика» №8)
       const dx = P.x - this.C.x, dy = P.y - this.C.y, d = Math.hypot(dx, dy), lim = O_POOL * O_CAM;
       if (d > lim) { P.x = this.C.x + dx / d * lim; P.y = this.C.y + dy / d * lim; P.vx = P.vy = 0; }
