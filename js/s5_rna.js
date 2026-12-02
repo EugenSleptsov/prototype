@@ -13,8 +13,8 @@
      переходит в копию), в тепле кривой в цепочке может распасться на букву и остов и порвать её; свободный кривой
      в тепле распадается всегда. Лужа собирает вслепую: половина кривых. Собирать буквы учит «Органика»: здесь лужа
      собирает все четыре сама с начала.
-     В каждой луже одна пара букв частая, другая редкая: копия ест те же буквы, так что матрица из редких крепкая,
-     но букв на восемь копий может не хватить. Счёт оснований — над лавкой.
+     В каждой луже одна пара букв частая, другая редкая: копия ест те же буквы, так что на матрицу из редких
+     букв на восемь копий может не хватить (из G и C она крепче, из A и U — быстрее и хрупче). Счёт оснований — над лавкой.
    - Нуклеотид в нуклеотид — связь: цепочка. Нуклеотид в конец цепочки (3′, кольцо) — цепочка длиннее.
    - Цепочка из O_TPL и длиннее — матрица: вдоль неё встают пары, по одной от начала. A пара только U, G — только C;
      не та буква отскакивает. Достроил все пары — двойная нить.
@@ -131,7 +131,7 @@ const Rna = {
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
     if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: бей со светлой дуги`, [255, 170, 110], 13); } else this.st.crookAuto++; }
     else if (me) {
-      const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += 1; Tips.did('rna:nt');
+      const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += 1;
       this.float(x, y - 1.5, fresh ? `нуклеотид ${l}: дальше лужа соберёт сама` : `нуклеотид ${l}`, NT[l], 13);
       this.spot(n, 'Нуклеотид', 'основание, сахар и фосфат. Фосфат цепляет сахар соседа: так растёт цепочка');
     } else this.st.ntAuto++;
@@ -154,6 +154,7 @@ const Rna = {
   feed(dt) {
     for (const c of this.ch) {
       if (c.dead || !this.isTpl(c)) continue;
+      if (this.n.length >= O_FULL) return; // матриц много: каждое рождение смотрит, есть ли место (урок 142)
       if ((c.feedT = (c.feedT || 0) + dt * (c.cp && c.cp.length === c.s.length ? 2 : 1)) < O_FEED) continue;
       c.feedT = 0;
       const [x, y] = this.pos(c, Math.floor(Math.random() * c.s.length)), a = Math.random() * TAU, l = PAIR[c.s[Math.floor(Math.random() * c.s.length)]];
@@ -271,16 +272,17 @@ const Rna = {
   // t — через сколько секунд (пунктир): цепочка повернётся на вращение × t, туда и бить
   // части нуклеотида (основание, остов) и готовое (нуклеотид, цепочка) друг друга не задевают — проходят насквозь
   // (автор 02.12: «основы нуклеотидов и остовы не должны задевать готовые нуклеотиды, сейчас они спотыкаются»)
-  touch(b, x, y, t = 0) {
+  // N, C — среди кого искать (predict сужает до тех, кто у линии броска)
+  touch(b, x, y, t = 0, N = this.n, C = this.ch) {
     const r2 = (2 * O_R) * 1.05, part = b.k === 'b' || b.k === 's';
-    if (!part) for (const c of this.ch) {
+    if (!part) for (const c of C) {
       if (c.dead || c === b) continue;
       const a = c.a + (c.held ? 0 : c.w * t), j = this.nextSlot(c);
       if (j >= 0) { const [sx, sy] = this.slot(c, j, a); if (Math.hypot(sx - x, sy - y) < r2 * 1.15) return { t: 'pair', o: c, i: j, x: sx, y: sy }; }
       if (!c.cp && c.s.length < O_MAX) { const [ex, ey] = this.pos(c, c.s.length, a), [lx, ly] = this.pos(c, c.s.length - 1, a); if (Math.hypot(ex - x, ey - y) < r2 * 1.1 || Math.hypot(lx - x, ly - y) < r2 * .9) return { t: 'end', o: c, i: c.s.length, x: ex, y: ey }; }
       for (let i = 0; i < c.s.length; i++) { const [px, py] = this.pos(c, i, a); if (Math.hypot(px - x, py - y) < r2) return { t: 'side', o: c, i, x: px, y: py }; }
     }
-    for (const o of this.n) if (o !== b && this.idle(o) && (o.k === 'nt') === !part && Math.hypot(o.x - x, o.y - y) < r2) return { t: 'nt', o, i: 0, x: o.x, y: o.y, bx: x, by: y, tt: t };
+    for (const o of N) if (o !== b && this.idle(o) && (o.k === 'nt') === !part && Math.hypot(o.x - x, o.y - y) < r2) return { t: 'nt', o, i: 0, x: o.x, y: o.y, bx: x, by: y, tt: t };
     return null;
   },
   // вердикт удара: [подпись, цвет, получится ли]
@@ -304,16 +306,23 @@ const Rna = {
     }
     if (v < O_EA) return ['слабо: оттянуть сильнее', [255, 200, 110], false];
     if (b.cr || (h.t === 'nt' && h.o.cr)) return h.t === 'end' ? [`криво: ${h.o.s.length + 1}-й, слабое звено`, [255, 170, 110], true] : [`криво: связь ${b.l}–${h.o.l} слабая`, [255, 170, 110], true];
-    return h.t === 'end' ? [`в цепочку: ${h.o.s.length + 1}-й`, [140, 240, 170], true] : [`связь ${b.l}–${h.o.l}`, [140, 240, 170], true];
+    // что выйдет за звено — до броска: свойство решает, какую букву брать (урок 142)
+    const p = h.t === 'end' ? h.o.s[h.o.s.length - 1] : b.l, q = h.t === 'end' ? b.l : h.o.l, lk = `${p}–${q}: ${LINK[linkK(p, q)].n}`;
+    if (h.t === 'end' && h.o.kr[h.o.s.length - 1]) return [`в цепочку: ${h.o.s.length + 1}-й, к кривому: звено слабое`, [255, 170, 110], true];
+    return h.t === 'end' ? [`в цепочку: ${h.o.s.length + 1}-й · ${lk}`, [140, 240, 170], true] : [`связь ${lk}`, [140, 240, 170], true];
   },
+  // кто у линии броска: полёт прямой, дальше v·dt·k / (1 − k) тело не улетит; R — сколько до центра (урок 142: перебор 240 тел
+  // на каждом из 200 шагов стоил 6–7 мс)
+  nearLine: Orgs.nearLine,
   predict(b, vx, vy) {
     const pts = [[b.x, b.y]], dt = 1 / 60, k = Math.exp(-this.damp() * dt);
     if (b.s) { let x = b.x, y = b.y, ux = vx, uy = vy; for (let n = 0; n < 120; n++) { x += ux * dt; y += uy * dt; ux *= k; uy *= k; if (n % 4 === 3) pts.push([x, y]); } return { pts, x, y, label: 'передвинуть цепочку', c: [200, 205, 225], hit: false }; }
     let x = b.x, y = b.y, ux = vx, uy = vy;
+    const at = this.nearLine(b, vx, vy, k), N = this.n.filter(o => at(o, 2.2 * O_R)), C = this.ch.filter(c => at(c, (c.s.length + 1) / 2 * O_D + O_PW + 3 * O_R));
     for (let n = 0; n < 200; n++) {
       x += ux * dt; y += uy * dt; ux *= k; uy *= k;
       if (n % 4 === 3) pts.push([x, y]);
-      const h = this.touch(b, x, y, (n + 1) * dt);
+      const h = this.touch(b, x, y, (n + 1) * dt, N, C);
       if (h) { pts.push([x, y]); const [label, c] = this.verdict(b, h, Math.hypot(ux, uy)); return { pts, x: h.x, y: h.y, label, c, hit: true }; }
     }
     return { pts, x, y, label: '', c: [200, 205, 225] };
@@ -336,15 +345,15 @@ const Rna = {
     if (h.t === 'nt') { // две буквы — цепочка
       h.o.dead = true; const a = Math.atan2(h.o.y - b.y, h.o.x - b.x);
       const c = this.newChain([b.l, h.o.l], (b.x + h.o.x) / 2, (b.y + h.o.y) / 2, a, me, 0, [!!b.cr, !!h.o.cr]); this.linkNote(c, 1); c.vx = (b.vx + h.o.vx) * .15; c.vy = (b.vy + h.o.vy) * .15; c.hand = me ? 1 : 0;
-      this.st.bonds++; if (me) this.kn += 1; else Uni.pay(this, 'clay', 1); fxRing(h.x, h.y, 1.5, [140, 240, 170], 6, .4);
+      this.st.bonds++; if (me) { this.kn += 1; Tips.did('rna:bond'); } else Uni.pay(this, 'clay', 1); fxRing(h.x, h.y, 1.5, [140, 240, 170], 6, .4);
       this.float(h.x, h.y - 1.5, `${b.l}–${h.o.l}: цепочка`, [140, 240, 170], 13);
       this.spot(c, 'Цепочка', 'цепочка растёт с одного конца, где кольцо: бросай туда');
     } else if (h.t === 'end') {
       const c = h.o; c.s.push(b.l); c.kr.push(!!b.cr); c.x += Math.cos(c.a) * O_D / 2; c.y += Math.sin(c.a) * O_D / 2; // середина сдвигается: стоящие буквы на местах
       const was = c.pr.hp; c.pr = this.props(c); c.hp += c.pr.hp - was; this.linkNote(c, c.s.length - 1);
-      this.st.ext++; if (me) { this.kn += 1; c.mine = true; } else Uni.pay(this, 'clay', 1); this.st.long = Math.max(this.st.long, c.s.length);
+      this.st.ext++; if (me) { this.kn += 1; c.mine = true; Tips.did('rna:grow'); } else Uni.pay(this, 'clay', 1); this.st.long = Math.max(this.st.long, c.s.length);
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
-      if (me && !Spot.had('Редкие буквы') && this.poor.includes(b.l)) { const sk = this.stock().n; this.spot(c, 'Редкие буквы', `${this.poor.join(' и ')} мало (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}), ${this.rich.join(' и ')} много. Копия тратит буквы, как в матрице: из редких крепче, но на восемь копий может не хватить. Счёт над лавкой`); }
+      if (me && !Spot.had('Редкие буквы') && this.poor.includes(b.l)) { const sk = this.stock().n; this.spot(c, 'Редкие буквы', `${this.poor.join(' и ')} мало (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}), ${this.rich.join(' и ')} много. Копия тратит буквы, как в матрице: из редких ${this.poor.includes('G') ? 'крепче' : 'быстрее, но хрупче'}, и на восемь копий может не хватить. Счёт над лавкой`); }
       if (c.s.length === O_TPL) {
         this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); if (me) this.kn += 5;
         this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом. К её буквам встают пары: A к U, G к C`);
@@ -353,7 +362,7 @@ const Rna = {
       // пара к кривому через раз выходит кривой: изъян матрицы переходит в копию
       const c = h.o, ck = !!b.cr || (c.kr[h.i] && Math.random() < O_CROOK_COPY); (c.cp || (c.cp = [])).push(b.l); (c.cpk || (c.cpk = [])).push(ck); this.st.pairs++;
       if (ck) { this.st.crookCopy++; if (inView(h.x, h.y, 0)) this.float(h.x, h.y - 1.5, b.cr ? 'кривая пара: слабое звено копии' : `напротив кривого ${c.s[h.i]}: копия кривая`, [255, 170, 110], 12); }
-      if (me) { this.kn += 2; this.st.hand++; c.cph = (c.cph || 0) + 1; } else { this.st.auto++; Uni.pay(this, 'pair', 1); } // автоматика — через закон, на прилёте (урок 124)
+      if (me) { this.kn += 2; this.st.hand++; Tips.did('rna:pair'); c.cph = (c.cph || 0) + 1; } else { this.st.auto++; Uni.pay(this, 'pair', 1); } // автоматика — через закон, на прилёте (урок 124)
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
       if (c.cp.length === c.s.length) {
         this.st.dup++; if (!c.bad && c.cph === c.s.length) this.st.cleanDup++; if (c.cph) this.kn += 10; Sfx.play('upgrade'); // ★ и ✦ — копии с твоей рукой
@@ -531,7 +540,7 @@ const Rna = {
   endNow() { if (G.stageI < STAGES.length - 1) { this.advanced = true; advance(); return; } Tally.show(this); endGame(this.endText()); },
   endText() {
     return (this.failed ? `Лужа высохла: твоего рода ${this.kin()} из ${O_GOAL}` : `Мир РНК: ${this.kin()} цепочек твоего рода`) +
-      ` · копий ${this.st.split}, пар ${this.st.pairs} (рогаткой ${this.st.hand}). Следующий уровень, протоклетки (мембраны), ещё в разработке.`;
+      ` · копий ${this.st.split}, пар ${this.st.pairs} (рогаткой ${this.st.hand}).`; // что дальше — строкой экрана конца (index.html)
   },
   endArt() {
     const c = this.ch.filter(c => !c.dead && this.isTpl(c)).sort((a, b) => b.s.length - a.s.length)[0]; if (!c) return null;
@@ -593,7 +602,10 @@ const Rna = {
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 4, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   tally() { return { name: 'Мир РНК', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['твоего рода', `${this.kin()} / ${O_GOAL}`], ['копий', this.st.split], ['пар рогаткой', this.st.hand], ['пар Вселенной', this.st.auto]], auto: [this.st.auto, this.st.auto + this.st.hand], stars: this.stars }; },
-  cheat() { this.cheated = true; this.st.bonds++; this.st.long = O_TPL; this.st.dup++; this.st.split++; this.res.add('pair'); },
+  cheat() {
+    this.cheated = true; this.st.bonds++; this.st.long = Math.max(this.st.long, O_TPL); this.st.dup++; this.st.split++; this.res.add('pair');
+    for (let i = this.kin(); i < O_GOAL; i++) { const a = i * TAU / O_GOAL; this.newChain([...'GACAU'], this.C.x + Math.cos(a) * 14, this.C.y + Math.sin(a) * 14, a, true, 1); }
+  },
 
   // ---------- рисование ----------
   draw(al) {
@@ -607,8 +619,8 @@ const Rna = {
       if (c.held) ring(...W2S(c.x, c.y), (c.s.length * O_D / 2 + O_R) * z, GOLD, .7 * al, 2);
       if (tpl && c.mine) glow(...W2S(...this.pos(c, (c.s.length - 1) / 2)), c.s.length * O_D * z * .7, [140, 235, 170], .1 * a);
       for (let i = 1; i < P0.length; i++) { // звено: толщина — прочность, цвет — свойство (крепкое голубое, быстрое жёлтое, особое — бирюза)
-        const k = LINK[linkK(c.s[i - 1], c.s[i])], col = k.fx ? [130, 220, 255] : k.hp >= 2.5 ? [200, 215, 255] : [255, 225, 150];
-        line(P0[i - 1][0], P0[i - 1][1], P0[i][0], P0[i][1], col, .85 * a, Math.max(1.2, .14 * k.hp * z));
+        const k = LINK[linkK(c.s[i - 1], c.s[i])], w = this.crK(c, i), col = w < 1 ? [255, 150, 90] : k.fx ? [130, 220, 255] : k.hp >= 2.5 ? [200, 215, 255] : [255, 225, 150];
+        line(P0[i - 1][0], P0[i - 1][1], P0[i][0], P0[i][1], col, .85 * a, Math.max(1.2, .14 * k.hp * w * z)); // с кривым — тоньше и рыжее
       }
       if (tpl && onScreen(...P0[0], 40)) { // свойства матрицы и сколько прочности осталось
         const [mx, my] = W2S(...this.pos(c, (c.s.length - 1) / 2)), f = clamp(c.hp / (c.pr.hp || 1), 0, 1), dup = c.cp && c.cp.length === c.s.length;
@@ -688,32 +700,22 @@ const Rna = {
   drawHint(al) {
     const near = (/** @type {any[]} */ L, /** @type {number} */ x, /** @type {number} */ y) => L.sort((u, v) => Math.hypot(u.x - x, u.y - y) - Math.hypot(v.x - x, v.y - y))[0];
     const free = () => this.n.filter(o => this.idle(o) && o.k === 'nt' && !o.cr && o.age > .5 && onScreen(...W2S(o.x, o.y), -20));
-    if (this.made.size < 4 && this.st.bonds === 0) { // сначала нуклеотиды: буква в кольце → остов
-      const fb = this.n.filter(o => this.idle(o) && o.k === 'b' && o.age > .5 && onScreen(...W2S(o.x, o.y), -20)), nw = fb.filter(o => !this.made.has(o.l));
-      const o = Pin.get('org:b', q => this.n.includes(q) && !this.made.has(q.l) && onScreen(...W2S(q.x, q.y), -20), () => near(nw.length ? nw : fb, P.x, P.y));
-      if (!o || !Tips.ok('rna:nt')) return;
-      const to = Pin.get('org:s', q => this.n.includes(q) && this.idle(q), () => near(this.n.filter(q => this.idle(q) && q.k === 's' && !(q.res && q.res.fly)), o.x, o.y));
-      const [sx, sy] = W2S(o.x, o.y); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * al, 2);
-      tipLine(`собери ${NT_L.filter(l => !this.made.has(l)).join(', ')}: букву в кольце брось в остов со светлой дуги`, al);
-      if (to) { const [tx, ty] = W2S(to.x, to.y); if (onScreen(tx, ty, 0)) ghostSling(sx, sy, tx, ty, al); }
-      return;
-    }
     if (this.st.bonds === 0) {
       const o = Pin.get('org:o', o => this.n.includes(o) && onScreen(...W2S(o.x, o.y), -20), () => near(free(), P.x, P.y));
-      if (!o || !Tips.ok('rna:sling')) return;
+      if (!o || !Tips.ok('rna:bond')) return;
       const to = Pin.get('org:to', q => q !== o && this.n.includes(q), () => near(free().filter(q => q !== o), o.x, o.y));
       const [sx, sy] = W2S(o.x, o.y); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * al, 2);
       tipLine('нуклеотид в кольце: оттянуть, отпустить в другой', al);
       if (to) { const [tx, ty] = W2S(to.x, to.y); if (onScreen(tx, ty, 0)) ghostSling(sx, sy, tx, ty, al); }
       return;
     }
-    if (this.st.tear === 0 && this.st.long >= O_TPL && this.ch.length >= 2 && Tips.ok('rna:tear')) { // лишняя цепочка мешает: зажать на связи — разорвать
-      const best = this.ch.reduce((u, v) => v.s.length > u.s.length ? v : u);
-      const x = Pin.get('org:tear', q => !q.dead && this.ch.includes(q) && q !== best && onScreen(...W2S(q.x, q.y), -20), () => near(this.ch.filter(q => q !== best && onScreen(...W2S(q.x, q.y), -20)), P.x, P.y));
-      if (x) { const [p, q] = [this.pos(x, 0), this.pos(x, 1)], [bx, by] = W2S((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); tipLine('лишняя цепочка: зажать связь, разорвать', al); ghostLong(bx, by, al); return; }
+    if (this.st.tear === 0 && this.st.long >= O_TPL) { // лишняя цепочка мешает: зажать на связи — разорвать; матрицы не лишние (урок 142)
+      const spare = (/** @type {any} */ q) => !q.dead && this.ch.includes(q) && !this.isTpl(q) && onScreen(...W2S(q.x, q.y), -20);
+      const x = Pin.get('org:tear', spare, () => near(this.ch.filter(spare), P.x, P.y));
+      if (x && Tips.ok('rna:tear')) { const [p, q] = [this.pos(x, 0), this.pos(x, 1)], [bx, by] = W2S((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); tipLine('лишняя цепочка: зажать связь, разорвать', al); ghostLong(bx, by, al); return; }
     }
     const c = Pin.get('org:c', c => !c.dead && this.ch.includes(c) && (this.st.long < O_TPL ? !c.cp && c.s.length < O_MAX : this.nextSlot(c) >= 0), () => this.st.long < O_TPL ? near(this.ch.filter(c => !c.dead && !c.cp), P.x, P.y) : this.ch.find(c => this.nextSlot(c) >= 0));
-    if (!c || this.st.dup > 0 || !Tips.ok('rna:grow')) return;
+    if (!c || this.st.dup > 0 || !Tips.ok(this.st.long < O_TPL ? 'rna:grow' : 'rna:pair')) return;
     if (this.st.long < O_TPL) { const [ex, ey] = W2S(...this.pos(c, c.s.length)); ring(ex, ey, O_R * cam.z + 8, GOLD, .8 * al, 2); tipLine(`нуклеотиды в кольцо на конце: до ${O_TPL}`, al); }
     else { const j = this.nextSlot(c), [sx, sy] = W2S(...this.slot(c, j)); ring(sx, sy, O_R * cam.z + 8, GOLD, .8 * al, 2); tipLine(`напротив ${c.s[j]} нужна ${PAIR[c.s[j]]}: брось ${PAIR[c.s[j]]} в кольцо`, al); }
   },

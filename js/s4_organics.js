@@ -104,7 +104,7 @@ const Orgs = {
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
     if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: бей со светлой дуги`, [255, 170, 110], 13); } else this.st.crookAuto++; }
     else if (me) {
-      const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += S_KN; Tips.did('organics:nt');
+      const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += S_KN; Tips.did('organics:nt:' + l); Tips.did('organics:nt');
       this.float(x, y - 1.5, fresh ? `нуклеотид ${l}: новая буква` : `нуклеотид ${l} · +${S_KN} ✦`, NT[l], 13);
       this.spot(n, 'Нуклеотид', 'основание, сахар и фосфат вместе. Из нуклеотидов потом сложатся цепочки РНК');
     } else this.st.ntAuto++;
@@ -116,11 +116,12 @@ const Orgs = {
     for (const b of this.n) { if (!this.idle(b) || b.k !== 'b' || !this.made.has(b.l)) continue; for (const s of S) { const d = Math.hypot(b.x - s.x, b.y - s.y); if (d < bd) { bd = d; best = [b, s]; } } }
     if (!best) return;
     const [b, s] = best; s.res = b;
-    if (this.flyTo(b, () => s.dead || s.held ? null : [s.x, s.y], () => {
+    this.flyTo(b, () => s.dead || s.held ? null : [s.x, s.y], () => {
       if (s.dead || b.dead) return;
       const n = this.assemble(b, s, false, Math.random() < O_CROOK);
+      Uni.pay(this, 'self', 1); // на прилёте: недолетевшее не платит (урок 124)
       this.spot(n, 'Самосборка', 'твои буквы лужа теперь собирает сама, вслепую: половина выходит кривой. Новые буквы: сначала руками');
-    })) Uni.pay(this, 'self', 1);
+    });
   },
   // «Сахар»: букв больше, чем остовов, — рядом со свободной буквой рождается остов, подплывает и собирает нуклеотид вслепую
   autoSugar() {
@@ -128,10 +129,11 @@ const Orgs = {
     if (B.length <= ns) return; // остовов хватает: их соберёт лужа или рука
     const b = B[Math.floor(Math.random() * B.length)], a = Math.random() * TAU;
     const s = this.addPart('s', '', b.x + Math.cos(a) * 3, b.y + Math.sin(a) * 3); s.age = 0;
-    Uni.pay(this, 'sugar', 1); this.st.sugar++;
+    this.st.sugar++;
     this.flyTo(s, () => this.idle(b) ? [b.x, b.y] : null, () => {
       if (s.dead || b.dead || !this.idle(b)) return;
       const n = this.assemble(b, s, false, Math.random() < O_CROOK);
+      Uni.pay(this, 'sugar', 1);
       this.spot(n, 'Сахар', 'Вселенная варит остов к свободной букве и собирает нуклеотид вслепую: половина выходит кривой');
     });
   },
@@ -164,9 +166,10 @@ const Orgs = {
   launch(b, vx, vy) { b.held = false; b.vx = vx; b.vy = vy; b.thrown = 0; },
   // во что попадёт часть, летящая из (x, y): другая часть {t: 'nt', o, x, y, bx, by, tt} или null; нуклеотиды — насквозь
   // tt — через сколько секунд (пунктир): остов повернётся на вращение × tt, метку ловить там
-  touch(b, x, y, t = 0) {
+  // N — среди кого искать (predict сужает до тех, кто у линии броска)
+  touch(b, x, y, t = 0, N = this.n) {
     const r2 = (2 * O_R) * 1.05;
-    for (const o of this.n) if (o !== b && this.idle(o) && o.k !== 'nt' && Math.hypot(o.x - x, o.y - y) < r2) return { t: 'nt', o, x: o.x, y: o.y, bx: x, by: y, tt: t };
+    for (const o of N) if (o !== b && this.idle(o) && o.k !== 'nt' && Math.hypot(o.x - x, o.y - y) < r2) return { t: 'nt', o, x: o.x, y: o.y, bx: x, by: y, tt: t };
     return null;
   },
   // вердикт удара: [подпись, цвет, получится ли]
@@ -176,13 +179,21 @@ const Orgs = {
     if (ks === 'bb') return ['буквы не сцепляются: нужен остов', [200, 205, 225], false];
     return ['остову нужна буква', [200, 205, 225], false];
   },
+  // кто у линии броска: полёт прямой, дальше v·dt·k / (1 − k) тело не улетит; R — сколько до центра (урок 142: перебор 240 тел
+  // на каждом из 200 шагов стоил 6–7 мс)
+  /** @param {any} b @param {number} vx @param {number} vy @param {number} k @returns {(o: any, R: number) => boolean} */
+  nearLine(b, vx, vy, k) {
+    const L = Math.hypot(vx, vy) / 60 / (1 - k) + 1, V = Math.hypot(vx, vy) || 1, nx = vx / V, ny = vy / V;
+    return (o, R) => { const dx = o.x - b.x, dy = o.y - b.y, t = clamp(dx * nx + dy * ny, 0, L); return Math.hypot(dx - nx * t, dy - ny * t) < R; };
+  },
   predict(b, vx, vy) {
     const pts = [[b.x, b.y]], dt = 1 / 60, k = Math.exp(-this.damp() * dt);
     let x = b.x, y = b.y, ux = vx, uy = vy;
+    const at = this.nearLine(b, vx, vy, k), N = this.n.filter(o => at(o, 2.2 * O_R));
     for (let n = 0; n < 200; n++) {
       x += ux * dt; y += uy * dt; ux *= k; uy *= k;
       if (n % 4 === 3) pts.push([x, y]);
-      const h = this.touch(b, x, y, (n + 1) * dt);
+      const h = this.touch(b, x, y, (n + 1) * dt, N);
       if (h) { pts.push([x, y]); const [label, c] = this.verdict(b, h, Math.hypot(ux, uy)); return { pts, x: h.x, y: h.y, label, c, hit: true }; }
     }
     return { pts, x, y, label: '', c: [200, 205, 225] };
@@ -376,7 +387,7 @@ const Orgs = {
     const near = (/** @type {any[]} */ L, /** @type {number} */ x, /** @type {number} */ y) => L.sort((u, v) => Math.hypot(u.x - x, u.y - y) - Math.hypot(v.x - x, v.y - y))[0];
     const fb = this.n.filter(o => this.idle(o) && o.k === 'b' && o.age > .5 && onScreen(...W2S(o.x, o.y), -20)), nw = fb.filter(o => !this.made.has(o.l));
     const o = Pin.get('org:b', q => this.n.includes(q) && this.idle(q) && (this.made.size >= 4 || !this.made.has(q.l)) && onScreen(...W2S(q.x, q.y), -20), () => near(nw.length ? nw : fb, P.x, P.y));
-    if (!o || !Tips.ok('organics:nt')) return;
+    if (!o || !Tips.ok(this.made.size < 4 ? 'organics:nt:' + o.l : 'organics:nt')) return; // своя на каждую букву: две первые не гасят остальные (урок 142)
     const to = Pin.get('org:s', q => this.n.includes(q) && this.idle(q), () => near(this.n.filter(q => this.idle(q) && q.k === 's' && !(q.res && q.res.fly)), o.x, o.y));
     const [sx, sy] = W2S(o.x, o.y); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * al, 2);
     tipLine(this.made.size < 4 ? `собери ${NT_L.filter(l => !this.made.has(l)).join(', ')}: букву в кольце брось в остов со светлой дуги` : 'букву в кольце брось в остов со светлой дуги', al);
