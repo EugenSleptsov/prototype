@@ -55,7 +55,7 @@ test('молекулы: цель не доворачивается — удар 
 test('молекулы: «магнетизм» связей доворачивает только броски Вселенной, твой — нет', () => {
   const g = toMols(); g.ev(quiet);
   g.ev(`(() => { const S = G.stage; for (const m of S.m) m.dead = true; S.m = [];
-    const A = S.newMol('H', P.x - 14, P.y), B = S.newMol('H', P.x, P.y); A.age = B.age = 2; A.w = B.w = 0;
+    const A = S.newMol('H', P.x - 18, P.y), B = S.newMol('O', P.x, P.y); A.age = B.age = 2; A.w = B.w = 0; // цель — кислород: водород доворачивать незачем
     A.a = -A.atoms[0].base; B.a = Math.PI - B.atoms[0].base + .5; A.wp = [S.wpos(A, 0)]; B.wp = [S.wpos(B, 0)]; globalThis.__AB = [A, B]; })()`);
   const a0 = g.ev('__AB[1].a');
   g.ev('__AB[0].hand = 3; G.stage.magnet(1 / 60)');
@@ -63,6 +63,37 @@ test('молекулы: «магнетизм» связей доворачива
   assert.ok(g.ev('G.stage.hints.length') > 0, 'но пунктир-подсказка есть');
   g.ev('__AB[0].hand = 0; __AB[0].auto = 3; G.stage.magnet(1 / 60)');
   assert.notEqual(g.ev('__AB[1].a'), a0, 'бросок Вселенной — доворачивает');
+});
+
+// урок 117: водород — базовый материал, клеится любой стороной; направленность — только у тяжёлых
+test('молекулы: водород клеится любой стороной — брошенный «спиной» и в повёрнутый спиной; тяжёлый мимо связи отскакивает', () => {
+  const g = toMols(); g.ev(quiet);
+  // H брошен в C «спиной»: его связь смотрит назад, от удара; у C связь — на удар
+  const back = (turn, v = 35) => g.ev(`(() => { const S = G.stage; for (const m of S.m) m.dead = true; S.m = [];
+    const A = S.newMol('H', P.x - 30, P.y), B = S.newMol('C', P.x, P.y); A.age = B.age = 2; A.w = B.w = 0;
+    B.a = Math.PI - B.atoms[0].base; B.wp = B.atoms.map((_, i) => S.wpos(B, i));
+    S.hold(A); A.held = false; A.manRot = true; A.a = Math.PI - A.atoms[0].base + ${turn}; A.wp = [S.wpos(A, 0)];
+    const p = S.predict(A, ${v}, 0); S.launch(A, ${v}, 0); globalThis.__AB = [A, B]; return { label: p.label, cone: p.cone && p.cone[3] }; })()`);
+  for (const turn of [0, 1.2, -2]) {
+    const r = back(turn);
+    assert.equal(r.label, 'связь H–C', `разворот ${turn}: ${r.label}`); assert.equal(r.cone, true);
+    assert.equal(fly(g), true, `H, брошенный стороной ${turn}, связался`);
+    // связь сошлась углами: H смотрит связью на C, C — своей свободной на H
+    assert.ok(g.ev(`(() => { const M = G.stage.m.find(m => !m.dead && m.bonds.length), [i, j, si, sj] = M.bonds[0], S = G.stage, p = M.wp[i], q = M.wp[j], d = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      return Math.abs(angDiff(S.slotAng(M, i, si), d)) < .05 && Math.abs(angDiff(S.slotAng(M, j, sj), d + Math.PI)) < .05; })()`), 'связь по углам');
+  }
+  assert.match(back(0, 12).label, /слабо: барьер/, 'барьер у водорода прежний');
+  assert.equal(fly(g), false);
+  // тяжёлый, брошенный в водород, повёрнутый спиной: угол H не важен
+  g.ev(`(() => { const S = G.stage; for (const m of S.m) m.dead = true; S.m = [];
+    const A = S.newMol('O', P.x - 30, P.y), B = S.newMol('H', P.x, P.y); A.age = B.age = 2; A.w = B.w = 0;
+    B.a = -B.atoms[0].base; B.wp = [S.wpos(B, 0)]; S.hold(A); A.held = false; S.predict(A, 35, 0); S.launch(A, 35, 0); globalThis.__AB = [A, B]; })()`);
+  assert.equal(fly(g), true, 'O в H, повёрнутый спиной, — связь');
+  // а тяжёлый не повёрнутой связью — отскок, как было: C в C, у цели связи под 45° к удару
+  let r = g.ev(duel('C', 'C', 35, Math.PI / 4));
+  assert.match(r.label, /мимо свободной связи/); assert.equal(fly(g), false, 'C–C мимо связи не связал');
+  r = g.ev(duel('H', 'N', 35, Math.PI / 3)); // H в N: проверяется связь азота
+  assert.match(r.label, /мимо свободной связи/); assert.equal(fly(g), false, 'H в N мимо его связи — отскок');
 });
 
 test('молекулы: последний водород Вселенная не берёт', () => {

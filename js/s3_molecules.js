@@ -8,6 +8,8 @@
    - Энергия активации — заметная доля рогатки: H–H слабее всего, связь с водородом сильнее, тяжёлое с тяжёлым
      (C–C, C–O, C–N) — сильнее всех; слабый бросок отскакивает. Геометрия: брошенное смотрит связью вперёд
      (доворачивает рука), но цель не доворачивается — бить надо в её свободную связь (конус у цели на прицеле).
+     Водород — базовый материал: одиночный H клеится любой стороной (брошенный, цель, бросок Вселенной), сам доворачивается к связи;
+     направлены только связи C, N, O, P, S (урок 117).
    - Кратные связи: удар сильнее барьера на EA_N[2] — двойная (O=O, C=O, C=C), на EA_N[3] — тройная (N≡N, C≡N, C≡C),
      если у обоих атомов столько свободных связей; лишние связи берутся соседние по углу (рисунок — параллельные линии).
      Рвётся кратная по одной: O=O → O–O. Так собираются O₂, N₂, CO₂, H₂CO, HCN, C₂H₄, C₂H₂ (раньше модель их не умела).
@@ -36,7 +38,8 @@ const CHEM = {
 // M_SURE — запас пунктира над барьером: цель за полёт дрожит (тепловое движение), и удар «впритык» приходит на 1–3 % слабее
 const TOL = .42, M_VMAX = 70, BREAK_V = 52, M_MINE = 8, M_STERIC = .8, M_STERIC_H = .5, M_SURE = 1.5; // M_STERIC — насколько атомы могут сблизиться (доля суммы радиусов) // M_MINE — сколько секунд Вселенная не трогает то, что ты брал
 // допуски связи при броске (рад): у брошенного — между его свободной связью и линией удара (пунктир сам доворачивает её вперёд,
-// так что это «бить в лоб, а не вскользь»), у цели — её свободная связь должна смотреть на удар; без броска — TOL
+// так что это «бить в лоб, а не вскользь»), у цели — её свободная связь должна смотреть на удар; без броска — TOL. У одиночного H угол не
+// проверяется (freeH)
 const TOL_HIT = .5, TOL_AIM = .7;
 // энергия активации — скорость удара по линии центров: H–H 18, связь с водородом 22, тяжёлое с тяжёлым (C–C, C–O, C–N…) 27 —
 // 26 %, 31 % и 39 % полной рогатки M_VMAX; Вселенная («Синтез») бросает со скоростью M_AUTO_V — выше любого барьера, ниже BREAK_V
@@ -317,7 +320,7 @@ const Mols = {
           else if (!room) { label = 'тесно: целься в другую связь'; c = [255, 200, 110]; }
           else if (vn >= ea) { label = 'на грани барьера: может отскочить'; c = [255, 200, 110]; }
           else { label = 'слабо: барьер, оттянуть сильнее'; c = [255, 200, 110]; }
-          const near = this.slotNear(T, ib, th + Math.PI, 9, da), cone = near >= 0 && free ? [pb[0], pb[1], this.slotAng(T, ib, near) + da, sb >= 0 && room, rb] : null;
+          const near = this.slotNear(T, ib, th + Math.PI, 9, da), cone = near >= 0 && free ? [pb[0], pb[1], this.freeH(T, ib) ? th + Math.PI : this.slotAng(T, ib, near) + da, sb >= 0 && room, rb] : null;
           const sc = vn > .1 ? v0 / vn : Infinity, needN = free && sa >= 0 && sb >= 0 && room ? [2, 3].filter(n => n <= mx).map(n => (ea + EA_N[n] + M_SURE) * sc) : [];
           return { pts, x: hit[0], y: hit[1], label, c, hit: true, cone, need: (ea + M_SURE) * sc, needN };
         }
@@ -332,6 +335,7 @@ const Mols = {
     return [T.x + T.vx * f, T.y + T.vy * f, T.a + T.w * (fly ? t : f), T.vx * e, T.vy * e];
   },
   slotNear(mol, i, th, tol, da = 0) {
+    if (this.freeH(mol, i)) return 0;
     const a = mol.atoms[i]; let best = -1, bd = tol;
     for (let k = 0; k < a.b.length; k++) if (a.b[k] < 0) { const d = Math.abs(angDiff(this.slotAng(mol, i, k) + da, th)); if (d < bd) { bd = d; best = k; } }
     return best;
@@ -386,6 +390,9 @@ const Mols = {
     mol.wp = mol.atoms.map((_, i) => this.wpos(mol, i));
   },
   wpos(mol, i) { const a = mol.atoms[i], [x, y] = rot(a.lx, a.ly, mol.a); return [mol.x + x, mol.y + y]; },
+  // одиночный водород клеится любой стороной (автор 02.12, урок 117): у него одна связь, и угол её не проверяется — ни у брошенного,
+  // ни у цели; при связи он сам доворачивается к партнёру (merge). Свободная связь у H бывает только у одиночного атома
+  freeH(mol, i) { return mol.atoms.length === 1 && mol.atoms[i].el === 'H' && mol.atoms[i].b[0] < 0; },
   slotAng(mol, i, k) { const a = mol.atoms[i]; return mol.a + a.base + CHEM[a.el].s[k] * DEG; },
   freeSlots(mol) { let n = 0; for (const a of mol.atoms) for (const b of a.b) if (b < 0) n++; return n; },
   freeAt(mol, i) { return mol.atoms[i].b.filter(x => x < 0).length; },
@@ -437,6 +444,7 @@ const Mols = {
     return keys.map(k => k + (c[k] > 1 ? sub(c[k]) : '')).join('');
   },
   bestSlot(mol, i, th, tol = TOL) {
+    if (this.freeH(mol, i)) return 0;
     const a = mol.atoms[i]; let best = -1, bd = tol;
     for (let k = 0; k < a.b.length; k++) if (a.b[k] < 0) { const d = Math.abs(angDiff(this.slotAng(mol, i, k), th)); if (d < bd) { bd = d; best = k; } }
     return best;
@@ -539,6 +547,9 @@ const Mols = {
     return { host, ih, sh, gu, ig, sg, tx, ty, dA, np, mir, phi };
   },
   merge(A, ia, sa, B, ib, sb, src, n = 1) {
+    for (const [X, ix, Y, iy] of /** @type {[any, number, any, number][]} */ ([[A, ia, B, ib], [B, ib, A, ia]])) if (this.freeH(X, ix)) { // H — связью к партнёру
+      const p = X.wp[ix], q = Y.wp[iy]; X.a = Math.atan2(q[1] - p[1], q[0] - p[0]) - X.atoms[ix].base; X.wp = X.atoms.map((/** @type {any} */ _, /** @type {number} */ k) => this.wpos(X, k));
+    }
     const pl = this.place(A, A, ia, sa, B, B, ib, sb); if (!pl) return false;
     const { host, ih, sh, gu, ig, tx, ty, dA, np, mir, phi } = pl;
     const off = host.atoms.length, M = host.m + gu.m;
@@ -700,7 +711,7 @@ const Mols = {
         if (Math.hypot(o.x - pm.x, o.y - pm.y) > pm.R + o.R + 25) continue;
         // для пары атомов — только ближайшая по углу свободная связь каждого: если тянуть все, у углерода (4 связи под 90°)
         // соседние тянут в разные стороны и атом встаёт повёрнутым на 30–45° — удар Вселенной в углерод отскакивал
-        const nearest = (/** @type {any} */ mol, /** @type {number} */ i, /** @type {number} */ phi) => { let best = null, bd = Infinity;
+        const nearest = (/** @type {any} */ mol, /** @type {number} */ i, /** @type {number} */ phi) => { if (this.freeH(mol, i)) return 0; let best = null, bd = Infinity;
           mol.atoms[i].b.forEach((x, k) => { if (x < 0) { const d = angDiff(this.slotAng(mol, i, k), phi); if (Math.abs(d) < Math.abs(bd)) { bd = d; best = k; } } }); return best === null ? null : bd; };
         for (let i = 0; i < pm.atoms.length; i++) {
           if (!pm.atoms[i].b.some(x => x < 0)) continue;
@@ -934,7 +945,8 @@ const Mols = {
       mol.atoms.forEach((at, i) => {
         const d = CHEM[at.el], [sx, sy] = pts[i], r = d.r * z * popIn(ka);
         glow(sx, sy, r * 1.25, [150, 190, 255], .1 * a);
-        for (let k = 0; k < at.b.length; k++) {
+        if (this.freeH(mol, i)) ring(sx, sy, r * .86, [255, 190, 100], .55 * a, Math.max(1.1, .8 * z)); // водород — свободная связь кольцом: любой стороной
+        else for (let k = 0; k < at.b.length; k++) {
           if (at.b[k] >= 0) continue;
           const th = this.slotAng(mol, i, k), x1 = sx + Math.cos(th) * r * .6, y1 = sy + Math.sin(th) * r * .6, x2 = sx + Math.cos(th) * r * 1.05, y2 = sy + Math.sin(th) * r * 1.05;
           line(x1, y1, x2, y2, [255, 190, 100], .8 * a, Math.max(1.2, .9 * z));
