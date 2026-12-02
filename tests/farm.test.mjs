@@ -42,13 +42,13 @@ test('фермы: «Адроны» — сложил пару → разбил н
   }
   assert.equal(g.ev(`G.stage.o.filter(o => !o.dead && o.kind === 'pair').length`), 1);
   assert.equal(g.ev('G.stage.kn'), k0 + 2, 'та же пара снова — ✦ не печатает (и карамболем тоже)');
-  // спасённый из холода — +2 ✦ раз на кварк
+  // спасённый из холода — SAVE_PAY ✦ раз на кварк
   g.ev(`(() => { const S = G.stage, p = S.o.find(o => !o.dead && o.kind === 'pair'); p.rescue = true; })()`);
   for (let i = 0; i < 3; i++) g.ev('update(1 / 60)');
   g.ev(`(() => { const S = G.stage, p = S.o.find(o => !o.dead && o.kind === 'pair'); p.rescue = true; })()`);
   for (let i = 0; i < 3; i++) g.ev('update(1 / 60)');
   assert.equal(g.ev('G.stage.st.saved'), 2);
-  assert.equal(g.ev('G.stage.kn'), k0 + 4, 'спасение той же пары второй раз — без ✦');
+  assert.equal(g.ev('G.stage.kn'), k0 + 2 + g.ev('SAVE_PAY'), 'спасение той же пары второй раз — без ✦');
 });
 
 test('фермы: законы Вселенной платят, пока игрок здесь (AFK на ×4 копилку не растит)', () => {

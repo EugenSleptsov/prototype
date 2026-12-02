@@ -838,26 +838,7 @@ const Atoms = {
       ctx.stroke(); ctx.restore();
       if (hot) label('шире: срывает e⁻ с атомов', sx, sy + R + 14, 12, [255, 160, 140], .8 * al, 700);
     }
-    for (const io of this.ions) {
-      const [sx, sy] = W2S(io.x, io.y); if (!onScreen(sx, sy, 60)) continue;
-      const ka = appear(io.age), a = al * ka, c = atCol(io.Z), r = (.3 + .06 * Math.min(io.Z, 10)) * z * popIn(ka), Q = io.Z - io.ne;
-      // голый ион светится розовым (Hα): одел — пятно гаснет, туманность темнеет там, где ты работал
-      if (Q > 0) glow(sx, sy, 2.6 * z, [255, 120, 150], (.1 + .14 * Q / io.Z) * a);
-      else glow(sx, sy, r * 3.2, c, .22 * a);
-      ball(sx, sy, r, c, a);
-      const gn = io.ne;
-      // закрытая оболочка — щит: гелий целиком, у C/N/O — K (первые два)
-      if (io.Z >= 2 && gn >= 2) ring(sx, sy, .55 * z + r, [160, 240, 255], (io.Z === 2 ? .55 : .3) * a, io.Z === 2 ? 2 : 1.2);
-      for (let i = 0; i < gn; i++) { // оболочки K (2), L (8), M (у P и S — остальное)
-        const sh = i < 2 ? 0 : i < 10 ? 1 : 2, i0 = [0, 2, 10][sh], n = Math.min(gn, [2, 10, 99][sh]) - i0, k = i - i0;
-        const R = [.55, .95, 1.35][sh] * z + r, an = io.rot * [1.4, .9, .6][sh] + k / n * TAU;
-        ball(sx + Math.cos(an) * R, sy + Math.sin(an) * R, Math.max(1.4, .09 * z), [200, 235, 255], a);
-      }
-      // подпись — над внешней орбитой и на плашке: у гелия свечение почти белое, белые буквы на нём терялись
-      if (io.lk > 0) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(sx, sy, .95 * z + r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - io.lk / PART_T)); ctx.strokeStyle = rgb([255, 170, 120], .75 * a); ctx.lineWidth = 2; ctx.stroke(); } // недоодетый: время до потери e⁻
-      const top = gn > 10 ? 1.35 * z + r : gn > 2 ? .95 * z + r : gn > 0 ? .55 * z + r : r;
-      tag(ionSym(io.Z, io.ne), sx, sy - top - 13, 12, Q > 0 ? [255, 190, 205] : [255, 255, 255], .9 * a, 700);
-    }
+    for (const io of this.ions) this.drawIon(io, al);
     for (const e of this.el) {
       const [sx, sy] = W2S(e.x, e.y); if (!onScreen(sx, sy, 20)) continue;
       const a = al * appear(e.age);
@@ -870,6 +851,28 @@ const Atoms = {
       if (f.t < 0) continue;
       const [sx, sy] = W2S(f.x, f.y); glow(sx, sy, Math.max(4, .35 * z), [170, 255, 210], .7 * al); ball(sx, sy, Math.max(1.6, .1 * z), [230, 255, 240], al);
     }
+  },
+  // один ион или атом — и в мире, и в кодексе (урок 153)
+  drawIon(io, al) {
+    const z = cam.z;
+    const [sx, sy] = W2S(io.x, io.y); if (!onScreen(sx, sy, 60)) return;
+    const ka = appear(io.age), a = al * ka, c = atCol(io.Z), r = (.3 + .06 * Math.min(io.Z, 10)) * z * popIn(ka), Q = io.Z - io.ne;
+    // голый ион светится розовым (Hα): одел — пятно гаснет, туманность темнеет там, где ты работал
+    if (Q > 0) glow(sx, sy, 2.6 * z, [255, 120, 150], (.1 + .14 * Q / io.Z) * a);
+    else glow(sx, sy, r * 3.2, c, .22 * a);
+    ball(sx, sy, r, c, a);
+    const gn = io.ne;
+    // закрытая оболочка — щит: гелий целиком, у C/N/O — K (первые два)
+    if (io.Z >= 2 && gn >= 2) ring(sx, sy, .55 * z + r, [160, 240, 255], (io.Z === 2 ? .55 : .3) * a, io.Z === 2 ? 2 : 1.2);
+    for (let i = 0; i < gn; i++) { // оболочки K (2), L (8), M (у P и S — остальное)
+      const sh = i < 2 ? 0 : i < 10 ? 1 : 2, i0 = [0, 2, 10][sh], n = Math.min(gn, [2, 10, 99][sh]) - i0, k = i - i0;
+      const R = [.55, .95, 1.35][sh] * z + r, an = io.rot * [1.4, .9, .6][sh] + k / n * TAU;
+      ball(sx + Math.cos(an) * R, sy + Math.sin(an) * R, Math.max(1.4, .09 * z), [200, 235, 255], a);
+    }
+    // подпись — над внешней орбитой и на плашке: у гелия свечение почти белое, белые буквы на нём терялись
+    if (io.lk > 0) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(sx, sy, .95 * z + r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - io.lk / PART_T)); ctx.strokeStyle = rgb([255, 170, 120], .75 * a); ctx.lineWidth = 2; ctx.stroke(); } // недоодетый: время до потери e⁻
+    const top = gn > 10 ? 1.35 * z + r : gn > 2 ? .95 * z + r : gn > 0 ? .55 * z + r : r;
+    tag(ionSym(io.Z, io.ne), sx, sy - top - 13, 12, Q > 0 ? [255, 190, 205] : [255, 255, 255], .9 * a, 700);
   },
   // лукошко лептонов — в центре экрана: плетёная чаша, в ней холодные электроны; сколько — числом под ней
   drawBasket(al) {

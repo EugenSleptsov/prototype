@@ -131,7 +131,7 @@ const toWhite = () => {
   g.ev(`(() => { const S = G.stage; Codex.see('ta'); Codex.see('g'); Codex.see('u'); Codex.see('d'); S.wall.st = 2; S.rs.g = 1; S.need0 = ['u', 'd', 'e']; Cine.clear(); Spot.clear(); })()`);
   return g;
 };
-const startWhite = g => { g.ev('G.stage.chap = 6.5; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear(); Known.add("spot:Глюон перекрашивает")'); };
+const startWhite = g => { g.ev('G.stage.chap = 6.5; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()'); };
 const quarkIn = (g, sp, col, anti = false) => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${anti}, P.x, P.y, 0, .5); o.col = ${col}; o.born = 1; update(1 / 60); return JSON.stringify(S.wh.q.map(q => q.col)); })()`);
 
 test('«Белое»: шаг после первого поколения; идёт после ленты со стоп-кадром; часы WH_T с', () => {
@@ -147,37 +147,34 @@ test('«Белое»: шаг после первого поколения; ид�
   assert.match(cur(g), /^Белое: троек 0, осталось 5[78] с/);
 });
 
-test('«Белое»: кварк в круге — в ячейку, антикварк — нет; три разных цвета — белая тройка, +WH_PAY ✦; полно — старый вылетает', () => {
-  const g = toWhite(); startWhite(g);
+test('«Белое»: кварк — в ячейку своего цвета, антикварк — нет; второй такой же отскакивает (тупика нет); три цвета — белое (урок 151)', () => {
+  const g = toWhite(); startWhite(g); g.ev('G.stage.wh.cd = 1e9');
   assert.equal(quarkIn(g, 'u', 0, true), '[]', 'антикварк не встаёт');
   assert.equal(quarkIn(g, 'u', 0), '[0]');
-  assert.equal(quarkIn(g, 'd', 0), '[0,0]');
-  assert.equal(quarkIn(g, 'u', 1), '[0,0,1]');
-  assert.equal(quarkIn(g, 'd', 1), '[0,1,1]', 'полно, цвет не новый — вылетел старший');
+  assert.equal(quarkIn(g, 'd', 0), '[0]', 'красный уже есть');
+  assert.ok(g.ev(`G.stage.p.some(o => !o.dead && o.sp === 'd' && !o.anti && Math.hypot(o.x - P.x, o.y - P.y) > G.stage.hr() * 1.2)`), 'отскочил, а не пропал');
+  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'красный уже есть')`));
+  assert.equal(quarkIn(g, 'u', 1), '[0,1]');
   const kn = g.ev('G.stage.kn');
-  assert.equal(quarkIn(g, 'u', 2), '[]', 'полно, но синего нет: вылетел лишний зелёный, R·G·B ушли белой тройкой');
+  assert.equal(quarkIn(g, 'u', 2), '[]', 'R·G·B ушли белой тройкой');
   assert.equal(g.ev('G.stage.wh.n'), 1);
   assert.ok(g.ev('G.stage.kn') - kn >= g.ev('WH_PAY'));
 });
 
-test('«Белое»: глюон через круг перекрашивает кварк ячейки (антицвет → цвет) и может замкнуть тройку', () => {
-  const g = toWhite(); startWhite(g);
-  quarkIn(g, 'u', 0); quarkIn(g, 'd', 0); quarkIn(g, 'u', 1);
-  // глюон «зелёный → синий»: зелёный один, не лишний — пролетает, ячейки те же
-  g.ev(`(() => { const S = G.stage; globalThis.__g0 = S.mk('g', false, P.x, P.y, 0, .5); __g0.col = 2; __g0.col2 = 1; __g0.born = 1; update(1 / 60); })()`);
-  assert.equal(g.ev('JSON.stringify(G.stage.wh.q.map(q => q.col))'), '[0,0,1]', 'глюон берёт только лишний цвет');
-  assert.equal(g.ev('__g0.dead'), false);
-  g.ev('__g0.dead = true');
-  // глюон «красный → синий»: забирает красный, даёт синий
-  g.ev(`(() => { const S = G.stage, o = S.mk('g', false, P.x, P.y, 0, .5); o.col = 2; o.col2 = 0; o.born = 1; update(1 / 60); })()`);
-  assert.equal(g.ev('G.stage.wh.n'), 1, 'R R G → B R G: белое');
-  assert.equal(g.ev('JSON.stringify(G.stage.wh.q)'), '[]');
-  assert.equal(g.ev('G.stage.wh.rc'), 1);
+test('«Белое»: материал приносит Вселенная — в кадре все три цвета, бот ловит тройки одним движением круга (урок 151)', () => {
+  const g = toWhite(); startWhite(g); g.ev('for (const o of G.stage.p) if (!G.stage.isQ(o)) o.dead = true'); g.step(60 * 4);
+  const cols = JSON.parse(g.ev(`JSON.stringify([...new Set(G.stage.p.filter(o => o.whQ && !o.dead).map(o => o.col))].sort())`));
+  assert.deepEqual(cols, [0, 1, 2]);
+  assert.ok(g.ev(`G.stage.p.filter(o => o.whQ && !o.dead).every(o => o.calm)`), 'поле их не берёт');
+  const n = g.ev(`(() => { const S = G.stage; mouse.has = true; mouse.idle = false; for (let i = 0; i < 60 * 40 && S.wh.st === 1; i++) { if (Spot.on) Spot.skip(); if (Cine.on) Cine.clear();
+    let b = null, bd = 1e9; for (const o of S.p) if (o.whQ && !o.dead && !S.wh.q.some(q => q.col === o.col)) { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; b = o; } }
+    if (b) [mouse.x, mouse.y] = W2S(b.x, b.y); tick(1 / 60); } return S.wh.n; })()`);
+  assert.ok(n >= 4, `бот собрал троек: ${n}`);
 });
 
 test('«Белое»: время вышло — итог, рекорд white, эпоха 1 сделана; без единой тройки — ждёт первую без часов', () => {
   const g = toWhite(); startWhite(g);
-  g.ev('G.stage.wh.t = WH_T'); g.step(2);
+  g.ev('G.stage.wh.cd = 1e9; G.stage.wh.t = WH_T'); g.step(2);
   assert.equal(g.ev('G.stage.wh.st'), 1, 'троек нет — финал не кончается');
   assert.equal(cur(g), 'Белое: собрать хотя бы одну белую тройку');
   quarkIn(g, 'u', 0); quarkIn(g, 'd', 1);
@@ -222,6 +219,14 @@ test('«Фронт»: шаг после Z; после ленты — стоп-к
   assert.ok(g.ev('__fz.filter(o => !o.dead).every(o => o.fzF == null && !o.calm)'), 'фронт догнал всех: масса есть');
   assert.ok(g.ev('__fz.filter(o => !o.dead).every(o => G.stage.speed(o) < C_LIGHT * .5)'), 'тяжелеют и плывут медленно');
   assert.match(cur(g), /^Фронт: \+0 ✦, осталось (39|40) с/);
+});
+
+test('«Фронт»: ушёл вперёд или вбок — фронт не отстаёт дальше края кадра, линия не обрывается; у застывшей пары есть вторая (урок 152)', () => {
+  const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; cam.x += F.nx * 40 - F.ny * 60; cam.y += F.ny * 40 + F.nx * 60; S.tickFrt(1 / 60);
+    const off = F.s - ((cam.x - F.ox) * F.nx + (cam.y - F.oy) * F.ny); return JSON.stringify([off, S.frtD(), S.p.filter(o => o.fzF != null).every(o => o.frM && o.frM.frM === o)]); })()`));
+  assert.ok(r[0] >= -r[1] - 1 && r[0] <= r[1], `фронт у кадра: ${r[0]} при ${r[1]}`);
+  assert.ok(r[2]);
 });
 
 test('«Фронт»: аннигиляция пары — 1 ✦, Z — FR_Z ✦; время вышло — итог, рекорд front, эпоха сделана; без удара — ждёт', () => {

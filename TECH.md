@@ -1880,3 +1880,10 @@ u или d в запас `udRes` (потолок `udCap`: 6, +6 за второ�
   `tally()` отдаёт `svg` (`soupSvg(list, true)`, 240 px), `foot` (`endText`), `rec`; `Tally.note(…, svg, rec)`, срок `TALLY_ART` 14 с.
 - `Orgs.autoSugar`: остов `sg = буква`, `w = 0`, `a` каждый кадр на букву; `autoNt` на `sg` — без `O_CROOK`; `Uni.pay('sugar')` — в
   `assemble`, когда остов пригодился. `S_LIFE` 150.
+
+## Облик в кодексе, «Белое», «Фронт», накопление, спасение в «Адронах» (v281, уроки 149–153)
+- `codex.js`: `cxLooks(k)` → `cxLookList(k)` (картинка и подпись) → `cxSnap` (`snap` с подменой `G.W/H`, `cam`, `mouse.has`, `G.prev`; кэш `CX_IMG`). Методы рисунка настоящие: `cxStage(Quarks|Nuclei|Atoms|Mols)` — `Object.create(уровень)` без мира; `Quarks.drawBody`, `Nuclei.drawNuc`, `Atoms.drawIon`, `Mols.drawMol` (последние два вынесены из `draw`). Молекулу раскладывает `cxMol` по `SK` и `VAL`.
+- `s_particles.js`, `populate`: вещество по закону до `MAT_CAP · weight`, темп `MAT_RATE`; `annihilateMet` не гасит пару `uni`–`uni` (кроме e при `eN ≥ E_FULL`), `attractE` ждёт того же.
+- «Белое»: `whSpawn` (`whQ`, `calm`, `v`), `whCatch` — отскок при занятом цвете; `ringQ` убран, `recolor`/`helpGlu`/`colCnt` — только запас эпохи 4; подсказчик жестов на «Белом» молчит.
+- «Фронт»: линия — из проекции центра кадра, полуплоскость ±(G.W + G.H) в пикселях; `frM` — вторая частица пары; при отставании дальше `frtD() + .5` фронт подтягивается к краю кадра.
+- «Адроны»: `knock` (куда летит сбитое), `wallR` (борт), `home` (доворот в полёте), `SAVE_PAY`; `predict` считает тем же `knock`.

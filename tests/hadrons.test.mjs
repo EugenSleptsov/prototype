@@ -94,7 +94,7 @@ test('адроны: цветное за краем плазмы вымерзае
   g.ev('G.stage.passive = () => {}');
   g.step(30);
   assert.ok(g.ev('__q.cold') > 0 && !g.ev('__q.dead'), 'ещё держится');
-  g.step(150);
+  g.ev('G.stage.vacCd = 1e9'); g.step(Math.ceil(60 * (g.ev('FREEZE_T') - .4)));
   assert.equal(g.ev('__q.dead'), true);
   assert.equal(g.ev('G.stage.st.frozen'), 1);
   assert.ok(g.ev("G.stage.pi.some(p => p.pk === 'pi+')"), 'u с антикварком из вакуума — π⁺');
@@ -206,12 +206,12 @@ test('адроны: белое схлопывается — кварки стя�
   const g = hadrons(); empty(g);
   g.ev(B('__p', [[0, 'u'], [1, 'u'], [2, 'd']], 0)); g.ev(B('__q', [[0, 'u'], [1, 'd']], 3));
   const D = n => g.ev(`+Math.hypot(${n}.m[0].x - ${n}.x, ${n}.m[0].y - ${n}.y).toFixed(3)`);
-  assert.equal(D('__p'), .38); // раскладка врозь: между кварками видна струна (урок 113)
+  assert.equal(D('__p'), .31); // раскладка врозь: между кварками видна струна (урок 113)
   g.step(60);
   assert.equal(g.ev('__p.sq'), 1);
-  assert.equal(D('__p'), +(0.38 * g.ev('SQ_K')).toFixed(3));
+  assert.ok(Math.abs(D('__p') - .31 * g.ev('SQ_K')) < .002);
   assert.equal(g.ev('__p.rad'), g.ev('SQ_RAD'));
-  assert.equal(g.ev('__q.sq'), 0); assert.equal(D('__q'), .42);
+  assert.equal(g.ev('__q.sq'), 0); assert.equal(D('__q'), .34);
 });
 
 test('бильярд: нуклон берётся рогаткой (Δ и мезон — нет), бьёт кварк и не слипается с ним', () => {

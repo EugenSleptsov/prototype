@@ -116,7 +116,7 @@ const Codex = {
     if (it.st === 'off') return `<div class="ch"><span class="cb off">?</span><div><b>Ещё не открыто</b><small>${it.how || ''}</small></div></div>`;
     const rows = it.rows.filter(r => r[1] !== '' && r[1] != null).map(([a, b]) => `<div><span>${a}</span>${b}</div>`).join('');
     return `<div class="ch"><span class="cb ${it.cls || ''}">${it.sym}</span><div><b>${it.name}</b><small>${it.kind}${it.st === 'old' ? ' · в прошлых забегах' : ''}</small></div></div>` +
-      `<div class="cr">${rows}</div>` + (it.fact ? `<div class="cfx">${it.fact}</div>` : '');
+      cxLooks(it.k) + `<div class="cr">${rows}</div>` + (it.fact ? `<div class="cfx">${it.fact}</div>` : '');
   },
 };
 Codex.load();
@@ -312,6 +312,100 @@ const CX = {
     })),
   },
 };
+
+// ---------- как объект выглядит в игре, со всеми вариациями (автор 02.12: «в кодекс надо добавить, как выглядит тот или иной
+// объект (и вариации)», урок 153) ----------
+// Рисует тот же код, что и мир (drawBody, drawNuc, drawIon, drawMol, drawSprite), на маленьком холсте: облик в кодексе не
+// разойдётся с игрой. Камера и размер экрана подменены на время рисунка.
+/** @type {Map<string, string>} */ const CX_IMG = new Map();
+/** @param {string} key @param {number} W @param {number} H @param {number} z @param {() => void} fn @returns {string} data URL или '' */
+function cxSnap(key, W, H, z, fn) {
+  const had = CX_IMG.get(key); if (had !== undefined) return had;
+  const s = { W: G.W, H: G.H, x: cam.x, y: cam.y, z: cam.z, has: mouse.has, prev: G.prev };
+  let u = '';
+  G.W = W; G.H = H; cam.x = cam.y = 0; cam.z = z; mouse.has = false; G.prev = null;
+  try { u = snap(W, H, fn); } catch (e) { u = ''; } // нет облика — карточка без него
+  finally { G.W = s.W; G.H = s.H; cam.x = s.x; cam.y = s.y; cam.z = s.z; mouse.has = s.has; G.prev = s.prev; }
+  CX_IMG.set(key, u); return u;
+}
+// уровень-заготовка: методы рисунка настоящие, мира нет
+/** @param {any} stage @param {object} [own] @returns {any} */
+const cxStage = (stage, own) => Object.assign(Object.create(stage), { o: [], m: [], ions: [], id: 0, t: 0, doneAt: 1, clock: 0, C: { x: 0, y: 0 }, sl: {}, hints: [] }, own);
+/** @param {string} k @returns {[string, string][]} картинка и подпись */
+function cxLookList(k) {
+  /** @type {[string, string][]} */ const L = [];
+  const [tab, id] = k.includes(':') ? [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)] : ['sm', k];
+  if (tab === 'sm' && SM[k]) {
+    const add = (/** @type {SprLook} */ lk, /** @type {string} */ n) => L.push([spriteURL(lk), n]), s = SM[k];
+    if (k === 'ph') PH_CLS.forEach((c, pc) => add({ sp: 'ph', pc }, c.n));
+    else if (k === 'g') for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { if (a !== b) add({ sp: 'g', col: a, col2: b }, `${COL_N[a]} и анти${COL_N[b]}`); }
+    else if (s.kind === 'quark') for (const anti of [false, true]) COL_N.forEach((n, col) => add({ sp: k, anti, col }, (anti ? 'анти' : '') + n));
+    else if (s.kind === 'boson' && k !== 'W') add({ sp: k, anti: false }, s.name);
+    else { const p = Particles; for (const anti of [false, true]) add({ sp: k, anti }, p.lab({ sp: k, anti }) || s.name); }
+  } else if (tab === 'h') {
+    const syms = Object.keys(HYP_SYM).filter(q => HYP_SYM[q][1] === id);
+    const want = /** @type {Record<string, string[]>} */ ({ p: ['uud'], n: ['udd'], delta: ['uuu', 'ddd'], meson: ['uD', 'dU', 'uU'], qq: ['ud', 'ud', 'ud'] })[id] || syms;
+    want.forEach((q, i) => {
+      const St = cxStage(Quarks);
+      const draw = (/** @type {number} */ sq) => cxSnap(`h${id}${q}${i}${sq}`, 110, 110, 46, () => {
+        const m = [...q].map((f, c) => ({ fl: f.toLowerCase(), col: id === 'meson' ? i : id === 'qq' ? (i + c) % 3 : c, anti: f !== f.toLowerCase() }));
+        const o = St.mk(m, 0, .12); o.age = 9; o.kind = id === 'qq' ? 'q' : HYP_ZOO[id] ? 'hyp' : id; o.rot = 0; o.sq = sq; o.T = 1; o.t = 0;
+        if (id === 'meson') o.pk = ['pi+', 'pi-', 'pi0'][i];
+        St.place(o); St.drawBody(o, 1);
+      });
+      const nm = id === 'delta' ? ['Δ⁺⁺', 'Δ⁻'][i] : id === 'meson' ? ['π⁺', 'π⁻', 'π⁰'][i] : HYP_SYM[q] ? HYP_SYM[q][0] : id === 'qq' ? ['красный и зелёный', 'зелёный и синий', 'синий и красный'][i] : HADRON[id][0];
+      const comp = [...q].map(f => f === f.toLowerCase() ? f : f.toLowerCase() + '̄').join(' ');
+      L.push([draw(0), id === 'qq' ? nm : `${nm}: ${comp}`]);
+      if (id === 'p' || id === 'n') L.push([draw(1), 'сжался: белое ядрышко']);
+    });
+  } else if (tab === 'n') {
+    const [Z, N] = id.split(',').map(Number), St = cxStage(Nuclei, { T: () => 1 });
+    const draw = (/** @type {string} */ tg, /** @type {object} */ x) => cxSnap('n' + id + tg, 110, 110, 44, () => { const o = Object.assign(St.mk(Z, N, 0, 0), { age: 9, rot: .4 }, x); if (Z + N > 1) { cam.z = 24 / o.rad; o.y = 4 / cam.z; } St.drawNuc(o, 1); });
+    L.push([draw('', {}), Z + N === 1 ? (Z ? 'протон' : 'нейтрон') : `красные p⁺: ${Z}, серые n⁰: ${N}`]);
+    if (id === '0,1') L.push([draw('l', { life: 60 }), 'свободный: дуга показывает, сколько ему жить']);
+    if (id === '2,2') L.push([draw('c', { cos: true }), 'чужой, из фона: полупрозрачный']);
+  } else if (tab === 'a') {
+    const Z = +id, St = cxStage(Atoms);
+    const draw = (/** @type {number} */ ne) => cxSnap(`a${Z}:${ne}`, 110, 110, Z > 10 ? 17 : Z > 2 ? 20 : 26, () => { const io = Object.assign(St.ion(Z, 0, .25, 9), { ne, hN: ne, rot: .5, lk: 0 }); St.drawIon(io, 1); });
+    for (const ne of [...new Set([0, Z > 2 ? 2 : 1, Z - 1, Z])].filter(n => n >= 0 && n <= Z).sort((x, y) => x - y)) L.push([draw(ne), ne === 0 ? 'голое ядро: розовое' : ne === Z ? 'атом: одет полностью' : `ион, электронов ${ne} из ${Z}`]);
+  } else if (tab === 'm') {
+    const g = cxMol(id); if (!g) return L;
+    const St = cxStage(Mols), R = Math.max(...g.atoms.map((/** @type {any} */ a) => Math.hypot(a.lx, a.ly) + CHEM[a.el].r));
+    const draw = (/** @type {boolean} */ star) => cxSnap('m' + id + star, 120, 96, Math.min(2.2, 34 / R), () => {
+      const z = cam.z, hv = g.atoms.findIndex((/** @type {any} */ a) => a.el !== 'H'), mol = { atoms: g.atoms.map((/** @type {any} */ a, /** @type {number} */ i) => ({ ...a, star: star && i === Math.max(0, hv) })), bonds: g.bonds, x: 0, y: 7 / z, a: 0, age: 9, R, wp: g.atoms.map((/** @type {any} */ a) => [a.lx, a.ly + 7 / z]), held: false, unst: null };
+      St.drawMol(mol, 1);
+    });
+    L.push([draw(false), 'как в бульоне']);
+    if (id !== 'H₂') L.push([draw(true), 'золотая искра: атом из твоей звезды']);
+  }
+  return L.filter(x => x[0]);
+}
+// раскладка молекулы по каркасу SK: соседи атома — веером, у O и S угол 104,5°, у двух соседей с кратной связью — прямая
+/** @param {string} f @returns {any} */
+function cxMol(f) {
+  const cp = COMP.find(x => x.f === f); if (!cp) return null;
+  const sk = SK[f], els = sk ? [...sk[0]] : ['H', 'H'], b = (sk ? sk[1] : [[0, 1, 1]]).map((/** @type {number[]} */ x) => [...x]);
+  if (sk) sk[0].forEach((e, i) => { for (let h = VAL[e] - b.reduce((s, x) => s + (x[0] === i || x[1] === i ? x[2] : 0), 0); h > 0; h--) { els.push('H'); b.push([i, els.length - 1, 1]); } });
+  const nb = els.map((_, i) => b.filter(x => x[0] === i || x[1] === i).map(x => [x[0] === i ? x[1] : x[0], x[2]]));
+  const pos = /** @type {number[][]} */ ([]), root = nb.reduce((r, n, i) => n.length > nb[r].length ? i : r, 0);
+  const go = (/** @type {number} */ i, /** @type {number} */ from, /** @type {number} */ dir) => { // dir — откуда пришли
+    const N = nb[i], bent = N.length === 2 && (els[i] === 'O' || els[i] === 'S'), step = bent ? 104.5 * DEG : TAU / Math.max(2, N.length);
+    let k = from < 0 ? 0 : 1; const sg = i % 2 ? 1 : -1;
+    for (const [j] of N.slice().sort((x, y) => +(els[x[0]] === 'H') - +(els[y[0]] === 'H'))) {
+      if (j === from) continue;
+      const a = dir + sg * step * k++, L = (CHEM[els[i]].r + CHEM[els[j]].r) * .78;
+      pos[j] = [pos[i][0] + Math.cos(a) * L, pos[i][1] + Math.sin(a) * L]; go(j, i, a + Math.PI);
+    }
+  };
+  pos[root] = [0, 0]; go(root, -1, els[root] === 'O' || els[root] === 'S' ? Math.PI / 2 - 52 * DEG : 0);
+  const cx = (Math.min(...pos.map(p => p[0])) + Math.max(...pos.map(p => p[0]))) / 2, cy = (Math.min(...pos.map(p => p[1])) + Math.max(...pos.map(p => p[1]))) / 2;
+  return { atoms: els.map((el, i) => ({ el, lx: pos[i][0] - cx, ly: pos[i][1] - cy, base: 0, b: [0], star: false })), bonds: b.flatMap(([i, j, o]) => Array.from({ length: o }, () => [i, j])) };
+}
+/** @param {string} k */
+function cxLooks(k) {
+  const L = cxLookList(k); if (!L.length) return '';
+  return `<div class="clk"><small>Как выглядит${L.length > 1 ? ' и каким бывает' : ''}</small><div>${L.map(([u, n]) => `<figure><img src="${u}" alt=""><figcaption>${n}</figcaption></figure>`).join('')}</div></div>`;
+}
 
 let cardT = 0, cardBig = false;
 const SCENE_T = 4.8, SCENE_SLOW = 1.3;

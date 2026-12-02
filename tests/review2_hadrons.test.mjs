@@ -57,7 +57,7 @@ test('Частицы → Адроны: вымерзшие твои кварки 
   const R = g.ev('G.stage.hotR()');
   g.ev(B('__m', [[0, 'u']], R + 1.5)); g.ev('__m.mine = true');
   g.ev(B('__x', [[1, 'u']], -R - 1.5));
-  g.step(60 * 3.5);
+  g.step(60 * (g.ev('FREEZE_T') + 1));
   assert.equal(g.ev('G.stage.st.frozen'), 2);
   assert.equal(g.ev('G.stage.st.frozenMine'), 1, 'вымерз один твой');
   const rows = g.ev('JSON.stringify(G.stage.tally().rows)');
@@ -99,7 +99,7 @@ test('бильярд после ревью: край ушёл из-под рук
   assert.equal(g.ev('G.stage.sl.held'), null);
   assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'в холоде рукой не удержать')`));
   g.ev('mouse.down = false');
-  g.step(60 * 3.2);
+  g.step(60 * (g.ev('FREEZE_T') + .7));
   assert.equal(g.ev('__q.dead'), true, 'отпущенный в холоде — вымерз');
 });
 

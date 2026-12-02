@@ -155,3 +155,32 @@ test('«Атомы»: волна сбивает одетый атом из сч�
   assert.equal(g.ev('ionE(2, 2)'), Infinity, 'гелий');
   assert.ok(g.ev('UVW_T0') <= 60 && g.ev('UVW_N') >= 16 && g.ev('UVW_GAP[1]') <= 40);
 });
+
+test('«Адроны»: шар изнутри достаёт мёрзнущего за краем — тот летит в тепло и сам складывается с подходящим; чужих облетает (урок 149)', () => {
+  const g = toStage('quarks');
+  g.ev('G.stage.skipChapters && G.stage.skipChapters()'); g.step(5);
+  g.ev(`(() => { const S = G.stage, B = (m, x, y) => { const o = S.mk(m.map(([col, fl]) => ({ col, fl, anti: false })), S.C.x + x, S.C.y + y); o.age = 9; o.vx = o.vy = 0; return o; };
+    for (const o of S.o) o.dead = true; S.o = []; S.stuck = () => false; S.coolT = 1e9;
+    const R = S.hotR();
+    globalThis.__n = B([[0, 'u'], [1, 'd'], [2, 'd']], R - 3, 0); __n.byHand = true; __n.sq = 1;
+    globalThis.__c = B([[0, 'u']], R + 1.4, 0);
+    globalThis.__same = B([[0, 'd']], R - 1, .8); globalThis.__pair = B([[1, 'u'], [2, 'd']], R - 1.5, 2.2); })()`);
+  assert.equal(g.ev('G.stage.inCold(__c)'), true);
+  const pr = g.ev(`JSON.stringify((() => { const p = G.stage.predict(__n, 9, 0); return [p.hit, p.label]; })())`);
+  assert.match(pr, /карамболь → p⁺/);
+  g.ev('G.stage.launch(__n, 9, 0)'); g.step(150);
+  assert.equal(g.ev('G.stage.st.saved') + g.ev('G.stage.st.carom') >= 1, true);
+  assert.equal(g.ev(`G.stage.o.filter(o => !o.dead && o.kind === 'p').length`), 1, 'спасённый дособрал протон');
+  assert.equal(g.ev('__same.dead'), false, 'одноцветный не мешал');
+  assert.equal(g.ev('G.stage.st.frozen'), 0);
+});
+
+test('«Частицы»: изученные кварки и лептоны копятся в мире, а не стоят по паре (урок 150)', () => {
+  const g = loadGame({ seed: 5 }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  g.ev(`(() => { const S = G.stage; S.school = false; for (const k of ['g','e','u','d','mu','c','s']) Codex.run.add(k);
+    for (const k of ['q1','q2','e','mu']) S.rs[k] = 1; S.rs.coll = 1; for (const k of ['e','mu']) Codex.auto.add(k); S.qSync(); })()`);
+  const n = sp => g.ev(`G.stage.p.filter(o => !o.dead && o.sp === '${sp}').length`);
+  g.step(60 * 90);
+  for (const sp of ['u', 'd', 's', 'c', 'mu']) { assert.ok(n(sp) >= 8, `${sp}: накопилось ${n(sp)}`); assert.ok(n(sp) <= 16, `${sp}: не без меры ${n(sp)}`); }
+  assert.ok(n('e') >= 4, `электроны копятся, прежде чем гаснуть: ${n('e')}`);
+});

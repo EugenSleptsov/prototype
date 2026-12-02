@@ -30,11 +30,11 @@ test('струны: разрыв за краем плазмы — золотая
   assert.ok(f.x > cx + R - 1e-6 && f.x < x, 'между краем плазмы и кварком');
 });
 
-test('струны: в паре кварки врозь, недостающий цвет — сбоку (треугольник), раскладка не меняет удар', () => {
+test('струны: в паре кварки врозь, недостающий цвет — сбоку (треугольник), раскладка не меняет удар (размеры урока 149)', () => {
   const g = toQuarks();
   g.ev(`globalThis.__q = ${mk([{ col: 0, fl: 'u', anti: false }, { col: 2, fl: 'd', anti: false }], 0)}`);
-  assert.equal(g.ev('+Math.hypot(__q.m[0].x - __q.m[1].x, __q.m[0].y - __q.m[1].y).toFixed(2)'), .84);
-  assert.equal(g.ev('__q.rad'), .48, 'радиус удара прежний');
+  assert.equal(g.ev('+Math.hypot(__q.m[0].x - __q.m[1].x, __q.m[0].y - __q.m[1].y).toFixed(2)'), .68);
+  assert.equal(g.ev('__q.rad'), .39);
 });
 
 // ---------- глагол «струна» (урок 115): цветное ведут пальцем, струна стягивает, рывок рвёт ----------
@@ -71,7 +71,7 @@ test('струна: отпустил у подходящего — струна 
   g.ev(`globalThis.__r = ${mk([{ col: 0, fl: 'u', anti: false }], -2)}`);
   g.ev(`globalThis.__g = ${mk([{ col: 1, fl: 'd', anti: false }], 0)}`);
   press(g, '__r');
-  glide(g, g.ev('__g.x') - 1.2, g.ev('__g.y'), 10); g.step(6); // тело догоняет палец
+  glide(g, g.ev('__g.x') - 1, g.ev('__g.y'), 10); g.step(6); // тело догоняет палец
   assert.equal(g.ev('G.stage.sl.held.tie === __g'), true, 'струна зацепила зелёный');
   g.ev('mouse.down = false'); g.step(60);
   assert.equal(g.ev('G.stage.o.filter(o => o.kind === "pair").length'), 1, 'отпустил — стянуло в пару');
@@ -80,7 +80,7 @@ test('струна: отпустил у подходящего — струна 
   h.ev(`globalThis.__r = ${mk([{ col: 0, fl: 'u', anti: false }], -2)}`);
   h.ev(`globalThis.__s = ${mk([{ col: 0, fl: 'd', anti: false }], 0)}`);
   press(h, '__r');
-  glide(h, h.ev('__s.x') - 1.2, h.ev('__s.y'), 10); h.step(6);
+  glide(h, h.ev('__s.x') - 1, h.ev('__s.y'), 10); h.step(6);
   assert.equal(h.ev('G.stage.sl.held.tie'), null, 'одинаковый цвет не цепляется');
   assert.equal(h.ev('G.stage.sl.held.bad === __s'), true, 'показан красным');
   glide(h, h.ev('__s.x'), h.ev('__s.y'), 10); h.step(6);
@@ -160,7 +160,7 @@ test('струна: нажатие на кварк пары берёт пару 
   g.ev(`globalThis.__p = ${mk([{ col: 0, fl: 'u', anti: false }, { col: 1, fl: 'u', anti: false }], 0)}`);
   g.ev('G.stage.place(__p); globalThis.__A = __p.m[0]');
   // свободный синий — по ту сторону кварка от центра пары, чуть дальше кварка, но ближе центра пары
-  g.ev(`(() => { const S = G.stage, dx = __A.x - __p.x, dy = __A.y - __p.y, L = Math.hypot(dx, dy); const o = S.mk([{ col: 2, fl: 'd', anti: false }], __A.x + dx / L * .38, __A.y + dy / L * .38); o.age = 9; o.vx = o.vy = 0; globalThis.__n = o; })()`);
+  g.ev(`(() => { const S = G.stage, dx = __A.x - __p.x, dy = __A.y - __p.y, L = Math.hypot(dx, dy); const o = S.mk([{ col: 2, fl: 'd', anti: false }], __A.x + dx / L * .3, __A.y + dy / L * .3); o.age = 9; o.vx = o.vy = 0; globalThis.__n = o; })()`);
   assert.ok(g.ev('Math.hypot(__n.x - __A.x, __n.y - __A.y) < Math.hypot(__p.x - __A.x, __p.y - __A.y)'), 'центр соседа ближе к пальцу');
   press(g, '__A');
   assert.equal(g.ev('G.stage.sl.held === __p && __p.hq'), 0, 'взята пара за кварк под пальцем');

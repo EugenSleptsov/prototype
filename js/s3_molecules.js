@@ -1003,40 +1003,43 @@ const Mols = {
     for (const f of [PHOS, PHOS, SULF]) this.soupList.push({ f, n: COMP.find(x => x.f === f)?.n || f, v: 0, src: 'hand', star: false }); },
 
   // ---------- рисование ----------
+  // одна молекула — и в мире, и в кодексе (урок 153)
+  drawMol(mol, al) {
+    const z = cam.z;
+    const [cx, cy] = W2S(mol.x, mol.y); if (!onScreen(cx, cy, mol.R * z + 20)) return;
+    const ka = appear(mol.age), a = al * ka, sat = !this.freeSlots(mol) && mol.atoms.length > 1;
+    const pts = mol.wp.map(p => W2S(p[0], p[1]));
+    if (sat && this.known(mol)) glow(cx, cy, mol.R * z * 1.4, [140, 235, 170], .12 * a); // готовое соединение
+    const seen = new Map();
+    for (const [i, j] of mol.bonds) {
+      const key = Math.min(i, j) * 999 + Math.max(i, j), n = this.order(mol, i, j), k = seen.get(key) || 0; seen.set(key, k + 1);
+      const dx = pts[j][0] - pts[i][0], dy = pts[j][1] - pts[i][1], L = Math.hypot(dx, dy) || 1, gap = Math.max(2.5, 3.2 * z), o = (k - (n - 1) / 2) * gap;
+      const ox = -dy / L * o, oy = dx / L * o;
+      line(pts[i][0] + ox, pts[i][1] + oy, pts[j][0] + ox, pts[j][1] + oy, n > 1 ? [190, 230, 255] : [220, 230, 245], .85 * a, Math.max(1.2, (n > 1 ? 1.5 : 2.2) * z));
+    }
+    mol.atoms.forEach((at, i) => {
+      const d = CHEM[at.el], [sx, sy] = pts[i], r = d.r * z * popIn(ka);
+      glow(sx, sy, r * 1.25, [150, 190, 255], .1 * a);
+      if (this.freeH(mol, i)) ring(sx, sy, r * .86, [255, 190, 100], .55 * a, Math.max(1.1, .8 * z)); // водород — свободная связь кольцом: любой стороной
+      else for (let k = 0; k < at.b.length; k++) {
+        if (at.b[k] >= 0) continue;
+        const th = this.slotAng(mol, i, k), x1 = sx + Math.cos(th) * r * .6, y1 = sy + Math.sin(th) * r * .6, x2 = sx + Math.cos(th) * r * 1.05, y2 = sy + Math.sin(th) * r * 1.05;
+        line(x1, y1, x2, y2, [255, 190, 100], .8 * a, Math.max(1.2, .9 * z));
+        glow(x2, y2, Math.max(3, 1.6 * z), [255, 190, 100], .45 * a);
+      }
+      ball(sx, sy, r * .62, d.c, a);
+      if (at.star) { // выкован в твоей звезде — золотая искра у атома (кольцо — это «взято», его не путать)
+        const qx = sx + r * .5, qy = sy - r * .5; glow(qx, qy, Math.max(5, r * .45), GOLD, .5 * a); ball(qx, qy, Math.max(1.8, r * .14), [255, 235, 160], a);
+      }
+      if (r > 9) label(at.el, sx, sy, Math.max(9, r * .5), at.el === 'H' || at.el === 'S' ? [40, 40, 50] : [255, 255, 255], .85 * a);
+    });
+    if (sat) label(this.tag(mol), cx, cy - mol.R * z - 8, 11, [190, 235, 210], .75 * a, 700);
+    if (mol.unst != null) arc(cx, cy, mol.R * z + 9, -Math.PI / 2, -Math.PI / 2 + TAU * clamp((mol.unst - this.t) / M_UNST, 0, 1), [255, 140, 110], .85 * a, 2.5); // сколько ещё продержится (урок 141)
+    if (mol.held) ring(cx, cy, mol.R * z + 6, GOLD, .9 * al, 2);
+  },
   draw(al) {
     const z = cam.z;
-    for (const mol of this.m) {
-      const [cx, cy] = W2S(mol.x, mol.y); if (!onScreen(cx, cy, mol.R * z + 20)) continue;
-      const ka = appear(mol.age), a = al * ka, sat = !this.freeSlots(mol) && mol.atoms.length > 1;
-      const pts = mol.wp.map(p => W2S(p[0], p[1]));
-      if (sat && this.known(mol)) glow(cx, cy, mol.R * z * 1.4, [140, 235, 170], .12 * a); // готовое соединение
-      const seen = new Map();
-      for (const [i, j] of mol.bonds) {
-        const key = Math.min(i, j) * 999 + Math.max(i, j), n = this.order(mol, i, j), k = seen.get(key) || 0; seen.set(key, k + 1);
-        const dx = pts[j][0] - pts[i][0], dy = pts[j][1] - pts[i][1], L = Math.hypot(dx, dy) || 1, gap = Math.max(2.5, 3.2 * z), o = (k - (n - 1) / 2) * gap;
-        const ox = -dy / L * o, oy = dx / L * o;
-        line(pts[i][0] + ox, pts[i][1] + oy, pts[j][0] + ox, pts[j][1] + oy, n > 1 ? [190, 230, 255] : [220, 230, 245], .85 * a, Math.max(1.2, (n > 1 ? 1.5 : 2.2) * z));
-      }
-      mol.atoms.forEach((at, i) => {
-        const d = CHEM[at.el], [sx, sy] = pts[i], r = d.r * z * popIn(ka);
-        glow(sx, sy, r * 1.25, [150, 190, 255], .1 * a);
-        if (this.freeH(mol, i)) ring(sx, sy, r * .86, [255, 190, 100], .55 * a, Math.max(1.1, .8 * z)); // водород — свободная связь кольцом: любой стороной
-        else for (let k = 0; k < at.b.length; k++) {
-          if (at.b[k] >= 0) continue;
-          const th = this.slotAng(mol, i, k), x1 = sx + Math.cos(th) * r * .6, y1 = sy + Math.sin(th) * r * .6, x2 = sx + Math.cos(th) * r * 1.05, y2 = sy + Math.sin(th) * r * 1.05;
-          line(x1, y1, x2, y2, [255, 190, 100], .8 * a, Math.max(1.2, .9 * z));
-          glow(x2, y2, Math.max(3, 1.6 * z), [255, 190, 100], .45 * a);
-        }
-        ball(sx, sy, r * .62, d.c, a);
-        if (at.star) { // выкован в твоей звезде — золотая искра у атома (кольцо — это «взято», его не путать)
-          const qx = sx + r * .5, qy = sy - r * .5; glow(qx, qy, Math.max(5, r * .45), GOLD, .5 * a); ball(qx, qy, Math.max(1.8, r * .14), [255, 235, 160], a);
-        }
-        if (r > 9) label(at.el, sx, sy, Math.max(9, r * .5), at.el === 'H' || at.el === 'S' ? [40, 40, 50] : [255, 255, 255], .85 * a);
-      });
-      if (sat) label(this.tag(mol), cx, cy - mol.R * z - 8, 11, [190, 235, 210], .75 * a, 700);
-      if (mol.unst != null) arc(cx, cy, mol.R * z + 9, -Math.PI / 2, -Math.PI / 2 + TAU * clamp((mol.unst - this.t) / M_UNST, 0, 1), [255, 140, 110], .85 * a, 2.5); // сколько ещё продержится (урок 141)
-      if (mol.held) ring(cx, cy, mol.R * z + 6, GOLD, .9 * al, 2);
-    }
+    for (const mol of this.m) this.drawMol(mol, al);
     if (this.ignite >= 0) { // облако сжалось: в центре зажглась звезда, её свет заливает бульон
       const [sx, sy] = W2S(this.igAt[0], this.igAt[1]), u = Math.min(1, this.ignite / 2.5);
       glow(sx, sy, (40 + 260 * u) * Math.max(.6, z / 3), [255, 240, 210], .55 * u * al); ball(sx, sy, 6 + 10 * u, [255, 250, 235], .9 * u * al);

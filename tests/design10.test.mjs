@@ -18,14 +18,16 @@ const B = (name, q, dx = 0, dy = 0) => `globalThis.${name} = G.stage.mk(${JSON.s
 const NUC = [[0, 'u'], [1, 'd'], [2, 'd']];
 const pick = g => g.ev('(() => { G.stage.cueC = null; const c = G.stage.cueShow(); return c ? [c.q === __a ? "a" : c.q === __b ? "b" : "?", c.cold].join() : null; })()');
 
-test('призрак шара: цель за бортом (шар отразится) и цель за чужим телом — не показываются; показан бросок, который долетит', () => {
+test('призрак шара: замерзающий за краем — первая цель и для шара изнутри (урок 149); цель за чужим телом — не показывается', () => {
   const g = to('quarks'); empty(g);
   const R = g.ev('G.stage.hotR()');
   g.ev(B('__n', NUC, 0, R - 2.2)); g.ev('__n.byHand = true');
-  g.ev(B('__a', [[0, 'u']], 0, R + 1)); // в холоде прямо за бортом: шар изнутри до него не долетит
+  g.ev(B('__a', [[0, 'u']], 0, R + 1)); // в холоде прямо за краем: шар изнутри достаёт
   g.ev(B('__b', [[1, 'u']], 0, R - 4.6)); // в тепле, ближе к центру: путь свободен, толчок не в холод
   assert.equal(g.ev('G.stage.inCold(__a)'), true);
-  assert.equal(pick(g), 'b,false', 'замерзающий за бортом — не цель для показа изнутри');
+  assert.equal(pick(g), 'a,true', 'замерзающий за краем — первым');
+  g.ev('__a.dead = true; G.stage.o = G.stage.o.filter(o => !o.dead)');
+  assert.equal(pick(g), 'b,false');
   g.ev(B('__w', NUC, 0, R - 3.4)); // белое тело на пути к __b
   assert.equal(pick(g), null, 'путь перехвачен — показа нет');
 });

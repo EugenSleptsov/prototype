@@ -14,7 +14,8 @@
    Остывание — часы уровня: цветное, что осталось за краем горячего диска, через миг вымерзает: струна рвётся,
    из вакуума — пара q q̄; кварк уходит в мезоне (пара — в барионе), а новый кварк того же цвета остаётся в плазме
    (одинокий кварк не может просто стать пионом: заряд и барионное число сохраняются). Твой кварк — потерян.
-   В холоде цветное рукой не взять — вернуть его в тепло можно только ударом готового нуклона (бильярд).
+   В холоде цветное рукой не взять — вернуть его в тепло можно только ударом готового нуклона (бильярд): шар летит за край,
+   сбитый кварк сам летит к подходящему цвету (карамболь) или к центру (урок 149).
    Сбережённое в «Частицах» греет плазму: каждый твой кварк — плазма остынет позже (HEAT_PER, не больше HEAT_MAX).
    Закон «Конфайнмент»: Вселенная сама бросает кварки к соседям — барионы собираются повсюду.
    Цель — вещество для ядер: 12 нуклонов, среди них нейтроны, пока плазма не остыла.
@@ -24,9 +25,10 @@
 const QCOL = [[255, 60, 90], [70, 235, 120], [80, 140, 255]];
 const QANTI = [[60, 230, 240], [240, 90, 240], [250, 225, 70]]; // антицвет глюона (уровень частиц)
 const Q_COLN = ['красный', 'зелёный', 'синий'], Q_COLD = ['красному', 'зелёному', 'синему'], Q_ANTN = ['антикрасный', 'антизелёный', 'антисиний'];
-const QR = .26, Q_MINPX = 7; // радиус кварка; цветное на экране не мельче (px)
+// размеры — на пятую меньше (автор 02.12: «поле хоть и большое, сами кварки тоже большие», урок 149): кварк .26 → .2, пара и барион теснее
+const QR = .2, Q_MINPX = 7; // радиус кварка; цветное на экране не мельче (px)
 // плазма: радиус в начале, обзор этапа, сколько остывает (с), эталон времени; сколько цветное терпит холод
-const Q_R0 = 6.4, QK_VIEW = 7.4, Q_COOL = 120, FREEZE_T = 2.5;
+const Q_R0 = 6.4, QK_VIEW = 7.4, Q_COOL = 120, FREEZE_T = 4; // 2,5 → 4: успеть бросить шар за край (урок 149)
 // сбережённое в «Частицах» греет плазму: каждый твой кварк — ещё HEAT_PER с до остывания, всего не больше HEAT_MAX.
 // Потолок — у сильной победы (60 кварков); было 1,5 — потолок брала любая победа, от 30 (REVIEW_NEON_4 «Адроны» №10)
 const HEAT_PER = .75, HEAT_MAX = 45;
@@ -36,9 +38,13 @@ const Q_TOTAL = 54, ANTI_N = 6, U_SHARE = .6, Q_OWN_MAX = 90; // Q_OWN_MAX — �
 const Q_VMAX = 13, Q_REACH = 6, Q_FLY = .8;
 const DELTA_T = 1.6, MESON_T = 2.6; // жизнь Δ и пиона
 // белое схлопывается: за SQ_T кварки стягиваются к центру (до SQ_K раскладки: 45 %), цвета сливаются в белый
-const SQ_T = .5, SQ_K = .45, SQ_RAD = .3; // SQ_K .45: внутри белого видны три струны буквой Y (урок 113)
+const SQ_T = .5, SQ_K = .45, SQ_RAD = .25; // SQ_K .45: внутри белого видны три струны буквой Y (урок 113)
 // бильярд: готовый нуклон — шар; упругость удара (масса — число кварков), сбитое быстрее полной резинки не летит
 const Q_REST = .8, SPLIT_V = 5; // упругость; с какой скорости удара шар разбивает пару
+// шар спасает (урок 149): край плазмы шара не держит, борт — далеко за ним (Q_WALL за начальным диском); сбитый кварк летит к
+// ближайшему подходящему не дальше KN_R (из холода — в любую сторону, в тепле — в пределах KN_A от удара) и мимо чужих;
+// из холода без подходящего — к центру, не медленнее KN_V
+const Q_WALL = 1.5, KN_R = 5, KN_A = 1.2, KN_V = 6, SAVE_PAY = 4;
 const CUE_SHOW_T = .4; // призрак удара шаром: как часто перепроверять бросок (симуляция пути — не каждый кадр)
 // струна (урок 115): одиночку палец ведёт быстро, пару — медленнее (у неё инерция: рывок за кварк растягивает струну);
 // подходящее в ATT_R от края цепляется и подтягивается (TIE_A, не быстрее TIE_V); отпустил у подходящего — струна
@@ -49,7 +55,7 @@ const FREE_D = .6;
 // струна стягивает, когда подвёл и притормозил (тело медленнее SLOW_V) или отпустил; на ходу — только показывает, что
 // выйдет: иначе путь через плотную плазму цеплял всё встречное
 const SLOW_V = 2.5;
-const LEAD_V = 14, PAIR_V = 5, LEAD_K = 12, ATT_R = .9, TIE_A = 40, TIE_V = 7, REEL_T = 1, YANK_D = 1.9, PAIR_L = .84;
+const LEAD_V = 14, PAIR_V = 5, LEAD_K = 12, ATT_R = .9, TIE_A = 40, TIE_V = 7, REEL_T = 1, YANK_D = 1.9, PAIR_L = .68;
 // рывок — намеренный (урок 131, REVIEW_NEON_6 «Адроны» №7): зажал кварк пары и YANK_HOLD с держишь палец на месте
 // (в YANK_STILL px) — кварк вспыхивает золотом, теперь рывок рвёт струну. Повёл сразу — ведёшь пару, струна не рвётся:
 // пара идёт следом на натянутой струне (обычный свайп 300 px/с рвал её за 0,1 с)
@@ -383,9 +389,9 @@ const Quarks = {
     this.lay(o); this.classify(o); this.o.push(o); return o;
   },
   lay(o) {
-    const n = o.m.length, R = n === 1 ? 0 : n === 2 ? .42 : .38; // кварки врозь: между ними видна струна (урок 113; o.rad, удары — те же)
+    const n = o.m.length, R = n === 1 ? 0 : n === 2 ? .34 : .31; // кварки врозь: между ними видна струна (урок 113; o.rad, удары — те же)
     o.m.forEach((q, k) => { const a = -Math.PI / 2 + k * TAU / n; q.lx = Math.cos(a) * R; q.ly = Math.sin(a) * R; });
-    o.r0 = o.rad = n === 1 ? QR : n === 2 ? .48 : .56;
+    o.r0 = o.rad = n === 1 ? QR : n === 2 ? .39 : .45;
     this.place(o);
   },
   place(o) {
@@ -486,7 +492,7 @@ const Quarks = {
   full() { return slingFullPx() / cam.z; },
   vmax() { return Q_VMAX; },
   hold(b) {
-    b.held = true; b.vx = b.vy = 0; b.rescue = false; this.learn.grab = true;
+    b.held = true; b.vx = b.vy = 0; b.rescue = false; b.home = null; this.learn.grab = true;
     if (!this.lead(b)) return;
     // цветное ведут: где зажал — там и держишь; зажал кварк пары (не тяжёлый) — держишь его, пара тянется следом
     const [px, py] = this.sl.p0; b.off = [b.x - px, b.y - py]; b.hq = -1; b.yk = null; b.tie = null; b.bad = null; b.str = 0; b.arm = false; b.hT = 0;
@@ -622,18 +628,19 @@ const Quarks = {
     if (!cue) { const j = this.judge(b, q); return { pts: s.pts, x: s.qx, y: s.qy, label: j.label, c: j.c, hit: true }; }
     const v = this.impulse(s.x, s.y, s.vx, s.vy, b.m.length, s.qx, s.qy, q.vx, q.vy, q.m.length);
     if (!v) return { pts: s.pts, x: s.qx, y: s.qy, label: 'вскользь', c: [200, 205, 225], hit: true };
-    if (q.kind === 'pair' && this.hitV({ x: s.x, y: s.y, vx: s.vx, vy: s.vy }, { x: s.qx, y: s.qy, vx: q.vx, vy: q.vy }) >= SPLIT_V) return { pts: s.pts, x: s.qx, y: s.qy, label: 'разобьёт пару', c: [235, 235, 245], hit: true };
-    const s2 = this.sim(q, s.qx, s.qy, v[2], v[3], s.t, [b, q], isNuc(q)), white = isWhite(q);
+    if (q.kind === 'pair' && !cold(s.qx, s.qy) && this.hitV({ x: s.x, y: s.y, vx: s.vx, vy: s.vy }, { x: s.qx, y: s.qy, vx: q.vx, vy: q.vy }) >= SPLIT_V) return { pts: s.pts, x: s.qx, y: s.qy, label: 'разобьёт пару', c: [235, 235, 245], hit: true };
+    const white = isWhite(q), k = this.knock(q, s.qx, s.qy, v[2], v[3], s.t, b), s2 = this.sim(q, s.qx, s.qy, k[0], k[1], s.t, [b, q], isNuc(q));
     let label = `толкнёт ${this.symOf(q)}`, c = [235, 235, 245];
     if (s2.q && !white) { const j = this.judge(q, s2.q); label = (j.ok ? 'карамболь ' : 'собьёт, но ') + j.label; c = j.ok ? GOLD : j.c; }
     else if (!white && cold(s2.x, s2.y)) { label = 'собьёт в холод: вымерзнет'; c = Q_ICE; }
-    else if (!white) { label = cold(q.x, q.y) ? 'вернёт в тепло' : 'толкнёт мимо'; c = cold(q.x, q.y) ? Q_OK : [200, 205, 225]; }
+    else if (!white) { label = cold(s.qx, s.qy) ? 'вернёт в тепло' : 'толкнёт мимо'; c = cold(s.qx, s.qy) ? Q_OK : [200, 205, 225]; }
     return { pts: s.pts, x: s.qx, y: s.qy, label, c, hit: true, then: s2.pts, c2: c };
   },
   // полёт тела (другие дрейфуют по прямой) до первого встречного; шар отскакивает от края горячего диска
   sim(who, x, y, vx, vy, t0, skip, cush) {
-    const p = { x, y, vx, vy, rad: who.rad }, pts = [[x, y]], dt = 1 / 60, R = this.hotR(), N = Math.round(this.flyT(Math.hypot(vx, vy)) * 60);
-    const others = this.o.filter(q => !skip.includes(q) && !q.dead && !q.held && q.age > .3);
+    const p = { x, y, vx, vy, rad: who.rad }, pts = [[x, y]], dt = 1 / 60, R = this.wallR(), N = Math.round(this.flyT(Math.hypot(vx, vy)) * 60);
+    // сбитое шаром цветное летит мимо чужих: только к подходящему (урок 149)
+    const pass = !isWhite(who), others = this.o.filter(q => !skip.includes(q) && !q.dead && !q.held && q.age > .3 && (!pass || this.judge(who, q).ok));
     for (let n = 1; n <= N; n++) {
       if (cush) this.cushion(p, R);
       p.x += p.vx * dt; p.y += p.vy * dt;
@@ -647,7 +654,25 @@ const Quarks = {
     pts.push([p.x, p.y]);
     return { pts, x: p.x, y: p.y, vx: p.vx, vy: p.vy, t: t0 + N * dt, q: null, qx: 0, qy: 0 };
   },
-  // борт: брошенный шар у края горячего диска отражается внутрь (кто начал полёт далеко за краем — летит свободно)
+  // куда полетит сбитое шаром цветное: к ближайшему подходящему, из холода без него — к центру. [vx, vy, цель]
+  /** @param {any} b @param {number} x @param {number} y @param {number} vx @param {number} vy @param {number} t @param {any} ball @returns {[number, number, any]} */
+  knock(b, x, y, vx, vy, t, ball) {
+    const s = Math.hypot(vx, vy); if (isWhite(b) || s < 1e-6) return [vx, vy, null];
+    const cold = !this.warm() && Math.hypot(x - this.C.x, y - this.C.y) > this.hotR() + b.rad * .3, v = cold ? Math.max(s, KN_V) : s;
+    let best = null, bd = KN_R;
+    for (const o of this.o) {
+      if (o === b || o === ball || o.dead || o.held || o.age < .3 || o.fly > 0 || isWhite(o) || this.inCold(o) || !this.judge(b, o).ok) continue;
+      const dx = o.x + o.vx * t - x, dy = o.y + o.vy * t - y, d = Math.hypot(dx, dy); if (d >= bd) continue;
+      if (!cold && Math.acos(clamp((dx * vx + dy * vy) / (d * s || 1), -1, 1)) > KN_A) continue;
+      bd = d; best = o;
+    }
+    if (!best && !cold) return [vx, vy, null];
+    const tx = best ? best.x + best.vx * t : this.C.x, ty = best ? best.y + best.vy * t : this.C.y, L = Math.hypot(tx - x, ty - y) || 1;
+    return [(tx - x) / L * v, (ty - y) / L * v, best];
+  },
+  // борт шара — за холодом, а не край горячего диска: за краем и нужно достать (урок 149)
+  wallR() { return Math.max(this.hotR(), Q_R0) + Q_WALL; },
+  // борт: брошенный шар отражается внутрь (кто начал полёт далеко за бортом — летит свободно)
   cushion(p, R) {
     const dx = p.x - this.C.x, dy = p.y - this.C.y, d = Math.hypot(dx, dy) || 1e-6, nx = dx / d, ny = dy / d, vn = p.vx * nx + p.vy * ny;
     if (d > R - p.rad && d < R + 1 && vn > 0) { p.vx -= 2 * vn * nx; p.vy -= 2 * vn * ny; return true; }
@@ -676,15 +701,16 @@ const Quarks = {
   strike(a, b) {
     const v = this.impulse(a.x, a.y, a.vx, a.vy, a.m.length, b.x, b.y, b.vx, b.vy, b.m.length);
     if (!v) return false;
-    if (b.kind === 'pair' && this.hitV(a, b) >= SPLIT_V) { // разбил пару — тоже удар по цветному: шаг «Холода» («Адроны» №5)
+    if (b.kind === 'pair' && !this.inCold(b) && this.hitV(a, b) >= SPLIT_V) { // разбил пару (в холоде — спасает целой) — тоже удар по цветному: шаг «Холода» («Адроны» №5)
       [a.vx, a.vy] = v; this.split(b, v[2], v[3]); Tips.did('quarks:cue'); if (a.thrown === 'hand') this.st.cueQ++; return true;
     }
     [a.vx, a.vy, b.vx, b.vy] = v;
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, over = (a.rad + b.rad) * .85 - d;
     if (over > 0) { b.x += dx / d * over; b.y += dy / d * over; }
     const s = Math.hypot(b.vx, b.vy);
-    if (s > .5) {
-      b.fly = this.flyT(s); b.thrown = 'cue'; b.nb = 0; b.by = a;
+    if (s > .5 || (!isWhite(b) && this.inCold(b))) {
+      const [kx, ky, to] = this.knock(b, b.x, b.y, b.vx || 1e-3, b.vy, 0, a); b.vx = kx; b.vy = ky; b.home = to;
+      b.fly = this.flyT(Math.hypot(kx, ky)); b.thrown = 'cue'; b.nb = 0; b.by = a;
       if (!isWhite(b) && this.inCold(b)) b.rescue = true;
     }
     this.st.strikes++; Tips.did("quarks:cue"); if (!isWhite(b) && a.thrown === 'hand') this.st.cueQ++; // шаг главы «Холод»: шаром — по цветному
@@ -911,7 +937,11 @@ const Quarks = {
       }
       else if (!o.held) {
         if (o.fly > 0) {
-          if (isNuc(o) && this.cushion(o, R)) { this.st.bank++; fxRing(o.x, o.y, .15, [255, 235, 200], 1, .35); }
+          if (o.home) { // сбитый шаром ведёт себя к подходящему: цель дрейфует
+            const h = o.home, s = Math.hypot(o.vx, o.vy), dx = h.x - o.x, dy = h.y - o.y, d = Math.hypot(dx, dy) || 1e-6;
+            if (o.thrown !== 'cue' || h.dead || h.held || this.inCold(h)) o.home = null; else { o.vx = dx / d * s; o.vy = dy / d * s; }
+          }
+          if (isNuc(o) && this.cushion(o, this.wallR())) { this.st.bank++; fxRing(o.x, o.y, .15, [255, 235, 200], 1, .35); }
           if ((o.fly -= dt) <= 0) { o.thrown = null; o.by = null; } // долетел ни во что (рогаткой бросают только нуклон)
         }
         else {
@@ -936,6 +966,7 @@ const Quarks = {
           if (q === o || q === o.by || q.dead || q.held || q.age < .3) continue;
           if (Math.hypot(q.x - o.x, q.y - o.y) >= (o.rad + q.rad) * .85) continue;
           if (isNuc(o)) { if (this.strike(o, q)) break; continue; } // нуклон — шар: бьёт, не слипается
+          if (o.thrown === 'cue' && !this.judge(o, q).ok) continue; // сбитое — мимо чужих (урок 149)
           this.collide(o, q, o.thrown); break;
         }
       }
@@ -952,13 +983,13 @@ const Quarks = {
             if (this.inCold(o)) { this.unhold(o); this.float(o.x, o.y - .7, 'в холоде рукой не удержать', Q_ICE, 13); }
             continue;
           }
-          if (this.inCold(o)) { if (!o.cold) this.spot(o, 'Холод', 'за краем плазмы цветное вымерзает за секунды. Рукой не взять: сбей нуклоном в тепло'); if ((o.cold += dt) > FREEZE_T) this.freeze(o); }
+          if (this.inCold(o)) { if (!o.cold) this.spot(o, 'Холод', 'за краем плазмы цветное вымерзает за секунды. Рукой не взять.\nБрось в него готовый нуклон: кварк отскочит в тепло\nи сам найдёт подходящий цвет'); if ((o.cold += dt) > FREEZE_T) this.freeze(o); }
           else {
             o.cold = Math.max(0, o.cold - dt * 2);
             if (o.rescue) { // спасённое платит раз на кварк: «выбил за край — вернул шаром» не ферма
               o.rescue = false; this.st.saved++; const nw = !o.m.some(q => q.saved);
-              if (nw) { this.kn += 2; for (const q of o.m) q.saved = true; }
-              this.float(o.x, o.y - .6, nw ? 'спасён +2 ✦' : 'спасён', Q_OK, 13);
+              if (nw) { this.kn += SAVE_PAY; for (const q of o.m) q.saved = true; }
+              this.float(o.x, o.y - .6, nw ? `спасён +${SAVE_PAY} ✦` : 'спасён', Q_OK, 13);
             }
           }
         }
@@ -1155,7 +1186,7 @@ const Quarks = {
         items: [['p⁺ = ● ● ◆', fl.p], ['n⁰ = ● ◆ ◆', fl.n]], s: 'протон и нейтрон', d: fl.p && fl.n, ch: CH_FLAV },
       { k: 'Заказ', wait: this.or.st === 1 && this.or.t < OR_T, t: this.orTitle(), h: `протон ● ● ◆, нейтрон ● ◆ ◆. Заказанный: ${OR_HIT} ✦, другой: 1 ✦, Δ сжигает заказ`, s: 'заказ', d: this.or.st === 2, ch: CH_FLAV + .5 },
       { t: 'Погасить антикварк', h: 'полый: антикварк. Веди к кварку своего цвета: белый мезон', p: [Math.min(this.st.mesons, MESON_N), MESON_N], s: 'мезон', d: this.st.mesons >= MESON_N, ch: CH_ANTI },
-      { ht: [15, 30], t: 'Нуклон как шар: сбить кварк', h: 'зажать нуклон, отпустить в цветное: собьёт в пару, в барион или из холода в тепло', s: 'бильярд', d: this.st.cueQ > 0, ch: CH_COLD },
+      { ht: [15, 30], t: 'Нуклон как шар: сбить кварк', h: 'зажать нуклон, отпустить в кварк, хоть за край: он отлетит к подходящему цвету, а из холода вернётся в тепло', s: 'бильярд', d: this.st.cueQ > 0, ch: CH_COLD },
       { t: 'Сформировать закон «Конфайнмент»', h: `${touch || !this.keyOf('conf') ? 'в лавке' : `клавиша ${this.keyOf('conf')}`} за ${CONF_COST} ✦`, s: 'конфайнмент', d: this.rs.conf > 0, ch: CH_LAW },
       { ht: [15, 30], pr: N + own, t: 'Вещество для ядер', ch: CH_GOAL, h: `${GOAL_N} нуклонов до остывания: от ${GOAL_NN} нейтронов и ${OWN_N} своих, сложенных рукой сейчас. В «Ядрах» каждый станет тремя: ${GOAL_NN} n⁰ дадут ${GOAL_NN * CARRY_K.nuclei}, пяти ⁴He нужно 10`, p: [Math.min(N, GOAL_N), GOAL_N],
         items: [[`≥ ${GOAL_NN} n⁰`, np.n >= GOAL_NN], [`своих ${Math.min(own, OWN_N)}/${OWN_N}`, own >= OWN_N]], s: 'вещество для ядер готово', d: N >= GOAL_N && np.n >= GOAL_NN && own >= OWN_N },
@@ -1242,7 +1273,7 @@ const Quarks = {
     if (!onScreen(sx, sy, o.rad * z + 40)) return;
     const k = appear(o.age), a = (o.mine && G.prev && G.prev !== this ? 1 : al) * k * (o.gone !== undefined ? clamp(o.gone / .6, 0, 1) : 1), zs = z * popIn(k); // белое финала тает, уходя в счёт // сбережённые видны всю смену уровня
     if (a <= 0) return;
-    const w = QR * z * .4, white = isWhite(o), e = white ? smooth(0, 1, o.sq) : 0, rr = lerp(.72, .42, e);
+    const w = QR * z * .4, white = isWhite(o), e = white ? smooth(0, 1, o.sq) : 0, rr = lerp(.58, .35, e);
     // белое медленно кружит: кварки внутри адрона вращаются (только рисунок: раскладка и удары — по o.rot)
     const sp = white ? G.T * .7 + o.id : 0, cs0 = Math.cos(sp), sn0 = Math.sin(sp);
     const pts = o.m.map(q => { const lx = (q.x - o.x) * zs, ly = (q.y - o.y) * zs; return [sx + lx * cs0 - ly * sn0, sy + lx * sn0 + ly * cs0]; });
@@ -1255,7 +1286,7 @@ const Quarks = {
     const ten = Math.max(!white && o.cold > 0 && this.doneAt === null ? clamp(o.cold / FREEZE_T, 0, 1) : 0, o.held ? o.str || 0 : 0);
     // размер кварка на экране: в белом сжимается; цветное не мельче Q_MINPX (форма и подпись читаются и на телефоне)
     const qr = white ? QR * zs * .9 * (1 - .5 * e) : Math.max(Q_MINPX, QR * zs * .9);
-    if (!white) glow(sx, sy, (o.m.length === 2 ? 1.2 : .9) * zs, c, .32 * a);
+    if (!white) glow(sx, sy, (o.m.length === 2 ? .95 : .7) * zs, c, .32 * a);
     pts.forEach((p, i) => glow(p[0], p[1], qr * 2.6, qcs[i], (white ? .2 * (1 - .6 * e) : .4) * a)); // свечение — под струнами: струна видна
     if (ten > 0) {
       const C = this.C, d = Math.hypot(o.x - C.x, o.y - C.y) || 1, R = Math.min(this.hotR(), d), [ex, ey] = W2S(C.x + (o.x - C.x) / d * R, C.y + (o.y - C.y) / d * R);
@@ -1266,7 +1297,7 @@ const Quarks = {
     else if (pts.length === 2) this.tube(pts[0][0], pts[0][1], pts[1][0], pts[1][1], qcs[0], qcs[1], w, a, ten, o.id);
     if (white) {
       glow(sx, sy, rr * 1.9 * zs, c, .16 * a); // оболочка цвета адрона
-      glow(sx, sy, lerp(1.5, 1.1, e) * zs, [255, 255, 255], (.28 + .2 * e) * a);
+      glow(sx, sy, lerp(1.2, .9, e) * zs, [255, 255, 255], (.28 + .2 * e) * a);
       ball(sx, sy, rr * .62 * zs, [255, 255, 255], .3 * e * a); // схлопнулась — одно белое ядрышко
       ring(sx, sy, rr * zs, c, .7 * a, 2.5);
       if (o.kind === 'delta' || o.kind === 'hyp' || o.kind === 'meson') arc(sx, sy, (rr + .14) * zs, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(o.t / o.T, 0, 1), c, .8 * a, 2);
@@ -1274,7 +1305,7 @@ const Quarks = {
     } else {
       // пара: на пустом месте — кружок недостающего цвета (сбоку от струны: с парой — треугольник, как у бариона)
       if (o.m.length === 2) {
-        const miss = this.missing(o)[0], cs = Math.cos(o.rot), sn = Math.sin(o.rot), lx = .62, ly = 0;
+        const miss = this.missing(o)[0], cs = Math.cos(o.rot), sn = Math.sin(o.rot), lx = .5, ly = 0;
         const mx = sx + (lx * cs - ly * sn) * zs, my = sy + (lx * sn + ly * cs) * zs;
         ring(mx, my, QR * zs * (1 + .12 * Math.sin(G.T * 5)), QCOL[miss], .75 * a, 2, [3, 3]);
       }
@@ -1401,7 +1432,7 @@ const Quarks = {
       // замерзающий рядом — первым: его рукой уже не взять, только сбить обратно в тепло
       // цель — только та, куда прямой бросок и правда доходит и не губит её (REVIEW_DESIGN §5 п. 10: у борта шар отражается)
       const c = this.cueShow(), nu = c && c.nu, q = c && c.q;
-      ghost(nu, q, (f, t) => this.inCold(t) ? 'мёрзнет, рукой не взять: сбей шаром в тепло' : 'нуклон как шар: сбей им кварк', 'quarks:cue');
+      ghost(nu, q, (f, t) => this.inCold(t) ? 'мёрзнет, рукой не взять: сбей шаром в тепло' : 'нуклон как шар: сбитый кварк летит к подходящему цвету', 'quarks:cue');
     }
     const it = this.shopItems()[0];
     pointAt(it && this.bal() >= it.c ? document.querySelector('#shop button.pri.ok') : null);
