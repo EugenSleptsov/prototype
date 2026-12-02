@@ -165,7 +165,9 @@ const Nuclei = {
   mk(Z, N, x, y, vx = 0, vy = 0) {
     const A = Z + N, parts = [];
     for (let k = 0, p = Z, n = N; k < A; k++) { const t = (k % 2 === 0 ? p > 0 : n <= 0) ? 'p' : 'n'; if (t === 'p') p--; else n--; parts.push(t); }
-    const lay = parts.map((t, k) => { const r = k ? NU_R * 1.3 * Math.sqrt(k) : 0, a = k * 2.4; return { t, lx: Math.cos(a) * r, ly: Math.sin(a) * r }; });
+    // тяжелее ¹⁶O укладка плотнее: ³¹P радиусом 3,4 был стеной в недрах, а его пятно стоп-кадра — в полэкрана (урок 140)
+    const pk = A > 16 ? Math.sqrt(15 / (A - 1)) * (A / 16) ** .2 : 1;
+    const lay = parts.map((t, k) => { const r = k ? NU_R * 1.3 * pk * Math.sqrt(k) : 0, a = k * 2.4; return { t, lx: Math.cos(a) * r, ly: Math.sin(a) * r }; });
     const o = { Z, N, x, y, vx, vy, lay, rad: Math.max(...lay.map(p => Math.hypot(p.lx, p.ly))) + NU_R, age: 0, dead: false, nb: 0, fly: 0, rot: Math.random() * TAU, life: Infinity };
     this.o.push(o); return o;
   },
@@ -602,7 +604,7 @@ const Nuclei = {
     // цель держится, пока жива и на экране (Pin): кольцо не перескакивает на ближайший нейтрон каждый кадр
     const best = Pin.get('nuclei:n', o => this.o.includes(o) && o.Z === 0 && this.free(o) && onScreen(...W2S(o.x, o.y), -20), () => {
       let b = null, bd = Infinity;
-      for (const o of this.o) if (o.Z === 0 && this.free(o) && o.age > .3) { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; b = o; } }
+      for (const o of this.o) if (o.Z === 0 && this.free(o) && o.age > .3 && onScreen(...W2S(o.x, o.y), -20)) { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; b = o; } } // за экраном кольца не видно (урок 140)
       return b;
     });
     if (!best || !Tips.ok('nuclei:sling')) return;
@@ -628,7 +630,8 @@ const Nuclei = {
     if (!G.prev) hudTask(al, this.tk, 'УРОВЕНЬ 3', this.steps(), this.stars, `Гелий по массе: ${Math.round(this.Y() * 100)} %${this.overAt !== null && this.doneAt === null ? ` · добирай ещё ${Math.max(0, Math.ceil(N_OVER - (this.clock - this.overAt)))} с` : ''}`);
     if (!G.prev && this.doneAt === null) {
       const rest = Math.max(0, N_WIN - this.clock), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
-      label(`гелий ${Math.round(this.Y() * 100)} % из 25 · ⁴He: +${HE_STEP} %${rest <= N_WIN - N_PAR ? ` · остынет через ${fmtClock(rest)}` : ''}`, G.W / 2, aboveShop(), 13, c, .85 * al, 700);
+      const late = rest <= N_WIN - N_PAR; // узкий экран: с часами строка шире кадра, цена ⁴He уступает место (урок 140)
+      labelIn(`гелий ${Math.round(this.Y() * 100)} % из 25${late && G.W <= 700 ? '' : ` · ⁴He: +${HE_STEP} %`}${late ? ` · остынет через ${fmtClock(rest)}` : ''}`, G.W / 2, aboveShop(), 13, c, .85 * al, 700);
     }
     hudBanner(this.banner, 'УРОВЕНЬ 3 · первые 3 минуты', 'Ядра', `собрать гелий, пока Вселенная горячая: ${fmtClock(N_WIN)}`, al, 'протоны + нейтроны → ядра → из гелия зажгутся звёзды');
     ctx.globalAlpha = 1;
