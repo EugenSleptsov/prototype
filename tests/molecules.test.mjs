@@ -198,7 +198,7 @@ test('молекулы: Вселенная, научившись соедине�
   assert.equal(g.ev(`G.stage.found.includes('CO₂')`), true, 'Вселенная собрала O=C=O');
 });
 
-test('молекулы: фосфор — пять связей, сера — две; метафосфат O=P(=O)–OH и сероводород H–S–H — в бульон, шаг «Фосфат и сера»', () => {
+test('молекулы: фосфор — пять связей, сера — две; метафосфат O=P(=O)–OH и сероводород H–S–H — в бульон, финал их считает (урок 146)', () => {
   const g = toMols();
   const r = JSON.parse(g.ev(`(() => { const S = G.stage, out = [];
     const free = (m, i) => m.atoms[i].b.findIndex(x => x < 0), find = el => S.m.find(m => !m.dead && m.atoms.some(a => a.el === el));
@@ -208,8 +208,8 @@ test('молекулы: фосфор — пять связей, сера — д�
     out.push(S.merge(h, oi, free(h, oi), S.newMol('H', P.x + 40, P.y), 0, 0, 'hand', 1));
     S.newMol('S', P.x - 40, P.y);
     for (let k = 0; k < 2; k++) { const hs = find('S'); out.push(S.merge(hs, 0, free(hs, 0), S.newMol('H', P.x - 60, P.y), 0, 0, 'hand', 1)); }
-    const st = S.steps().find(s => s.t === 'Фосфат и сера в бульон');
-    return JSON.stringify({ out, p: S.ident(find('P')).f, s: S.ident(find('S')).f, soup: S.soupList.map(x => x.f), items: st.items, d: st.d, spot: Spot.had('Фосфор и сера') }); })()`));
+    const st = S.steps().find(s => s.t.startsWith('Первичный бульон'));
+    return JSON.stringify({ out, p: S.ident(find('P')).f, s: S.ident(find('S')).f, soup: S.soupList.map(x => x.f), items: st.items.slice(1), d: st.d, spot: Spot.had('Фосфор и сера') }); })()`));
   assert.deepEqual(r.out, [true, true, true, true, true, true]);
   assert.equal(r.p, 'HPO₃'); assert.equal(r.s, 'H₂S');
   assert.deepEqual(r.soup, ['HPO₃', 'H₂S']);

@@ -94,7 +94,7 @@ test('«Органика»: «Самосборка» — после первог
   assert.equal(g.ev('G.stage.st.ntHand'), 0, 'лужа — не рука');
 });
 
-test('«Органика»: «Сахар» — когда букв без остовов много; варит остов к свободной букве; выключенный молчит', () => {
+test('«Органика»: «Сахар» — когда букв без остовов много; варит остов дугой к букве и сам не соединяет: рукой и «Самосборкой» с ним ровно; выключенный молчит (урок 148)', () => {
   const g = org();
   g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; for (let i = 0; i < 30; i++) S.addPart('b', 'AUGC'[i % 4], (i % 8) * 4 - 14, Math.floor(i / 8) * 4 - 6).thrown = 9; })()`);
   assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sugar")'), false, 'до первого нуклеотида — нет');
@@ -106,14 +106,16 @@ test('«Органика»: «Сахар» — когда букв без ост
   g.step(3 * 60);
   assert.equal(g.ev('Spot.q.some(s => s.txt === "Сахар") || Spot.txt === "Сахар"'), true, 'первый раз — стоп-кадр');
   g.ev('Spot.clear()');
-  g.step(40 * 60);
-  const nt = cnt(g, `o.k === 'nt'`), cr = cnt(g, `o.k === 'nt' && o.cr`);
-  assert.ok(nt >= 15, 'собрано нуклеотидов: ' + nt);
-  assert.ok(cr > nt * .2 && cr < nt * .8, `кривых около половины: ${cr} из ${nt}`);
-  assert.equal(cnt(g, `o.k === 's' && !o.fly`), 0, 'каждый сваренный остов ушёл в нуклеотид (последний может быть в пути)');
-  g.ev('Uni.toggle(G.stage, "sugar")'); g.step(2 * 60); // остов в пути долетает
-  const n0 = cnt(g, `o.k === 'nt'`); g.step(10 * 60);
-  assert.equal(cnt(g, `o.k === 'nt'`), n0, 'выключен — не варит');
+  g.step(20 * 60);
+  assert.equal(cnt(g, `o.k === 'nt'`), 0, '«Сахар» сам ничего не соединяет');
+  const s0 = cnt(g, `o.k === 's' && o.sg`);
+  assert.ok(s0 >= 6, 'остовов сварено: ' + s0);
+  assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's' && o.sg).every(s => G.stage.straight(s.sg, { o: s }))`), 'каждый смотрит дугой на свою букву');
+  g.ev('Uni.toggle(G.stage, "sugar")'); g.step(10 * 60);
+  assert.equal(cnt(g, `o.k === 's' && o.sg`), s0, 'выключен — не варит');
+  g.ev(`for (const l of NT_L) G.stage.made.add(l); G.stage.res.add('self')`); g.step(60 * 20);
+  const nt = cnt(g, `o.k === 'nt'`); assert.ok(nt >= 4, 'собрано нуклеотидов: ' + nt);
+  assert.equal(cnt(g, `o.k === 'nt' && o.cr`), 0, 'на остовах «Сахара» «Самосборка» собирает ровно');
 });
 
 test('«Органика»: время кончилось — бульон застыл: мир стоит, лавка и рогатка молчат, итог по буквам, кривые и остаток', () => {

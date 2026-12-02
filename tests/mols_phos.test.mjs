@@ -23,14 +23,14 @@ const build = (src = 'hand') => `(() => { const S = G.stage, free = (m, i) => m.
   S.newMol('S', P.x - 40, P.y);
   for (let k = 0; k < 2; k++) { const hs = find('S'); S.merge(hs, 0, free(hs, 0), S.newMol('H', P.x - 60, P.y), 0, 0, '${src}', 1); }
   return [S.tag(find('P')), S.tag(find('S')), S.formula(find('P'))]; })()`;
-const step = `JSON.stringify(G.stage.steps().find(s => s.t === 'Фосфат и сера в бульон'))`;
+const step = `JSON.stringify(G.stage.steps().find(s => s.t.startsWith('Первичный бульон')))`;
 
-test('фосфат: бульон уже полон (10) — HPO₃ и H₂S всё равно в бульон до нормы шага, шаг «Фосфат и сера» закрывается', () => {
+test('фосфат: бульон уже полон (10) — HPO₃ и H₂S всё равно в бульон до нормы, финал закрывается', () => {
   const g = toMols();
   g.ev('G.stage.st.soup = 10'); // бульон набран до фосфата
   for (let k = 0; k < 2; k++) g.ev(build());
   const st = JSON.parse(g.ev(step));
-  assert.deepEqual(st.items, [['HPO₃ 2/2', true], ['H₂S 1/1', true]]);
+  assert.deepEqual(st.items, [['любых 10/10', true], ['HPO₃ 2/2', true], ['H₂S 1/1', true]]);
   assert.equal(st.d, true, 'шаг закрыт');
   assert.equal(g.ev('G.stage.st.soup'), 13, 'сверх 10 — 2 HPO₃ и 1 H₂S, вторая H₂S уже не в бульон');
   assert.equal(g.ev('G.stage.inSoup(SULF)'), 1);

@@ -1873,3 +1873,10 @@ u или d в запас `udRes` (потолок `udCap`: 6, +6 за второ�
 - `Stars.gas[].own` — выросло из `o.mine` «Ядер» (и копии `carryAt`); `mine` теперь только у них и у пепла. `ignite`:
   `nHe = max(heP · nLight, ownHe + heP · прочие)`, потолок `ST_HEMAX`; `ownHe` — прибавка; `he0` (глубина, подвоз) — по heP.
 - `Atoms.ionize`: одетый с `dn` → `dn = false`, `dressed[Z]--`, `dnOwn--`; доодел — счёт снова. Волна — `p.wv` в проверке луча.
+
+## Финал «Молекул», итоги с портретом, «Сахар» — остовы (уроки 146–148)
+
+- `Mols.steps()` — 6 шагов, последний `k: 'Первичный бульон'` с `items` (любых, HPO₃, H₂S), `pr` — сумма. `endNow` кладёт `this.art`,
+  `tally()` отдаёт `svg` (`soupSvg(list, true)`, 240 px), `foot` (`endText`), `rec`; `Tally.note(…, svg, rec)`, срок `TALLY_ART` 14 с.
+- `Orgs.autoSugar`: остов `sg = буква`, `w = 0`, `a` каждый кадр на букву; `autoNt` на `sg` — без `O_CROOK`; `Uni.pay('sugar')` — в
+  `assemble`, когда остов пригодился. `S_LIFE` 150.

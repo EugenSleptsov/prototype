@@ -50,9 +50,9 @@ test('«Частицы»: финалы с ключом; «Ливень», «Бе
   assert.deepEqual(r, { fc: true, wh: true, bar: true, frt: true, cs: true });
 });
 
-test('«Молекулы»: «Фосфат и сера» растёт по pr; «Мир РНК»: копия — pr, тепло — wait', () => {
+test('«Молекулы»: финал «Первичный бульон» растёт по pr; «Мир РНК»: копия — pr, тепло — wait', () => {
   const m = toStage('molecules');
-  const pr = m.ev(`(() => { const S = G.stage; const f = () => S.steps().find(s => /Фосфат и сера/.test(s.t)).pr; const a = f(); S.soupList.push({ f: PHOS }); return [a, f()]; })()`);
+  const pr = m.ev(`(() => { const S = G.stage; const f = () => S.steps().find(s => s.t.startsWith('Первичный бульон')).pr; const a = f(); S.soupList.push({ f: PHOS }); return [a, f()]; })()`);
   assert.equal(pr[1], pr[0] + 1);
   const r = toStage('rna');
   const st = JSON.parse(r.ev(`JSON.stringify(G.stage.steps().map(s => ({ t: s.t, pr: s.pr, wait: !!s.wait })))`));

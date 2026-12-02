@@ -240,8 +240,8 @@ test('«Мир РНК»: лужа полна — матрицы не кормя�
   assert.ok(!/разработке/.test(g.ev('G.stage.endText()')));
 });
 
-test('«Мир РНК»: о редких буквах — по правде: G и C крепче, A и U хрупче', () => {
-  for (const [poor, re] of [[['G', 'C'], /из редких крепче/], [['A', 'U'], /из редких быстрее, но хрупче/]]) {
+test('«Мир РНК»: о буквах, которых мало, — по правде: G и C крепче, A и U хрупче', () => {
+  for (const [poor, re] of [[['G', 'C'], /Матрица из G и C крепче/], [['A', 'U'], /Матрица из A и U копируется быстрее, но хрупче/]]) {
     const g = toStage('rna');
     g.ev(`(() => { const S = G.stage; S.poor = ${JSON.stringify(poor)}; Spot.clear(); globalThis.__s = []; S.spot = (o, t, x) => __s.push(t + ': ' + x); const c = S.newChain(['A', 'G'], 0, 0, 0, true, 0), o = S.addNt('${poor[0]}', 0, 0); o.vx = 30; S.hit(o, { t: 'end', o: c, i: 2, x: 0, y: 0 }, 'hand'); })()`);
     assert.match(g.ev('__s.join("|")'), re);

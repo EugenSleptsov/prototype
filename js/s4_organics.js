@@ -6,8 +6,9 @@
    (сахар рибоза с фосфатом). Масштаб — лужа на берегу, рогатка та же.
    - Основание в остов — нуклеотид. Остов крутится, у него светлая дуга-метка: основание со стороны метки — ровный
      нуклеотид, мимо — кривой (дефектный). Нуклеотиды дальше не сцепляются: цепочки и матрицы — уровень 8 «Мир РНК».
-   - Законы (лавка): «Самосборка» — лужа повторяет буквы, собранные тобой, вслепую (половина кривых); «Сахар» — когда букв
-     без остовов много, Вселенная варит остов к свободной букве и собирает нуклеотид вслепую.
+   - Законы (лавка): «Самосборка» — лужа повторяет буквы, собранные тобой, вслепую (половина кривых); «Сахар» — сырьё:
+     к букве без остова рождается остов, дугой к ней и не крутится (с ним и рука, и «Самосборка» собирают ровно; урок 148).
+     Прежде «Сахар» собирал нуклеотид сам, вслепую, и от «Самосборки» не отличался.
    - Приток с берега всегда: по части, чего меньше, пока в луже не O_FULL частей.
    - Через S_LIFE с бульон застывает. Итог (frozen) — сырьё уровня 8: сколько нуклеотидов собрано, как они по буквам,
      сколько из них кривых по буквам, и остаток — недособранные основания и остовы на один готовый нуклеотид. */
@@ -31,9 +32,9 @@ const O_RICH = .32;
 // что Вселенная собирает сама, подплывает к месту со скоростью O_FLY_V (автор 01.12: «элемент просто исчезает и прикрепляется»)
 const O_FLY_V = 20;
 // «Сахар»: раз в O_SUGAR с остов к свободной букве; в лавке после первого нуклеотида, когда букв на O_SUGAR_GAP больше остовов
-const O_SUGAR = 2, O_SUGAR_GAP = 4;
-// время бульона (автор 02.12: 4 минуты), предупреждение; цены «Самосборки» и «Сахара»; ✦ за ровный рукой
-const S_LIFE = 240, S_WARN = 30, S_COST = [20, 30], S_KN = 2;
+const O_SUGAR = 2, O_SUGAR_GAP = 4, O_SUGAR_D = 4; // O_SUGAR_D — на сколько от буквы рождается остов
+// время бульона (4 минуты → 2:30, автор 02.12: «бульон очень долго живёт, я уже почти всё собрал, а у меня ещё 2 минуты»), предупреждение; цены «Самосборки» и «Сахара»; ✦ за ровный рукой
+const S_LIFE = 150, S_WARN = 30, S_COST = [20, 30], S_KN = 2;
 // шаги: ровных рогаткой; нуклеотидов в бульоне; итог на экране после застывания (с), клик раньше — дальше
 const S_HAND = 15, S_POOL_N = 60, S_FREEZE = 9;
 
@@ -99,6 +100,7 @@ const Orgs = {
   /** @param {any} a @param {any} o @param {boolean} me @param {boolean} [cr] */
   assemble(a, o, me, cr = false) {
     const l = a.k === 'b' ? a.l : o.l, x = o.x, y = o.y;
+    if ((a.k === 's' ? a : o).sg) Uni.pay(this, 'sugar', 1); // остов «Сахара» пригодился
     a.dead = o.dead = true; const n = this.addNt(l, x, y); a.into = o.into = n; // кадр о части — на нуклеотиде (урок 127)
     n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
@@ -115,27 +117,22 @@ const Orgs = {
     const S = this.n.filter(o => this.idle(o) && o.k === 's' && !(o.res && o.res.fly)); let best = null, bd = O_NAUTO_R;
     for (const b of this.n) { if (!this.idle(b) || b.k !== 'b' || !this.made.has(b.l)) continue; for (const s of S) { const d = Math.hypot(b.x - s.x, b.y - s.y); if (d < bd) { bd = d; best = [b, s]; } } }
     if (!best) return;
-    const [b, s] = best; s.res = b;
+    const [b, s] = best; s.res = b; const sg = s.sg; // остов «Сахара» ждёт дугой к букве: ровно
     this.flyTo(b, () => s.dead || s.held ? null : [s.x, s.y], () => {
       if (s.dead || b.dead) return;
-      const n = this.assemble(b, s, false, Math.random() < O_CROOK);
+      const n = this.assemble(b, s, false, !sg && Math.random() < O_CROOK);
       Uni.pay(this, 'self', 1); // на прилёте: недолетевшее не платит (урок 124)
-      this.spot(n, 'Самосборка', 'твои буквы лужа теперь собирает сама, вслепую: половина выходит кривой. Новые буквы: сначала руками');
+      this.spot(n, 'Самосборка', 'лужа сама соединяет букву с остовом, вслепую: половина выходит кривой. Только те буквы, что ты уже собрал руками');
     });
   },
-  // «Сахар»: букв больше, чем остовов, — рядом со свободной буквой рождается остов, подплывает и собирает нуклеотид вслепую
+  // «Сахар»: букв больше, чем остовов, — рядом со свободной буквой рождается остов, дугой к ней; соединяет рука или «Самосборка»
   autoSugar() {
     const B = this.n.filter(o => this.idle(o) && o.k === 'b' && o.thrown > 3), ns = this.n.filter(o => this.idle(o) && o.k === 's').length;
     if (B.length <= ns) return; // остовов хватает: их соберёт лужа или рука
     const b = B[Math.floor(Math.random() * B.length)], a = Math.random() * TAU;
-    const s = this.addPart('s', '', b.x + Math.cos(a) * 3, b.y + Math.sin(a) * 3); s.age = 0;
-    this.st.sugar++;
-    this.flyTo(s, () => this.idle(b) ? [b.x, b.y] : null, () => {
-      if (s.dead || b.dead || !this.idle(b)) return;
-      const n = this.assemble(b, s, false, Math.random() < O_CROOK);
-      Uni.pay(this, 'sugar', 1);
-      this.spot(n, 'Сахар', 'Вселенная варит остов к свободной букве и собирает нуклеотид вслепую: половина выходит кривой');
-    });
+    const s = this.addPart('s', '', b.x + Math.cos(a) * O_SUGAR_D, b.y + Math.sin(a) * O_SUGAR_D); s.age = 0; s.sg = b; s.w = 0; s.a = a + Math.PI; s.vx = s.vy = 0;
+    this.st.sugar++; fxRing(s.x, s.y, 2.5, [235, 220, 180], 4, .5);
+    this.spot(s, 'Сахар', 'Вселенная варит остовы для букв, которым их не хватает. Сама не соединяет: остов стоит и смотрит дугой на свою букву. С ним и ты, и «Самосборка» собираете ровно');
   },
   // на сколько свободных букв больше, чем свободных остовов
   sugarGap() { let d = 0; for (const o of this.n) if (!o.dead && !o.held) d += o.k === 'b' ? 1 : o.k === 's' ? -1 : 0; return d; },
@@ -224,7 +221,7 @@ const Orgs = {
     // движение: тепловое дрожание, брошенное летит; лужа держит
     for (const o of this.n) {
       if (o.dead) continue; o.age += dt; o.thrown += dt;
-      if (o.k === 's') o.a += o.w * dt; // остов крутится и в руке: метку ловить
+      if (o.k === 's') { if (o.sg && !o.sg.dead) { if (!o.held) o.a = Math.atan2(o.sg.y - o.y, o.sg.x - o.x); } else o.a += o.w * dt; } // остов крутится и в руке: метку ловить; остов «Сахара» смотрит на свою букву
       if (o.fly) { // подплывает к месту: плавно, цель могла сдвинуться
         const f = o.fly, p = f.to();
         if (!p) { o.fly = null; continue; }
@@ -282,9 +279,9 @@ const Orgs = {
   shopItems() {
     if (this.doneAt !== null) return [];
     const L = [];
-    if (!this.res.has('self') && this.made.size > 0) L.push({ k: 'self', ic: '♻', name: 'Самосборка', about: 'лужа сама собирает буквы, что собрал ты: вслепую, половина кривые', c: S_COST[0] });
+    if (!this.res.has('self') && this.made.size > 0) L.push({ k: 'self', ic: '♻', name: 'Самосборка', about: 'лужа соединяет буквы с остовами сама: те буквы, что собрал ты, вслепую, половина кривые', c: S_COST[0] });
     // «Сахар» — когда букв без остовов много; появился — не пропадает
-    if (!this.res.has('sugar') && this.made.size > 0 && (this.sugarSeen || (this.sugarSeen = this.sugarGap() >= O_SUGAR_GAP))) L.push({ k: 'sugar', ic: '⬠', name: 'Сахар', about: 'Вселенная варит остовы свободным буквам: половина нуклеотидов кривые', c: S_COST[1] });
+    if (!this.res.has('sugar') && this.made.size > 0 && (this.sugarSeen || (this.sugarSeen = this.sugarGap() >= O_SUGAR_GAP))) L.push({ k: 'sugar', ic: '⬠', name: 'Сахар', about: 'Вселенная варит недостающие остовы, дугой к букве: с ними всё выходит ровно', c: S_COST[1] });
     return L;
   },
   keyOf() { return this.shopItems().length ? 1 : null; },

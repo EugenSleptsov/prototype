@@ -114,3 +114,22 @@ test('пунктир у самого барьера не обещает связ
   assert.match(label(32), /^связь C–C/);
   assert.match(label(20), /^слабо/);
 });
+
+test('финал один: десять без фосфата не закрывают, с HPO₃ ×2 и H₂S — закрывают; в итогах — портрет, рекорд и текст (урок 146)', () => {
+  const g = loadGame({ seed: 3 });
+  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  while (g.ev('G.stage.key') !== 'molecules') g.ev('advance(); G.trans = 99');
+  g.step(120);
+  assert.equal(g.ev('G.stage.steps().length'), 6);
+  g.ev(`(() => { const S = G.stage; S.cheat(); S.cheated = false; S.st.soupV = 300; S.soupList = []; })()`);
+  assert.equal(g.ev('G.stage.steps()[5].d'), false, 'десять без фосфата и серы');
+  g.ev(`(() => { const S = G.stage, g0 = { a: [['C', 0, 0, 0], ['O', 20, 0, 0]], b: [[0, 1, 2]] };
+    for (const f of ['HPO₃', 'HPO₃', 'H₂S', 'CH₃OH']) S.soupList.push({ f, n: f === 'CH₃OH' ? 'метанол' : f, v: 150, src: 'hand', star: false, g: g0 }); })()`);
+  assert.equal(g.ev('G.stage.steps()[5].d'), true);
+  g.step(2);
+  assert.equal(g.ev('G.stage.key'), 'organics');
+  const h = g.ev(`document.getElementById('tally').innerHTML`);
+  assert.match(h, /class="tp"><svg viewBox="0 0 240 /); assert.match(h, /первый бульон в этом браузере|рекорд бульона|лучший бульон/);
+  assert.match(h, /class="tf">Первичный бульон готов · ценность 300/);
+  assert.ok(g.ev('Tally.t') > 8, 'портрет держится дольше');
+});

@@ -353,7 +353,7 @@ const Rna = {
       const was = c.pr.hp; c.pr = this.props(c); c.hp += c.pr.hp - was; this.linkNote(c, c.s.length - 1);
       this.st.ext++; if (me) { this.kn += 1; c.mine = true; Tips.did('rna:grow'); } else Uni.pay(this, 'clay', 1); this.st.long = Math.max(this.st.long, c.s.length);
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
-      if (me && !Spot.had('Редкие буквы') && this.poor.includes(b.l)) { const sk = this.stock().n; this.spot(c, 'Редкие буквы', `${this.poor.join(' и ')} мало (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}), ${this.rich.join(' и ')} много. Копия тратит буквы, как в матрице: из редких ${this.poor.includes('G') ? 'крепче' : 'быстрее, но хрупче'}, и на восемь копий может не хватить. Счёт над лавкой`); }
+      if (me && !Spot.had('Букв мало') && this.poor.includes(b.l)) { const sk = this.stock().n; this.spot(c, 'Букв мало', `в луже мало букв ${this.poor.join(' и ')} (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}) и много ${this.rich.join(' и ')}. Каждая копия забирает из лужи те же буквы, что в матрице. Матрица из ${this.poor.join(' и ')} ${this.poor.includes('G') ? 'крепче' : 'копируется быстрее, но хрупче'}, только на восемь копий букв может не хватить. Сколько осталось, написано над лавкой`); }
       if (c.s.length === O_TPL) {
         this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); if (me) this.kn += 5;
         this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом. К её буквам встают пары: A к U, G к C`);

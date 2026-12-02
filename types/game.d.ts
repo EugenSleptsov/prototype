@@ -35,7 +35,9 @@ interface TaskPanel { ds?: boolean[]; ss?: number[]; fl?: { txt: string; c: RGB;
 interface UniRow { k: string; ic: string; name: string; lv: number; rate: number; acc: number; kn: number; en: number; n: number; t0: number; fl: number; log: [number, number][] }
 
 /** Итоги уровня (tally): строки [подпись, значение, класс], доля Вселенной [сама, всего] */
-interface TallyData { name: string; rows: [string, string | number, string?][]; auto?: [number, number] | null; stars?: Star[] }
+interface TallyData { name: string; rows: [string, string | number, string?][]; auto?: [number, number] | null; stars?: Star[];
+  /** портрет (SVG), строка рекорда и текст конца — «Молекулы» (урок 146) */
+  svg?: string; rec?: string; foot?: string }
 
 /** Этап лестницы (STAGES в main.js) — то, что main.js и core.js вызывают у уровня. Необязательное — не у всех. */
 interface Stage {

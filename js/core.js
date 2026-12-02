@@ -920,7 +920,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
 // ---------- итоги уровня: ненавязчиво, сбоку, игру не останавливают ----------
 // Уровень даёт tally(): { name, rows: [[подпись, значение]], auto: [сама, всего] | null, stars }.
 // Здесь же: бонус за пройденный уровень и вехи (шаги, ★); доля Вселенной — только полоской, очков не даёт; рекорд — молча в таблицу.
-const TALLY_T = 8, LVL_BONUS = 500, STEP_PTS = 150, STAR_PTS = 300;
+const TALLY_T = 8, TALLY_ART = 14, LVL_BONUS = 500, STEP_PTS = 150, STAR_PTS = 300;
 // ✦ переходят на следующий уровень: остаток ÷ CARRY_DIV (у каждого уровня свои цены — копилка не переносится целиком)
 const CARRY_DIV = 10;
 /** @param {Stage} st */
@@ -964,7 +964,7 @@ const Tally = {
     if (m.st) rows.push([`шаги задания × ${m.st}`, '+' + m.st * STEP_PTS, 'tb']);
     if (m.star) rows.push([`испытания ★ × ${m.star}`, '+' + m.star * STAR_PTS, 'tb']);
     rows.push(['очки за уровень', fmtScore(lvl), 'tl'], ['всего', fmtScore(G.score), 'tt']);
-    this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ЦЕЛЬ НЕ ВЗЯТА' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, '', auto);
+    this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ЦЕЛЬ НЕ ВЗЯТА' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, d.foot || '', auto, d.svg, d.rec);
     if (!st.cheated) this.world(st.key, lvl, secs, m.star);
     let sd = null; try { const l = st.steps ? st.steps() : []; sd = [l.filter(s => s.d).length, l.length]; } catch (e) { /* шагов нет */ }
     Tel.ev('level_end', { won, why: fw || null, secs, score: lvl, stars: m.star, st: (d.stars || []).map(s => [s.t, s.st]), steps: sd,
@@ -985,17 +985,18 @@ const Tally = {
     const end = document.getElementById('endtl'); if (end && end.innerHTML) end.insertAdjacentHTML('beforeend', row); // конец игры уже скопировал итоги
   },
   // любая сводка сбоку: шапка, имя, строки [подпись, значение, класс], ★, место в таблице, сноска, доля Вселенной
-  /** @param {string} kick @param {string} name @param {TallyData['rows']} rows @param {Star[]} stars @param {number | null} place @param {string} [foot] @param {number | null} [auto] */
-  note(kick, name, rows, stars, place, foot, auto) {
+  /** @param {string} kick @param {string} name @param {TallyData['rows']} rows @param {Star[]} stars @param {number | null} place @param {string} [foot] @param {number | null} [auto] @param {string} [svg] @param {string} [rec] */
+  note(kick, name, rows, stars, place, foot, auto, svg, rec) {
     const row = (/** @type {TallyData['rows'][number]} */ [k, v, c = 'tx']) => `<div class="${c}"><span>${k}</span><b>${v}</b></div>`;
     const el = byId('tally'); this.seq++;
     el.innerHTML = `<div class="tk">${kick}</div><div class="tn">${name}</div>` +
       (auto != null ? `<div class="ta"><i style="width:${Math.round(auto * 100)}%"></i><span>Вселенная: ${Math.round(auto * 100)} %</span></div>` : '') +
       rows.map(row).join('') +
       (stars && stars.length ? `<div class="ts">${stars.map(s => `<em class="${s.st === 1 ? 'y' : 'n'}">${s.st === 1 ? '★' : '✗'} ${s.t}</em>`).join('')}</div>` : '') +
+      (svg ? `<div class="tp">${svg}</div>` : '') + (rec ? `<div class="tr">${rec}</div>` : '') +
       (place === 0 ? '<div class="tr">🏆 рекорд</div>' : place != null ? `<div class="tr">#${place + 1} в таблице</div>` : '') +
       (foot ? `<div class="tf">${foot}</div>` : '');
-    el.classList.add('on'); this.t = TALLY_T;
+    el.classList.add('on'); this.t = svg ? TALLY_ART : TALLY_T; // портрет рассматривают
   },
   /** @param {number} dt */
   tick(dt) {
