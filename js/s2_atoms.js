@@ -142,7 +142,8 @@ const Atoms = {
   // горсть встала: рассыпается на голые ионы вокруг; лишние (ионы ушли, их одела Вселенная) разлетаются горячими
   /** @param {{x: number, y: number, n: number, r?: number}} h */
   burst(h) {
-    const L = this.plan(h.x, h.y, h.n, h.r), used = L.reduce((s, [, k]) => s + k, 0), done = L.filter(([io, k]) => io.ne + (io.pend || 0) + k >= io.Z).length;
+    // дуплет — только по ионам, что ещё не теряли электрон: сорвал сетью и одел обратно — не заслуга (урок 125)
+    const L = this.plan(h.x, h.y, h.n, h.r), used = L.reduce((s, [, k]) => s + k, 0), done = L.filter(([io, k]) => !io.nk && io.ne + (io.pend || 0) + k >= io.Z).length;
     for (const [io, k] of L) { io.pend = (io.pend || 0) + k; for (let j = 0; j < k; j++) this.fe.push({ x0: h.x, y0: h.y, x: h.x, y: h.y, io, t: -j * .07 }); }
     fxRing(h.x, h.y, .3, [170, 255, 210], h.r || HF_R, .45);
     for (let j = used; j < h.n; j++) { const a = Math.random() * TAU, v = this.vth(); this.el.push({ x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: 1, slow: 0, brk: .6, by: null, age: 1 }); }
@@ -344,9 +345,13 @@ const Atoms = {
   // «рядом» — только те, где ты ещё успеешь посадить половину электронов (иначе в счёт не пойдёт, урок 94)
   /** @param {number} Z */
   shortOf(Z) {
-    const m = haloM(), near = this.ions.filter(i => !i.dead && i.Z === Z && !i.dn && i.ne < i.Z && ((i.hN || 0) + i.Z - i.ne) * 2 >= i.Z && (inView(i.x, i.y, m) || this.counted(i))).length;
+    const m = haloM(), near = this.ions.filter(i => !i.dead && i.Z === Z && i.ne < i.Z && this.canCount(i) && (inView(i.x, i.y, m) || this.counted(i))).length;
     return this.need[Z] - this.dressed[Z] - near;
   },
+  // ион ещё может пойти в счёт шага: не в счёте и ты успеешь посадить половину его электронов. Первые посаженные
+  // рукой гасят долг за сорванные сетью (debt) — их нет в твоей половине (урок 125)
+  /** @param {any} i */
+  canCount(i) { return !i.dn && ((i.hN || 0) + i.Z - i.ne - (i.debt || 0)) * 2 >= i.Z; },
   /** одето атомов Z из нужных: [сколько, из скольки] @param {number} Z */
   dressN(Z) { return [Math.min(this.dressed[Z] || 0, this.need[Z]), this.need[Z]]; },
   dressDone() { return AT_NEED.every(Z => (this.dressed[Z] || 0) >= this.need[Z]); },
@@ -391,7 +396,7 @@ const Atoms = {
   // последние проценты — охота: голые (и недоодетые) ионы, что идут в долю, когда нейтральных больше HUNT_AT
   huntList() {
     if (this.doneAt !== null || (this.neutral() <= HUNT_AT && this.coolAt === null)) return [];
-    return this.ions.filter(i => i.ne < i.Z && !i.dn && i.Z in this.need && (this.dressed[i.Z] || 0) < this.need[i.Z] && this.counted(i));
+    return this.ions.filter(i => i.ne < i.Z && this.canCount(i) && i.Z in this.need && (this.dressed[i.Z] || 0) < this.need[i.Z] && this.counted(i));
   },
 
   // ---------- сеть ----------
@@ -421,7 +426,9 @@ const Atoms = {
   // сеть сорвала электрон с иона: он снова голый (и светится), электрон — в сеть
   /** @param {any} io */
   knock(io) {
-    io.ne--; this.st.knocked++; io.nk = io.pd = io.kDone = true; // одеть сорванное снова — без ✦ за нейтральный и K-оболочку
+    // одеть сорванное снова — без ✦ за нейтральный (если он был нейтральным: недоодетый ✦ ещё не получал, урок 125)
+    if (io.ne >= io.Z) io.pd = true;
+    io.ne--; this.st.knocked++; io.nk = true;
     if (io.hN > 0) io.hN--; else io.debt = (io.debt || 0) + 1; // сорвал свой — минус свой; чужой — долг: вернуть его не твоя заслуга
     const a = Math.random() * TAU; this.el.push({ x: io.x, y: io.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, k: 1, slow: 0, brk: 0, by: null, age: 1 });
     fxRing(io.x, io.y, .3, [255, 120, 110], 1.2, .4); Sfx.play('fizzle');

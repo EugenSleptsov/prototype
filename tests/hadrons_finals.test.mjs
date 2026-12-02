@@ -57,7 +57,7 @@ test('финалы «Адронов»: «Серия» — белое без пр
   assert.equal(g.ev('G.stage.sr.k'), 0, 'пара серию не двигает');
   g.ev(B('__c', [[2, 'd']], -2)); hit(g, '__c');
   assert.equal(g.ev('G.stage.sr.k'), 1); assert.equal(g.ev('G.stage.sr.n'), 1);
-  assert.equal(g.ev('G.stage.kn') - kn0, 2 + 1, 'пара +2, белое серии +1, без обычных +10');
+  assert.equal(g.ev('G.stage.kn') - kn0, 1, 'пара в финале не платит (урок 125), белое серии +1, без обычных +10');
   assert.equal(g.ev('G.stage.o.filter(o => o.kind === "p").length'), 1);
   g.step(60 * 2);
   assert.equal(g.ev('G.stage.o.filter(o => o.kind === "p").length'), 0, 'белое финала ушло в счёт');

@@ -427,6 +427,9 @@ const LAW_CATCH = 15, HZ_CATCH = 20, HZ_HELP = 15; // HZ_CATCH: было 5 — �
 // Возмущение (урок 108, автор: «клик внутри должен создавать возмущение (тратит 1 энергию), возмущение растекается внутри
 // круга, после возмущения откликом рождается несколько квантов»): цена ⚡, сколько растекается (с), сколько квантов в ответ
 const PERT_E = 1, PERT_T = .9, PERT_N = 3;
+// Возмущение остужает источник (урок 125, REVIEW_NEON_6 «Частицы» №3: клики стоя были «принтером» ✦): каждое съедает
+// PERT_COOL с его жизни; квантов вокруг с запасом (qFull) — источник молчит и ⚡ не берёт
+const PERT_COOL = 4;
 // HZ_HELP с без пойманного у источника — снова показать, где ловить
 // Горячие области: на карте HZ_N пятен, где Вселенная горячее. Там свет гуще (область сама испускает HZ_RATE квантов в секунду —
 // кванты летят со скоростью света, поэтому область — источник, а не склад) и жёстче (×HZ_P),
@@ -2610,10 +2613,12 @@ const Particles = {
   perturb(z, sp) {
     const R0 = this.hr(), C = sp === 'g' ? CZ_C : HZ_C;
     if (this.en < PERT_E) { this.noEnergy(); this.shotCd = .25; this.float(P.x, P.y - R0, 'нет энергии ⚡', [255, 150, 130], 13); return; }
+    if (this.qFull()) { this.shotCd = .4; this.float(P.x, P.y - R0, 'источник молчит: квантов вокруг и так много', C, 13); return; }
+    z.L = Math.max(Math.min(z.L, z.t + 3), z.L - PERT_COOL); // остывает от возмущений (гаснет плавно, жизнь не продлевает): не печатать свет стоя
     this.en -= PERT_E; this.shotCd = .3; this.shotFx = .2; this.learn.pert = true; this.acted();
     this.perts.push({ z, sp, x: P.x, y: P.y, t: 0 });
     Sfx.play('pert', sp === 'g' ? 1 : 0);
-    this.float(P.x, P.y - R0, `возмущение · −${PERT_E} ⚡`, C, 13);
+    this.float(P.x, P.y - R0, z.L - z.t <= 3 + PERT_COOL ? 'источник остывает' : `возмущение · −${PERT_E} ⚡`, C, 13);
   },
   /** @param {number} dt */
   tickPert(dt) {
@@ -2652,7 +2657,7 @@ const Particles = {
     for (const z of this.cz) z.t += dt;
     this.cz = this.cz.filter(z => z.t < z.L && Math.hypot(z.x - P.x, z.y - P.y) < this.wr() * 1.6);
     const c0 = this.cz.find(z => this.hzK(z) > .5 && onScreen(...W2S(z.x, z.y), 0)); // первый вихрь в кадре — новое понятие: пауза и объяснение
-    if (c0) this.explain(c0, 'Цветной вихрь', 'здесь гуще глюонное поле.\nКликни внутри: возмущение за 1 ⚡\nродит глюоны. Вихрь остынет\nи вспыхнет в другом месте');
+    if (c0) this.explain(c0, 'Цветной вихрь', 'здесь гуще глюонное поле.\nКликни внутри: возмущение за 1 ⚡\nродит глюоны. Каждое его остужает:\nвихрь остынет и вспыхнет в другом месте');
     const emit = !this.advanced && this.qKinds().includes('g') && !this.qFull();
     for (const z of this.cz) {
       if (!emit || Math.hypot(z.x - P.x, z.y - P.y) > this.wr()) continue;
@@ -2676,7 +2681,7 @@ const Particles = {
     for (const z of this.hz) z.t += dt;
     this.hz = this.hz.filter(z => z.t < z.L && Math.hypot(z.x - P.x, z.y - P.y) < this.wr() * 1.6); // уехал далеко — та остыла
     const z0 = this.hz.find(z => this.hzK(z) > .5 && onScreen(...W2S(z.x, z.y), 0));
-    if (z0) this.explain(z0, 'Горячий источник', 'здесь Вселенная горячее.\nЗаведи круг внутрь и кликни:\nвозмущение за 1 ⚡ родит свет.\nОстынет, и новый вспыхнет рядом');
+    if (z0) this.explain(z0, 'Горячий источник', 'здесь Вселенная горячее.\nЗаведи круг внутрь и кликни:\nвозмущение за 1 ⚡ родит свет.\nКаждое его остужает: остынет,\nи новый вспыхнет рядом');
     // шаг «Поймать у источника» стоит HZ_HELP с (29.11: «увёл экран и не вижу источники»): источник в кадре — снова
     // стоп-кадр на нём «Лови здесь» (каждые HZ_HELP с, пока не пойдёт); за кадром — большие стрелки к нему (drawArrows)
     if (this.hzTask()) {

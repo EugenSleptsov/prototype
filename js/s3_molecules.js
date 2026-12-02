@@ -485,8 +485,9 @@ const Mols = {
     if (own === 'auto' && hb > 0 && this.st.soupU >= M_SOUP_UNI) own = 'hand';
     if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `тяжёлые молекулы в бульон, ценность: тяжёлые атомы × связи. Нужно ${M_SOUP}, законы сварят до ${M_SOUP_UNI}`);
     // фосфат и сера нужны шагу и остовам «Органики» — в бульон всегда, сверх M_SOUP и доли Вселенной: иначе бульон, набравший
-    // 10 до фосфата, запирал шаг «Фосфат и сера» (автор: «HPO3 я создал, но не засчитывается»; урок 121)
-    const must = cp.f === PHOS || cp.f === SULF;
+    // 10 до фосфата, запирал шаг «Фосфат и сера» (автор: «HPO3 я создал, но не засчитывается»; урок 121). Сверх — только
+    // до нормы шага (2 и 1): иначе бульон рос за 10 фосфатом и остовы «Органики» были без потолка (урок 125)
+    const must = (cp.f === PHOS && this.inSoup(PHOS) < M_PHOS) || (cp.f === SULF && this.inSoup(SULF) < M_SULF);
     if (heavy(cp) && own === 'auto' && (must || (this.st.soupU < M_SOUP_UNI && this.st.soup < M_SOUP))) {
       this.st.soupU++; sv = this.toSoup(host, cp, 'auto');
       if (this.st.soupU === M_SOUP_UNI) tipMsg('mols:soupU', `Законы сварили ${M_SOUP_UNI} из ${M_SOUP}: остальное рогаткой`);

@@ -697,7 +697,9 @@ const Quarks = {
     if (carom) { this.st.carom++; if (fresh) this.kn += 4; this.float(o.x, o.y - 1.1, fresh ? 'карамболь +4 ✦' : 'карамболь', GOLD, 15); fxRing(o.x, o.y, .3, GOLD, 2, .7); }
     if (o.kind === 'pair') {
       this.zoo('qq', o.x, o.y);
-      if (hand) { if (fresh) { this.kn += 2; for (const q of o.m) q.paid = true; } this.float(o.x, o.y - .5, `пара: ждёт ${Q_COLN[this.missing(o)[0]]}${fresh ? ' +2 ✦' : ''}`, j.c, 13); this.spot(o, 'Пара — ещё не белое', 'два цвета из трёх. Пустой кружок: нужный третий'); }
+      // в финале пара не платит: счёт финала — только белое (урок 125: пары «Серии» и Δ «Заказа» были фермой ✦)
+      const pay = hand && fresh && !this.finAct();
+      if (hand) { if (pay) { this.kn += 2; for (const q of o.m) q.paid = true; } this.float(o.x, o.y - .5, `пара: ждёт ${Q_COLN[this.missing(o)[0]]}${pay ? ' +2 ✦' : ''}`, j.c, 13); this.spot(o, 'Пара — ещё не белое', 'два цвета из трёх. Пустой кружок: нужный третий'); }
     }
     else this.onWhite(o, src, hand && a.kind === 'pair');
     if (hand) Tips.did('quarks:sling'); // сложил рукой — показ «как» гаснет по делу

@@ -1,5 +1,6 @@
-// «Молекулы»: фосфат и сера — в бульон всегда, сверх M_SOUP и доли Вселенной (бульон, набравший 10 до фосфата, запирал шаг
-// «Фосфат и сера»); подпись над насыщенной — как в каталоге (HPO₃, а не HO₃P по Хиллу) (автор 02.12, урок 121)
+// «Молекулы»: фосфат и сера — в бульон сверх M_SOUP и доли Вселенной (бульон, набравший 10 до фосфата, запирал шаг
+// «Фосфат и сера»), но сверх 10 только до нормы шага: 2 HPO₃ и 1 H₂S (урок 125, ферма остовов «Органики»);
+// подпись над насыщенной — как в каталоге (HPO₃, а не HO₃P по Хиллу) (автор 02.12, урок 121)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -24,22 +25,25 @@ const build = (src = 'hand') => `(() => { const S = G.stage, free = (m, i) => m.
   return [S.tag(find('P')), S.tag(find('S')), S.formula(find('P'))]; })()`;
 const step = `JSON.stringify(G.stage.steps().find(s => s.t === 'Фосфат и сера в бульон'))`;
 
-test('фосфат: бульон уже полон (10) — HPO₃ и H₂S всё равно в бульон, шаг «Фосфат и сера» закрывается', () => {
+test('фосфат: бульон уже полон (10) — HPO₃ и H₂S всё равно в бульон до нормы шага, шаг «Фосфат и сера» закрывается', () => {
   const g = toMols();
   g.ev('G.stage.st.soup = 10'); // бульон набран до фосфата
   for (let k = 0; k < 2; k++) g.ev(build());
   const st = JSON.parse(g.ev(step));
   assert.deepEqual(st.items, [['HPO₃ 2/2', true], ['H₂S 1/1', true]]);
   assert.equal(st.d, true, 'шаг закрыт');
-  assert.equal(g.ev('G.stage.st.soup'), 14, 'счёт бульона идёт и сверх 10');
+  assert.equal(g.ev('G.stage.st.soup'), 13, 'сверх 10 — 2 HPO₃ и 1 H₂S, вторая H₂S уже не в бульон');
+  assert.equal(g.ev('G.stage.inSoup(SULF)'), 1);
+  g.ev(build());
+  assert.equal(g.ev('G.stage.st.soup'), 13, 'норма шага набрана: третий фосфат сверх 10 не идёт');
   assert.equal(g.ev(`G.stage.steps().find(s => s.t.startsWith('Первичный бульон')).p[0]`), 10, 'шкала бульона — до 10');
 });
 
-test('фосфат: доля Вселенной исчерпана — фосфат законом всё равно в бульон', () => {
+test('фосфат: доля Вселенной исчерпана — фосфат законом всё равно в бульон до нормы шага', () => {
   const g = toMols();
   g.ev(`G.stage.st.soup = 10; G.stage.st.soupU = M_SOUP_UNI`);
   g.ev(build('auto')); g.ev(build('auto'));
-  assert.equal(g.ev(`G.stage.inSoup(PHOS)`), 2); assert.equal(g.ev(`G.stage.inSoup(SULF)`), 2);
+  assert.equal(g.ev(`G.stage.inSoup(PHOS)`), 2); assert.equal(g.ev(`G.stage.inSoup(SULF)`), 1);
   assert.equal(JSON.parse(g.ev(step)).d, true);
 });
 
