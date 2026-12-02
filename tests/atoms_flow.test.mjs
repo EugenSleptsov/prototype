@@ -53,7 +53,7 @@ test('облака: первое — рядом со стартом, на вид
   assert.equal(g.ev('G.stage.clouds.length'), 3);
   assert.ok(g.ev('Math.min(...G.stage.clouds.map(c => Math.hypot(c.x - P.x, c.y - P.y)))') < 12, 'одно — рядом');
   g.ev(`G.stage.ions = []; G.stage.el = []; G.stage.waveAt = 1e9; const c = globalThis.__c = G.stage.clouds[0]; G.stage.clouds = [c]; G.stage.cloudT = 1e9;
-    c.x = P.x + 3; c.y = P.y; c.res = 20; G.stage.vort = []`);
+    c.x = P.x + 3; c.y = P.y; c.res = 20; c.full = false; G.stage.vort = []`);
   g.step(2);
   assert.equal(g.ev('G.stage.cloudLive(__c)'), 14, 'на виду — CLOUD_LIVE электронов');
   assert.ok(g.ev('G.stage.el.filter(e => e.cl).every(e => Math.hypot(e.vx, e.vy) < 1.5)'), 'медленные');

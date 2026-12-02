@@ -330,7 +330,7 @@ const Mols = {
           else if (!room) { label = 'тесно: целься в другую связь'; c = [255, 200, 110]; }
           else if (vn >= ea) { label = 'на грани барьера: может отскочить'; c = [255, 200, 110]; }
           else { label = 'слабо: барьер, оттянуть сильнее'; c = [255, 200, 110]; }
-          const near = this.slotNear(T, ib, th + Math.PI, 9, da), cone = near >= 0 && free ? [pb[0], pb[1], this.freeH(T, ib) ? th + Math.PI : this.slotAng(T, ib, near) + da, sb >= 0 && room, rb] : null;
+          const near = this.slotNear(T, ib, th + Math.PI, 9, da), cone = near >= 0 && free ? [pb[0], pb[1], this.freeH(T, ib) ? th + Math.PI : this.slotAng(T, ib, near) + da, sa >= 0 && sb >= 0 && room, rb] : null; // вскользь — конус не зелёный (урок 141)
           const sc = vn > .1 ? v0 / vn : Infinity, needN = free && sa >= 0 && sb >= 0 && room ? [2, 3].filter(n => n <= mx).map(n => (ea + EA_N[n] + M_SURE) * sc) : [];
           return { pts, x: hit[0], y: hit[1], label, c, hit: true, cone, need: (ea + M_SURE) * sc, needN };
         }
@@ -862,7 +862,14 @@ const Mols = {
     this.collide();
     if (this.ignite >= 0) this.ignite += dt; // вспышка коллапса — и на ленте перехода, когда уровень уже уходит (урок 135)
     if (!live) return; // дальше — только у идущего уровня: на переходе часы и события стоят
-    for (const mol of this.m.slice()) if (mol.unst != null && !mol.dead && this.t >= mol.unst) this.decay(mol); // неустойчивое распадается
+    // неустойчивое распадается: у каждого куска свой срок (обрезок не бессмертен, ставшее устойчивым срок теряет), в руке срок
+    // идёт вдвое медленнее — успеть разорвать лишнее (REVIEW_NEON_6 «Молекулы» №7, урок 141)
+    for (const mol of this.m.slice()) {
+      if (mol.dead || mol.atoms.length < 3) { mol.unst = null; continue; }
+      if (!this.unstable(mol)) { mol.unst = null; continue; }
+      if (mol.unst == null) mol.unst = this.t + M_UNST; else if (mol.held) mol.unst += dt * .5;
+      if (this.t >= mol.unst) { if (mol.held) { mol.held = false; this.sl.held = null; } this.decay(mol); }
+    }
     if (this.doneAt === null) {
       this.autoChem(dt);
       this.tide(dt);
@@ -925,7 +932,10 @@ const Mols = {
 
   // ---------- исследование ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  shopItems() { return this.doneAt !== null ? [] : COMP.filter(x => this.found.includes(x.f) && !this.res.has(x.f)).sort((a, b) => +heavy(b) - +heavy(a)).slice(0, 4).map(x => ({ ic: x.f, name: 'Синтез', about: x.n, c: this.mCost(), f: x.f })); },
+  // порядок лавки: чего ждёт шаг «Фосфат и сера», потом открытое последним, водород в конце. В порядке каталога CH₃OH, CO₂,
+  // этанол и «Синтез HPO₃» не попадали в четвёрку, пока не купишь дешёвые (REVIEW_NEON_6 «Молекулы» №4, урок 141)
+  shopRank(/** @type {any} */ x) { return x.f === PHOS && this.inSoup(PHOS) < M_PHOS || x.f === SULF && this.inSoup(SULF) < M_SULF ? 1e3 : heavy(x) ? this.found.indexOf(x.f) : -1; },
+  shopItems() { return this.doneAt !== null ? [] : COMP.filter(x => this.found.includes(x.f) && !this.res.has(x.f)).sort((a, b) => this.shopRank(b) - this.shopRank(a)).slice(0, 4).map(x => ({ ic: x.f, name: 'Синтез', about: x.n, c: this.mCost(), f: x.f })); },
   // каждый следующий «Синтез» дороже на четверть: научённое приносит ✦ само
   mCost() { return Math.round(M_COST * (1 + .25 * this.res.size) / 5) * 5; },
   keyOf() { return this.shopItems().length ? 1 : null; },
@@ -1012,6 +1022,7 @@ const Mols = {
         if (r > 9) label(at.el, sx, sy, Math.max(9, r * .5), at.el === 'H' || at.el === 'S' ? [40, 40, 50] : [255, 255, 255], .85 * a);
       });
       if (sat) label(this.tag(mol), cx, cy - mol.R * z - 8, 11, [190, 235, 210], .75 * a, 700);
+      if (mol.unst != null) arc(cx, cy, mol.R * z + 9, -Math.PI / 2, -Math.PI / 2 + TAU * clamp((mol.unst - this.t) / M_UNST, 0, 1), [255, 140, 110], .85 * a, 2.5); // сколько ещё продержится (урок 141)
       if (mol.held) ring(cx, cy, mol.R * z + 6, GOLD, .9 * al, 2);
     }
     if (this.ignite >= 0) { // облако сжалось: в центре зажглась звезда, её свет заливает бульон
@@ -1109,7 +1120,9 @@ const Mols = {
     const ps = (/** @type {{ f: string }} */ x) => x.f === PHOS || x.f === SULF;
     let L = COMP.filter(x => x.f !== 'H₂' && this.found.includes(x.f));
     L = [...L.filter(ps), ...L.filter(x => !ps(x))];
-    if (L.length > max) L = L.filter(x => n[x.f] || ps(x));
+    // только что кончилось — строка ещё держится COUNT_FL с: «−1» до нуля видно (урок 141)
+    const flash = (/** @type {{ f: string }} */ x) => { const r = Counts.of === G.stage ? Counts.last.get('m:' + x.f) : null; return !!r && (r.n > 0 || (r.d < 0 && G.T - r.t < COUNT_FL)); };
+    if (L.length > max) L = L.filter(x => n[x.f] || ps(x) || flash(x));
     return L.slice(0, max).map(x => {
       const el = ['P', 'S', 'N', 'O', 'C'].find(e => /** @type {Record<string, number>} */ (x.c)[e]) || 'H';
       return { k: 'm:' + x.f, sym: x.f, c: /** @type {RGB} */ (mixc(CHEM[el].c, [255, 255, 255], .45)), n: n[x.f] || 0, seen: true };

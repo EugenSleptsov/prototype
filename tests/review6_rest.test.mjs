@@ -1,4 +1,4 @@
-// Остальное по таблицам §2 REVIEW_NEON_6 (§4 п. 13): «Частицы» №7, №10–12 и «Адроны» №10–11 (урок 139); «Ядра» №8, «Звёзды» №1, №4, №9 (урок 140).
+// Остальное по таблицам §2 REVIEW_NEON_6 (§4 п. 13): «Частицы» №7, №10–12 и «Адроны» №10–11 (урок 139); «Ядра» №8, «Звёзды» №1, №4, №9 (урок 140); «Атомы» №3, №9–12, «Молекулы» №4, №7, №8, №11 (урок 141).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -118,4 +118,74 @@ test('«Звёзды»: цель одними словами — C, N, O, P', ()
   const src = readFileSync(new URL('../js/s_stars.js', import.meta.url), 'utf8');
   const L = strings(src).map(x => x.s).filter(s => /C, N, O(?!, P)/.test(s));
   assert.deepEqual(L, []);
+});
+
+// ---------- «Атомы» (урок 141) ----------
+test('«Атомы»: после первой горсти «Рекомбинация» — первая в лавке: «клавиша 1» шага 3 покупает её', () => {
+  const g = toStage('atoms');
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.seenN = new Set(); S.st.throws = 1; S.st.scoop = 1; S.caps.hand = 1; S.kn = S.spent + 40; const k = S.shopItems()[0].k; S.buy(0); return JSON.stringify([k, S.rs.rec, S.up.cap]); })()`));
+  assert.deepEqual(r, ['rec', 1, 0]);
+});
+
+test('«Атомы»: облако на виду доливает по электрону раз в CLOUD_REF с, а не всё разом', () => {
+  const g = toStage('atoms');
+  g.ev(`(() => { const S = G.stage; S.ions = []; S.el = []; S.waveAt = 1e9; const c = globalThis.__c = S.clouds[0]; S.clouds = [c]; S.cloudT = 1e9; c.x = P.x + 3; c.y = P.y; c.res = 40; c.full = false; S.vort = []; })()`);
+  g.step(2);
+  assert.equal(g.ev('G.stage.cloudLive(__c)'), g.ev('CLOUD_LIVE'));
+  g.ev('for (const e of G.stage.el) if (e.cl) e.dead = true'); g.step(60);
+  const n = g.ev('G.stage.cloudLive(__c)');
+  assert.ok(n >= 2 && n <= 4, `за секунду долилось ${n}`);
+});
+
+test('«Атомы»: касание короче кадра — горсть, и ровно одна', () => {
+  const g = toStage('atoms');
+  g.ev('globalThis.__p = 0; { const S = G.stage, p = S.pour; S.pour = function () { __p++; return p.call(this); }; } mouse.down = false; mouse.clicked = true');
+  g.step(5);
+  assert.equal(g.ev('__p'), 1);
+  g.ev('mouse.down = true; mouse.clicked = true'); g.step(3); g.ev('mouse.down = false'); g.step(5);
+  assert.equal(g.ev('__p'), 2, 'обычный клик — одна горсть');
+});
+
+test('«Атомы»: далеко от своей туманности — стрелка назад; рядом её нет', () => {
+  const g = toStage('atoms');
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, out = [], old = edgeArrows; edgeArrows = L => { for (const a of L) out.push(a[2]); }; P.x = S.zc.x; P.y = S.zc.y; S.drawHunt(1); const near = out.includes('твоя туманность'); P.x += 60; S.drawHunt(1); edgeArrows = old; return JSON.stringify([near, out.includes('твоя туманность')]); })()`));
+  assert.deepEqual(r, [false, true]);
+});
+
+// ---------- «Молекулы» (урок 141) ----------
+const mols = () => {
+  const g = toStage('molecules');
+  g.ev(`G.stage.tide = () => {}; G.stage.autoChem = () => {}; for (const m of G.stage.m) m.dead = true; G.stage.m = [];
+  globalThis.__join = (A, ia, B, ib, n = 1) => { const S = G.stage; for (let a = 0; a < A.atoms[ia].b.length; a++) if (A.atoms[ia].b[a] < 0) for (let b = 0; b < B.atoms[ib].b.length; b++) if (B.atoms[ib].b[b] < 0) if (S.bond(A, ia, a, B, ib, b, 'hand', n)) return A.dead ? B : A; return null; }`);
+  return g;
+};
+
+test('«Молекулы»: лавка — сперва то, чего ждёт шаг, потом открытое последним, водород в конце', () => {
+  const g = mols();
+  g.ev(`G.stage.found = ['H₂', 'H₂O', 'NH₃', 'CH₄', 'H₂O₂', 'CH₃OH', 'CO₂', 'HPO₃']; G.stage.res = new Set(); G.stage.soupList = []`);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.shopItems().map(x => x.f))')), ['HPO₃', 'CO₂', 'CH₃OH', 'H₂O₂']);
+});
+
+test('«Молекулы»: неустойчивое — срок у каждого куска, в руке вдвое медленнее, ставшее устойчивым срок теряет', () => {
+  const g = mols();
+  // подменённая unstable: правило «что неустойчиво» — свои тесты, тут — сроки
+  g.ev(`(() => { const S = G.stage, M = globalThis.__m = [0, 1].map(k => { const m = S.newMol('O', P.x + 60 * k, P.y); m.age = 2; m.atoms.push({ ...m.atoms[0], b: [-1, -1] }, { ...m.atoms[0], b: [-1, -1] }); m.atoms.forEach((a, i) => { a.lx = i * 4; }); m.wp = m.atoms.map((_, i) => S.wpos(m, i)); return m; }); globalThis.__un = true; S.unstable = () => __un; })()`);
+  g.step(2);
+  assert.ok(g.ev('__m.every(m => m.unst > G.stage.t)'), 'срок пошёл без слияния — обрезок не бессмертен');
+  g.ev('__un = false'); g.step(2);
+  assert.ok(g.ev('__m.every(m => m.unst == null)'), 'устойчивым — без срока');
+  g.ev('__un = true; G.stage.sl.held = __m[0]; G.stage.sl.p0 = [__m[0].x, __m[0].y]; G.stage.sl.was = true; mouse.down = true; [mouse.x, mouse.y] = W2S(__m[0].x, __m[0].y); __m[0].held = true'); g.step(Math.round(g.ev('M_UNST') * 60 * 1.4));
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(__m.map(m => !!m.dead))')), [false, true], 'в руке держится дольше');
+  g.step(Math.round(g.ev('M_UNST') * 60 * .8));
+  assert.equal(g.ev('__m[0].dead'), true); assert.equal(g.ev('G.stage.sl.held'), null, 'рука пуста');
+});
+
+test('«Молекулы»: «−1» до нуля видно и когда открыто больше, чем строк', () => {
+  const g = mols();
+  g.ev(`G.stage.found = COMP.map(x => x.f); globalThis.__n = { 'H₂O': 1 }; G.stage.inWorld = () => __n; Counts.of = G.stage; Counts.last.clear()`);
+  const has = () => g.ev(`G.stage.countRows().some(r => r.sym === 'H₂O')`);
+  g.ev(`for (const r of G.stage.countRows()) Counts.note(r.k, r.n)`);
+  g.ev('__n = {}'); assert.equal(has(), true, 'строка держится на миг вспышки');
+  g.ev(`for (const r of G.stage.countRows()) Counts.note(r.k, r.n)`); assert.equal(has(), true);
+  g.ev('G.T += COUNT_FL + .1'); assert.equal(has(), false);
 });

@@ -77,7 +77,7 @@ test('атомы: «Рекомбинация» сама прозрачности
   g.ev(`(() => { const S = G.stage; S.st.brakes = 1; S.st.relaxed = 1; for (const Z of AT_NEED) S.seenN.add(Z); S.rs.rec = 1; Uni.learn(S, 'rec', '◎', 'Рекомбинация', UNI_LVL); })()`);
   g.step(60 * 50);
   assert.equal(g.ev('G.stage.doneAt'), null, `нейтральных ${Math.round(g.ev('G.stage.neutral()') * 100)} %`);
-  assert.ok(g.ev('G.stage.neutral()') < g.ev('A_GOAL'));
+  assert.ok(g.ev('G.stage.neutral()') < .9);
   assert.doesNotMatch(g.ev('G.stage.steps().map(s => s.h).join()'), /дальше ты|сама —/);
 });
 
