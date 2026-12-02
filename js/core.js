@@ -761,11 +761,15 @@ function drawRecipe(rx, x, y, a, draw) {
 // экране), рамка вспыхивает; HELP_T2 с — кадр-пауза «Как выполнить» (раз на шаг за уровень): рецепт и hx — подробнее, чем h.
 // Время G.T стоит под паузами, меню и кодексом — считается только игра. Шаги без очков (школа) и wait (идут сами) — без лестницы.
 const HELP_T1 = 30, HELP_T2 = 60;
+// ключ шага: k, если заголовок живой (счёт финала, заказ, время), иначе заголовок без цифр (урок 132)
+/** @param {Step} s */
+const stepKey = s => 'step:' + (s.k || s.t.replace(/\d+/g, '#'));
 /** @param {TaskPanel} tk @param {number} i @param {Step | null} cur @returns {number} сколько секунд шаг стоит */
 function taskStuck(tk, i, cur) {
   if (!cur || cur.np || cur.wait) { tk.hk = null; return 0; }
-  const k = i + ':' + cur.t.replace(/\d+/g, '#'), pv = (cur.p ? cur.p[0] : 0) + (cur.pr ?? 0), iv = cur.items ? cur.items.filter(x => x[1]).length : 0; // pr — продвижение без полоски (REVIEW_FABLE_5 тема Д)
-  if (tk.hk !== k || pv > (tk.hp ?? 0) || iv > (tk.hi ?? 0)) { tk.hk = k; tk.hAt = G.T; tk.hp = pv; tk.hi = iv; } // p упал (распад) — не сброс
+  const k = i + ':' + stepKey(cur), pv = (cur.p ? cur.p[0] : 0) + (cur.pr ?? 0), iv = cur.items ? cur.items.filter(x => x[1]).length : 0; // pr — продвижение без полоски (REVIEW_FABLE_5 тема Д)
+  if (tk.hk !== k || pv > (tk.hp ?? 0) || iv > (tk.hi ?? 0)) { tk.hk = k; tk.hAt = G.T; tk.hp = pv; tk.hi = iv; }
+  else { tk.hp = Math.min(tk.hp ?? 0, pv); tk.hi = Math.min(tk.hi ?? 0, iv); } // упало (распад, потеря) — не сброс, но новый рост сбросит (урок 132)
   return G.T - (tk.hAt ?? G.T);
 }
 // кадр-пауза «Как выполнить»: не поверх другой паузы и не посреди зажатия (клик «дальше» отпустил бы удар)
@@ -811,7 +815,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const pd = tk.ds, ps = tk.ss || [];
   if (pd) {
     const j = ds.findIndex((d, k) => d && !pd[k]);
-    if (j >= 0) { Talk.say({ k: 'flash', t: '✓ ' + steps[j].s, c: [140, 235, 170], d: FLASH_T, s: 0 }); tk.doneAt = G.T; Sfx.play('goal'); Known.add('step:' + steps[j].t.replace(/\d+/g, '#')); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
+    if (j >= 0) { Talk.say({ k: 'flash', t: '✓ ' + steps[j].s, c: [140, 235, 170], d: FLASH_T, s: 0 }); tk.doneAt = G.T; Sfx.play('goal'); Known.add(stepKey(steps[j])); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
     const w = ss.findIndex((v, k) => v === 1 && ps[k] !== 1);
     if (w >= 0) { Talk.say({ k: 'flash', t: '★ ' + stars[w].t, c: [255, 215, 110], d: FLASH_T, s: 0 }); Sfx.play('star'); }
   }
@@ -836,7 +840,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const stuck = taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть
   if (cur && stuck >= t2) taskHelp(tk, cur);
   if (cur && open && tk.h1 !== tk.hk) { tk.h1 = tk.hk; Tel.ev('help1', { t: cur.t, stuck: telR(stuck) }); }
-  let hint = cur && cur.h && (open || !Known.has('step:' + cur.t.replace(/\d+/g, '#'))) ? wrapText(cur.h, 15, 500, iw) : [];
+  let hint = cur && cur.h && (open || !Known.has(stepKey(cur))) ? wrapText(cur.h, 15, 500, iw) : [];
   if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
   const items = cur && cur.items ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];

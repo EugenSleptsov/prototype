@@ -377,7 +377,7 @@ function helpAgain() {
   if (S.sl) S.sl.shots = 0; // показ броска курсором — «до первого броска»: «?» возвращает и его («Звёзды» №11)
   Known.forget('ctl:' + S.key); G.ctlT = G.T + CTL_T;
   Known.forgetAll(learntK('')); for (const k of [...Known.r]) if (k.startsWith('spot:')) Known.r.delete(k); // стоп-кадры и ленты уровня — снова, как новичку («Адроны» №7)
-  const cur = S.steps ? S.steps().find(s => !s.d) : null; if (cur) Known.forget('step:' + cur.t.replace(/\d+/g, '#'));
+  const cur = S.steps ? S.steps().find(s => !s.d) : null; if (cur) Known.forget(stepKey(cur));
   msg('Подсказки уровня снова на экране', 2);
 }
 /** @type {HTMLElement} */ (document.getElementById('help')).onclick = () => { helpAgain(); /** @type {HTMLElement} */ (document.getElementById('help')).blur(); };
