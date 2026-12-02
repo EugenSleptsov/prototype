@@ -138,7 +138,7 @@ test('«Органика»: вращение — само, по звеньям; 
   assert.equal(g.ev('G.stage.st.swept'), 1);
 });
 
-test('«Органика»: основание мимо дуги остова — кривой нуклеотид: букву лужа не учит, в цепочку встаёт, пары напротив нет, матрица не в счёт', () => {
+test('«Органика»: основание мимо дуги остова — кривой нуклеотид: букву лужа не учит, в цепочку и в пару встаёт, звенья слабые, матрица в счёт', () => {
   const g = organics();
   g.ev(`(() => { const S = G.stage, a = S.addPart('b', 'G', 0, 0), s = S.addPart('s', '', 3, 0); s.a = 0; s.w = 0; a.vx = 30; // дуга смотрит от буквы
     S.hit(a, { t: 'nt', o: s, i: 0, x: 3, y: 0 }, 'hand'); })()`);
@@ -148,17 +148,42 @@ test('«Органика»: основание мимо дуги остова �
   // пунктир заранее говорит «криво»
   assert.match(g.ev(`G.stage.verdict({ k: 'b', l: 'A', x: 0, y: 0 }, { t: 'nt', o: { k: 's', x: 3, y: 0, a: 0, w: 0 }, i: 0 }, 30)[0]`), /^криво/);
   assert.match(g.ev(`G.stage.verdict({ k: 'b', l: 'A', x: 0, y: 0 }, { t: 'nt', o: { k: 's', x: 3, y: 0, a: Math.PI, w: 0 }, i: 0 }, 30)[0]`), /^нуклеотид A/);
-  // кривая буква в матрице: напротив неё пары нет, звенья с ней слабые, в мир РНК не идёт
+  // кривая буква в матрице (урок «кривые встраиваются», автор 02.12): звенья с ней слабые, но копия идёт дальше, матрица в счёт
   g.ev(`(() => { const S = G.stage; S.n = []; globalThis.__c = S.newChain('GACAU'.split(''), 0, 0, 0, true, 0, [false, false, true, false, false]); __c.w = 0; })()`);
-  assert.equal(g.ev('G.stage.kin()'), 0);
-  assert.ok(g.ev('__c.pr.hp') < 5.5 - 1);
-  g.ev(`(() => { const S = G.stage; for (const l of ['C', 'U']) { const o = S.addNt(l, 0, 0); o.vx = 30; S.hit(o, { t: 'pair', o: __c, i: S.nextSlot(__c), x: 0, y: 0 }, 'hand'); } })()`);
-  assert.equal(g.ev('__c.cp.join("")'), 'CU');
-  assert.match(g.ev(`G.stage.verdict({ k: 'nt', l: 'G' }, { t: 'pair', o: __c, i: 2 }, 30)[0]`), /у кривого \S+ нет пары/);
-  // разорвать перед кривым и после — две ровные цепочки и кривой свободен
-  g.ev(`(() => { const S = G.stage; __c.cp = null; S.cut(__c, 2); })()`);
-  assert.equal(g.ev(`G.stage.n.filter(o => o.cr).length`), 0, 'кривой ещё в куске CAU');
+  assert.equal(g.ev('G.stage.kin()'), 1, 'кривая матрица тоже твоего рода');
+  assert.ok(g.ev('__c.pr.hp') < 5.5 - 1, 'звенья с кривым слабее');
+  assert.match(g.ev(`G.stage.verdict({ k: 'nt', l: 'G' }, { t: 'pair', o: __c, i: 2 }, 30)[0]`), /пара к кривому C/);
+  g.ev(`(() => { const S = G.stage; for (const l of ['C', 'U', 'G', 'U', 'A']) { const o = S.addNt(l, 0, 0); o.vx = 30; S.hit(o, { t: 'pair', o: __c, i: S.nextSlot(__c), x: 0, y: 0 }, 'hand'); } })()`);
+  assert.equal(g.ev('__c.cp.join("")'), 'CUGUA', 'копия прошла кривой');
+  assert.equal(g.ev('__c.cpk.filter((k, i) => k && i !== 2).length'), 0, 'кривой может выйти только пара напротив кривого');
+  // кривой свободный нуклеотид в пару встаёт — и в копии остаётся кривым
+  g.ev(`(() => { const S = G.stage; S.ch = []; globalThis.__d = S.newChain('GACAU'.split(''), 0, 0, 0, true, 0); __d.w = 0; const o = S.addNt('C', 0, 0); o.cr = true; o.vx = 30; S.hit(o, { t: 'pair', o: __d, i: 0, x: 0, y: 0 }, 'hand'); })()`);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(__d.cpk)')), [true]);
+  // разорвать перед кривым — куски помнят, кто кривой
+  g.ev(`(() => { const S = G.stage; S.ch = [__c]; __c.cp = null; __c.cpk = null; S.cut(__c, 2); })()`);
   assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(G.stage.ch.map(c => c.kr.map(Number).join('')))`)), ['00', '100']);
+});
+
+test('«Органика»: кривой в цепочке — изъян в копию через раз; в тепле кривой распадается и рвёт цепочку, ровные держатся', () => {
+  const g = organics();
+  // пары к кривому: доля кривых около O_CROOK_COPY
+  let ck = 0;
+  for (let k = 0; k < 60; k++) ck += g.ev(`(() => { const S = G.stage; S.n = []; S.ch = []; const c = S.newChain('GACAU'.split(''), 0, 0, 0, true, 0, [true, false, false, false, false]); const o = S.addNt('C', 0, 0); o.vx = 30; S.hit(o, { t: 'pair', o: c, i: 0, x: 0, y: 0 }, 'hand'); return c.cpk[0] ? 1 : 0; })()`);
+  assert.ok(ck > 15 && ck < 45, 'кривых пар: ' + ck + ' из 60');
+  // распад: двойная нить расходится — копия помнит кривые
+  g.ev(`(() => { const S = G.stage; S.n = []; S.ch = []; globalThis.__m = S.newChain('GACAU'.split(''), 0, 0, 0, true, 0); __m.cp = 'CUGUA'.split(''); __m.cpk = [false, true, false, false, false]; S.splitOne(__m); })()`);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.ch.find(c => c !== __m).kr)')), [false, true, false, false, false]);
+  // тепло: кривая цепочка рвётся распадом, ровная — нет (прочность не кончается: hp велико)
+  g.ev(`(() => { const S = G.stage; S.n = []; S.ch = []; S.dripT = 1e9;
+    globalThis.__k = S.newChain('GCGCGCG'.split(''), -10, 0, 0, true, 0, [false, false, false, true, false, false, false]); __k.hp = 1e9; __k.w = 0;
+    globalThis.__s = S.newChain('GCGCGCG'.split(''), 10, 0, 0, true, 0); __s.hp = 1e9; __s.w = 0; S.cyc = O_COOL; })()`);
+  let gone = false;
+  for (let k = 0; k < 40 && !gone; k++) { g.ev('G.stage.cyc = O_COOL'); g.step(60); gone = g.ev('__k.dead'); }
+  assert.ok(gone, 'кривая цепочка распалась за 40 с тепла');
+  assert.equal(g.ev('__s.dead'), false, 'ровная цела');
+  assert.ok(g.ev('G.stage.st.decay') >= 1);
+  assert.ok(g.ev(`G.stage.n.some(o => o.k === 'b' && o.l === 'C') && G.stage.n.some(o => o.k === 's')`), 'кривой распался на букву и остов');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.ch.filter(c => c !== __s).map(c => c.s.join("")).sort())')), ['GCG', 'GCG']);
 });
 
 test('«Органика»: в тепле свободный кривой нуклеотид распадается обратно на основание и остов', () => {
@@ -188,4 +213,35 @@ test('«Органика»: приток с берега считает, ско�
   g.ev(`(() => { const S = G.stage; S.ch = []; for (let i = 0; i < 30; i++) S.addPart('b', 'A', (i % 6) * 3, Math.floor(i / 6) * 3).thrown = 9; })()`);
   g.step(60 * 10);
   assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's').length`) >= 2, 'берег несёт остовы');
+});
+
+test('«Органика»: приток всегда — берег несёт и когда хватает; матрица кормит лужу буквами для своей копии и остовами; лужа полнится до O_FULL', () => {
+  const g = organics();
+  g.ev(`(() => { const S = G.stage; S.ch = []; S.n = []; for (let i = 0; i < 40; i++) { S.addNt('A', (i % 8) * 3 - 12, Math.floor(i / 8) * 3).thrown = 9; } })()`);
+  const n0 = g.ev('G.stage.n.length'); g.step(60 * 13);
+  assert.ok(g.ev('G.stage.n.length') >= n0 + 2, 'нуклеотидов хватает, а берег всё равно несёт');
+  // матрица GGGGG кормит буквами C (пара её букв) и остовами
+  g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; globalThis.__m = S.newChain('GGGGG'.split(''), 0, 0, 0, true, 0); __m.w = 0; S.cyc = 0; })()`);
+  g.step(60 * 13);
+  assert.ok(g.ev(`G.stage.n.filter(o => o.k === 'b' && o.l === 'C').length`) >= 2, 'буквы C для копии');
+  assert.equal(g.ev(`G.stage.n.filter(o => o.k === 'b' && o.l !== 'C').length`), 0);
+  assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's').length`) >= 2, 'и остовы');
+  assert.equal(g.ev('Spot.q.some(s => s.txt === "Матрица кормит лужу") || Spot.txt === "Матрица кормит лужу"'), true, 'новое — стоп-кадр');
+  // лужа полна — приток стоит
+  g.ev(`(() => { const S = G.stage; for (let i = S.n.length; i < O_FULL; i++) S.addPart('b', 'A', 0, 0); S.dripT = 0; })()`);
+  g.step(60 * 20);
+  assert.ok(g.ev('G.stage.n.length') <= g.ev('O_FULL') + 2, 'дальше полной не растёт');
+  assert.equal(g.ev('G.stage.fullShown'), true);
+});
+
+test('«Органика»: основание и остов проходят сквозь готовые нуклеотиды и цепочки, нуклеотид — сквозь части (урок 119)', () => {
+  const g = organics();
+  g.ev(`(() => { const S = G.stage; S.n = []; S.ch = []; globalThis.__nt = S.addNt('A', 3, 0); globalThis.__b = S.addPart('b', 'G', 0, 0); globalThis.__s = S.addPart('s', '', 6, 0);
+    globalThis.__c = S.newChain('GACAU'.split(''), 0, 10, 0, true, 0); })()`);
+  assert.equal(g.ev('G.stage.touch(__b, 3, 0)'), null, 'основание не задевает нуклеотид');
+  assert.equal(g.ev('G.stage.touch(__s, 3, 0)'), null, 'остов тоже');
+  assert.equal(g.ev('G.stage.touch(__b, ...G.stage.pos(__c, 2))'), null, 'и цепочку');
+  assert.equal(g.ev('G.stage.touch(__b, 6, 0).o === __s'), true, 'основание в остов — как раньше');
+  assert.equal(g.ev('G.stage.touch(__nt, 0, 0)'), null, 'нуклеотид не задевает основание');
+  assert.equal(g.ev('G.stage.touch(__nt, ...G.stage.pos(__c, 2)).t'), 'side', 'нуклеотид в цепочку — как раньше');
 });
