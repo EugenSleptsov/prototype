@@ -593,6 +593,13 @@ const Mols = {
     return true;
   },
   splitBond(mol, bi) {
+    // кратная связь — несколько записей пары; геометрия стоит на той, чьи слоты смотрят на соседа. Ослабить — снять боковую:
+    // освобождается боковой слот, и хвост виден сбоку (раньше снималась первая — прямая, и свободная связь пряталась в линии
+    // оставшейся; урок 118)
+    { const [i0, j0] = mol.bonds[bi], th = Math.atan2(mol.wp[j0][1] - mol.wp[i0][1], mol.wp[j0][0] - mol.wp[i0][0]); let bd = -1;
+      mol.bonds.forEach((b, k) => { if (!((b[0] === i0 && b[1] === j0) || (b[0] === j0 && b[1] === i0))) return;
+        const t = b[0] === i0 ? th : th + Math.PI, d = Math.abs(angDiff(this.slotAng(mol, b[0], b[2]), t)) + Math.abs(angDiff(this.slotAng(mol, b[1], b[3]), t + Math.PI));
+        if (d > bd) { bd = d; bi = k; } }); }
     const [i, j, si, sj] = mol.bonds[bi];
     if (mol.mine) this.st.cut++; // твоё разорвано — связь снова не оплачивается
     if (mol.soup) { // разобрал сваренное — в бульоне его больше нет (и его ценности)
