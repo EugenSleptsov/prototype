@@ -134,6 +134,14 @@ test('лавка: обязательные законы по-прежнему з
   g.step(60 * 1.2);
   assert.ok(g.ev('G.stage.safe.length') >= 1, 'первая тройка сбережена сразу');
   g.step(60 * 14);
+  assert.equal(g.ev('G.stage.safe.length'), 1, 'стоя — больше не сберегает (урок 126: не по таймеру)');
+  // отбитая волна (все антикварки отброшены щитом) — ещё SAVE_WAVE троек
+  const repel = () => g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.wave.cur = { list: [], all: [{ ej: true }, { ej: true }], t: 0, eaten0: 0, lost: 0 }; S.tickWave(0); })()`);
+  repel();
+  assert.equal(g.ev('G.stage.safe.length'), 1 + g.ev('SAVE_WAVE'));
+  g.ev(`(() => { const S = G.stage; S.wave.cur = { list: [], all: [{ ej: true }], t: 0, eaten0: 0, lost: 1 }; S.tickWave(0); })()`);
+  assert.equal(g.ev('G.stage.safe.length'), 1 + g.ev('SAVE_WAVE'), 'прорвалась — сбережения нет');
+  repel(); repel();
   assert.ok(g.ev('G.stage.safe.length') >= g.ev('AUTO_TRIO'));
-  assert.equal(g.ev('G.stage.steps()[1].d'), true, 'шаг «сберечь вещество» выполнен законом');
+  assert.equal(g.ev('G.stage.steps()[1].d'), true, 'шаг «сберечь вещество» выполнен законом и отбитыми волнами');
 });

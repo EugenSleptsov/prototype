@@ -41,12 +41,16 @@ test('возмущение: без ⚡ — не выходит; вне исто�
   assert.equal(g.ev('G.stage.perts.length'), 0); assert.equal(g.ev('G.stage.en'), 3, 'пустой клик ⚡ не тратит');
 });
 
-test('возмущение: в цветном вихре откликаются глюоны', () => {
+test('возмущение: в цветном вихре откликаются ровно PERT_N глюонов, и в чистом поле (урок 126: было 2); остыл — ⚡ назад', () => {
   const g = inZone('g');
   assert.equal(g.ev('JSON.stringify(G.stage.zoneHere() && G.stage.zoneHere()[1])'), '"g"');
   const g0 = n(g, 'g');
   g.ev('G.stage.snapshot()'); g.ev('G.stage.tickPert(PERT_T + .01)');
-  assert.ok(n(g, 'g') > g0, 'вихрь родил глюоны');
+  assert.equal(n(g, 'g'), g0 + g.ev('PERT_N'), 'вихрь родил PERT_N глюонов');
+  g.ev('G.stage.shotCd = 0; G.stage.perts = []; G.stage.snapshot()');
+  const en = g.ev('G.stage.en');
+  g.ev('G.stage.cz = []; G.stage.tickPert(PERT_T + .01)');
+  assert.equal(g.ev('G.stage.en'), en + g.ev('PERT_E'), 'вихрь остыл, пока бежала волна: ⚡ вернулась');
 });
 
 test('шаг у источника — 20 γ; глава «Горячие источники» лентой без паузы', () => {

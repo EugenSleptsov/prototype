@@ -92,6 +92,7 @@ test('«Барьер»: встаёт в кадре со стоп-кадром; �
     shoot(g, sp);
     for (let k = 0; k < 60 * 6 && g.ev(`G.stage.wall.hits.${sp}`) === 0; k++) g.step(1);
     assert.equal(g.ev(`G.stage.wall.hits.${sp}`), 1, `${sp} повернул в барьер и ударил`);
+    assert.ok(g.ev('G.T - G.stage.wall.hitT') < 7 && g.ev('G.stage.wall.idle') < 7, 'удар: вспышка барьера и «Бей рядом» не нужен (урок 126)');
     assert.ok(Math.abs(before - g.ev('G.stage.wall.hp') - dmg) < 1.5, `${sp}: урон ${dmg} (${before} → ${g.ev('G.stage.wall.hp')})`);
   }
   const hp1 = g.ev('G.stage.wall.hp'); assert.ok(hp1 < hp0);
@@ -262,8 +263,14 @@ test('«Каскад»: снимок вершины — звено, беспла
   assert.ok(o.slow, 'осколок цепочки медленнее');
   assert.equal(o.n2, 3, 'второе звено после снятого: ×2');
   assert.equal(o.k, 2); assert.equal(o.v, 2);
+  // при 0 ⚡ снимок вершины тоже бесплатный; звено цепочки и вершина — нужное: золото, не фон (урок 126)
+  const z = JSON.parse(g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = []; S.en = 0;
+    const t = S.mk('t', false, P.x, P.y, 0, 10); t.csL = true; const want = S.wanted('t', t) && !S.isBg(t); S.decay(t);
+    const b = S.p.find(o => o.sp === 'b'), wb = S.wanted('b', b) && !S.isBg(b), wv = S.wanted('t'); const v0 = S.cs.v; S.shotCd = 0; S.snapshot();
+    return JSON.stringify({ want, wb, wv, dv: S.cs.v - v0, en: S.en }); })()`));
+  assert.deepEqual(z, { want: true, wb: true, wv: true, dv: 1, en: 0 });
   g.ev('G.stage.cs.t = CS_T'); g.step(2);
   assert.equal(g.ev('G.stage.cs.st'), 2);
-  assert.equal(g.ev(`LB.best('cascade').s`), 3);
+  assert.equal(g.ev(`LB.best('cascade').s`), 4, 'три звена выше и одно при 0 ⚡');
   assert.ok(g.ev('G.stage.epDone'), 'эпоха 3 сделана');
 });

@@ -184,9 +184,10 @@ const LEP = ['e', 'mu', 'ta'];
 const COL_N = ['красный', 'зелёный', 'синий']; // цвет кварка; у глюона — цвет и антицвет
 const STOCK_GOAL = 15, TRIO_GOAL = 5; // цель эпохи 4 — пять будущих барионов (по кварку каждого цвета)
 const TRIO_W = TRIO_GOAL < 5 ? 'тройки' : 'троек';
-// Автоматизация эпохи 4: исследуй «Асимметрию» — и Вселенная сама сберегает тройки (раз в SAVE_CD с);
-// AUTO_TRIO таких — и вещество больше не нуждается в тебе: уровень кончается не «по времени», а потому что научился сам
-const AUTO_TRIO = 6, SAVE_CD = 2.2, HAND_CP = 2, SAVE_BREACH = 8;
+// Автоматизация эпохи 4: исследуй «Асимметрию» — Вселенная сразу сберегает тройку, и ещё SAVE_WAVE за каждую волну
+// антивещества, отбитую щитом (урок 126: раньше — раз в 2,2 с, и шаг брался стоя за 12 с; REVIEW_NEON_6 «Частицы» №9).
+// AUTO_TRIO таких — и вещество больше не нуждается в тебе: уровень кончается не «по времени», а потому что отбился
+const AUTO_TRIO = 6, SAVE_WAVE = 2, HAND_CP = 2;
 // Эпоха 4 — битва. Ядро детектора (куда складываются кварки и где их съедает антивещество) не растёт с радиусом:
 // большой радиус — шире щит, а не уязвимее ядро. Антивещество идёт волнами (раз в WAVE_CD с, за WAVE_WARN с —
 // предупреждение и стрелка); отпущенный щит бьёт ударной волной. Глюонов мало: не больше G_MAX4 в мире.
@@ -578,7 +579,8 @@ const Particles = {
   key: 'particles', name: 'Частицы', bg: [44, 34, 14], controls: '',
   // пролог — рогатка шарика: палец на сенсоре сам жест (без ◉), как на уровнях с рогаткой; в школе жестов — как в игре: палец ведёт, ◉ — действие
   /** @returns {boolean} */
-  get finger() { return this.ep === 0 && !this.lit && (!this.school || SCHOOL[this.school.i] === 'sling'); },
+  // картинки итога школы (sum, fin) — тоже пальцем: касание поля листает дальше, ◉ на них погашена (урок 126)
+  get finger() { return this.ep === 0 && !this.lit && (!this.school || ['sling', 'sum', 'fin'].includes(SCHOOL[this.school.i])); },
   // словарь жестов (разбор дизайна: один на игру): по предмету · по пустому · карта
   gest() {
     const t = isTouch(), hold = t ? '◉ держать' : 'держать';
@@ -1123,8 +1125,10 @@ const Particles = {
     return Math.round((this.ep > 0 ? n : n * PH_DENS[this.rs.ph] * (this.rs.ph ? Math.min(1, .3 + this.autoT / 10) : 1)) * this.qShare());
   },
   /** @param {boolean} any @param {[number, number] | null} [hp] точка в области: квант оттуда @param {boolean} [hard] жёстче (горячая область)
-   *  @param {string | null} [want] только этот вид (горячая область — свет, цветной вихрь — глюоны) @param {boolean} [fromZone] пополнение: из области своего вида */
-  spawnQuantum(any, hp = null, hard = !!hp, want = null, fromZone = false) {
+   *  @param {string | null} [want] только этот вид (горячая область — свет, цветной вихрь — глюоны) @param {boolean} [fromZone] пополнение: из области своего вида
+   *  @param {boolean} [force] отклик на возмущение: вид want рождается, сколько бы его ни было (доля глюонов — для пополнения, урок 126)
+   *  @returns {Q | undefined} */
+  spawnQuantum(any, hp = null, hard = !!hp, want = null, fromZone = false, force = false) {
     // вакуум только что закипел: возмущения вспыхивают прямо в кадре, пары фотонов
     const K = this.qKinds(); if (!K.length) return; // оба закона выключены — Вселенная квантов не рождает
     // закон «Свет» только что сформирован — первые 8 с вспыхивает в кадре: видно, что свет генерируется сам; потом — за кадром
@@ -1133,8 +1137,8 @@ const Particles = {
     // без закона «Свет» глюонов — сколько держит запас
     let ng = 0, nph = 0; for (const o of this.p) if (!o.dead) { if (o.sp === 'g') ng++; else if (o.sp === 'ph') nph++; }
     const gOk = K.includes('g') && (this.ep === 3 ? ng < G_MAX4 : !K.includes('ph') || ng < Math.max(2, nph * G_SH / (1 - G_SH)));
-    if (!K.includes('ph') && !gOk) return;
-    if (want && !(want === 'g' ? gOk : K.includes('ph'))) return;
+    if (!K.includes('ph') && !gOk && !force) return;
+    if (want && !(want === 'g' ? gOk || (force && K.includes('g')) : K.includes('ph'))) return;
     const sp = want || (!K.includes('ph') ? 'g' : !gOk ? 'ph' : this.ep === 3 ? (Math.random() < .3 ? 'g' : 'ph') : (any ? Math.random() < G_SH : ng < nph * G_SH / (1 - G_SH)) ? 'g' : 'ph');
     if (fromZone && Math.random() < (sp === 'g' ? G_SRC : PH_SRC) * this.srcK()) hp = sp === 'g' ? this.czPos() : this.hzPos(); // свет — чаще в горячих, глюоны — почти всегда в цветных вихрях
     const [x, y] = hp || this.randPos(!any);
@@ -1146,7 +1150,7 @@ const Particles = {
       if (lo !== hi) { o.col = lo; o.col2 = hi; }
     }
     if (any) o.born = 1;
-
+    return o;
   },
   // пара частица + античастица разлетается из одной точки
   // col — цвет кварка, colB — антицвет антикварка (из глюона цвет и антицвет переходят в пару)
@@ -1753,7 +1757,10 @@ const Particles = {
       this.float(P.x, P.y - R0, why ? 'снимать нечего: свет ловится кругом, ⚡ цела' : 'пусто', [200, 200, 210], why ? 13 : 14);
       return;
     }
-    if (paid && this.en < E_SHOT) { this.noEnergy(); this.shotCd = .25; this.float(P.x, P.y - R0, 'нет энергии ⚡', [255, 150, 130], 13); return; }
+    // снимок вершины, что вернёт ⚡ (звено «Каскада», оплачиваемый распад), бесплатен и при 0 ⚡ (урок 126)
+    const free = this.tracks.some(tr => tr.parent && !tr.rec && this.t - tr.t < tr.life && Math.hypot(tr.x - P.x, tr.y - P.y) < R0
+      && (this.cs.st === 1 || (this.decSeen.has(tr.parent) && this.paidDec(tr.parent))));
+    if (paid && !free && this.en < E_SHOT) { this.noEnergy(); this.shotCd = .25; this.float(P.x, P.y - R0, 'нет энергии ⚡', [255, 150, 130], 13); return; }
     this.shotCd = this.up('sh'); this.learn.snap = true; Sfx.play('snap');
     const got = new Map(); // вид → где его видно (частица или след)
     let refund = false; // снят оплачиваемый распад — ⚡ снимка вернётся
@@ -1812,7 +1819,7 @@ const Particles = {
   resList() {
     if (!this.lit) return [];
     if (this.ep === 3 && this.handTrios() >= HAND_CP) this.cpOpen = true; // появился — не пропадает, даже если антикварк съел тройку (REVIEW_DESIGN «Частицы»)
-    if (this.ep === 3) return this.cpOpen || this.rs.cp ? [{ k: 'cp', ic: '⚖', name: 'Асимметрия', cost: RES_COST.cp, about: () => 'сразу: первая тройка сбережена · нарушение CP дают три поколения кварков' }] : [];
+    if (this.ep === 3) return this.cpOpen || this.rs.cp ? [{ k: 'cp', ic: '⚖', name: 'Асимметрия', cost: RES_COST.cp, about: () => `сразу: первая тройка сбережена · отбитая волна: ещё ${SAVE_WAVE} · нарушение CP дают три поколения кварков` }] : [];
     const ph = { k: 'ph', ic: 'γ', name: 'Свет', cost: RES_COST.ph, about: (/** @type {number} */ l) => l ? `сразу: ${HZ_N} горячих источника у детектора` : `свет генерируется сам: ~${this.phN(1)} γ в мире` };
     const L = [];
     if (!this.rs.ph) L.push(ph);
@@ -2037,7 +2044,7 @@ const Particles = {
     const what = k === 'ph' ? (l >= 2 ? (this.ep === 0 ? `Горячие источники: ${HZ_N} пятна, в них свет рождается гуще и жёстче` : `Горячих источников вдвое больше: ${HZ_N} → ${HZ_N * 2}`)
       : 'Теперь свет рождается сам по всей Вселенной, только такой, какой ты создал раскачкой. Лови его кругом: он даёт ⚡ и ✦')
       : k === 'g' ? 'Мир наполняется глюонами: клей, что свяжет кварки'
-      : k === 'cp' ? 'Вещество больше не сгорает: тройки сберегаются' : this.lawNext(k);
+      : k === 'cp' ? `Вещество больше не сгорает: первая тройка сбережена. Отбей волну антивещества щитом, и Вселенная сбережёт ещё ${SAVE_WAVE}` : this.lawNext(k);
     const first = !this.learn.taught; this.learn.taught = true;
     const html = `<div class="ck">Закон сформирован</div><div class="rx">${this.lawSpr(k)}<span class="cs res">${r.ic}</span></div><div class="cn">${r.name}</div>` +
       `<div class="cp">${what}${coll ? '. Кванты сталкиваются и сами, рождая вещество' : ''}</div>` + (now ? `<div class="cg">Сразу: ${now}</div>` : '');
@@ -2235,7 +2242,7 @@ const Particles = {
       if (this.lit || this.ep) this.T = Math.max(floor, this.T * Math.exp(-dt * rate / E.tau)); // в прологе не остывает
       if (this.epDone && nx && (this.epGap -= dt) <= 0 && this.T <= nx.startT) this.startEpoch(this.ep + 1);
       this.tickHot(dt); this.tickHz(dt); this.tickCz(dt); this.tickPert(dt);
-      if (this.ep === 3 && !this.advanced) { this.soup(dt); this.tickWave(dt); if (this.rs.cp && !Uni.off(this, 'cp') && this.safe.length < AUTO_TRIO + 4 && (this.saveCd -= dt) <= 0) { this.saveCd = SAVE_CD; this.addSafe(); } }
+      if (this.ep === 3 && !this.advanced) { this.soup(dt); this.tickWave(dt); if (this.saveCd > 0 && this.cpOn() && (this.saveCd -= dt) <= 0) this.addSafe(); } // первая тройка — через миг после закона
     }
     if (this.higT >= 0) { this.higT += dt; this.hig = smooth(0, HIG_T, this.higT); }
     this.tickRipples(dt, live);
@@ -2369,6 +2376,7 @@ const Particles = {
     fxFlash(P.x, P.y, this.hr(), [255, 255, 255], .5); fxRing(P.x, P.y, this.hr() * .5, [140, 235, 170], this.hr() * 3, .9);
     advance();
   },
+  cpOn() { return !!this.rs.cp && !Uni.off(this, 'cp'); },
   // Вселенная сберегла тройку: R·G·B кружит вокруг детектора, антикварки её не трогают (асимметрия — вещества больше)
   addSafe() {
     const k = this.safe.length;
@@ -2626,11 +2634,13 @@ const Particles = {
       w.t += dt;
       if (w.done || w.t < PERT_T) continue;
       w.done = true; const z = w.z;
-      if (!this.hz.includes(z) && !this.cz.includes(z)) continue; // остыл, пока волна бежала
-      for (let i = 0; i < PERT_N; i++) {
+      // отклик — всегда PERT_N квантов своего вида (урок 108); остыл, пока волна бежала, или закон выключен — ⚡ назад (урок 126)
+      let n = 0;
+      if (this.hz.includes(z) || this.cz.includes(z)) for (let i = 0; i < PERT_N; i++) {
         const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * z.r * .8;
-        this.spawnQuantum(true, [z.x + Math.cos(a) * d, z.y + Math.sin(a) * d], w.sp === 'ph', w.sp);
+        if (this.spawnQuantum(true, [z.x + Math.cos(a) * d, z.y + Math.sin(a) * d], w.sp === 'ph', w.sp, false, true)) n++;
       }
+      if (!n) { this.en = Math.min(E_CAP, this.en + PERT_E); this.float(w.x, w.y - this.hr(), `источник не ответил · +${PERT_E} ⚡`, [200, 200, 210], 13); continue; }
       fxFlash(z.x, z.y, z.r * .6, w.sp === 'g' ? CZ_C : HZ_C, .35);
     }
     this.perts = this.perts.filter(w => w.t < PERT_T + .5);
@@ -2864,7 +2874,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   wallHit(o) {
     const W = this.wall, dmg = WALL_DMG[o.sp];
     o.dead = true; W.hp -= dmg; W.hits[o.sp]++;
-    if (o.sp === 'e') { W.max = (W.max ?? WALL_HP) - dmg; W.hp = Math.min(W.hp, W.max); } // электрон бьёт по максимуму: зарастание его не вернёт (автор 01.12, на экране не пишется) W.idle = 0; W.hitT = G.T;
+    if (o.sp === 'e') { W.max = (W.max ?? WALL_HP) - dmg; W.hp = Math.min(W.hp, W.max); } // электрон бьёт по максимуму: зарастание его не вернёт (автор 01.12, на экране не пишется)
+    W.idle = 0; W.hitT = G.T; // удар — вспышка барьера, и «Бей рядом» не нужен (ушло в комментарий в 7647956, урок 126)
     /** @type {RGB} */
     const C = o.sp === 'e' ? [140, 220, 255] : o.sp === 'mu' ? [120, 255, 190] : [255, 150, 120];
     fxRing(o.x, o.y, .05, C, .4 + .15 * dmg, .45); Sfx.play('pop');
@@ -3185,10 +3196,15 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       const C = W.cur; C.list = C.list.filter(o => !o.dead); C.t += dt;
       if (C.list.length && C.t < WAVE_MAX_T) return; // страховка: застрявшие за WAVE_MAX_T — волна всё равно кончилась
       for (const o of C.list) if (!o.ej && !(o.fade >= 0)) o.fade = 1; // и они гаснут
-      const lost = C.lost || 0, hit = C.all.filter(o => o.ej).length, nm = W.edu && W.n === 1 ? 'учебная волна' : 'волна ' + W.n;
-      // прорвалась — «Асимметрия» сбивается: SAVE_BREACH с не сберегает (иначе цель главы 9 бралась без единой отбитой волны, REVIEW_FABLE_5, «Частицы» №5)
-      if (lost) { const cp = this.rs.cp && !Uni.off(this, 'cp'); if (cp) this.saveCd = Math.max(this.saveCd, SAVE_BREACH); this.float(P.x, P.y - this.hr() - .5, `волна ${W.n} прорвалась: −${lost} ◉${cp ? `, сбережение стоит ${SAVE_BREACH} с` : ''}`, [255, 130, 130], 15); }
-      else if (hit * 2 >= C.all.length) { this.kn += 5; this.st.waves++; Sfx.play('goal'); this.float(P.x, P.y - this.hr() - .5, `${nm} отбита ✓ +5 ✦`, [140, 235, 170], 16); }
+      const lost = C.lost || 0, hit = C.all.filter(o => o.ej).length, edu0 = W.edu && W.n === 1, nm = edu0 ? 'учебная волна' : 'волна ' + W.n;
+      // «Асимметрия» сберегает только за отбитую волну: прорвалась или ушла мимо щита — ничего (урок 126)
+      if (lost) this.float(P.x, P.y - this.hr() - .5, `${nm} прорвалась: −${lost} ◉${this.cpOn() ? ', сбережения нет' : ''}`, [255, 130, 130], 15);
+      else if (hit * 2 >= C.all.length) {
+        this.kn += 5; this.st.waves++; Sfx.play('goal');
+        const sv = this.cpOn() && !edu0 ? Math.max(0, Math.min(SAVE_WAVE, AUTO_TRIO + 4 - this.safe.length)) : 0;
+        for (let k = 0; k < sv; k++) this.addSafe();
+        this.float(P.x, P.y - this.hr() - .5, `${nm} отбита ✓ +5 ✦${sv ? ` · ⚖ сбережено ${sv}` : ''}`, [140, 235, 170], 16);
+      }
       else this.float(P.x, P.y - this.hr() - .5, `${nm} ушла мимо щита: отбей ударом, +5 ✦`, [200, 210, 225], 14);
       W.cur = null; W.cd = this.rs.cp ? WAVE_CD : Math.max(WAVE_CD_MIN, WAVE_CD - .3 * W.n);
       return;
@@ -3371,7 +3387,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         const a = this.safe.length;
         return [{ t: `Собрать ${TRIO_GOAL} ${TRIO_W} R·G·B`, h: 'ловить кварки недостающего цвета; глюон в золотом кольце перекрасит лишний: зажать рядом',
           hx: `тройка: кварки R, G, B в детекторе. Ловить кругом цвет, которого меньше (он в пульсирующем кольце). Лишний перекрасит глюон в золотом кольце: ${hold} рядом. Волна антивещества гасит кварки, уводить от неё круг`, p: [Math.min(t, TRIO_GOAL), TRIO_GOAL], s: `${TRIO_GOAL} ${TRIO_W}`, d: t >= TRIO_GOAL },
-          { t: 'Сформировать закон сбережения вещества', h: this.rs.cp ? 'Сбережение троек: они зелёные, вокруг детектора'
+          { t: 'Сформировать закон сбережения вещества', h: this.rs.cp ? `отбивай волны антивещества щитом: за каждую Вселенная сбережёт ${SAVE_WAVE} тройки (зелёные, вокруг детектора)`
             : t < HAND_CP ? `сначала ${HAND_CP} тройки вручную, потом закон «⚖ Асимметрия»`
             : `сформировать закон «⚖ Асимметрия» ${buy('cp')}`,
             p: [Math.min(a, AUTO_TRIO), AUTO_TRIO], s: 'вещество сбережено', d: a >= AUTO_TRIO, res: 'cp' }];
@@ -3485,7 +3501,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       if (f0 && !this.isQ(f0)) return !!o && this.antiPair(f0, o) && !o.cap; // держишь частицу — где её античастица
       return sp === 'H' ? !Codex.has('H') : sp === 'Z' ? !Codex.has('Z') : sp === 'W' && !Codex.has('W');
     }
-    if (this.ep === 2) return this.need2.includes(sp) && !this.decSeen.has(sp);
+    // «Каскад»: звенья цепочки (csL) и каждая вершина распада — нужное: золото и не фон (урок 126)
+    if (this.ep === 2) return (this.cs.st === 1 && SM[sp].kind !== 'nu' && (!o || !!o.csL)) || (this.need2.includes(sp) && !this.decSeen.has(sp));
     if (this.ep === 0) return !!o && (this.need0.includes(sp) || (sp === 'g' && this.pairs > 0)) && !Codex.has(sp);
     return false;
   },
@@ -4501,7 +4518,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (t > VOID_MIN) {
       const [sx, sy] = W2S(P.x, P.y), r = this.hr() * cam.z, ph = (G.T % 1.4) / 1.4;
       ring(sx, sy, r * (1 + .25 * ph), [255, 255, 255], .5 * (1 - ph) * alpha, 2);
-      label(isTouch() ? 'держать ◉: тронуть поле' : 'зажать: тронуть поле', sx, sy + r + 36, 15, [255, 255, 255], (.7 + .25 * Math.sin(G.T * 4)) * smooth(VOID_MIN, VOID_MIN + .6, t) * alpha, 700);
+      label(isTouch() ? 'коснись и держи: тронуть поле' : 'зажать: тронуть поле', sx, sy + r + 36, 15, [255, 255, 255], (.7 + .25 * Math.sin(G.T * 4)) * smooth(VOID_MIN, VOID_MIN + .6, t) * alpha, 700);
     }
   },
   /** @param {number} alpha */
@@ -4523,8 +4540,12 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     ctx.save(); ctx.globalAlpha = .95 * a; ctx.fillStyle = '#04060d'; ctx.fillRect(0, 0, G.W, G.H); ctx.restore(); // плотнее: «✓ шаг» прошлой сцены не просвечивает
     const n = L.length, cols = G.W < 620 ? 2 : n, rows = Math.ceil(n / cols), gx = 12;
     const tw = Math.max(70, Math.min(170, (G.W - 40) / cols - gx, (G.H - 230) / rows - 46)), th = tw + 34, H0 = rows * th + (rows - 1) * gx, y0 = G.H / 2 - H0 / 2 + 24;
-    label(fin ? 'Обучение пройдено' : 'Ты научился', G.W / 2, y0 - 64, 26, [255, 255, 255], a, 800);
-    label(fin ? 'Теперь ты готов. Давай сформируем Вселенную!' : 'четырём жестам игры. Осталась рогатка: ей раскачивают поле', G.W / 2, y0 - 34, 15, SPOT_C, a, 700);
+    // подзаголовок: на узком экране — в две строки по точке (на 375 px строка обрезалась, REVIEW_NEON_6 «Частицы» №11)
+    const sub = fin ? 'Теперь ты готов. Давай сформируем Вселенную!' : 'четырём жестам игры. Осталась рогатка: ей раскачивают поле';
+    ctx.font = '700 15px system-ui, sans-serif';
+    const two = ctx.measureText(sub).width > G.W - 24, cut = sub.indexOf('. ') + 1, L2 = two && cut > 0 ? [sub.slice(0, cut), sub.slice(cut + 1)] : [sub];
+    label(fin ? 'Обучение пройдено' : 'Ты научился', G.W / 2, y0 - 64 - (two ? 20 : 0), 26, [255, 255, 255], a, 800);
+    L2.forEach((t, i) => label(t, G.W / 2, y0 - 34 - (L2.length - 1 - i) * 20, 15, SPOT_C, a, 700));
     L.forEach((g, i) => {
       const r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols), c = i - r * cols;
       const tx = G.W / 2 - (inRow * tw + (inRow - 1) * gx) / 2 + c * (tw + gx), ty = y0 + r * (th + gx);
