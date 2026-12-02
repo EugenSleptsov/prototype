@@ -1002,7 +1002,7 @@ const Mols = {
         if (at.star) { // выкован в твоей звезде — золотая искра у атома (кольцо — это «взято», его не путать)
           const qx = sx + r * .5, qy = sy - r * .5; glow(qx, qy, Math.max(5, r * .45), GOLD, .5 * a); ball(qx, qy, Math.max(1.8, r * .14), [255, 235, 160], a);
         }
-        if (r > 9) label(at.el, sx, sy, Math.max(9, r * .5), at.el === 'H' ? [40, 40, 50] : [255, 255, 255], .85 * a);
+        if (r > 9) label(at.el, sx, sy, Math.max(9, r * .5), at.el === 'H' || at.el === 'S' ? [40, 40, 50] : [255, 255, 255], .85 * a);
       });
       if (sat) label(this.tag(mol), cx, cy - mol.R * z - 8, 11, [190, 235, 210], .75 * a, 700);
       if (mol.held) ring(cx, cy, mol.R * z + 6, GOLD, .9 * al, 2);
@@ -1096,8 +1096,11 @@ const Mols = {
   /** @param {number} [max] */
   countRows(max = M_CNT) {
     const n = this.inWorld();
+    // HPO₃ и H₂S — первыми и всегда: их ждёт шаг «Фосфат и сера» (стояли последними, на узком экране не влезали; урок 128)
+    const ps = (/** @type {{ f: string }} */ x) => x.f === PHOS || x.f === SULF;
     let L = COMP.filter(x => x.f !== 'H₂' && this.found.includes(x.f));
-    if (L.length > max) L = L.filter(x => n[x.f]);
+    L = [...L.filter(ps), ...L.filter(x => !ps(x))];
+    if (L.length > max) L = L.filter(x => n[x.f] || ps(x));
     return L.slice(0, max).map(x => {
       const el = ['P', 'S', 'N', 'O', 'C'].find(e => /** @type {Record<string, number>} */ (x.c)[e]) || 'H';
       return { k: 'm:' + x.f, sym: x.f, c: /** @type {RGB} */ (mixc(CHEM[el].c, [255, 255, 255], .45)), n: n[x.f] || 0, seen: true };

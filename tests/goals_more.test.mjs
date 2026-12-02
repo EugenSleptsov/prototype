@@ -48,14 +48,14 @@ test('звёзды: горение кислорода — ¹⁶O + ¹⁶O → ³
       const vb = S.vBar(a, b), ok = S.collide(a, b, (vb + Math.min(S.vMax(a, b), S.vmax())) / 2, 'hand');
       const p1 = S.o.find(o => !o.dead && nkey(o) === '15,16'), pr = S.o.filter(o => !o.dead && nkey(o) === '1,0').length;
       const q = S.mk(1, 0, p1.x + 1, p1.y); q.age = 2; const ok2 = S.collide(p1, q, S.vBar(p1, q) + .5, 'hand');
-      return { lo: vb < S.vmax() - 2, hi: vb > S.vBar(S.mk(2, 2, 0, 0), S.mk(6, 6, 0, 0)), ok, pr, ok2, s: S.cnt('16,16'), st: S.steps()[4].d }; })()`);
+      return { lo: vb < S.vmax() - 2, hi: vb > S.vBar(S.mk(2, 2, 0, 0), S.mk(6, 6, 0, 0)), ok, pr, ok2, s: S.cnt('16,16'), st: S.steps().find(s => s.t === 'Сделать фосфор').d }; })()`);
     assert.deepEqual(r, { lo: true, hi: true, ok: true, pr: 1, ok2: true, s: 1, st: true }, `mu ${mu}`);
   }
 });
 
 test('звёзды: звёзды живут дольше под большую цель; лёгкая — больше вдвое дольше тяжёлой', () => {
   const g = toStage('stars');
-  assert.deepEqual(J(g, 'ST_LIFE'), [170, 75]);
+  assert.deepEqual(J(g, 'ST_LIFE'), [170, 85]); // тяжёлая 75 → 85 после фосфора (бот, урок 128)
 });
 
 test('звёзды: закон «Звёздный синтез» куёт углерод туда, чего не хватает — хватает на цель и на недостающие O, N — ждёт', () => {

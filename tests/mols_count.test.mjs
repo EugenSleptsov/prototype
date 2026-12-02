@@ -37,10 +37,14 @@ test('счётчик: открытые соединения в мире — чи
 test('счётчик: открыто больше M_CNT — остаются те, что есть в мире', () => {
   const g = toMols();
   g.ev(`(() => { const S = G.stage; for (const m of S.m) m.dead = true; S.m = []; S.found = COMP.map(x => x.f); __j.hs(__j.at('O'), 2); })()`);
-  assert.deepEqual(rows(g), [['H₂O', 1]]);
+  // HPO₃ и H₂S — первыми и всегда (их ждёт шаг «Фосфат и сера», урок 128), прочие — только те, что в мире
+  assert.deepEqual(rows(g).slice(2), [['H₂O', 1]]);
+  assert.deepEqual(rows(g).slice(0, 2).map(r => r[0]).sort(), ['HPO₃', 'H₂S'].sort());
   g.ev(`G.stage.found = COMP.slice(0, 6).map(x => x.f)`);
   assert.deepEqual(rows(g).map(r => r[0]), ['H₂O', 'NH₃', 'CH₄', 'H₂O₂', 'CH₃OH'], 'не больше M_CNT — все открытые, и нулевые');
   assert.equal(J(g, `G.stage.countRows(3).length`), 1, 'больше max — только те, что в мире');
+  g.ev(`G.stage.found = COMP.map(x => x.f)`);
+  assert.equal(J(g, `G.stage.countRows(4).length`), 3, 'больше max — в мире и HPO₃, H₂S');
 });
 
 test('счётчик: на широком экране — под строкой облака, на узком — под карточкой задания', () => {

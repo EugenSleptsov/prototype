@@ -17,7 +17,7 @@ interface Species {
 interface LBEntry { n: string; s: number; t: number | null; d: number; h?: number; p?: number }
 
 /** Испытание ★ (pickStars / tickStars в core.js); st: 0 — идёт, 1 — выполнено, -1 — провалено */
-interface Star { t: string; ok?: () => boolean; bad?: () => boolean; atEnd?: boolean; can?: () => boolean; grp?: string; st: number }
+interface Star { t: string; ok?: () => boolean; bad?: () => boolean; atEnd?: boolean; can?: () => boolean; grp?: string | string[]; st: number }
 
 // ---------- общее (core.js) ----------
 
