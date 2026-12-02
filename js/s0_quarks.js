@@ -903,7 +903,7 @@ const Quarks = {
       else if (!o.held) {
         if (o.fly > 0) {
           if (isNuc(o) && this.cushion(o, R)) { this.st.bank++; fxRing(o.x, o.y, .15, [255, 235, 200], 1, .35); }
-          if ((o.fly -= dt) <= 0) { if (o.thrown === 'hand' && !isNuc(o)) this.finMiss(o); o.thrown = null; o.by = null; } // бросок рукой ни во что — промах серии
+          if ((o.fly -= dt) <= 0) { o.thrown = null; o.by = null; } // долетел ни во что (рогаткой бросают только нуклон)
         }
         else {
           const j = .35 * Math.sqrt(dt); o.vx += randn() * j; o.vy += randn() * j; // тепловое дрожание

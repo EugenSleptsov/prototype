@@ -67,10 +67,11 @@ test('финалы «Адронов»: «Серия» — белое без пр
   // одинаковый цвет — отскок, серия сгорела
   g.ev(B('__f', [[0, 'u']])); g.ev(B('__g', [[0, 'd']], -2)); hit(g, '__g');
   assert.equal(g.ev('G.stage.sr.k'), 0); assert.equal(g.ev('G.stage.sr.best'), 2);
-  // бросок в пустоту — тоже промах (серия снова с нуля)
-  clear(g); g.ev(B('__j', [[0, 'd']], 0, 3));
-  g.ev(`G.stage.launch(__j, 0, 8)`); g.step(60 * 2);
-  assert.equal(g.ev('G.stage.sr.miss'), 2);
+  // пауза дольше SR_GAP — тоже промах (серия снова с нуля). Бросок в пустоту серию не сжигает: кварк ведут на струне,
+  // бросают рогаткой только нуклон (урок 137: тест звал launch у кварка, чего в игре нет)
+  clear(g); g.ev('G.stage.sr.k = 2; G.stage.sr.gap = 0'); assert.equal(g.ev('G.stage.sr.miss'), 1);
+  g.ev('G.stage.sr.t = 1'); g.step(Math.ceil(60 * (g.ev('SR_GAP') + .5)));
+  assert.equal(g.ev('G.stage.sr.miss'), 2); assert.equal(g.ev('G.stage.sr.k'), 0);
 });
 
 test('финалы «Адронов»: «Серия» — время вышло без белого: ждёт первое; конец — рекорд, плазма восполнилась, дальше «Аромат»', () => {

@@ -24,11 +24,14 @@ test('тумблер закона: «Нуклеосинтез» выключен
   const g = toStage('nuclei');
   g.ev(`G.stage.rs.syn = 1; Uni.learn(G.stage, 'syn', '☀', 'Нуклеосинтез', UNI_LVL); G.stage.t = 0`);
   g.ev(`G.stage.o.push(G.stage.mk(2, 2, P.x + 1, P.y)); G.stage.o.push(G.stage.mk(2, 2, P.x - 1, P.y))`); // гелий вокруг — доля Y > 0
-  const he = () => g.ev(`(() => { let n = 0; for (let i = 0; i < 300; i++) { const o = G.stage.cosmic(P.x + 99, P.y, 0, 0); o.dead = true; if (o.Z === 2) n++; } return n; })()`);
-  assert.ok(he() > 0, 'закон работает — гелий приходит');
+  // раньше тест звал cosmic(): в игре она рождает мир на старте, при живом законе гелий несёт прилив tide() (урок 137)
+  const he = () => g.ev(`(() => { const S = G.stage; for (let i = 0; i < 60; i++) S.o.push(S.mk(1, 0, P.x + 30 + Math.random() * 6, P.y + 30 + Math.random() * 6));
+    for (const o of S.o) if (o.cos) o.dead = true; S.o = S.o.filter(o => !o.dead);
+    let n = 0; for (let i = 0; i < 20; i++) { S.cosCd = 0; S.tide(1 / 60); n = Math.max(n, S.o.filter(o => o.cos && !o.dead).length); } return n; })()`);
+  assert.ok(he() > 0, 'закон работает — фоновый гелий приходит');
   g.ev(`Uni.toggle(G.stage, 'syn')`);
   assert.equal(g.ev(`Uni.off(G.stage, 'syn')`), true);
-  assert.equal(he(), 0, 'выключен — только p и n');
+  assert.equal(he(), 0, 'выключен — фоновый гелий не рождается');
   assert.equal(g.ev(`Uni.on(G.stage, 'syn')`), false);
   const html = g.ev(`(() => { const el = document.getElementById('uni'); G.started = true; Uni.render(el); return el.innerHTML; })()`);
   assert.match(html, /class="ur[^"]* dis/, 'строка — выключенная');

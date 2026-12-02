@@ -71,7 +71,7 @@ const Stars = {
     this.o = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.advanced = false; this.cheated = false;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.seen = new Set(); this.tk = {};
     this.st = { bounce: 0, shat: 0, oc: false }; this.made = { hand: 0, auto: 0 }; this.phase = 'gas'; this.igT = 0; this.ignAt = null;
-    this.hT = 0; this.beT = 2; this.deepT = 0; this.flowT = 0; this.autoCd = 1; this.boom = 0; this.well = null;
+    this.hT = 0; this.beT = 2; this.deepT = 0; this.flowT = 0; this.autoCd = 1; this.boom = 0; this.well = null; this.blown = false;
     this.st.blow = 0; this.overT = 0; this.blowT = 0; this.near = 0; this.mu = .5; this.Ms = null; this.life = lerp(ST_LIFE[0], ST_LIFE[1], .5); this.bf = lerp(ST_BF[0], ST_BF[1], .5);
     this.hTau = lerp(ST_HTAU[0], ST_HTAU[1], .5); this.warned = false; this.he0 = null;
     this.starN = 0; this.first = false; this.gasAt = 0; // сколько звёзд догорело зря; успел с первой; когда начался сбор облака
@@ -206,7 +206,7 @@ const Stars = {
     if (live && mouse.down && !G.paused) { const [wx, wy] = S2W(mouse.x, mouse.y); w = { x: wx, y: wy }; this.learn.grab = true; }
     const was = this.well, cancel = !w && mouse.cancel; // второй палец (щипок) — отмена, а не «отпустил»
     if (cancel) mouse.cancel = false;
-    if (w && !was) Tips.did('stars:gas'); // зажал — сделал то, о чём подсказка
+    if (w && !was) { Tips.did('stars:gas'); this.blown = false; } // зажал — сделал то, о чём подсказка; новое зажатие — перебор забыт
     this.well = w;
     if (was && !w && live && !cancel && this.release(was)) return; // отпустил в золотой полосе — звезда зажглась
     const hold = (this.blowT -= dt) > 0 ? .25 : 1; // свет перебора ещё дует — яма держит слабо
@@ -252,6 +252,8 @@ const Stars = {
   },
   // отпустил яму: комок в золотой полосе — звезда зажглась его массой; легче — давление разносит комок; тяжелее — перебор
   release(w) {
+    // перебор уже сдул: отпустить после него — ни второго перебора, ни звезды из остатка (урок 137)
+    if (this.blown) { this.blown = false; return false; }
     const n = this.near || 0;
     if (n > this.hi) { this.blow(w); return false; }
     if (n >= this.lo) { this.ignite(w.x, w.y, this.muOf(n)); return true; }
@@ -264,7 +266,7 @@ const Stars = {
   // перебор стоит всего накопленного (ответ автора на REVIEW_FABLE_5 §5 в. 3): пепел C, N, O в радиусе света
   // развеян — становится простым газом и улетает с ним; новая звезда соберёт его только как водород
   blow(w) {
-    this.overT = 0; this.blowT = ST_BLOWT; this.st.blow++;
+    this.overT = 0; this.blowT = ST_BLOWT; this.st.blow++; this.blown = !!this.well;
     let lost = 0;
     for (const g of this.gas) {
       const dx = g.x - w.x, dy = g.y - w.y, d = Math.hypot(dx, dy) || 1e-6;
@@ -503,7 +505,7 @@ const Stars = {
     }
     for (const o of this.o) o.dead = true; // стоп-кадр в очереди Spot не ждёт ядро прежней звезды (урок 127)
     this.o = []; this.phase = 'gas'; this.doneAt = null; this.endCd = -1; this.boom = 0; this.failed = false;
-    this.ignAt = null; this.ignT = null; this.he0 = null; this.warned = false; this.well = null; this.near = 0; this.overT = 0; this.blowT = 0;
+    this.ignAt = null; this.ignT = null; this.he0 = null; this.warned = false; this.well = null; this.blown = false; this.near = 0; this.overT = 0; this.blowT = 0;
     this.Ms = null; this.mu = .5; this.hT = 0; this.beT = 2; this.deepT = 0; this.autoCd = 1; this.heP = he; this.gasAt = this.clock; this.starN++;
     this.C = { x: P.x, y: P.y }; Sfx.play('segment');
     this.gasFill(cam.z); // облако новой звезды — снова весь тор (выброс и газ вокруг), за кадром

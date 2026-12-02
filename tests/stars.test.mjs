@@ -54,6 +54,19 @@ test('звёзды: перебор — свет протозвезды сдув�
   assert.equal(g.ev('G.stage.phase'), 'gas', 'отпустил после перебора — не зажглась');
 });
 
+test('звёзды: отпустил сразу после перебора (окно 1–20 кадров) — ни второго перебора, ни звезды из остатка', () => {
+  // раньше (REVIEW_NEON_6, «Звёзды» №2): через 0–6 кадров — второй перебор, через 9–12 — звезда зажглась из остатка газа
+  for (const k of [1, 3, 6, 10, 15, 20]) {
+    const g = toStage('stars');
+    g.ev(lump(g.ev('G.stage.hi + 15')));
+    g.ev('mouse.down = true'); let t = 0; while (g.ev('G.stage.st.blow') < 1 && t++ < 60) g.step(1);
+    assert.equal(g.ev('G.stage.st.blow'), 1, 'перебор');
+    g.step(k); g.ev('mouse.down = false; update(1 / 60)');
+    assert.equal(g.ev('G.stage.st.blow'), 1, `отпустил через ${k} кадров: второго перебора нет`);
+    assert.equal(g.ev('G.stage.phase'), 'gas', `отпустил через ${k} кадров: звезды нет`);
+  }
+});
+
 test('звёзды: лёгкая живёт дольше, но недра прохладнее; тяжёлая — горячая и короткая', () => {
   const a = '{ Z: 2, N: 2 }', c = '{ Z: 6, N: 6 }';
   const star = mu => { const g = toStage('stars'); g.ev(`G.stage.ignite(P.x, P.y, ${mu})`); return g; };
