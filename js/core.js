@@ -332,6 +332,40 @@ function hintIcons(kind, x, y, hot) {
   if (kind === 'holdrel') { const on = hot ?? (G.T % 1.6) < .9; gestDraw('hold', x - 22, yy, 30, on ? 1 : .35); gestDraw('release', x + 22, yy, 30, on ? .35 : 1); }
   else gestDraw(/** @type {'hold' | 'release' | 'click' | 'move'} */ (kind), x, yy, 30, pul);
 }
+// ---------- лавка: покупка появляется через LATE с после того, как её условия сложились, и проступает (автор 02.12, урок 143) ----------
+// Общий слой над renderShop всех уровней: сама лавка (shopItems, buy) не знает о задержке, прячется только кнопка.
+// Время мировое (G.T): под паузой стоит. Кнопка ушла и вернулась — ждёт снова; сменился уровень — всё заново.
+const Shop = {
+  LATE: 4, FADE: .9,
+  /** @type {Record<string, number>} */ at: {},
+  /** @type {Stage | null} */ of: null,
+  /** условие кнопки сложилось @param {string} k */
+  mark(k) {
+    if (this.of !== G.stage) { this.at = {}; this.of = G.stage; }
+    if (!(k in this.at)) this.at[k] = G.T;
+  },
+  /** кнопка ещё не показана (урок лавки ждёт её) @param {string} k */
+  late(k) { return this.of === G.stage && k in this.at && G.T - this.at[k] < this.LATE; },
+  /** после renderShop @param {HTMLElement} el */
+  tick(el) {
+    if (this.of !== G.stage) { this.at = {}; this.of = G.stage; }
+    if (el.style.display === 'none') return; // лавка спрятана целиком (финал, пустота) — её кнопки не забыты
+    const bs = /** @type {HTMLElement[]} */ ([...el.querySelectorAll('button')]), on = new Set();
+    let shown = 0;
+    for (const b of bs) {
+      const k = b.dataset.k || ''; on.add(k); this.mark(k);
+      const age = G.T - this.at[k] - this.LATE, d = age < 0 ? 'none' : '', a = age >= 0 && age < this.FADE ? `shopIn ${this.FADE}s ease-out ${(-age).toFixed(2)}s both` : '';
+      if (b.style.display !== d) b.style.display = d;
+      if (!a) { if (b.style.animation) b.style.animation = ''; } else if (!b.style.animation) b.style.animation = a; // лавка перерисовалась — проступание продолжается с того же места
+      if (age >= 0) shown++;
+    }
+    for (const k in this.at) if (!on.has(k)) delete this.at[k];
+    if (bs.length && !shown) el.style.display = 'none';
+  },
+  /** кнопка i ещё скрыта: клавиша её не покупает @param {number} i */
+  hid(i) { const b = /** @type {HTMLElement | null} */ (document.querySelector(`#shop button[data-i="${i}"]`)); return !!b && b.style.display === 'none'; },
+};
+
 // кнопка лавки, к которой ведёт подсказка: золотая «кивающая» стрелка над ней и пульс (класс point)
 /** @type {Element | null} */
 let pointEl = null;
@@ -502,6 +536,8 @@ const Spot = {
 // под лентой и стоп-кадром оно стоит. Отложенное — про свой уровень: сменился уровень — снимается.
 // Не откладываются стоп-кадры понятия в миг его появления (правило «новое понятие — пауза»): за 3 с оно уходит из кадра.
 const BEAT_T = 3.5;
+// «Проверка» (финал главы) — через EXAM_T с: игрок успевает понять, что задание выполнено (автор 02.12, урок 143)
+const EXAM_T = 7;
 const Beat = {
   /** @type {{ at: number, fn: () => void, of: Stage }[]} */ q: [],
   /** @type {Record<string, number>} */ since: {},
@@ -834,18 +870,20 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   y += 20;
   // текущий — раскрыт
   const iw = W - pad * 2 - 30, tx = x0 + pad + 30;
-  const title = wrapText(cur ? cur.t : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
+  // задание сделано, «Проверка» ещё не встала: карточка говорит это, а не зовёт в финал раньше времени (урок 143)
+  const SX = /** @type {any} */ (G.stage), soon = !!(cur && cur.ch && SX.examCh && SX.examCh(cur.ch) && SX.chap < cur.ch);
+  const title = wrapText(soon ? 'Задание выполнено' : cur ? cur.t : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
   // строка «как» — пока этот шаг ни разу не сделан: потом игрок знает сам (подсказок — к нулю)
   const [t1, t2] = cur && cur.ht || [HELP_T1, HELP_T2]; // шаг под часами — свои пороги
-  const stuck = taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть
+  const stuck = soon ? 0 : taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть
   if (cur && stuck >= t2) taskHelp(tk, cur);
   if (cur && open && tk.h1 !== tk.hk) { tk.h1 = tk.hk; Tel.ev('help1', { t: cur.t, stuck: telR(stuck) }); }
-  let hint = cur && cur.h && (open || !Known.has(stepKey(cur))) ? wrapText(cur.h, 15, 500, iw) : [];
+  let hint = soon && cur ? [`скоро проверка «${cur.k}»`] : cur && cur.h && (open || !Known.has(stepKey(cur))) ? wrapText(cur.h, 15, 500, iw) : [];
   if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
-  const items = cur && cur.items ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];
+  const items = cur && cur.items && !soon ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];
   const ih = chipRows(items, tx, 0, iw, 13, false, a);
-  const hasP = cur && cur.p, rx = cur && cur.rx;
+  const hasP = !soon && cur && cur.p, rx = !soon && cur && cur.rx;
   const h = 12 + title.length * 23 + (rx ? 28 : 0) + (hint.length ? 3 + hint.length * 19 : 0) + (ih ? 8 + ih : 0) + (hasP ? 16 : 0) + 10;
   ctx.fillStyle = rgb([14, 12, 26], .84 * a); ctx.beginPath(); ctx.roundRect(x0, y, W, h, 12); ctx.fill();
   const fl = open ? 1 - smooth(0, 2.5, stuck - t1) : 0; // раскрылась строка «как» — рамка вспыхивает

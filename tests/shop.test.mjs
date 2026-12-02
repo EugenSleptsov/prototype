@@ -99,7 +99,7 @@ const BOT = `globalThis.__casual = (secs) => {
   }
 };`;
 
-test('лавка: необязательный закон стоит 20–40 с дохода среднего игрока; вся необязательная лавка — не больше 300 ✦', () => {
+test('лавка: необязательный закон стоит 20–120 с дохода среднего игрока (после «Ливня» — дороже, урок 143); вся необязательная лавка — не больше 500 ✦', () => {
   // доход среднего — по шести забегам: один сид шумит (0,6–1,2 ✦/с), огибание источников (урок 109) меняет ход случая
   const rate = [1, 2, 3, 4, 5, 6].map(seed => {
     const g = loadGame({ seed });
@@ -114,17 +114,17 @@ test('лавка: необязательный закон стоит 20–40 с 
   const g = loadGame();
   const opt = g.ev(`[...RES_COST.ph.slice(1), ...Object.values(LAW_COST)]`);
   const total = opt.reduce((s, c) => s + c, 0);
-  assert.ok(total <= 300 && total >= 150, `необязательная лавка ${total} ✦`);
-  for (const c of opt) assert.ok(c <= rate * 40 && c >= rate * 15, `закон за ${c} ✦ при доходе ${rate.toFixed(2)} ✦/с — ${Math.round(c / rate)} с игры`);
+  assert.ok(total <= 500 && total >= 300, `необязательная лавка ${total} ✦`);
+  for (const c of opt) assert.ok(c <= rate * 120 && c >= rate * 15, `закон за ${c} ✦ при доходе ${rate.toFixed(2)} ✦/с — ${Math.round(c / rate)} с игры`);
   assert.ok(rate > .6 && rate < 2.5, `доход ${rate.toFixed(2)} ✦/с`);
 });
 
 test('лавка: обязательные законы по-прежнему закрывают задания — «Свет» I и «Глюоны» эпоху 1, «Асимметрия» свой шаг эпохи 4', () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`Cine.clear(); Cine.tick(99); G.stage.pairs = 1; G.stage.full = true; G.stage.kn += 40; Codex.see('e'); Codex.see('g'); Codex.see('mu'); Codex.see('ta'); G.stage.wall.st = 2`); // электрон, глюон, мюон и тау сняты, барьер пробит (урок 97); свет скуп до закона — ✦ на глюоны доложим
+  g.ev(`Cine.clear(); Cine.tick(99); G.stage.pairs = 1; G.stage.full = true; G.stage.kn += 60; Codex.see('e'); Codex.see('g'); Codex.see('mu'); Codex.see('ta'); G.stage.wall.st = 2`); // электрон, глюон, мюон и тау сняты, барьер пробит (урок 97); свет скуп до закона — ✦ на глюоны доложим
   assert.equal(g.ev('G.stage.taskRes()'), 'g');
-  assert.equal(buy(g, 'g'), 40);
+  assert.equal(buy(g, 'g'), 60);
   g.ev(`['u', 'd', 'e'].forEach(k => Codex.see(k)); G.stage.wh.st = 2; G.stage.checkGoals()`); // финал «Белое» сыгран (урок 98)
   assert.equal(g.ev('G.stage.epDone'), true, 'эпоха 1 выполнена: свет и глюоны — законы, шкала ⚡ наполнена, первое поколение открыто');
   // эпоха 4: тройки руками → «Асимметрия» → Вселенная сберегает тройки сама

@@ -42,13 +42,13 @@ test('главы «Адронов»: по шагам 10 → 15 — у каждо
   nuc(g, 'p'); nuc(g, 'n'); nuc(g, 'p'); g.step(2);
   // финал главы 1 «Серия» — через паузу после третьего белого (урок 100; сам финал — hadrons_finals.test)
   assert.equal(g.ev('G.stage.chap'), 10, 'сначала игрок видит своё белое');
-  g.step(60 * 4); assert.equal(g.ev('G.stage.chap'), 10.5); assert.ok(g.ev(`[document.getElementById('cinein').innerHTML, ...Cine.q.map(x => x.html)].some(h => h.includes('Глава 1 из 6 · Цвет') && h.includes('Серия'))`), 'лента финала — в своей главе');
+  g.step(60 * 8); assert.equal(g.ev('G.stage.chap'), 10.5); assert.ok(g.ev(`[document.getElementById('cinein').innerHTML, ...Cine.q.map(x => x.html)].some(h => h.includes('Глава 1 из 6 · Цвет') && h.includes('Серия'))`), 'лента финала — в своей главе');
   g.ev('G.stage.sr.st = 2'); g.step(2);
   // 11 «Аромат»: p⁺ и n⁰ до главы не в счёт — нужны новые, уже зная формы
   assert.equal(g.ev('G.stage.chap'), 11); assert.match(ribbon(g, 11), /Аромат/);
   assert.equal(g.ev('G.stage.steps()[2].d'), false);
   nuc(g, 'p'); g.step(2); assert.equal(g.ev('G.stage.chap'), 11);
-  nuc(g, 'n'); g.step(60 * 4);
+  nuc(g, 'n'); g.step(60 * 8);
   assert.equal(g.ev('G.stage.chap'), 11.5); g.ev('G.stage.or.st = 2'); g.step(2); // финал главы 2 «Заказ»
   // 12 «Антицвет»: антикварки пришли, стоп-кадр «Антикварк» ждёт в очереди
   assert.equal(g.ev('G.stage.chap'), 12); assert.match(ribbon(g, 12), /Антицвет/);

@@ -40,6 +40,8 @@ test('обучение: закон «Свет» генерирует свет п
   g.step(60 * 6);
   assert.ok(nPh(g) > 3, `свет генерируется сам: ${nPh(g)} γ`);
   assert.equal(g.ev('G.stage.hz.length'), 0, 'закон I источников не зажигает');
+  assert.equal(first(g), 'Закон «Свет» работает', 'сперва показ закона (урок 143)');
+  for (let k = 0; k < 120; k++) { g.step(1); g.ev('Cine.clear(); Spot.clear()'); }
   assert.equal(first(g), 'Поймать 15 γ нового света');
   // ловля засчитывается
   g.ev('(() => { const S = G.stage; S.lawCaught = 15; })()');

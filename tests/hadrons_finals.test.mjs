@@ -24,14 +24,14 @@ const clear = g => g.ev('G.stage.o = []; G.stage.floats = []');
 
 function toSeries() {
   const g = hadrons();
-  nuc(g, 'p'); nuc(g, 'n'); nuc(g, 'p'); g.step(60 * 4);
+  nuc(g, 'p'); nuc(g, 'n'); nuc(g, 'p'); g.step(60 * 8);
   assert.equal(g.ev('G.stage.chap'), 10.5);
   return g;
 }
 function toOrder() {
   const g = toSeries();
   g.ev('G.stage.sr.st = 2'); g.step(2);
-  nuc(g, 'p'); nuc(g, 'n'); g.step(60 * 4);
+  nuc(g, 'p'); nuc(g, 'n'); g.step(60 * 8);
   assert.equal(g.ev('G.stage.chap'), 11.5);
   return g;
 }

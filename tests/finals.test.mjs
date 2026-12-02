@@ -28,7 +28,7 @@ test('«Ливень»: шаг после света источника; идё�
   g.step(60 * 3);
   assert.ok(g.ev('G.stage.p.filter(o => o.fcB != null && !o.dead).length') > g.ev('FC_N') * 2, 'вспышки идут раз в FC_CD с');
   assert.ok(g.ev('G.stage.p.filter(o => o.fcB != null && !o.dead).every(o => G.stage.t - o.fcB <= FC_LIFE + 1)'), 'кольцо живёт FC_LIFE с, не копится');
-  assert.match(cur(g), /^Ливень: поймано \d+ γ, осталось \d+ с/);
+  assert.match(cur(g), /^Ливень: поймано \d+ γ, счёт \d+, осталось \d+ с/);
 });
 
 test('«Ливень»: пойманное считается; в конце ✦ за каждые FC_PAY γ, рекорд в браузере, открывается соединение', () => {
@@ -40,17 +40,17 @@ test('«Ливень»: пойманное считается; в конце ✦
   const said = g.ev(`(() => { const S = G.stage, out = [], f = S.float; S.float = (x, y, t, ...r) => { out.push(t); return f.call(S, x, y, t, ...r); };
     S.fc.t = FC_T; update(1 / 60); S.float = f; return out; })()`);
   assert.equal(g.ev('G.stage.fc.st'), 2);
-  assert.ok(g.ev('G.stage.kn') - kn >= 3, '10 γ — не меньше 3 ✦ сверху');
-  assert.ok(said.some(t => /Ливень: 10 γ · \+3 ✦/.test(t)), String(said));
+  assert.ok(g.ev('G.stage.kn') - kn >= 3, '10 γ подряд — счёт 15, не меньше 3 ✦ сверху');
+  assert.ok(said.some(t => /Ливень: 10 γ · счёт 15 · \+3 ✦/.test(t)), String(said));
   assert.ok(said.some(t => /первый рекорд/.test(t)), String(said));
-  assert.equal(g.ev(`LB.best('shower').s`), 10);
+  assert.equal(g.ev(`LB.best('shower').s`), 15);
   assert.equal(g.ev('G.stage.fieldOn()'), true);
   assert.equal(cur(g), 'Соединить два фотона: электрон');
   // следующий забег: меньше — рекорд прежний, больше — новый
   const h = toShower(Object.fromEntries(g.store));
   h.ev('G.stage.chap = 4.5; Cine.clear(); Spot.clear()'); h.step(2);
-  h.ev('G.stage.fc.n = 14'); const s2 = h.ev(`(() => { const S = G.stage, out = [], f = S.float; S.float = (x, y, t, ...r) => { out.push(t); return f.call(S, x, y, t, ...r); }; S.fc.t = FC_T; update(1 / 60); S.float = f; return out; })()`);
-  assert.ok(s2.some(t => /новый рекорд, было 10 γ/.test(t)), String(s2));
+  h.ev('G.stage.fc.n = 14; G.stage.fc.s = 20'); const s2 = h.ev(`(() => { const S = G.stage, out = [], f = S.float; S.float = (x, y, t, ...r) => { out.push(t); return f.call(S, x, y, t, ...r); }; S.fc.t = FC_T; update(1 / 60); S.float = f; return out; })()`);
+  assert.ok(s2.some(t => /новый рекорд, было 15/.test(t)), String(s2));
   assert.doesNotMatch(s2.join(' '), /—/, 'без длинного тире');
 });
 
@@ -81,11 +81,12 @@ test('«Барьер»: встаёт в кадре со стоп-кадром; �
   const g = toWall(); g.ev(`Codex.see('ta')`);
   g.step(2); assert.equal(g.ev('G.stage.wall.st'), 0, 'лента главы ещё не прошла');
   g.ev('G.stage.chap = 5.7; Cine.clear(); Spot.clear()'); g.step(1);
-  assert.equal(g.ev('G.stage.wall.st'), 1);
-  assert.equal(g.ev('Spot.on'), true); assert.equal(g.ev('Spot.txt'), 'Барьер', 'новое понятие — стоп-кадр');
+  assert.equal(g.ev('G.stage.wall.st'), .5);
+  assert.equal(g.ev('Spot.on'), true); assert.equal(g.ev('Spot.txt'), 'Потенциальный барьер', 'новое понятие — стоп-кадр');
   assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'барьер в кадре');
-  g.ev('Spot.clear(); G.stage.wall.idle = 0');
+  g.ev('Spot.clear()'); g.step(1); assert.equal(g.ev('G.stage.wall.st'), 1, 'история рассказана: барьер живой');
+  g.ev('G.stage.wall.idle = 0');
   const hp0 = g.ev('G.stage.wall.hp');
   for (const [sp, dmg] of [['e', 1], ['mu', 3], ['ta', 6]]) {
     const before = g.ev('G.stage.wall.hp');

@@ -191,7 +191,7 @@ const Quarks = {
   tickChapter() {
     if (this.doneAt !== null || this.advanced || G.prev || this.banner < .5) return;
     // финал главы (10.5, 11.5) — по сделанному шагу, через паузу: сначала игрок видит своё белое (урок 96)
-    const ch = this.chapOf(); if (!Beat.held('chap', ch > this.chap, ch % 1 ? BEAT_T : 0)) return;
+    const ch = this.chapOf(); if (!Beat.held('chap', ch > this.chap, ch % 1 ? EXAM_T : 0)) return;
     this.chap = ch;
     if (ch >= CH_FLAV && !this.mk11) this.mk11 = { ...this.pure }; // «Аромат»: p⁺ и n⁰ — новые, уже зная формы
     if (ch >= CH_ANTI) this.addAnti();
@@ -206,6 +206,8 @@ const Quarks = {
     if (ch === CH_ANTI) { const aq = this.o.filter(o => o.kind === 'aq' && !o.dead).sort((a, b) => Math.hypot(a.x - this.C.x, a.y - this.C.y) - Math.hypot(b.x - this.C.x, b.y - this.C.y))[0]; if (aq) this.spot(aq, 'Антикварк', 'полый: гасит кварк своего цвета, вместе они белый мезон'); }
     if (ch === CH_COLD) { const nu = this.nearBody(o => isNuc(o) && o.byHand, this.C.x, this.C.y); if (nu) this.spot(nu, 'Нуклон как шар', 'зажми нуклон и бей: собьёшь кварк в пару, барион или в тепло'); }
   },
+  /** глава-финал: перед ней экран «Проверка» @param {number} ch */
+  examCh(ch) { return !!HCHAP[ch] && HCHAP[ch].exam !== undefined; },
   // плазма ещё горячая (до «Холода»): не остывает, край держит и цветное, ничего не вымерзает
   warm() { return this.chap < CH_COLD; },
   // новое понятие — стоп-кадр (раз за игру), через очередь Spot: под лентой главы и с телом в руке ждёт без срока
