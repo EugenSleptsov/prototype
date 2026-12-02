@@ -202,8 +202,8 @@ const Atoms = {
     if (this.origin && this.short.length) this.origin += `. Не хватает: ${this.short.map(Z => `${atSym(Z)} ×${this.need[Z] - this.ownN[Z]}`).join(', ')}, их принесёт пыль`;
     for (let i = 0; i < 26; i++) this.spawnE(true);
     // кузница частиц: распады μ и τ, научённые Вселенной, выковали электроны — они уже в лукошке, холодные
-    const pS = G.fromI ? null : STAGES.find(s => s.key === 'particles');
-    this.eForge = Math.min(E_FORGE, pS && /** @type {{ eRes?: number }} */ (pS).eRes || 0);
+    // (G.eRes — снят на выходе из «Частиц» и сохранён: «Продолжить» с «Звёзд» или «Атомов» их не теряет)
+    this.eForge = Math.min(E_FORGE, G.eRes || 0);
     this.bk.n = Math.min(this.cap(), BK_START + this.eForge);
     this.stars = pickStars(this.starPool());
   },

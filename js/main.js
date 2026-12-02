@@ -62,11 +62,35 @@ document.getElementById('path').onclick = e => {
   document.getElementById('path').querySelectorAll('span, i').forEach(s => { s.style.animation = 'none'; }); // без повторного въезда
 };
 // забег не с начала: сразу нужный уровень (каждый умеет начаться и без предыдущего)
-function jumpTo(i) {
+// sv — сохранение («Продолжить»): уровень входит из снимка прошлого, как с перехода, и получает свои ✦ с собой
+function jumpTo(i, sv) {
   if (!(i > 0) || i >= STAGES.length) return;
-  G.stageI = i; G.stage = STAGES[i]; G.prev = null; G.trans = 1; G.stage.enter(null); G.stage.scoreAt = G.score;
+  const h = sv && sv.heir && sv.heir.key === STAGES[i - 1].key ? sv.heir : null; // наследство — только от уровня перед этим
+  G.heir = h; G.carry = h && sv.carry > 0 ? sv.carry : 0;
+  if (h) { P.x = P.y = P.vx = P.vy = 0; cam.x = cam.y = 0; G.prevU = { s: 1, ox: 0, oy: 0 }; } // снимок — от центра поля
+  G.stageI = i; G.stage = STAGES[i]; G.prev = null; G.trans = 1; G.stage.enter(heirIn(h)); G.stage.scoreAt = G.score;
+  if (G.carry > 0) G.stage.carryIn = G.carry;
   Save.put();
 }
+
+// ---------- Наследство: что следующий уровень берёт из прошлого в enter(prev) — снимок без живых ссылок ----------
+// Переход отдаёт новому уровню сам прошлый уровень. «Продолжить» входил в уровень с нуля (enter(null)): твои кварки,
+// нуклоны, ядра, ионы, атомы и бульон, перенесённые ×CARRY_K, доля гелия и ✦ с собой пропадали (урок 112). Снимок
+// снимается на переходе, ложится в сохранение, и продолженный уровень входит из него. Координаты — от центра поля P.
+const heirOf = st => {
+  const x0 = P.x, y0 = P.y, r2 = v => Math.round((v || 0) * 100) / 100;
+  const at = o => ({ x: r2(o.x - x0), y: r2(o.y - y0), vx: r2(o.vx), vy: r2(o.vy) });
+  const h = { key: st.key, hr: r2(typeof st.hr === 'function' ? st.hr() : st.hr) };
+  if (st.key === 'particles') { h.rs = { q2: st.rs.q2 || 0, q3: st.rs.q3 || 0 }; h.handoff = (st.handoff || []).map(q => ({ ...at(q), col: q.col, fl: q.fl })); }
+  if (st.key === 'quarks') h.groups = [...st.groups.values()].filter(g => g.kind === 'p' || g.kind === 'n').map(g => ({ kind: g.kind, m: g.m.map(at) }));
+  if (st.key === 'nuclei') { h.y = st.Y(); h.o = st.o.filter(o => !o.dead).map(o => ({ ...at(o), Z: o.Z, N: o.N, mine: !!o.mine })); }
+  if (st.key === 'stars') h.o = st.o.filter(o => !o.dead && o.Z >= 1).map(o => ({ ...at(o), Z: o.Z, mine: !!o.mine }));
+  if (st.key === 'atoms') h.ions = st.ions.filter(io => !io.dead && io.ne >= io.Z).map(io => ({ ...at(io), Z: io.Z, ne: io.ne, dn: !!io.dn, mine: !!io.mine })); // в химию идут только нейтральные
+  if (st.key === 'molecules') h.soupList = st.soupList.map(s => ({ f: s.f }));
+  return h;
+};
+// снимок → то, что enter(prev) читает у прошлого уровня (массив groups читается через .values(), как Map)
+const heirIn = h => !h ? null : h.key === 'nuclei' ? { ...h, Y: () => h.y } : h;
 
 // ---------- Сохранение: забег продолжается с начала уровня, на котором закрыл игру ----------
 // В начале каждого уровня (кроме первого) — уровень, очки, очки уровней, законы прошлых уровней, время забега.
@@ -78,7 +102,7 @@ const Save = {
   put() {
     if (G.gest || G.ended || G.stageI < 1) return;
     const from = G.cont ? G.cont.from : G.fromI;
-    const sv = { v: 1, n: LB.name(), i: G.stageI, score: G.score, lv: G.lv, laws: G.laws || {}, secs: Math.floor((Date.now() - (G.runT0 || Date.now())) / 1000), from, d: Date.now() };
+    const sv = { v: 1, n: LB.name(), i: G.stageI, score: G.score, lv: G.lv, laws: G.laws || {}, secs: Math.floor((Date.now() - (G.runT0 || Date.now())) / 1000), from, d: Date.now(), heir: G.heir || null, carry: G.carry || 0, eRes: G.eRes || 0 };
     try { localStorage.setItem(SAVE_K, JSON.stringify(sv)); } catch (e) { /* без хранилища */ }
   },
   get() { try { const s = JSON.parse(localStorage.getItem(SAVE_K) || 'null'); return s && s.v === 1 && s.i > 0 && s.i < STAGES.length ? s : null; } catch (e) { return null; } },
@@ -119,13 +143,15 @@ function advance() {
   if (G.stageI >= STAGES.length - 1) return;
   Tally.show(G.stage);
   const carry = carryOf(G.stage); mouse.clicked = false; // нажатие прошлого уровня — не в новый
+  G.heir = heirOf(G.stage); G.carry = carry; // наследство — в сохранение (до enter: новый уровень может сдвинуть мир)
+  if (G.stage.key === 'particles') G.eRes = G.stage.eRes || 0; // электроны кузницы ждут «Атомов»
   G.zoom = 1; // свой зум у каждого уровня: приближение прошлого не делает следующий невыполнимым
   (G.laws || (G.laws = {}))[G.stageI] = lawSnap(G.stageI); // законы пройденного уровня — в схему и в сохранение
   G.prev = G.stage; G.stageI++; G.stage = STAGES[G.stageI]; G.trans = 0; G.prevU = { s: 1, ox: 0, oy: 0 }; Sfx.hum(0); Sfx.play('segment');
   G.stage.enter(G.prev); G.stage.scoreAt = G.score; Cine.leave(); Tel.level('next');
-  Save.put();
   // остаток ÷ 10 — в копилку нового уровня (траты «в минус»: ✦ уровня, а значит и очки, не растут)
   if (carry > 0) G.stage.carryIn = carry; // в копилку — когда переход кончится (вместе с искрами: счётчик не прыгает вверх-вниз)
+  Save.put();
 }
 function endGame(text) {
   if (G.ended) return;
@@ -424,8 +450,9 @@ function startRun() {
   const v = pname.value.trim(); if (v && v !== savedName) nameDone(); // вписал и не нажал «Дальше» — тоже имя
   document.getElementById('intro').style.display = 'none'; G.started = true; Known.newRun(); Tips.newRun(); G.runT0 = Date.now(); G.run = (G.run || 0) + 1; G.lv = []; G.laws = {};
   const sv = G.cont; // продолжить: очки, очки уровней, законы и время забега — как на начале уровня
-  if (sv) { G.score = sv.score || 0; G.lv = sv.lv || []; G.laws = sv.laws || {}; G.runT0 = Date.now() - (sv.secs || 0) * 1000; }
-  jumpTo(G.fromI);
+  G.eRes = 0;
+  if (sv) { G.score = sv.score || 0; G.lv = sv.lv || []; G.laws = sv.laws || {}; G.runT0 = Date.now() - (sv.secs || 0) * 1000; G.eRes = sv.eRes || 0; } // наследство уровня — в jumpTo
+  jumpTo(G.fromI, sv);
   Tel.run(); Tel.ev('run', { from: G.fromI, gest: !!G.gest, touch: isTouch(), cont: !!sv }); Tel.level('start');
 }
 document.getElementById('go').onclick = startRun;
