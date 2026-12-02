@@ -112,7 +112,7 @@ test('финалы «Адронов»: «Заказ» — после «Аром�
   assert.equal(g.ev('G.stage.or.ok'), 1, 'нейтрон — не заказ'); assert.equal(g.ev('G.stage.or.n'), 3);
   assert.equal(g.ev('G.stage.or.want'), 'p', 'заказ ждёт');
   assert.equal(g.ev('G.stage.kn') - kn0, 3, 'без обычных +10 за нуклон');
-  g.ev(B('__e', [[0, 'u'], [1, 'u']])); g.ev(B('__f', [[2, 'u']], -2)); hit(g, '__f');
+  g.ev(B('__e', [[0, 'u'], [1, 'u']], 0, 3)); g.ev(B('__f', [[2, 'u']], -2, 3)); hit(g, '__f'); // в стороне от белых прошлых бросков
   assert.equal(g.ev('G.stage.or.n'), 3, 'Δ — ничего');
   assert.match(g.ev('G.stage.floats.map(f => f.txt).join("|")'), /заказ p⁺ сгорел/);
   assert.match(g.ev('G.stage.finLabel()'), /^заказ: (p⁺ = ● ● ◆|n⁰ = ● ◆ ◆) · \+3 ✦ · осталось \d+ с$/);

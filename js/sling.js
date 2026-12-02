@@ -14,7 +14,10 @@
      tap2(x, y)          — необязательно: двойной клик или двойное касание в точке мира; true — съедено (не брать тело)
      lpAt(b, x, y)       — необязательно: что рвётся/делается долгим нажатием в точке нажатия на взятом теле
                            ({x, y} — где рисовать кольцо) или null; lp(b, x, y) — сделать (резинка не оттянута LP_T с)
-     noPan               — необязательно: мимо тела карту не тянуть (на пустом у уровня свой инструмент — след «Атомов») */
+     noPan               — необязательно: мимо тела карту не тянуть (на пустом у уровня свой инструмент — след «Атомов»)
+     lead(b)             — необязательно: true — тело не бросают, а ведут за пальцем (струна «Адронов», урок 115):
+                           leadTo(b, x, y) каждый кадр, пока зажато; release(b, cancel) — отпустил (cancel — отмена);
+                           drawLead(b, al) — своё рисование вместо резинки */
 const SLING_MIN = .12; // доля резинки, короче которой бросок отменяется
 const LP_T = .6; // долгое нажатие на взятом без резинки — действие уровня (у молекул — разорвать связь)
 const SLING_POW = 1.5; // скорость растёт быстрее длины: у слабых бросков больше хода резинки — мягкий удар легче отмерить
@@ -59,6 +62,11 @@ class Sling {
     if (this.held && this.held.dead) this.held = null;
     const b = this.held; this.aim = null;
     if (!b) return;
+    if (this.h.lead && this.h.lead(b)) { // ведут, а не бросают: тело идёт за пальцем
+      this.pull = [0, 0];
+      if (mouse.cancel || !down) { const c = !!mouse.cancel; mouse.cancel = false; this.held = null; this.h.release(b, c); return; }
+      this.h.leadTo(b, mx, my); return;
+    }
     let dx = mx - this.p0[0], dy = my - this.p0[1]; const L = Math.hypot(dx, dy);
     const F = this.h.full(); if (L > F) { dx *= F / L; dy *= F / L; }
     this.pull = [dx, dy];
@@ -104,6 +112,7 @@ class Sling {
   draw(al) {
     this.drawSnap(al);
     const b = this.held; if (!b) return;
+    if (this.h.lead && this.h.lead(b)) { if (this.h.drawLead) this.h.drawLead(b, al); return; }
     const [bx, by] = W2S(b.x, b.y), [ex, ey] = W2S(b.x + this.pull[0], b.y + this.pull[1]);
     const k = Math.hypot(...this.pull) / this.h.full();
     // резинка: от тела к пальцу, натянутая — ярче и тоньше

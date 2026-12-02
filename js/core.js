@@ -285,6 +285,19 @@ function ghostSling(ax, ay, bx, by, al = 1) {
   if (k >= .6 && k < .7) ring(x, y, 6 + 160 * (k - .6), [255, 255, 255], a * (1 - (k - .6) * 10), 2);
   ghostCursor(x, y, press, a);
 }
+// вести (струна «Адронов», урок 115): курсор зажимает тело (a) и ведёт его к цели (b); у цели струна вспыхивает; цикл 2,6 с
+/** @param {number} ax @param {number} ay @param {number} bx @param {number} by @param {number} [al] */
+function ghostLead(ax, ay, bx, by, al = 1) {
+  const k = (G.T % 2.6) / 2.6, d = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / d, uy = (by - ay) / d, L = Math.max(0, d - 26);
+  const a = al * .85 * smooth(0, .1, k) * (1 - smooth(.9, 1, k));
+  let x = ax, y = ay;
+  if (k < .18) { const s = smooth(0, .18, k); x = ax + 34 * (1 - s); y = ay + 30 * (1 - s); }
+  else { const s = smooth(.22, .7, k); x = ax + ux * L * s; y = ay + uy * L * s; }
+  const press = k >= .18 && k < .82;
+  if (press) { ring(x, y, 11, [255, 255, 255], .6 * a, 2); ctx.setLineDash([3, 4]); line(ax, ay, x, y, SHOW_C, .55 * a, 2); ctx.setLineDash([]); }
+  if (k >= .6 && k < .82) { const w = smooth(.6, .7, k); line(x, y, lerp(x, bx, w), lerp(y, by, w), SHOW_C, .9 * a, 3); }
+  ghostCursor(x, y, press, a);
+}
 // провести поперёк пути: курсор зажат и черкает поперёк движения (vx, vy) впереди тела
 /** @param {number} ex @param {number} ey @param {number} vx @param {number} vy @param {number} [al] */
 function ghostSwipe(ex, ey, vx, vy, al = 1) {

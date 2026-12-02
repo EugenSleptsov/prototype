@@ -50,7 +50,9 @@ const HOLD_CANCEL = `(() => { const S = G.stage, sl = S.sl;
 })()`;
 
 test('REVIEW_DESIGN 5.3: отмена броска — одна на игру: на уровнях 2–6 правая кнопка / X / Esc / ✕ отпускают взятое без броска', () => {
-  for (const key of ['quarks', 'nuclei', 'molecules']) { // «Атомы» без рогатки: лукошко идёт за курсором
+  // «Атомы» без рогатки: лукошко идёт за курсором; «Адроны» (урок 115) цветное ведут на струне — прицела нет, отмену
+  // струны (разжать без стягивания) проверяет strings.test
+  for (const key of ['nuclei', 'molecules']) {
     const g = toStage(key, 4); // сид 4: рядом с телом никто не пролетает — его скорость после отмены видна чисто
     g.ev('if (G.stage.tide) G.stage.tide = () => {}');
     const r = g.ev(HOLD_CANCEL);
