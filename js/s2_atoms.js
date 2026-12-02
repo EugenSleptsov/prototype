@@ -291,7 +291,7 @@ const Atoms = {
     // первая волна ждёт своего стоп-кадра (он ждёт, пока отпустишь сеть или сойдёт заставка): сперва объяснение, потом лучи
     const W = this.wave; if (!(W.t < 1 && Spot.q.some(s => s.txt === 'Вспышка соседней звезды'))) W.t += dt;
     // фронт: лучи — сразу за краем кадра с той стороны (R — до края по ходу), разброс — во всю ширину кадра поперёк хода (O)
-    const dx = Math.cos(W.a), dy = Math.sin(W.a), [hw, hh] = halfView(), R = hw * Math.abs(dx) + hh * Math.abs(dy) + 1.5, O = hw * Math.abs(dy) + hh * Math.abs(dx);
+    const dx = Math.cos(W.a), dy = Math.sin(W.a), [hw, hh] = halfView(refZ()), [vw, vh] = halfView(), R = Math.max(hw * Math.abs(dx) + hh * Math.abs(dy), vw * Math.abs(dx) + vh * Math.abs(dy)) + 1.5, O = hw * Math.abs(dy) + hh * Math.abs(dx); // ширина — эталон, старт — за краем и экрана (урок 134)
     while (W.t >= UVW_WARN && W.k < UVW_N && W.t - UVW_WARN >= W.k / UVW_N * UVW_DUR) {
       const o = (-1 + 2 * (W.k + Math.random()) / UVW_N) * O; W.k++;
       this.ph.push({ x: P.x + dx * R - dy * o, y: P.y + dy * R + dx * o, vx: -dx * UV_V, vy: -dy * UV_V, t: 0, hard: true, E: rnd(11, 24), life: 2 * R / UV_V + .5, wv: true,
@@ -346,7 +346,8 @@ const Atoms = {
   // «рядом» — только те, где ты ещё успеешь посадить половину электронов (иначе в счёт не пойдёт, урок 94)
   /** @param {number} Z */
   shortOf(Z) {
-    const m = haloM(), near = this.ions.filter(i => !i.dead && i.Z === Z && i.ne < i.Z && this.canCount(i) && (inView(i.x, i.y, m) || this.counted(i))).length;
+    const [rw, rh] = halfView(refZ()), m = HALO * Math.min(rw, rh); // ободок — тоже от эталона: зум не меняет «рядом» (урок 134)
+    const near = this.ions.filter(i => !i.dead && i.Z === Z && i.ne < i.Z && this.canCount(i) && (inRef(i.x, i.y, m) || this.counted(i))).length;
     return this.need[Z] - this.dressed[Z] - near;
   },
   // ион ещё может пойти в счёт шага: не в счёте и ты успеешь посадить половину его электронов. Первые посаженные
@@ -361,8 +362,8 @@ const Atoms = {
   spawnE(any) {
     const v = this.vth();
     let x, y, h;
-    if (any) { const at = beyondPos(cam.z, 0, true) || [P.x, P.y]; [x, y] = at; h = Math.random() * TAU; }
-    else { const r = rimPos(.5); x = r.x; y = r.y; h = Math.atan2(r.ny, r.nx) + randn() * .5; }
+    if (any) { const at = beyondPos(refZ(), 0, true) || [P.x, P.y]; [x, y] = at; h = Math.random() * TAU; }
+    else { const r = rimPos(.5, Math.min(cam.z, refZ())); x = r.x; y = r.y; h = Math.atan2(r.ny, r.nx) + randn() * .5; }
     this.el.push({ x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, k: rnd(.8, 1.2), slow: 0, brk: 0, by: null, age: any ? 1 : 0 });
   },
   // Вселенная вокруг — тор: ничего не рождается и не растворяется (увёл карту кругом — вернулся к той же туманности).
@@ -373,10 +374,10 @@ const Atoms = {
     if (this.doneAt !== null) return;
     if ((this.deepT -= dt) <= 0) {
       this.deepT = .5; const n = this.neutral();
-      for (const i of this.ions) if (!i.mine && !i.dust && !i.pend && Math.abs(n - (i.farN ?? -1)) > .04 && !inView(i.x, i.y, 2) && !this.counted(i)) { this.inflow(i); i.farN = n; }
+      for (const i of this.ions) if (!i.mine && !i.dust && !i.pend && Math.abs(n - (i.farN ?? -1)) > .04 && !inView(i.x, i.y, 2) && !inRef(i.x, i.y, 2) && !this.counted(i)) { this.inflow(i); i.farN = n; }
     }
-    const have = this.ions.filter(i => inView(i.x, i.y, 1)).length;
-    if (have < popWant(A_DENS, A_CAP) && Math.random() < dt * 3) {
+    const have = this.ions.filter(i => inRef(i.x, i.y, 1)).length;
+    if (have < popWant(A_DENS, A_CAP, refZ()) && Math.random() < dt * 3) {
       const io = torFeed(this.ions, i => !this.counted(i) && !i.dust, 1, rnd(.6, 1.4));
       if (io) io.age = 0;
     }
@@ -630,7 +631,7 @@ const Atoms = {
       while (this.phT > 1) {
         this.phT--;
         const hard = this.t > UV_T0 && Math.random() < .45 * this.Ta - .12, v = hard ? UV_V : PH_V; // первые секунды — без УФ: дать оглядеться
-        const R = viewRadius() * (hard ? 1.15 : 1.05), a = Math.random() * TAU, h = a + Math.PI + randn() * .35;
+        const R = Math.max(refRadius(), viewRadius()) * (hard ? 1.15 : 1.05), a = Math.random() * TAU, h = a + Math.PI + randn() * .35;
         this.ph.push({ x: P.x + Math.cos(a) * R, y: P.y + Math.sin(a) * R, vx: Math.cos(h) * v, vy: Math.sin(h) * v, t: 0, hard, E: hard ? rnd(11, 24) : rnd(1.5, 3.5), life: hard ? 3.4 : 2.4,
           red: hard && this.rs.red && !Uni.off(this, 'red') && Math.random() < RED_P ? rnd(.5, 1.3) : 0 }); // red — когда уйдёт из редеющей туманности
       }
@@ -658,8 +659,8 @@ const Atoms = {
     this.Zsum = this.ions.reduce((s, i) => s + i.Z, 0);
     if (!live) return;
     // приток электронов из плазмы — из-за края, сколько не хватает ионам в кадре
-    const vis = this.ions.filter(i => inView(i.x, i.y, 2)), free = vis.reduce((s, i) => s + Math.max(0, i.Z - i.ne), 0);
-    const nE = this.el.filter(e => !e.cl && inView(e.x, e.y, 2)).length; // облака — сверх обычного притока
+    const vis = this.ions.filter(i => inRef(i.x, i.y, 2)), free = vis.reduce((s, i) => s + Math.max(0, i.Z - i.ne), 0);
+    const nE = this.el.filter(e => !e.cl && inRef(e.x, e.y, 2)).length; // облака — сверх обычного притока
     if (this.doneAt === null) for (let i = 0; i < 2 && nE + i < Math.min(A_ECAP, free + 8); i++) this.spawnE(false);
     if (this.doneAt === null) { this.tickWave(dt); this.tickStars(false); }
     if (this.doneAt === null && this.coolAt === null && ((this.neutral() > HUNT_AT && this.clock >= A_EARLY) || this.clock > A_LATE) && !this.steps().every(s => s.d)) { // часы остывания — новое понятие: стоп-кадр

@@ -97,6 +97,8 @@ interface Stage {
   showLadder?(): boolean;
   renderUpg?(el: HTMLElement): void;
   renderShop?(el: HTMLElement): void;
+  /** сколько px над лавкой занимают строки уровня (часы, остаток, счёт): сводка законов встаёт выше (урок 134) */
+  restH?(): number;
   /** «Частицы»: школа жестов в прологе (пока идёт) и её конец (done — пройдена, иначе пропущена) */
   school?: unknown;
   endSchool?(done: boolean): void;

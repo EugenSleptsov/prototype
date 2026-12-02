@@ -316,7 +316,7 @@ const Nuclei = {
     const k = nkey(o);
     if (!(g.E > N_BIND[k])) return false;
     this.split(o, Math.atan2(g.vy, g.vx) + Math.PI / 2, `γ разбил ${nsym(k)}`);
-    if (o.mine || onScreen(...W2S(o.x, o.y), 0)) this.st.broken++; // ★ — по твоим и видимым, не по чужим вдали (REVIEW_DESIGN тема Е)
+    if (o.mine || inRef(o.x, o.y, 0)) this.st.broken++; // ★ — по твоим и видимым, не по чужим вдали (REVIEW_DESIGN тема Е)
     if (onScreen(...W2S(o.x, o.y), 0)) { this.spot({ x: o.x, y: o.y, rad: o.rad }, 'Свет разбивает ядра', 'пока горячо, γ разбивают хрупкие ²H, ³H, ³He, а ⁴He им не по силам. Ядро в руке γ не тронет. Достраивай до гелия быстрее'); }
     return true;
   },
@@ -326,7 +326,7 @@ const Nuclei = {
     this.el.push({ x: o.x, y: o.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, age: 0 });
     fxRing(o.x, o.y, .3, [140, 255, 160], 1.6, .6);
     this.float(o.x, o.y, 'n → p + e⁻ + ν̄', [255, 150, 130], 13);
-    if (o.mine || onScreen(...W2S(o.x, o.y), 0)) this.st.decayed++;
+    if (o.mine || inRef(o.x, o.y, 0)) this.st.decayed++; // в кадре-эталоне, не на экране: увёл карту — ★ всё равно судит (урок 134)
     if (onScreen(...W2S(o.x, o.y), 0)) this.spot(o, N_DEC, N_DEC_T);
   },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot); после конца уровня — уже не нужно

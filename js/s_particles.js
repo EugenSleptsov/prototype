@@ -2963,7 +2963,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     return F.st === 1 ? `Фронт: +${F.n} ✦, осталось ${Math.ceil(Math.max(0, FR_T - F.t))} с` : `Фронт: столкнуть как можно больше пар за ${FR_T} с`;
   },
   // где кончается кадр вдоль нормали фронта (от центра): за этим фронт уже не виден
-  frtD() { const F = this.frt, [hw, hh] = halfView(); return hw * Math.abs(F.nx) + hh * Math.abs(F.ny) + 1; },
+  frtD() { const F = this.frt, [hw, hh] = halfView(refZ()); return hw * Math.abs(F.nx) + hh * Math.abs(F.ny) + 1; },
   // новый проход фронта: направление случайное, из-за края кадра; первый — у самого детектора, чтобы его было видно
   /** @param {boolean} [first] */
   frtPass(first) {
@@ -2974,7 +2974,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // его — фронт её догонит
   frtSpawn() {
     const F = this.frt, fl = ['e', 'u', 'd'].filter(sp => Codex.has(sp)); if (!fl.length) return;
-    const [hw, hh] = halfView();
+    const [hw, hh] = halfView(refZ()); // от кадра-эталона: при ×2,2 / ×1 / ×0,55 пары были в 2,3 / 4,1 / 8,2 ед. от детектора (урок 134)
     for (let i = 0; i < 12; i++) {
       const x = cam.x + rnd(-.85, .85) * hw, y = cam.y + rnd(-.85, .85) * hh, ahead = (x - F.ox) * F.nx + (y - F.oy) * F.ny - F.s;
       if (ahead < .8 || ahead > 4.5 || Math.hypot(x - P.x, y - P.y) < this.hr() * 1.2) continue;

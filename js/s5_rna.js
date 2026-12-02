@@ -33,6 +33,8 @@ const O_COOL = 20, O_WARM = 6;
 const O_FEED = 6;
 // на сенсоре: коснулся матрицы — её свойства видны ещё O_PIN с (наведения нет, а долгий зажим на звене рвёт его; урок 133)
 const O_PIN = 2.5;
+// камера не уходит от центра лужи дальше O_CAM её радиуса; к своим матрицам за кадром — стрелки у края (урок 134)
+const O_CAM = .75;
 // O_CROOK_HP — во сколько слабее звено с кривым нуклеотидом
 const O_CROOK_HP = .4;
 // кривой в цепочке: O_CROOK_COPY — доля кривых пар напротив него; O_CROOK_DECAY — шанс распада за секунду тепла
@@ -418,6 +420,10 @@ const Rna = {
     const live = act && G.started;
     this.t += dt;
     if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; }
+    { // камера — в луже: дальше берега пусто (урок 134, REVIEW_NEON_6 «Органика» №8)
+      const dx = P.x - this.C.x, dy = P.y - this.C.y, d = Math.hypot(dx, dy), lim = O_POOL * O_CAM;
+      if (d > lim) { P.x = this.C.x + dx / d * lim; P.y = this.C.y + dy / d * lim; P.vx = P.vy = 0; }
+    }
     if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot({ x: P.x, y: P.y, R: 6 }, 'Мир РНК', 'нуклеотиды из твоего бульона. Брось нуклеотид в другой: выйдет цепочка, из пяти букв матрица, по ней копия'); }
     // свойства матрицы — после первой копии, в прохладе (не стопкой со «Матрицей»)
     if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой встаёт в цепочку и в пару, но звено с ним слабое, изъян переходит в копию, а в тепле кривой может распасться и порвать цепочку'); } }
@@ -553,6 +559,7 @@ const Rna = {
     this.spent += it.c; this.res.add(it.k); this.autoCd = .3; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     this.float(P.x, P.y - 4, `${it.name}: теперь это закон Вселенной`, GOLD, 16);
   },
+  restH() { return this.st.ntHand || this.st.crook ? 58 : 40; }, // тепло, часы лужи и счёт букв (урок 134)
   renderShop(el) {
     const items = this.shopItems();
     if (!G.started || !items.length) { el.style.display = 'none'; return; }
@@ -728,6 +735,7 @@ const Rna = {
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
       ctx.fillStyle = rgb(hot ? [255, 140, 110] : [150, 205, 255], .85 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * clamp(r / this.life, 0, 1), 4);
     }
+    if (this.doneAt === null && !G.prev) edgeArrows(this.ch.filter(c => !c.dead && c.mine && this.isTpl(c)).map(c => [c.x, c.y, '', /** @type {RGB} */ ([140, 235, 170])]), 3);
     hudBanner(this.banner, 'УРОВЕНЬ 8 · 4 миллиарда лет назад', 'Мир РНК', 'сцепить буквы в цепочку, которая копирует себя', al, 'нуклеотиды → цепочки → самокопирование');
     ctx.globalAlpha = 1;
   },

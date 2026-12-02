@@ -205,7 +205,7 @@ function torPos(m, anywhere, L = torL()) {
  * @template {{ x: number, y: number, vx: number, vy: number, dead?: boolean, mine?: boolean }} T
  * @param {T[]} list @param {(o: T) => boolean} ok @param {number} m — запас за краем @param {number} sp @param {number} [z] @returns {T | null} */
 function torFeed(list, ok, m, sp, z) {
-  const far = viewRadius() * .6;
+  const far = refRadius() * .6; // от кадра-эталона: на телефоне при ×0,55 по viewRadius кандидатов было 35 из 515 (урок 134)
   const c = list.filter(o => !o.dead && !o.mine && ok(o) && !inView(o.x, o.y, far) && !inRef(o.x, o.y, far));
   if (!c.length) return null;
   const o = c[Math.floor(Math.random() * c.length)], r = rimPos(m, z);
@@ -1101,7 +1101,8 @@ const Uni = {
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     // над лавкой (она бывает в два ряда) и не налезая на сетку кодекса сверху
     const sh = byId('shop'), cx = byId('codex');
-    const bot = Math.max(G.W <= 700 ? 96 : 110, sh.style.display === 'none' ? 0 : G.H - sh.getBoundingClientRect().top + 48); // и над строками уровня над лавкой (часы, остаток: до двух рядов, урок 133)
+    const st = /** @type {Stage} */ (G.stage), rh = st.restH ? st.restH() : 34; // и над строками уровня над лавкой (часы, остаток, счёт букв; уроки 133, 134)
+    const bot = Math.max(G.W <= 700 ? 96 : 110, sh.style.display === 'none' ? 0 : G.H - sh.getBoundingClientRect().top + 14 + rh);
     const cb = cx.style.display === 'none' ? 0 : cx.getBoundingClientRect().bottom;
     el.style.bottom = bot + 'px'; el.style.maxHeight = Math.max(60, G.H - cb - 10 - bot) + 'px';
     el.style.display = '';

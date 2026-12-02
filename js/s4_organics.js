@@ -284,6 +284,7 @@ const Orgs = {
     this.spent += it.c; this.res.add(it.k); this.nAutoT = .3; this.sugarT = .3; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     this.float(P.x, P.y - 4, `${it.name}: теперь это закон Вселенной`, GOLD, 16);
   },
+  restH() { return this.st.ntHand || this.st.crook ? 40 : 34; }, // строки над лавкой: часы и счёт букв (урок 134)
   renderShop(el) {
     const items = this.shopItems();
     if (!G.started || !items.length) { el.style.display = 'none'; return; }

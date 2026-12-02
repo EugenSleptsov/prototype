@@ -31,7 +31,7 @@ test('«Ядра»: «Нуклеосинтез» — обычная кнопка
 });
 
 test('#uni — над строками уровня над лавкой (до двух рядов), а не впритык к лавке', () => {
-  assert.match(src('js/core.js'), /sh\.getBoundingClientRect\(\)\.top \+ 48\)/);
+  assert.match(src('js/core.js'), /sh\.getBoundingClientRect\(\)\.top \+ 14 \+ rh\)/);
 });
 
 test('«Мир РНК» на сенсоре: коснулся матрицы — свойства держатся O_PIN с; текст «Коснись матрицы»', () => {
