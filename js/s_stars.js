@@ -495,6 +495,7 @@ const Stars = {
       const k = nkey(o), m = ST_NEED[k] || k === '6,7' ? k : null;
       this.gas.push({ x: o.x, y: o.y, vx: o.vx * .3, vy: o.vy * .3, he: o.Z >= 2, li: false, m, age: 1, s: 1, mine: true, src: null });
     }
+    for (const o of this.o) o.dead = true; // стоп-кадр в очереди Spot не ждёт ядро прежней звезды (урок 127)
     this.o = []; this.phase = 'gas'; this.doneAt = null; this.endCd = -1; this.boom = 0; this.failed = false;
     this.ignAt = null; this.ignT = null; this.he0 = null; this.warned = false; this.well = null; this.near = 0; this.overT = 0; this.blowT = 0;
     this.Ms = null; this.mu = .5; this.hT = 0; this.beT = 2; this.deepT = 0; this.autoCd = 1; this.heP = he; this.gasAt = this.clock; this.starN++;
@@ -665,7 +666,8 @@ const Stars = {
   // закон работает в недрах: в облаке ковать нечего — ровный доход не идёт (после лупа платил в фазе газа, «Звёзды» №9)
   uniOn() { return this.phase === 'core'; },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub @param {number} [r]
-  spot(o, t, sub, r) { Spot.show(o, t, sub, r ?? Math.max(o.rad || 0, NU_R) * 2.4); },
+  // кадр в очереди живёт, пока фаза та же: о газе не показывать после вспышки (урок 127)
+  spot(o, t, sub, r) { const ph = this.phase; Spot.show(o, t, sub, r ?? Math.max(o.rad || 0, NU_R) * 2.4, () => this.phase === ph); },
   // стоп-кадр — когда камера доехала (после reborn() мир сжат, камера ещё едет с недр: пятно на пол-экрана, текст внутри)
   spotOk() { return Math.abs(Math.log(cam.z / zoomFor(this))) < .12; },
   // газ — широко; недра — ближе; сверхновая — камера отъезжает с выбросом к масштабу атомов

@@ -2115,7 +2115,7 @@ const Particles = {
     const two = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2, G.H * .55, clamp(Math.min(G.W, G.H) * .22, 80, 130)],
       anim: (t, x, y, R) => { ctx.fillStyle = rgb([6, 8, 18], 1); ctx.beginPath(); ctx.arc(x, y, R + 9, 0, TAU); ctx.fill(); ring(x, y, R + 9, SPOT_C, .9, 2.5); phCatchDemo(t, x, y, R * .95); } });
     Spot.show(two, 'Лови свет кругом', `наведи круг на фотон, ${isTouch() ? 'нажимать' : 'кликать'} не нужно.\nФотон даёт ⚡ для ударов\nи ✦ для законов`);
-    Spot.show({ x: 0, y: 0, sel: '#codex, #t-cx' }, 'Кодекс: всё, что открыто', `фотон γ в кодексе: открой его${isTouch() ? '' : ' (клик или клавиша C)'}.\n«поле → γ γ»: поле родило два фотона`);
+    Spot.show({ x: 0, y: 0, sel: '#codex, #t-cx' }, 'Кодекс: всё, что открыто', 'фотон γ в кодексе: открой его.\n«поле → γ γ»: поле родило два фотона');
     return true;
   },
   // стоп-кадр (очередь Spot) ждёт: не в школе жестов, не посреди зажатия поля и не после конца уровня
@@ -2788,7 +2788,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       const sp = this.cxPickSp(); if (!sp) return;
       this.cxg = { sp, st: 1 }; Codex.want = sp; Codex.dirty = true;
       Spot.show({ x: 0, y: 0, sel: '#codex, #t-cx' }, 'Кодекс', `здесь рецепт и распады каждой частицы.
-Открой кодекс${isTouch() ? '' : ' (клик или клавиша C)'}
+Открой кодекс
 и выбери ${SM[sp].sym}, золотую клетку`);
       return;
     }
@@ -2802,10 +2802,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // Новое понятие впервые на поле — пауза: стоп-кадр с пятном на нём и объяснением (раз за всю игру — Known в Spot).
   // Не поверх ленты или другого стоп-кадра, не в итогах, не до ленты главы эпохи и не посреди зажатия
   // (клик «дальше» отпустил бы удар) — подождёт следующего кадра. true — показано
-  /** @param {{ x: number, y: number, r: number }} z @param {string} t @param {string} sub */
-  explain(z, t, sub) {
+  /** @param {{ x: number, y: number, r: number, sel?: string }} z @param {string} t @param {string} sub @param {(() => boolean) | null} [ok] */
+  explain(z, t, sub, ok = null) {
     if (Cine.on || Spot.on || Beat.busy || this.advanced || this.epDone || this.school || this.holding || this.focus || (this.ep && this.chap < 6 + this.ep)) return false; // Beat — сначала реакция на успех (урок 96)
-    Spot.show(z, t, sub, z.r); return Spot.on;
+    Spot.show(z, t, sub, z.r, ok); return Spot.on;
   },
   // ---------- финалы глав эпохи 1 (урок 97) ----------
   // текущий шаг — финал главы (ждёт ленту или идёт)
@@ -3148,10 +3148,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (this.ep === 0 && this.outAt >= 0 && !this.rs.ph && this.chap >= 3) { // свет кончился — показать, где закон
       const ki = this.keyOf('ph'), b = ki ? document.querySelector(`#shop button[data-i="${ki - 1}"]`) : null, r = b && b.getBoundingClientRect();
       if (r && r.width > 0) {
-        // пятно — на правой части кнопки («Сформировать закон · N ✦»), размером с её высоту
-        const mid = () => { const q = b.getBoundingClientRect(); return S2W(q.right - Math.min(100, q.width / 4), q.top + q.height / 2); };
-        const at = { get x() { return mid()[0]; }, get y() { return mid()[1]; }, r: r.height * .9 / cam.z };
-        this.explain(at, 'Закон «Свет»', `${isTouch() ? 'нажми' : `нажми или клавиша ${ki}`}: знания ✦ станут законом.\nДальше свет рождается сам\nпо всей Вселенной`);
+        // пятно — на кнопке (sel: Spot.at ставит его на правую часть «Сформировать закон · N ✦», кнопка не гаснет с лавкой;
+        // кнопка ушла — кадр ждёт, а не уезжает в угол). Клавиши под стоп-кадром не работают — в тексте «нажми» (урок 127)
+        this.explain({ x: 0, y: 0, r: 0, sel: '#shop button[data-k="ph"]' }, 'Закон «Свет»', 'нажми кнопку: знания ✦ станут законом.\nДальше свет рождается сам\nпо всей Вселенной', () => !this.rs.ph);
       }
     }
     if (this.ep === 0 && this.joinOk && !this.pairs && !this.learn.smash && this.chap >= 5) { // соединение: показать на паре фотонов рядом

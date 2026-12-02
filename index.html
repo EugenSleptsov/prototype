@@ -185,6 +185,8 @@
   #codex:hover{border-color:#ffd27a88}
   /* «Законы Вселенной»: что научено и сколько ✦ это приносит */
   body.spotting :is(#uni,#shop,#codex,#tally,#upg,#act,#tbar > *,#controls,#help,#menu):not(.spot-tgt){opacity:.12;transition:opacity .25s}
+  /* цель стоп-кадра — кнопка лавки: лавка видна, гаснут прочие кнопки (раньше гасла вместе с целью, урок 127) */
+  body.spotting #shop:has(.spot-tgt){opacity:1}body.spotting #shop:has(.spot-tgt) > :not(.spot-tgt){opacity:.12;transition:opacity .25s}
   /* кнопки сенсора гаснут по одной: цель стоп-кадра (⚛ кодекса) среди них остаётся яркой */
   #uni{position:fixed;right:16px;bottom:110px;width:230px;box-sizing:border-box;z-index:4;pointer-events:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;font-size:14px;color:#dde3f0;background:#0b0f1c99;border:1px solid #ffffff1a;border-radius:10px;padding:6px 8px 4px}
   #uni .uh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;opacity:.85;margin-bottom:4px;white-space:nowrap}
@@ -637,23 +639,23 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=261"></script>
-<script src="js/gestures.js?v=261"></script>
-<script src="js/audio.js?v=261"></script>
-<script src="js/core.js?v=261"></script>
-<script src="js/universe.js?v=261"></script>
-<script src="js/codex.js?v=261"></script>
-<script src="js/sling.js?v=261"></script>
-<script src="js/s0_quarks.js?v=261"></script>
-<script src="js/s_particles.js?v=261"></script>
-<script src="js/s1_nuclei.js?v=261"></script>
-<script src="js/s_stars.js?v=261"></script>
-<script src="js/s2_atoms.js?v=261"></script>
-<script src="js/s3_molecules.js?v=261"></script>
-<script src="js/s4_organics.js?v=261"></script>
-<script src="js/s5_rna.js?v=261"></script>
-<script src="js/online.js?v=261"></script>
-<script src="js/telemetry.js?v=261"></script>
-<script src="js/main.js?v=261"></script>
+<script src="js/util.js?v=262"></script>
+<script src="js/gestures.js?v=262"></script>
+<script src="js/audio.js?v=262"></script>
+<script src="js/core.js?v=262"></script>
+<script src="js/universe.js?v=262"></script>
+<script src="js/codex.js?v=262"></script>
+<script src="js/sling.js?v=262"></script>
+<script src="js/s0_quarks.js?v=262"></script>
+<script src="js/s_particles.js?v=262"></script>
+<script src="js/s1_nuclei.js?v=262"></script>
+<script src="js/s_stars.js?v=262"></script>
+<script src="js/s2_atoms.js?v=262"></script>
+<script src="js/s3_molecules.js?v=262"></script>
+<script src="js/s4_organics.js?v=262"></script>
+<script src="js/s5_rna.js?v=262"></script>
+<script src="js/online.js?v=262"></script>
+<script src="js/telemetry.js?v=262"></script>
+<script src="js/main.js?v=262"></script>
 </body>
 </html>

@@ -198,7 +198,7 @@ const Mols = {
     this.m = []; this.t = 0; this.clock = 0; this.hints = []; this.lowEMsgT = 0; this.floats = []; this.tk = {}; this.banner = -1.5;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.found = []; this.res = new Set(); this.autoCd = 1; this.doneAt = null; this.cheated = false;
     this.st = { bonds: 0, broke: 0, auto: 0, hand: 0, soup: 0, soupU: 0, soupV: 0, soupStar: 0, triple: 0, tear: 0, cut: 0, decay: 0 }; this.tore = false;
-    this.life = M_LIFE; this.crownAt = null; this.endWait = 0; this.cloudSpot = false; this.psSpot = false; this.failed = false; this.warned = false; this.ignite = -1; this.igAt = [0, 0]; this.soupList = [];
+    this.life = M_LIFE; this.crownAt = null; this.endWait = 0; this.failed = false; this.warned = false; this.ignite = -1; this.igAt = [0, 0]; this.soupList = [];
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     // brought — сколько твоих нейтральных C, N, O пришло из «Атомов» (null — уровень открыт с титула); dripT — до следующего тяжёлого от Вселенной
     this.brought = prev && prev.ions ? { C: 0, N: 0, O: 0, P: 0, S: 0 } : null; this.dripT = M_DRIP0; this.broughtShown = false; this.starN = 0;
@@ -467,7 +467,7 @@ const Mols = {
     if (src === 'hand') {
       host.mine = true; host.mineT = this.t; this.st.bonds++;
       // очков за связь нет (раньше +40 за каждую — с бесконечным притоком H это печатало очки): очки — за вехи (шаги, ★, уровень)
-      if (!this.psSpot && host.atoms.some((/** @type {any} */ a) => a.el === 'P' || a.el === 'S')) { this.psSpot = true; this.spot(host, 'Фосфор и сера', 'фосфор держит пять связей, сера две. HPO₃: метафосфат, остов РНК. H₂S: сероводород'); }
+      if (host.atoms.some((/** @type {any} */ a) => a.el === 'P' || a.el === 'S')) { this.spot(host, 'Фосфор и сера', 'фосфор держит пять связей, сера две. HPO₃: метафосфат, остов РНК. H₂S: сероводород'); }
       if (this.st.bonds === 1) this.spot(host, 'Связь', 'общая пара электронов. Валентность: H 1, O 2, N 3, C 4. Связи заняты и молекула в каталоге: открытие');
     }
     // неустойчивое (O–O–O, N–O–O…) — через M_UNST с распадётся на атомы (decay), в бульон и каталог не идёт
@@ -476,6 +476,7 @@ const Mols = {
     // насыщенное не из каталога (пропан, CH₂(OH)₂, H₂C=N–OH…) — настоящее вещество: в бульон, как и каталожное, но вполовину
     // (soupVal) и без открытия — ни названия, ни ✦, ни Кодекса, ни «Синтеза». Раньше — серая формула «· не из бульона», тупик
     const known = this.ident(host), unk = !known, cp = known || { f: this.formula(host), n: this.formula(host), c: this.counts(host), unk: true };
+    if (unk && src === 'hand') this.spot(host, 'Не из каталога', 'его нет в каталоге, но это настоящее вещество: тяжёлое идёт в бульон за половину ценности, без ✦ и без открытия'); // понятие — стоп-кадр (REVIEW_NEON_6 «Молекулы» №10, урок 127)
     if (unk) { /* ни ✦ Вселенной, ни счёта собранного */ } else if (src === 'auto') { this.st.auto++; Uni.pay(this, this.res.has(cp.f) && !Uni.off(this, cp.f) ? cp.f : [...this.res].find(k => !Uni.off(this, k)) || cp.f, 2); } else if (src === 'hand') this.st.hand++;
     // Вселенная учится — бульон варит она и ты вместе, но её доля — не больше M_SOUP_UNI: последнее — рогаткой;
     // H₂ в бульон не в счёт (иначе финал проходился штамповкой H + H)
@@ -616,7 +617,7 @@ const Mols = {
     // защита «8 с после игрока» — и склеенному: хозяином становится тяжёлый кусок, и твой бросок H в старый C давал CH без
     // защиты — «Синтез CH₄» уводил его через 1,5 с (REVIEW_NEON_4 «Молекулы» №5)
     const mt = Math.max(host.mineT ?? -99, gu.mineT ?? -99); if (mt > -99) host.mineT = mt;
-    gu.dead = true;
+    gu.dead = true; gu.into = host; // стоп-кадр о прилипшем — на том, к чему прилип (урок 127)
     fxFlash(tx, ty, 8, [255, 255, 220], .5); fxRing(tx, ty, 4, [200, 240, 255], 22, .6);
     // экзотермика: выделившаяся энергия толкает соседей
     for (const o of this.m) {
@@ -858,8 +859,8 @@ const Mols = {
       this.autoChem(dt);
       this.tide(dt);
       this.tickStars(false);
-      if ((this.st.bonds > 0 || this.clock > 30) && !this.cloudSpot) { // по событию, а не на 8-й секунде до первой связи («Молекулы» №8)
-        this.cloudSpot = true; this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', `через ${fmtClock(this.rest())} станет звездой. Не успеешь: без бонуса, но сваренное твоё`); Spot.show(REST_AT, 'Часы облака', 'полоска тает: столько осталось до звезды. Успей сварить бульон'); }
+      if ((this.st.bonds > 0 || this.clock > 30) && !Spot.had('Облако сжимается')) { // по событию, а не на 8-й секунде до первой связи («Молекулы» №8)
+        this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', 'скоро станет звездой. Не успеешь: без бонуса, но сваренное твоё'); /* срок не в тексте: кадр мог ждать (урок 127) */ Spot.show(REST_AT, 'Часы облака', 'полоска тает: столько осталось до звезды. Успей сварить бульон'); }
       if (!this.warned && this.rest() < M_WARN) { this.warned = true; this.float(cam.x, cam.y - 8, `через ${Math.ceil(this.rest())} с облако станет звездой`, [255, 140, 110], 16); Sfx.play('fizzle'); }
       if (this.steps().every(s => s.d)) this.finish(false);
       else if (this.rest() <= 0) this.finish(true);
@@ -933,7 +934,7 @@ const Mols = {
     const items = this.shopItems();
     if (!G.started || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal(), pri = this.res.size < 2 && this.found.length >= 4;
-    const html = items.map((r, k) => `<button data-i="${k}" class="res ${k === 0 && pri ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}">${k === 0 && pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 && pri ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}">${k === 0 && pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
       `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };

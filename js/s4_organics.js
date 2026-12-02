@@ -51,7 +51,7 @@ const Orgs = {
     this.n = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.advanced = false; this.cheated = false; this.failed = false; this.failWhy = '';
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.res = new Set(); this.tk = {}; this.banner = -1.5; this.dripT = O_DRIP;
     this.st = { ntHand: 0, ntAuto: 0, crook: 0, crookAuto: 0, sugar: 0 }; this.made = new Set(); this.nAutoT = O_NAUTO; this.sugarT = O_SUGAR; this.sugarSeen = false;
-    this.fullShown = false; this.crookShown = false; this.warned = false; this.life = S_LIFE; this.frozen = null; this.iceT = 0;
+    this.fullShown = false; this.warned = false; this.life = S_LIFE; this.frozen = null; this.iceT = 0;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
     // сырьё из бульона: каждое соединение — горсть частей (×CARRY_K): фосфат HPO₃ — остовы (кольцо из O_RING), прочие — основания
@@ -99,7 +99,8 @@ const Orgs = {
   /** @param {any} a @param {any} o @param {boolean} me @param {boolean} [cr] */
   assemble(a, o, me, cr = false) {
     const l = a.k === 'b' ? a.l : o.l, x = o.x, y = o.y;
-    a.dead = o.dead = true; const n = this.addNt(l, x, y); n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
+    a.dead = o.dead = true; const n = this.addNt(l, x, y); a.into = o.into = n; // кадр о части — на нуклеотиде (урок 127)
+    n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
     if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: бей со светлой дуги`, [255, 170, 110], 13); } else this.st.crookAuto++; }
     else if (me) {
@@ -199,7 +200,7 @@ const Orgs = {
     this.t += dt;
     if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; }
     if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot(this.near(), 'Основания и остовы', 'основания A, U, G, C сами не сцепляются. Брось букву в остов, сахар с фосфатом, со светлой дуги: выйдет нуклеотид'); }
-    if (live && !this.crookShown && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.crookShown = true; this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой тоже нуклеотид, но в цепочке РНК он даст слабое звено. Итог бульона считает ровные и кривые отдельно'); } }
+    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой тоже нуклеотид, но в цепочке РНК он даст слабое звено. Итог бульона считает ровные и кривые отдельно'); } }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (this.doneAt !== null) { // застыл: ничего не движется, итог на экране; клик — дальше
@@ -287,7 +288,7 @@ const Orgs = {
     const items = this.shopItems();
     if (!G.started || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
     el.style.display = 'flex';

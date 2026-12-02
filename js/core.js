@@ -357,7 +357,8 @@ function pointAt(el, fromX, fromY) {
 // погибла, уровень сменился или ok() сказал «уже не нужно» — снимается. Known — когда показан, а не когда встал в очередь.
 // Лента пришла поверх показанного — стоп-кадр возвращается в начало очереди (раньше — держал мир невидимым).
 /** @type {RGB} */ const SPOT_C = [255, 222, 120];
-/** цель: точка в мире или элемент страницы (sel — CSS-селектор: кодекс, кнопка лавки) @typedef {{ x: number, y: number, dead?: boolean, sel?: string, scr?: () => [number, number, number], anim?: (t: number, x: number, y: number, R: number) => void }} SpotAt */
+/** цель: точка в мире или элемент страницы (sel — CSS-селектор: кодекс, кнопка лавки); into — во что цель перешла, погибнув
+ * (кадр переводится на него, урок 127) @typedef {{ x: number, y: number, dead?: boolean, into?: any, sel?: string, scr?: () => [number, number, number], anim?: (t: number, x: number, y: number, R: number) => void }} SpotAt */
 // anim — своя сценка в пятне (повтор аннигиляции замедленно): рисуется поверх темноты, пока стоп-кадр на экране
 // Часы уровня (hudClock, сверху по центру) — цель стоп-кадра: показываем, где они, а не пишем «часы — внизу» (урок 66)
 // Обучение «пока не сделал» (REVIEW_FABLE_5 тема Д): стоп-кадр понятия и лента главы — каждый забег, пока игрок хоть раз
@@ -384,6 +385,9 @@ const Spot = {
     this.q.push({ o, txt, sub, r, k, of: G.stage, ok });
     this.pump();
   },
+  // кадр уже показан (или усвоен) — вместо своего флага уровня: «?» возвращает и его (урок 127)
+  /** @param {string} txt */
+  had(txt) { const k = 'spot:' + txt.replace(/\d+/g, '#'); return Known.has(k) || Known.has(learntK(k)); },
   // можно ли сейчас остановить мир: ни ленты, ни зажатия, ни тела в рогатке, ни перехода; уровень не против
   free() {
     const S = /** @type {any} */ (G.stage);
@@ -391,8 +395,9 @@ const Spot = {
   },
   pump() {
     if (this.on) return;
+    for (const s of this.q) for (let n = 0; s.o.dead && s.o.into && n < 8; n++) s.o = s.o.into; // цель поглощена — кадр на поглотившем (урок 127)
     this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()));
-    const i = this.free() ? this.q.findIndex(s => this.at(s.o)) : -1; if (i < 0) return; // элемент страницы ещё не на экране — ждёт, следующие идут
+    const i = this.free() ? this.q.findIndex(s => this.seen(s.o)) : -1; if (i < 0) return; // цель ещё не на экране — ждёт, следующие идут
     const s = this.q.splice(i, 1)[0]; Known.add(s.k); this.cur = s; G.taught.push(learntK(s.k)); // усвоено — когда сделан шаг, на котором показан
     this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; this.dim(true); // карточка открытия поверх холста — не мешает
   },
@@ -419,6 +424,14 @@ const Spot = {
     const sel = on && this.o && this.o.sel; if (sel) for (const q of sel.split(',')) { const el = document.querySelector(q.trim()); if (el) el.classList.add('spot-tgt'); }
   },
   clear() { this.q = []; this.end(); },
+  // цель видна: элемент страницы — на экране; точка мира — в кадре (иначе пятно светило за краем, а затемнение — на всё;
+  // REVIEW_NEON_6 тема А, урок 127). Экранные (scr) — всегда
+  /** @param {SpotAt} o */
+  seen(o) {
+    const p = this.at(o); if (!p) return false;
+    if (o.scr || o.sel) return true;
+    const m = 8; return p[0] > m && p[0] < G.W - m && p[1] > m && p[1] < G.H - m;
+  },
   /** где цель на экране: [x, y, радиус пятна в px] или null (элемента нет на экране) @param {SpotAt} o @returns {[number, number, number] | null} */
   at(o) {
     if (o.scr) return o.scr();
@@ -435,7 +448,7 @@ const Spot = {
   draw() {
     if (!this.on || !this.o || Cine.on) { this.xb = null; return; }
     const pt = this.at(this.o) || [G.W / 2, G.H / 2, 0]; // цель ушла с экрана — пятно посреди: кнопка ✕ всё равно видна
-    const [x, y, Re] = pt, a = smooth(0, .25, this.t), R = Math.max(34, Re || this.r * cam.z);
+    const [x, y, Re] = pt, a = smooth(0, .25, this.t), R = Math.max(34, Re || Math.min(this.r * cam.z, Math.min(G.W, G.H) * .32)); // мировое пятно — не больше трети экрана (³¹P было 468 px на 800×600, урок 127)
     // объяснение — с переносом по ширине экрана (на телефоне длинная строка уходила за край, REVIEW_NEON_4 «Атомы» №9);
     // строк больше одной — блок текста выше
     const wrap = (/** @type {number} */ w) => this.sub.split('\n').flatMap(s => s ? wrapText(s, 15, 700, w) : ['']);

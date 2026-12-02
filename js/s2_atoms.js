@@ -73,6 +73,7 @@ const A_VIEW = 14.5, A_DENS = .025, A_CAP = 40, A_ECAP = 45, A_COST = 30, A_GOAL
 // (NET_KNOCK·(r − NET_SAFE) в секунду на ион; гелий и закрытую K-оболочку не трогает): широкая сеть ловит больше, но опасна
 const NET_R0 = 1, NET_GROW = 1.3, NET_SAFE = 3.2, NET_KNOCK = .5;
 const NET_T = .45, NET_R = [2, 3, 4, 5, 6], NET_LV0 = 3, TAP_T = .25, BK_SPD = 12; // TAP_T — короче этого нажатие — клик (горсть); BK_SPD — скорость лукошка за курсором
+const UPS = ['cap', 'net', 'cold', 'sense']; // улучшения в лавке (не законы)
 // улучшения за ✦ (петля: собрал → одел → ✦ → лукошко больше, сеть шире): цена ступени
 const UP_COST = [15, 30, 50], UP_CAP = 10;
 // стратегия лукошка (автор 30.11: «собрал/отдал, никакой стратегии»): недоодетый C, N, O теряет внешний e⁻ раз в PART_T с
@@ -433,7 +434,8 @@ const Atoms = {
     const a = Math.random() * TAU; this.el.push({ x: io.x, y: io.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, k: 1, slow: 0, brk: 0, by: null, age: 1 });
     fxRing(io.x, io.y, .3, [255, 120, 110], 1.2, .4); Sfx.play('fizzle');
     if (G.T - (this.knockT || -9) > 1.2) { this.knockT = G.T; this.float(io.x, io.y - .8, `сеть сорвала e⁻ с ${atSym(io.Z)}`, [255, 140, 120], 12); }
-    this.once('knock', 'Широкая сеть срывает электроны с атомов: рядом с ними отпускай раньше');
+    // срыв — понятие: стоп-кадр на ионе, а не пузырь (REVIEW_NEON_6 «Атомы» №11, урок 127)
+    this.spot(io, 'Сеть срывает', 'широкая сеть рвёт электроны с атомов, что попали в неё: ион снова голый. Рядом с атомами отпускай раньше');
   },
   leak() { return BK_LEAK * LEAK_UP ** this.up.cold; }, // доля запаса лукошка, что утекает в секунду
   // электрон вырвался из лукошка: летит прочь, его можно поймать снова
@@ -520,6 +522,8 @@ const Atoms = {
     // что из твоей звезды — каждый забег (не урок, а итог прошлого уровня); кузница — после этой строки
     if (live && this.origin && this.clock > 1.5 && !this.msgs.has('origin')) { this.msgs.add('origin'); msg(this.origin); }
     if (live && this.eForge && this.clock > (this.origin ? 6.5 : 1.5)) this.once('forge', `Кузница частиц: +${this.eForge} холодных e⁻ из распадов μ и τ`);
+    // улучшения за ✦ — понятие: первое по карману — стоп-кадр на его кнопке, пока не купил (урок 127)
+    if (live && this.doneAt === null && !this.st.ups && !Spot.had('Улучшения')) { const L = this.shopItems(), i = L.findIndex(it => UPS.includes(it.k) && this.bal() >= it.c); if (i >= 0) this.spot({ x: 0, y: 0, sel: `#shop button[data-k="${L[i].k}"]` }, 'Улучшения', 'за ✦ можно купить не только закон: лукошко больше, сеть шире, лукошко холоднее. Улучшение помогает руке, правил Вселенной не меняет', 0, () => !this.st.ups); }
     if (live && this.doneAt === null) { this.dustTick(); if (this.huntList().length) this.once('hunt', 'Отмечены ионы, нужные молекулам. За краем к ним ведут стрелки'); }
     if (live && this.doneAt === null && this.caps.hand > 0 && !Known.has('spot:Жёсткий УФ') && this.ph) { const u = this.ph.find(p => p.hard && !p.dead && inView(p.x, p.y, -.15)); if (u) { this.spot(u, 'Жёсткий УФ', 'луч с хвостом выбивает электроны.\nПоймай его сетью:\nон рассеется в безвредный свет', 1, () => !u.dead && this.ph.includes(u)); } } // луч ушёл, пока кадр ждал, — придёт со следующим («Атомы» №4)
     for (const f of this.floats) f.t += dt;
@@ -665,7 +669,8 @@ const Atoms = {
       this.coolLen = A_COOL + Math.min(A_COOL_MAX, AT_NEED.reduce((s, Z) => { const [d, n] = this.dressN(Z); return s + Math.max(0, n - d) * Z; }, 0));
       const todo = this.left();
       msg(`Туманность остывает: через ${fmtClock(this.coolLen)} она остынет сама`);
-      Spot.show({ x: P.x, y: P.y }, 'Туманность остывает', `через ${fmtClock(this.coolLen)} остынет сама. Успей: ${todo}.\nИначе конец без бонуса,\nа голые ионы в молекулы не войдут`, 4);
+      // на строку остатка над лавкой, срок не в тексте: кадр мог ждать в очереди (REVIEW_NEON_6 «Атомы» №7, урок 127)
+      Spot.show(REST_AT, 'Туманность остывает', `скоро остынет сама: строка считает, сколько осталось. Успей: ${todo}.\nИначе конец без бонуса,\nа голые ионы в молекулы не войдут`);
     }
     if (this.doneAt === null && this.steps().every(s => s.d)) {
       this.doneAt = this.clock; this.endCd = 2; this.tr = []; this.nEnd = this.neutral(); this.aEnd = this.atomsN();
@@ -748,7 +753,7 @@ const Atoms = {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 1, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
-    if (it.k === 'cap' || it.k === 'net' || it.k === 'cold' || it.k === 'sense') { // улучшение, не закон
+    if (UPS.includes(it.k)) { // улучшение, не закон
       this.spent += it.c; this.up[it.k]++; this.st.ups++; Sfx.play('upgrade');
       fxRing(this.bk.x, this.bk.y, .5, GOLD, 3, 1); this.float(this.bk.x, this.bk.y - 1.5, `${it.ic} ${it.name}`, GOLD, 15); return;
     }
@@ -941,7 +946,7 @@ const Atoms = {
     const left = this.doneAt === null ? fmtClock(this.clock) : (this.failed ? '' : '✓ ') + fmtClock(this.doneAt);
     hudClock(al, left, this.doneAt === null ? [255, 255, 255] : this.failed ? [255, 170, 140] : [140, 235, 170], this.bal(), []);
     if (!G.prev) hudTask(al, this.tk, 'УРОВЕНЬ 5', this.steps(), this.stars, 'Атомы одеты');
-    if (!G.prev && this.doneAt === null && this.coolAt !== null && !Spot.on) { // часы остывания (под стоп-кадром — его текст на их месте) — как «остынет через» в «Ядрах»
+    if (!G.prev && this.doneAt === null && this.coolAt !== null && (!Spot.on || Spot.o === REST_AT)) { // часы остывания (под стоп-кадром — его текст на их месте) — как «остынет через» в «Ядрах»
       const rest = Math.max(0, this.coolLen - (this.clock - this.coolAt)), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
       // что не сделано — всё (не только %); не влезло в ширину — две строки, каждая по ширине экрана
       const a = `остынет сама через ${fmtClock(rest)}`, b = `осталось: ${this.left()}`, y = aboveShop(), w = G.W - 24;

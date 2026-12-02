@@ -11,7 +11,7 @@ const toMols = (seed = 3) => {
   assert.equal(g.ev('G.stage.key'), 'molecules');
   return g;
 };
-const org = (seed = 3) => { const g = toMols(seed); g.ev('advance(); G.trans = 99; Spot.clear(); Cine.clear(); G.stage.shown = true; G.stage.crookShown = true'); g.step(1); return g; }; // кадр: переход кончился (G.prev)
+const org = (seed = 3) => { const g = toMols(seed); g.ev('advance(); G.trans = 99; Spot.clear(); Cine.clear(); G.stage.shown = true; Known.add("spot:Кривой нуклеотид")'); g.step(1); return g; }; // кадр: переход кончился (G.prev)
 const cnt = (g, q) => g.ev(`G.stage.n.filter(o => !o.dead && ${q}).length`);
 
 test('«Молекулы» → «Органика»: фосфат бульона — остовы (×CARRY_K, кольцо из трёх), прочие соединения — основания ×CARRY_K', () => {

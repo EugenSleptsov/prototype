@@ -535,6 +535,8 @@ const Quarks = {
       const B = H.m[1 - H.hq], L = Math.hypot(H.yk[0] - B.x, H.yk[1] - B.y);
       H.str = clamp((L - PAIR_L) / (YANK_D - PAIR_L), 0, 1);
       if (L > YANK_D) { this.yank(H); return; }
+      // рывку учат до первого разрыва (REVIEW_NEON_6 «Адроны» №7, урок 127): струна натянута наполовину — кадр встанет, когда отпустишь
+      if (H.str > .5 && !this.st.yank && !Spot.had('Струна натянута')) this.spot(H, 'Струна натянута', 'тянешь пару за кварк: струна между ними натягивается.\nРванёшь дальше, порвётся: из вакуума родится новая пара.\nВести пару целиком: бери за середину');
     }
     if (H.near0 && Math.hypot(H.x - H.p0[0], H.y - H.p0[1]) > FREE_D) H.near0 = null; // отвёл — соседи снова в счёт
     const [tie, bad] = this.tieOf(H); H.tie = tie; H.bad = tie ? null : bad;
@@ -1087,7 +1089,7 @@ const Quarks = {
     const items = this.shopItems();
     if (!G.started || this.advanced || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" class="res ${r.opt ? 'sec' : 'pri'} ${b >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about}">${r.opt ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : 'pri'} ${b >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about}">${r.opt ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
       `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };

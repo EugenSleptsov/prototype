@@ -71,7 +71,7 @@ const Rna = {
   enter(prev) {
     this.n = []; this.ch = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.advanced = false; this.cheated = false; this.failed = false;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.res = new Set(); this.tk = {}; this.banner = -1.5; this.autoCd = 1; this.dripT = O_DRIP;
-    this.st = { bonds: 0, ext: 0, pairs: 0, bad: 0, dup: 0, split: 0, hand: 0, auto: 0, cleanDup: 0, long: 0, tear: 0, pop: 0, best: 0, swept: 0, ntHand: 0, ntAuto: 0, crook: 0, crookAuto: 0, decay: 0, crookCopy: 0 }; this.made = new Set(NT_L); this.nAutoT = O_NAUTO; this.fullShown = false; this.propsShown = false; this.warm = false; this.cyc = 0; this.warned = false; this.life = R_LIFE;
+    this.st = { bonds: 0, ext: 0, pairs: 0, bad: 0, dup: 0, split: 0, hand: 0, auto: 0, cleanDup: 0, long: 0, tear: 0, pop: 0, best: 0, swept: 0, ntHand: 0, ntAuto: 0, crook: 0, crookAuto: 0, decay: 0, crookCopy: 0 }; this.made = new Set(NT_L); this.nAutoT = O_NAUTO; this.fullShown = false; this.warm = false; this.cyc = 0; this.warned = false; this.life = R_LIFE;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
     // сырьё — застывший бульон «Органики» (prev.frozen): ровные и кривые нуклеотиды по буквам, свободные основания и остовы ×CARRY_K.rna;
@@ -84,7 +84,7 @@ const Rna = {
     this.fromSoup = fz ? fz.done : null;
     // частая пара букв — та, которой в бульоне больше (A–U или G–C): копия ест те же буквы
     const sum = (/** @type {string[]} */ L) => L.reduce((t, l) => t + nt[l] + cr[l] + bs[l], 0);
-    this.rich = sum(['A', 'U']) >= sum(['G', 'C']) ? ['A', 'U'] : ['G', 'C']; this.poor = NT_L.filter(l => !this.rich.includes(l)); this.poorShown = false; this.crookShown = false;
+    this.rich = sum(['A', 'U']) >= sum(['G', 'C']) ? ['A', 'U'] : ['G', 'C']; this.poor = NT_L.filter(l => !this.rich.includes(l));
     const at = () => { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * O_POOL * .8; return [this.C.x + Math.cos(a) * d, this.C.y + Math.sin(a) * d]; };
     for (const l of NT_L) {
       for (let i = 0; i < nt[l]; i++) this.addNt(l, ...at());
@@ -122,7 +122,8 @@ const Rna = {
   /** @param {any} a @param {any} o @param {boolean} me @param {boolean} [cr] */
   assemble(a, o, me, cr = false) {
     const l = a.k === 'b' ? a.l : o.l, x = o.x, y = o.y;
-    a.dead = o.dead = true; const n = this.addNt(l, x, y); n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
+    a.dead = o.dead = true; const n = this.addNt(l, x, y); a.into = o.into = n; // кадр о части — на нуклеотиде (урок 127)
+    n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
     if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: бей со светлой дуги`, [255, 170, 110], 13); } else this.st.crookAuto++; }
     else if (me) {
@@ -206,6 +207,7 @@ const Rna = {
       const mx = (pts[a][0] + pts[b - 1][0]) / 2, my = (pts[a][1] + pts[b - 1][1]) / 2, d = this.newChain(s, mx, my, c.a, c.mine, c.gen, kr);
       d.hp = d.pr.hp * frac; d.age = 1; d.vx = c.vx + (a ? 1 : -1) * Math.cos(c.a) * 1.5; d.vy = c.vy + (a ? 1 : -1) * Math.sin(c.a) * 1.5; out.push(d);
     }
+    if (out[0]) c.into = out[0]; // стоп-кадр о лопнувшей цепочке — на её куске (урок 127)
     return out;
   },
   // недостроенная копия — врассыпную, кривые остаются кривыми
@@ -338,7 +340,7 @@ const Rna = {
       const was = c.pr.hp; c.pr = this.props(c); c.hp += c.pr.hp - was; this.linkNote(c, c.s.length - 1);
       this.st.ext++; if (me) { this.kn += 1; c.mine = true; } else Uni.pay(this, 'clay', 1); this.st.long = Math.max(this.st.long, c.s.length);
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
-      if (me && !this.poorShown && this.poor.includes(b.l)) { this.poorShown = true; const sk = this.stock().n; this.spot(c, 'Редкие буквы', `${this.poor.join(' и ')} мало (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}), ${this.rich.join(' и ')} много. Копия тратит буквы, как в матрице: из редких крепче, но на восемь копий может не хватить. Счёт над лавкой`); }
+      if (me && !Spot.had('Редкие буквы') && this.poor.includes(b.l)) { const sk = this.stock().n; this.spot(c, 'Редкие буквы', `${this.poor.join(' и ')} мало (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}), ${this.rich.join(' и ')} много. Копия тратит буквы, как в матрице: из редких крепче, но на восемь копий может не хватить. Счёт над лавкой`); }
       if (c.s.length === O_TPL) {
         this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); if (me) this.kn += 5;
         this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом. К её буквам встают пары: A к U, G к C`);
@@ -416,8 +418,8 @@ const Rna = {
     if (live) { this.banner += dt; if (this.doneAt === null) this.clock += dt; }
     if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot({ x: P.x, y: P.y, R: 6 }, 'Мир РНК', 'нуклеотиды из твоего бульона. Брось нуклеотид в другой: выйдет цепочка, из пяти букв матрица, по ней копия'); }
     // свойства матрицы — после первой копии, в прохладе (не стопкой со «Матрицей»)
-    if (live && !this.crookShown && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.crookShown = true; this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой встаёт в цепочку и в пару, но звено с ним слабое, изъян переходит в копию, а в тепле кривой может распасться и порвать цепочку'); } }
-    if (live && !this.propsShown && this.st.split > 0 && !this.warm && !Spot.on) { this.propsShown = true; const c = this.ch.find(c => !c.dead && this.isTpl(c)); if (c) this.spot(c, 'Свойства матрицы', 'соседние пары букв дают: ♥ прочность, ⚡ скорость копии, ♨ порог тепла, ↻ вращение. Наведи на матрицу, увидишь'); }
+    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой встаёт в цепочку и в пару, но звено с ним слабое, изъян переходит в копию, а в тепле кривой может распасться и порвать цепочку'); } }
+    if (live && !Spot.had('Свойства матрицы') && this.st.split > 0 && !this.warm && !Spot.on) { const c = this.ch.find(c => !c.dead && this.isTpl(c)); if (c) this.spot(c, 'Свойства матрицы', 'соседние пары букв дают: ♥ прочность, ⚡ скорость копии, ♨ порог тепла, ↻ вращение. Наведи на матрицу, увидишь'); }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (live && this.doneAt === null) this.sl.update();
@@ -553,7 +555,7 @@ const Rna = {
     const items = this.shopItems();
     if (!G.started || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
     el.style.display = 'flex';

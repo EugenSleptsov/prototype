@@ -45,6 +45,8 @@ const N_BUD = 1.5, N_NT = 1.5;
 // N_OVER — окно после цели: ещё столько секунд добирать гелий, каждый ⁴He сверху — в очки (REVIEW_DESIGN §5 п. 8: мгновенный
 // финиш наказывал за то, что цель взята, и толкал тянуть с законом)
 const N_OVER = 15;
+// стоп-кадр распада нейтрона: и до (дуга покраснела), и при распаде — один на игру (урок 127)
+const N_DEC = 'Нейтрон распадается', N_DEC_T = 'свободный нейтрон за полторы минуты становится протоном: дуга краснеет за 15 с до распада. В ядре он цел: успей пристроить';
 const NU_R = .42, N_WIN = 120, N_PAR = 75, N_VIEW = 9, N_DENS = .075, N_CAP = 60, N_FLY = 1.3, N_REACH = 11, N_SPD = 1.75, N_VMAX = 15 * N_SPD, SYN_COST = 30, Y_GOAL = .25;
 const NUC_NAME = {
   '1,0': ['p', 'протон'], '0,1': ['n', 'нейтрон'], '1,1': ['²H', 'дейтерий'], '1,2': ['³H', 'тритий'], '2,1': ['³He', 'гелий-3'],
@@ -77,7 +79,7 @@ const Nuclei = {
   enter(prev) {
     this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.overAt = null; this.endCd = -1;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.autoCd = 1;
-    this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.selfSeen = new Set(); this.tk = {}; this.cosSpot = this.coolSpot = false; this.cosCd = 1; this.failWhy = '';
+    this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.selfSeen = new Set(); this.tk = {}; this.cosCd = 1; this.failWhy = '';
     this.st = { decayed: 0, broken: 0, bounce: 0, shat: 0 }; this.he = { hand: 0, auto: 0 };
     this.hr = prev && prev.hr != null ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
     P.vx = P.vy = 0;
@@ -245,7 +247,7 @@ const Nuclei = {
     const j = this.judge(a, b, v), hand = src === 'hand';
     if (j.kind === 'bar') {
       this.bounce(a, b, hand ? 'барьер: нужно сильнее' : '');
-      if (hand) { this.st.bounce++; if (!this.learn.bar) { this.learn.bar = true; this.spot({ x: b.x, y: b.y, rad: b.rad }, 'Кулоновский барьер', 'заряженные ядра отталкиваются: протон в протон, ²H или ³H бросай сильнее. Пунктир у цели подскажет'); } }
+      if (hand) { this.st.bounce++; this.spot({ x: b.x, y: b.y, rad: b.rad }, 'Кулоновский барьер', 'заряженные ядра отталкиваются: ²H или ³H бросай сильнее. Два протона не слипаются вовсе. Пунктир у цели подскажет'); /* повтор — Known, «?» возвращает (урок 127) */ }
       return false;
     }
     if (j.kind === 'no') { this.bounce(a, b, hand ? j.why : '', N_NO); return false; }
@@ -254,7 +256,7 @@ const Nuclei = {
       const other = j.f === a ? b : a, an = Math.atan2(other.y - j.f.y, other.x - j.f.x) + Math.PI / 2;
       other.vx *= -.4; other.vy *= -.4; other.fly = 0; other.thrown = null; other.nb = 1;
       this.split(j.f, an, `${nsym(nkey(j.f))} разбился${hand ? ': нужно мягче' : ''}`); // бросок Вселенной — без совета игроку
-      if (hand) { this.st.shat++; if (!this.learn.shat) { this.learn.shat = true; this.spot({ x: other.x, y: other.y, rad: other.rad }, 'Хрупкое ядро', '²H, ³H и ³He хрупкие: сильный удар их разобьёт. Пунктир у цели скажет «нужно мягче»'); } }
+      if (hand) { this.st.shat++; { this.spot({ x: other.x, y: other.y, rad: other.rad }, 'Хрупкое ядро', '²H, ³H и ³He хрупкие: сильный удар их разобьёт. Пунктир у цели скажет «нужно мягче»'); } }
       return false;
     }
     const r = j.r, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, vx = (a.vx + b.vx) / 4, vy = (a.vy + b.vy) / 4;
@@ -270,6 +272,7 @@ const Nuclei = {
         if (src === 'hand') this.he.hand++; else this.he.auto++;
         if (!cos) Spot.show(onScreen(...W2S(o.x, o.y), 0) ? o : TASK_AT, 'Доля гелия', `⁴He: 4 нуклона из ${Y_B}, +${HE_STEP} % к доле. Цель: ${Y_GOAL * 100} %, как в нашей Вселенной`, onScreen(...W2S(o.x, o.y), 0) ? Math.max(o.rad, NU_R) * 2.4 : 0);
       }
+      if (!i) a.into = b.into = o; // стоп-кадр о слившемся — на продукте (урок 127)
       this.made(o, i, src);
     });
     fxFlash(x, y, 1.2, [255, 240, 200], .45);
@@ -309,7 +312,7 @@ const Nuclei = {
     if (!(g.E > N_BIND[k])) return false;
     this.split(o, Math.atan2(g.vy, g.vx) + Math.PI / 2, `γ разбил ${nsym(k)}`);
     if (o.mine || onScreen(...W2S(o.x, o.y), 0)) this.st.broken++; // ★ — по твоим и видимым, не по чужим вдали (REVIEW_DESIGN тема Е)
-    if (!this.learn.gam && onScreen(...W2S(o.x, o.y), 0)) { this.learn.gam = true; this.spot({ x: o.x, y: o.y, rad: o.rad }, 'Свет разбивает ядра', 'пока горячо, γ разбивают хрупкие ²H, ³H, ³He, а ⁴He им не по силам. Достраивай до гелия быстрее'); }
+    if (onScreen(...W2S(o.x, o.y), 0)) { this.spot({ x: o.x, y: o.y, rad: o.rad }, 'Свет разбивает ядра', 'пока горячо, γ разбивают хрупкие ²H, ³H, ³He, а ⁴He им не по силам. Ядро в руке γ не тронет. Достраивай до гелия быстрее'); }
     return true;
   },
   decayN(o) {
@@ -319,7 +322,7 @@ const Nuclei = {
     fxRing(o.x, o.y, .3, [140, 255, 160], 1.6, .6);
     this.float(o.x, o.y, 'n → p + e⁻ + ν̄', [255, 150, 130], 13);
     if (o.mine || onScreen(...W2S(o.x, o.y), 0)) this.st.decayed++;
-    if (onScreen(...W2S(o.x, o.y), 0)) this.spot(o, 'Нейтрон распался', 'свободный нейтрон за полторы минуты (дуга, последние 15 с красная) становится протоном. В ядре он цел: успей пристроить');
+    if (onScreen(...W2S(o.x, o.y), 0)) this.spot(o, N_DEC, N_DEC_T);
   },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot); после конца уровня — уже не нужно
   /** @param {any} o @param {string} t @param {string} sub */
@@ -395,6 +398,8 @@ const Nuclei = {
       g.x += g.vx * dt; g.y += g.vy * dt; g.t += dt;
       if (!act || g.dead) continue;
       for (const o of this.o) if (this.free(o) && N_BIND[nkey(o)] && (o.x - g.x) ** 2 + (o.y - g.y) ** 2 < o.rad * o.rad) { if (this.photodis(o, g)) { g.dead = true; break; } }
+      // γ летит в хрупкое на виду — кадр до удара, а не после проваленной ★ (урок 127)
+      if (!g.dead && this.doneAt === null && !Spot.had('Свет разбивает ядра')) for (const o of this.o) if (this.free(o) && g.E > (N_BIND[nkey(o)] || 99) && (o.x - g.x) ** 2 + (o.y - g.y) ** 2 < 9 && onScreen(...W2S(o.x, o.y), 0)) { this.spot(o, 'Свет разбивает ядра', 'пока горячо, γ разбивают хрупкие ²H, ³H, ³He, а ⁴He им не по силам. Ядро в руке γ не тронет. Достраивай до гелия быстрее'); break; }
     }
     this.g = this.g.filter(g => !g.dead && g.t < 2.5);
     for (const e of this.el) { e.age += dt; e.x += e.vx * dt; e.y += e.vy * dt; const k = Math.exp(-dt * .5); e.vx *= k; e.vy *= k; }
@@ -411,6 +416,8 @@ const Nuclei = {
       }
       o.x += o.vx * dt; o.y += o.vy * dt;
       if (act && o.Z === 0 && o.N === 1 && (o.life -= dt) <= 0) this.decayN(o);
+      // до первого распада, а не после проваленной ★: дуга покраснела — кадр (REVIEW_NEON_6 «Ядра» №9, урок 127)
+      if (act && o.Z === 0 && o.N === 1 && o.life < 15 && this.doneAt === null && !Spot.had(N_DEC) && onScreen(...W2S(o.x, o.y), 0)) this.spot(o, N_DEC, N_DEC_T);
     }
     if (act) {
       for (const o of this.o) {
@@ -427,8 +434,8 @@ const Nuclei = {
     if (!live) return;
     if (this.doneAt === null) this.tickStars(false);
     // фоновый гелий и остывание — тоже понятия: стоп-кадр при первой встрече
-    if (this.doneAt === null && this.rs.syn && !this.cosSpot) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.cosSpot = true; this.spot(c, 'Фоновый гелий', 'полупрозрачный, с пунктиром: дальний гелий Вселенной. Он и его потомки не в счёте доли'); } }
-    if (this.doneAt === null && this.clock >= N_PAR && !this.coolSpot) { this.coolSpot = true; Spot.show(REST_AT, 'Вселенная остывает', `через ${fmtClock(N_WIN - N_PAR)} синтез кончится: что не гелий, останется водородом. Строка считает время`); }
+    if (this.doneAt === null && this.rs.syn && !Spot.had('Фоновый гелий')) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.spot(c, 'Фоновый гелий', 'полупрозрачный, с пунктиром: дальний гелий Вселенной. Он и его потомки не в счёте доли'); } }
+    if (this.doneAt === null && this.clock >= N_PAR) Spot.show(REST_AT, 'Вселенная остывает', 'скоро синтез кончится: что не гелий, останется водородом. Строка считает, сколько осталось'); // срок не в тексте: кадр мог ждать в очереди (урок 127)
     if (this.doneAt === null && this.overAt === null && this.steps().every(s => s.d)) {
       this.overAt = this.clock; Sfx.play('goal');
       this.float(P.x, P.y - 2.4, `цель! ещё ${N_OVER} с: каждый ⁴He сверху идёт в очки`, [140, 235, 170], 17);
@@ -481,7 +488,7 @@ const Nuclei = {
     const items = this.shopItems();
     if (!G.started || this.advanced || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" class="res ${r.opt ? 'sec' : 'pri'} ${b >= r.c ? 'ok' : 'no'}">${r.opt ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : 'pri'} ${b >= r.c ? 'ok' : 'no'}">${r.opt ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
       `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };

@@ -209,7 +209,7 @@ test('молекулы: фосфор — пять связей, сера — д�
     S.newMol('S', P.x - 40, P.y);
     for (let k = 0; k < 2; k++) { const hs = find('S'); out.push(S.merge(hs, 0, free(hs, 0), S.newMol('H', P.x - 60, P.y), 0, 0, 'hand', 1)); }
     const st = S.steps().find(s => s.t === 'Фосфат и сера в бульон');
-    return JSON.stringify({ out, p: S.ident(find('P')).f, s: S.ident(find('S')).f, soup: S.soupList.map(x => x.f), items: st.items, d: st.d, spot: S.psSpot }); })()`));
+    return JSON.stringify({ out, p: S.ident(find('P')).f, s: S.ident(find('S')).f, soup: S.soupList.map(x => x.f), items: st.items, d: st.d, spot: Spot.had('Фосфор и сера') }); })()`));
   assert.deepEqual(r.out, [true, true, true, true, true, true]);
   assert.equal(r.p, 'HPO₃'); assert.equal(r.s, 'H₂S');
   assert.deepEqual(r.soup, ['HPO₃', 'H₂S']);
