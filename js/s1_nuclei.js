@@ -78,7 +78,7 @@ const Nuclei = {
   gest() { return { obj: 'ядро: оттянуть, отпустить — в другое', empty: 'тянуть: карта' }; },
 
   enter(prev) {
-    this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.overAt = null; this.endCd = -1;
+    this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.overAt = null; this.stAt = null; this.endCd = -1;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.autoCd = 1;
     this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.selfSeen = new Set(); this.tk = {}; this.cosCd = 1; this.failWhy = '';
     this.st = { decayed: 0, broken: 0, bounce: 0, shat: 0 }; this.he = { hand: 0, auto: 0 };
@@ -253,6 +253,9 @@ const Nuclei = {
     }
     if (j.kind === 'no') { this.bounce(a, b, hand ? j.why : '', N_NO); return false; }
     if (j.kind === 'fast') { this.bounce(a, b, hand ? 'слишком сильно: разлетелись' : '', N_BAD); return false; }
+    // SYN_TOP — жёсткий потолок закона: и для попутного удара брошенного Вселенной, и для пары, что долетела после того,
+    // как доля дошла до потолка (с заготовкой A = 3 закон брал цель без игрока; REVIEW_NEON_6 «Ядра» №4, урок 130)
+    if (src === 'auto' && this.rs.syn && this.Y() >= SYN_TOP && j.r && j.r.out && j.r.out.some(([Z, N]) => Z === 2 && N === 2)) { this.bounce(a, b, ''); return false; }
     if (j.kind === 'shat') {
       const other = j.f === a ? b : a, an = Math.atan2(other.y - j.f.y, other.x - j.f.x) + Math.PI / 2;
       other.vx *= -.4; other.vy *= -.4; other.fly = 0; other.thrown = null; other.nb = 1;
@@ -270,7 +273,7 @@ const Nuclei = {
       const o = this.mk(Z, N, x + Math.cos(an) * off, y + Math.sin(an) * off, vx + Math.cos(an) * sp, vy + Math.sin(an) * sp);
       o.age = 1; o.nb = .8; o.mine = true; if (cos) o.cos = true; if (Z === 0) o.life = Math.min(a.life, b.life, rnd(50, 70));
       if (Z === 2 && N === 2) {
-        if (src === 'hand') this.he.hand++; else this.he.auto++;
+        if (!cos) { if (src === 'hand') this.he.hand++; else this.he.auto++; } // фон — не твой и не закона
         if (!cos) Spot.show(onScreen(...W2S(o.x, o.y), 0) ? o : TASK_AT, 'Доля гелия', `⁴He: 4 нуклона из ${Y_B}, +${HE_STEP} % к доле. Цель: ${Y_GOAL * 100} %, как в нашей Вселенной`, onScreen(...W2S(o.x, o.y), 0) ? Math.max(o.rad, NU_R) * 2.4 : 0);
       }
       if (!i) a.into = b.into = o; // стоп-кадр о слившемся — на продукте (урок 127)
@@ -288,6 +291,7 @@ const Nuclei = {
     const k = nkey(o), nm = NUC_NAME[k];
     if (!nm || o.Z + o.N < 2) return;
     Codex.note('n:' + k);
+    if (o.cos) return; // выросшее из фона — фон: ни ✦, ни «НОВОЕ», ни ★ «литий» (²H в фоновый ⁴He давал +25 ✦; урок 130)
     let pts = 0, txt = '';
     if (!this.seen.has(k)) { if (src) this.seen.add(k); pts += 10; txt = `НОВОЕ ${nm[0]} ${nm[1]}`; }
     if (k === '2,2') pts += src === 'hand' ? 8 : 5; else if (o.Z >= 3) pts += 15;
@@ -438,7 +442,7 @@ const Nuclei = {
     if (this.doneAt === null && this.rs.syn && !Spot.had('Фоновый гелий')) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.spot(c, 'Фоновый гелий', 'полупрозрачный, с пунктиром: дальний гелий Вселенной. Он и его потомки не в счёте доли'); } }
     if (this.doneAt === null && this.clock >= N_PAR) Spot.show(REST_AT, 'Вселенная остывает', 'скоро синтез кончится: что не гелий, останется водородом. Строка считает, сколько осталось'); // срок не в тексте: кадр мог ждать в очереди (урок 127)
     if (this.doneAt === null && this.overAt === null && this.steps().every(s => s.d)) {
-      this.overAt = this.clock; Sfx.play('goal');
+      this.overAt = this.clock; this.stAt = { ...this.st }; Sfx.play('goal'); // ★ судят по цели: окно N_OVER их не проваливает (урок 130)
       this.float(P.x, P.y - 2.4, `цель! ещё ${N_OVER} с: каждый ⁴He сверху идёт в очки`, [140, 235, 170], 17);
     }
     const goal = this.overAt !== null; // взятая цель не теряется, даже если гелий уплыл из круга
@@ -510,10 +514,10 @@ const Nuclei = {
   starPool() {
     const st = this.st;
     return [
-      { t: 'ни один нейтрон не распался', bad: () => st.decayed > 0, atEnd: true },
-      { t: 'γ не разбил ни одного ядра', bad: () => st.broken > 0, atEnd: true },
-      { t: 'без отскоков от барьера', bad: () => st.bounce > 0, atEnd: true },
-      { t: 'без разбитых ядер', bad: () => st.shat > 0, atEnd: true },
+      { t: 'ни один нейтрон не распался', bad: () => (this.stAt || st).decayed > 0, atEnd: true },
+      { t: 'γ не разбил ни одного ядра', bad: () => (this.stAt || st).broken > 0, atEnd: true },
+      { t: 'без отскоков от барьера', bad: () => (this.stAt || st).bounce > 0, atEnd: true },
+      { t: 'без разбитых ядер', bad: () => (this.stAt || st).shat > 0, atEnd: true },
       { t: `быстрее ${fmtClock(N_PAR)}`, bad: () => (this.overAt ?? this.clock) > N_PAR, atEnd: true }, // время — до цели, не с окном
       { t: 'получить литий или бериллий', ok: () => ['3,3', '3,4', '4,3'].some(k => this.seen.has(k)), can: () => this.nN >= 3 },
       { t: 'гелий 25 % без закона', ok: () => this.byHand(), bad: () => this.rs.syn > 0, can: () => (this.nN + this.nBud0) * 2 >= Y_GOAL * Y_B * 1.2 }, // руками до цели — закон не нужен, уровень кончается
