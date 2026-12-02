@@ -90,9 +90,9 @@ const Stars = {
     // чужие (не твои) ядра тора — облачка с долей гелия heP, как в подписи: иначе в кадре видно 3–5 % («Ядра» №4)
     if (prev && prev.o) for (const o of prev.o) if (!o.dead) {
       const he = o.Z >= 3 || (o.mine ? o.Z >= 2 : Math.random() < this.heP);
-      this.gas.push({ x: o.x, y: o.y, vx: o.vx * .5, vy: o.vy * .5, he, li: o.Z >= 3, age: 1, s: 1, mine: true, src: o });
+      this.gas.push({ x: o.x, y: o.y, vx: o.vx * .5, vy: o.vy * .5, he, li: o.Z >= 3, age: 1, s: 1, mine: !!o.mine, own: !!o.mine, src: o }); // own — выросло из твоего ядра: в недрах оно сверх гелия Вселенной (урок 144)
       // твоё ядро — образец: таких облачков ×CARRY_K рядом (газ «Звёзд» крупнее ядер); чужое — одно
-      if (o.mine) for (const [x, y] of carryAt(o.x, o.y, .7, CARRY_K.stars - 1)) { this.gas.push({ x, y, vx: o.vx * .5 + randn() * .1, vy: o.vy * .5 + randn() * .1, he, li: o.Z >= 3, age: 1, s: 1, mine: true, src: null }); this.ownGas++; }
+      if (o.mine) for (const [x, y] of carryAt(o.x, o.y, .7, CARRY_K.stars - 1)) { this.gas.push({ x, y, vx: o.vx * .5 + randn() * .1, vy: o.vy * .5 + randn() * .1, he, li: o.Z >= 3, age: 1, s: 1, mine: true, own: true, src: null }); this.ownGas++; }
     }
     // остальное облако — за краем кадра (камера отъедет и откроет); с нуля — и в кадре
     const z1 = zoomFor(this), want = popWant(ST_GAS_D, ST_GAS_CAP, z1);
@@ -298,17 +298,18 @@ const Stars = {
     P.x = x; P.y = y; P.vx = P.vy = 0; this.C = { x, y };
     fxFlash(x, y, 6 * U, [255, 230, 170], 1.2); fxRing(x, y, U, [255, 200, 120], 14 * U, 1.2);
     Sfx.play('ignite');
-    lump.sort((a, b) => +!!b.m - +!!a.m || +b.mine - +a.mine || Math.random() - .5); // пепел прошлой звезды — первым
+    const ownHeOf = (/** @type {any} */ g) => +(!!g.own && (g.he || g.li));
+    lump.sort((a, b) => +!!b.m - +!!a.m || ownHeOf(b) - ownHeOf(a) || +b.mine - +a.mine || Math.random() - .5); // пепел прошлой звезды — первым
     for (const g of lump) g.core = 1;
     // ядро рождается там, где было облачко, и недра расширяются: k-е от центра уходит на свою долю радиуса (плотный комок не слипается).
     // Комок был жидковат (облако схлопнулось само) — недра всё равно не пустые: добираем до 18 ядер вокруг
     // пепел — весь: срез по ST_NUCN терял его, а пеплом доверху не оставлял ни протона (урок 140)
     const ashN = lump.filter(g => g.m).length, nuc = lump.slice(0, Math.max(Math.round(lerp(ST_NUCN[0], ST_NUCN[1], mu)), ashN + ST_FREE)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-    /** @type {{ x: number, y: number, vx: number, vy: number, he: boolean, li: boolean, m?: string | null, mine: boolean, age: number }[]} */
+    /** @type {{ x: number, y: number, vx: number, vy: number, he: boolean, li: boolean, m?: string | null, mine: boolean, own?: boolean, age: number }[]} */
     const slots = nuc.map((g, k) => {
       const dx = g.x - x, dy = g.y - y, d = Math.hypot(dx, dy), an = d > 1e-6 ? Math.atan2(dy, dx) : Math.random() * TAU;
       const push = Math.max(0, ST_CORE * Math.sqrt((k + .5) / nuc.length) - d) * .9; // путь с трением .9 — ровно до места
-      return { x: g.x, y: g.y, vx: Math.cos(an) * push, vy: Math.sin(an) * push, he: g.he, li: g.li, m: g.m || null, mine: g.mine, age: 0 };
+      return { x: g.x, y: g.y, vx: Math.cos(an) * push, vy: Math.sin(an) * push, he: g.he, li: g.li, m: g.m || null, mine: g.mine, own: !!g.own, age: 0 };
     });
     for (let i = slots.length, n = Math.max(18, ashN + ST_FREE); i < n; i++) {
       const a = Math.random() * TAU, d = ST_CORE * Math.sqrt(Math.random()) * .9;
@@ -316,19 +317,23 @@ const Stars = {
     }
     // ⁴He в недрах — ровно доля heP (твоя Y с «Ядер»): гелием становятся прежде всего облачка гелия (и лития — он сгорает в гелий)
     // (доля — среди H и He: пепел C, N, O — сверх них, а не вместо протонов; «Звёзды» №8)
-    const nLight = slots.filter(q => !q.m).length, nHe = Math.round(this.heP * nLight), order = slots.map((q, i) => [q.m ? -9 : +(q.he || q.li) + Math.random() * .5, i]).sort((u, v) => v[0] - u[0]);
+    // твои облачка — сверх Вселенной (автор 02.12: перенос ×2 «сделай настоящим», урок 144): твой гелий весь в недрах, доля heP — о прочих
+    const light = slots.filter(q => !q.m), nLight = light.length, nHe0 = Math.round(this.heP * nLight), ownHe = light.filter(q => q.own && (q.he || q.li)).length;
+    const nHe = Math.max(nHe0, Math.min(Math.floor(ST_HEMAX * nLight), ownHe + Math.round(this.heP * light.filter(q => !q.own).length)));
+    this.ownHe = nHe - nHe0; // сколько твой гелий добавил к доле Вселенной
+    const order = slots.map((q, i) => [q.m ? -9 : +(q.he || q.li) + (q.own && (q.he || q.li) ? 1 : 0) + Math.random() * .5, i]).sort((u, v) => v[0] - u[0]);
     const isHe = new Set(order.slice(0, nHe).map(u => u[1]));
     slots.forEach((q, i) => {
       if (q.m) { const [Z, N] = q.m.split(',').map(Number), o = this.mk(Z, N, q.x, q.y, q.vx, q.vy); o.age = q.age; o.mine = true; return; } // пепел прошлой звезды
       const he = isHe.has(i), o = this.mk(he ? 2 : 1, he ? 2 : 0, q.x, q.y, q.vx, q.vy); o.age = q.age; o.mine = q.mine;
       if (q.li) this.float(q.x, q.y - .5, '⁷Li + p → 2 ⁴He', [210, 170, 255], 12); // литий в недрах не живёт: сгорает в гелий
     });
-    this.he0 = nLight ? nHe / nLight : this.heP;
+    this.he0 = nLight ? nHe0 / nLight : this.heP; // глубина и подвоз — по Вселенной: твоё — только то, что собрал в комок
     const kind = mu < 1 / 3 ? 'лёгкая, живёт долго' : mu > 2 / 3 ? 'тяжёлая, сгорит быстро' : 'атомы в недрах снова ядра';
     msg(auto ? `Облако схлопнулось само: звезда ${this.Ms} M☉. До сверхновой ${fmtClock(this.life)}` : `Звезда ${this.Ms} M☉ зажглась: ${kind}. До сверхновой ${fmtClock(this.life)}`);
     this.float(x, y - 1.6, `${this.Ms} M☉`, this.col(1), 20);
     // итог «Ядер» — в недрах: сколько в них гелия на старте (мало — углерод позже: ждать, пока водород выгорит в гелий)
-    this.float(x, y + 2.2, `${this.Yin !== null ? 'гелий из «Ядер»' : 'гелий облака'}: ${Math.round(this.heP * 100)} % → в ядре ⁴He ${Math.round(this.he0 * 100)} %`, [255, 225, 150], 15);
+    this.float(x, y + 2.2, `${this.Yin !== null ? 'гелий из «Ядер»' : 'гелий облака'}: ${Math.round(this.heP * 100)} % → в ядре ⁴He ${Math.round(100 * (nLight ? nHe / nLight : this.heP))} %${this.ownHe > 0 ? ` (твоих ⁴He +${this.ownHe})` : ''}`, [255, 225, 150], 15);
     this.floats[this.floats.length - 1].t = -1.4;
     // тор недр: остальные ядра — по плотности ST_CORE_D за кадром, состав — как в недрах (доля ⁴He — he0)
     const Lc = torL(this), [cw, chh] = halfView(Math.min(zoomFor(this), refZ())), nC = torWant(ST_CORE_D, Lc) - this.o.length, nCHe = Math.round(this.he0 * nC);
@@ -446,6 +451,11 @@ const Stars = {
     if (live && !this.yShown && !G.prev) { // итог «Ядер» — в облаке: сколько в нём гелия (подольше обычного всплывающего)
       const y = Math.round(/** @type {number} */ (this.Yin) * 100), cut = y > Math.round(this.heP * 100);
       this.yShown = true; this.float(P.x, P.y + 2.5, `${this.ownGas ? `твои ядра ×${CARRY_K.stars} · ` : ''}гелий из «Ядер»: ${y} %${cut ? `, в облаке ${Math.round(this.heP * 100)} %: водород нужен азоту` : ''}`, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;
+    }
+    // твои ядра — облачка в золотом кольце: понятие, стоп-кадр на ближайшем гелиевом (урок 144)
+    if (live && this.phase === 'gas' && this.ownGas && this.yShown && this.clock > 2 && !Spot.had('Твои ядра')) {
+      const own = this.gas.filter(g => g.own && (g.he || g.li) && inView(g.x, g.y, -1)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
+      if (own) this.spot(own, 'Твои ядра', `облачка в золотом кольце выросли из твоих ядер, каждое ×${CARRY_K.stars}.\nСобери их в комок: твой гелий войдёт в звезду\nсверх гелия Вселенной, углерод начнётся раньше`, ST_NEAR);
     }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.6);
@@ -611,6 +621,7 @@ const Stars = {
       const [sx, sy] = W2S(g.x, g.y); if (!onScreen(sx, sy, 10)) continue;
       const a = al * appear(g.age) * (this.phase === 'core' ? .25 + .75 * clamp(g.core || 0, 0, 1) : 1), gs = g.s || 1;
       if (g.m) { glow(sx, sy, Math.max(4, .65 * gs * z), [130, 240, 170], .5 * a); ball(sx, sy, Math.max(1.5, .18 * gs * z), [200, 255, 215], .95 * a); continue; } // пепел прошлой звезды: C, N, O
+      if (g.own) ring(sx, sy, Math.max(4, .3 * gs * z), GOLD, .75 * a, 1.5); // твоё ядро
       glow(sx, sy, Math.max(3, .45 * gs * z), g.li ? [200, 150, 255] : g.he ? [255, 225, 150] : [170, 200, 255], .45 * a); ball(sx, sy, Math.max(1, .12 * gs * z), g.li ? [230, 210, 255] : g.he ? [255, 240, 200] : [220, 235, 255], .9 * a);
     }
     if (this.well) this.drawGauge(al);
@@ -633,6 +644,8 @@ const Stars = {
     arc(wx, wy, R, A(this.hi), A(top), [255, 90, 70], .32 * al, 7);
     arc(wx, wy, R, A(0), A(n), c, .95 * al, 3);
     const top2 = over ? 'перебор: свет сдует газ' : inB ? `отпустить: звезда ${this.massOf(mu)} M☉` : 'мало массы';
+    const mineHe = this.gas.reduce((s, g) => s + +(!!g.own && (g.he || g.li) && Math.hypot(g.x - this.well.x, g.y - this.well.y) < ST_NEAR), 0);
+    if (mineHe) label(`твоего гелия в комке: ${mineHe}`, wx, wy - R - 32, 12, GOLD, .85 * al, 700);
     label(top2, wx, wy - R - 14, 14, over ? [255, 140, 110] : inB ? GOLD : [200, 210, 230], .9 * al, 800);
     // и сколько она проживёт: выбор массы — это выбор между жаром недр и временем
     const lf = fmtClock(lerp(ST_LIFE[0], ST_LIFE[1], mu));

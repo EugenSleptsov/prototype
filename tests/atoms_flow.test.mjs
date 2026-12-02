@@ -94,10 +94,10 @@ test('облака сверх обычного притока: электрон�
   assert.ok(g.ev('G.stage.el.filter(e => e.cl).length') >= 10);
 });
 
-test('волна УФ: после UVW_T0 — стоп-кадр и мигающий край, через UVW_WARN с — параллельные лучи; одетый держит, недоодетый теряет', () => {
+test('волна УФ: после UVW_T0 — стоп-кадр и мигающий край, через UVW_WARN с — параллельные лучи; сбивает и одетых, недоодетый теряет', () => {
   const g = atoms();
   g.ev('G.stage.vort = []');
-  g.ev('G.stage.clock = 74; G.stage.waveAt = 75');
+  g.ev('G.stage.clock = 59; G.stage.waveAt = 60');
   g.step(70);
   assert.ok(g.ev('!!G.stage.wave'), 'волна пошла');
   assert.equal(g.ev('Spot.q.some(s => s.txt === "Вспышка соседней звезды") || Spot.txt === "Вспышка соседней звезды"'), true);
@@ -115,8 +115,7 @@ test('волна УФ: после UVW_T0 — стоп-кадр и мигающи
   assert.equal(rays, 1);
   assert.equal(g.ev('G.stage.wave'), null, 'прошла');
   assert.ok(g.ev('G.stage.waveAt') > g.ev('G.stage.clock') + 20, 'следующая не скоро');
-  assert.ok(g.ev('__F.every(o => o.ne === 8)'), 'одетые целиком держат');
-  assert.ok(g.ev('G.stage.st.shield') > 0, 'волна дошла до одетых');
+  assert.ok(g.ev('__F.some(o => o.ne < 8)'), 'волна сбивает и одетых целиком (урок 145)');
   assert.ok(g.ev('__C.reduce((s, o) => s + 4 - o.ne, 0)') > 0, 'недоодетые потеряли электроны');
 });
 

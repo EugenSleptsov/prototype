@@ -113,3 +113,45 @@ test('лавка: покупка появляется через 3–5 с пос
   // клавиша
   g.ev(`document.querySelector = () => ({ style: { display: 'none' } })`); assert.equal(g.ev('Shop.hid(0)'), true);
 });
+
+// ответы автора на вопросы REVIEW_NEON_6 §4 п. 14: «Ядра» (урок 144), «Звёзды» (144), «Атомы» (145)
+const toStage = (key, seed = 3) => {
+  const g = loadGame({ seed }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  for (let i = 0; i < 9 && g.ev('G.stage.key') !== key; i++) g.ev('advance(); G.trans = 99');
+  g.step(60); g.ev('Cine.clear(); Spot.clear()'); return g;
+};
+
+test('«Ядра»: закон куёт 3 ⁴He из 5, два последних — рукой; нейтронов на двойной запас цели даже при бедных «Адронах»', () => {
+  const g = toStage('nuclei');
+  assert.equal(g.ev('SYN_END'), 15);
+  assert.ok(g.ev('Math.round((Y_GOAL * 100 - SYN_END) / HE_STEP)') >= 2, 'рукой — не меньше двух');
+  assert.ok(g.ev('Math.round(N_BUD * Y_B * N_FRAC[0])') >= 2 * g.ev('Y_GOAL * Y_B / 2'), 'запас нейтронов');
+});
+
+test('«Звёзды»: твои облачка ×2 входят в недра сверх гелия Вселенной; чужие — нет; потолок ST_HEMAX', () => {
+  const he = own => {
+    const g = toStage('stars');
+    return JSON.parse(g.ev(`(() => { const S = G.stage; S.heP = .25; S.gas = [];
+      for (let i = 0; i < 40; i++) { const a = i * 2.4, d = Math.sqrt(i / 40) * 2.4, q = S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1); q.he = false; S.gas.push(q); }
+      for (let i = 0; i < ${own}; i++) { const q = S.puff(P.x + .1 * i, P.y, 0, 0, 1); q.he = true; q.mine = q.own = true; S.gas.push(q); }
+      const x = P.x, y = P.y; S.ignite(x, y, .5); const C = S.o.filter(o => Math.hypot(o.x - x, o.y - y) < ST_CORE * 1.05);
+      return JSON.stringify({ he: C.filter(o => nkey(o) === '2,2').length, n: C.length, own: S.ownHe, he0: S.he0 }); })()`));
+  };
+  const a = he(0), b = he(5), c = he(60);
+  assert.equal(a.own, 0); assert.ok(b.he >= a.he + 3, `${a.he} → ${b.he}`); assert.equal(b.own > 0, true);
+  assert.ok(c.he <= Math.ceil(c.n * .72), 'протоны азоту остаются'); assert.ok(b.he0 < .3, 'глубина — по Вселенной');
+  // вход: твоё ядро — own, чужое — нет
+  const g = toStage('nuclei');
+  g.ev(`G.stage.o.forEach((o, i) => { o.mine = i < 4; }); advance(); G.trans = 99`);
+  assert.equal(g.ev('G.stage.key'), 'stars');
+  assert.equal(g.ev('G.stage.gas.filter(q => q.own).length'), 8); assert.equal(g.ev('G.stage.gas.filter(q => q.mine).length'), 8);
+});
+
+test('«Атомы»: волна сбивает одетый атом из счёта, доодел — снова в счёте; гелий держит; свет туманности одетого не берёт', () => {
+  const g = toStage('atoms');
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, io = S.ion(6, P.x, P.y, 1); io.ne = 6; io.hN = 6; io.dn = true; S.ions.push(io); S.dressed[6] = 2;
+    const out = []; S.ionize(io, { vx: 1, vy: 0 }); out.push(S.dressed[6], io.dn, io.ne); return JSON.stringify(out); })()`));
+  assert.deepEqual(r, [1, false, 5]);
+  assert.equal(g.ev('ionE(2, 2)'), Infinity, 'гелий');
+  assert.ok(g.ev('UVW_T0') <= 60 && g.ev('UVW_N') >= 16 && g.ev('UVW_GAP[1]') <= 40);
+});
