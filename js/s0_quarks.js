@@ -50,6 +50,10 @@ const FREE_D = .6;
 // выйдет: иначе путь через плотную плазму цеплял всё встречное
 const SLOW_V = 2.5;
 const LEAD_V = 14, PAIR_V = 5, LEAD_K = 12, ATT_R = .9, TIE_A = 40, TIE_V = 7, REEL_T = 1, YANK_D = 1.9, PAIR_L = .84;
+// рывок — намеренный (урок 131, REVIEW_NEON_6 «Адроны» №7): зажал кварк пары и YANK_HOLD с держишь палец на месте
+// (в YANK_STILL px) — кварк вспыхивает золотом, теперь рывок рвёт струну. Повёл сразу — ведёшь пару, струна не рвётся:
+// пара идёт следом на натянутой струне (обычный свайп 300 px/с рвал её за 0,1 с)
+const YANK_HOLD = .45, YANK_STILL = 16;
 // нуклон из распада Δ — меньше чистого (Δ — ошибка, не выгода); вакуум рождает пару q q̄, если антикварков не осталось
 const DELTA_PTS = 6, VAC_CD = 4;
 // «Приток плазмы» — повторяемое в лавке: по GEN_PER кварков каждого цвета из соседнего объёма (было 5 — заливка материалом);
@@ -121,8 +125,8 @@ const qGlyph = (/** @type {any} */ o) => (QGLYPH[o.fl] || QGLYPH.u)[o.anti ? 1 :
 
 const Quarks = {
   key: 'quarks', name: 'Адроны', bg: [34, 6, 26], sling: true,
-  controls: 'Зажать кварк и вести к другому цвету: струна стянет. Рывок за кварк пары рвёт струну',
-  gest() { return { obj: 'кварк: вести к другому цвету; рывок рвёт струну пары; нуклон: оттянуть, отпустить', empty: 'тянуть: карта' }; },
+  controls: 'Зажать кварк и вести к другому цвету: струна стянет. Зажать кварк пары, подержать и рвануть: струна порвётся',
+  gest() { return { obj: 'кварк: вести к другому цвету; кварк пары подержать и рвануть: струна порвётся; нуклон: оттянуть, отпустить', empty: 'тянуть: карта' }; },
 
   enter(prev) {
     this.o = []; this.pi = []; this.floats = []; this.id = 1; this.t = 0; this.cool = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.failWhy = '';
@@ -476,11 +480,11 @@ const Quarks = {
     b.held = true; b.vx = b.vy = 0; b.rescue = false; this.learn.grab = true;
     if (!this.lead(b)) return;
     // цветное ведут: где зажал — там и держишь; зажал кварк пары (не тяжёлый) — держишь его, пара тянется следом
-    const [px, py] = this.sl.p0; b.off = [b.x - px, b.y - py]; b.hq = -1; b.yk = null; b.tie = null; b.bad = null; b.str = 0;
+    const [px, py] = this.sl.p0; b.off = [b.x - px, b.y - py]; b.hq = -1; b.yk = null; b.tie = null; b.bad = null; b.str = 0; b.arm = false; b.hT = 0;
     if (b.m.length === 2) {
       let bd = QR * 1.5;
       b.m.forEach((q, i) => { const d = Math.hypot(q.x - px, q.y - py); if (d < bd && !HEAVY[q.fl]) { bd = d; b.hq = i; } });
-      if (b.hq >= 0) b.yk = [px, py];
+      if (b.hq >= 0) { b.yk = [px, py]; b.yk0 = [px, py]; }
     }
     if (this.reel && (this.reel.a === b || this.reel.b === b)) this.reel = null;
     this.mark0(b);
@@ -506,7 +510,7 @@ const Quarks = {
   },
   // разжать без последствий (отпустил, край ушёл из-под руки, финал кончился)
   /** @param {any} b */
-  unhold(b) { b.held = false; b.goal = null; b.yk = null; b.hq = -1; b.tie = null; b.bad = null; b.str = 0; b.near0 = b.t0 = null; if (this.sl.held === b) this.sl.held = null; },
+  unhold(b) { b.held = false; b.goal = null; b.yk = null; b.hq = -1; b.arm = false; b.hT = 0; b.tie = null; b.bad = null; b.str = 0; b.near0 = b.t0 = null; if (this.sl.held === b) this.sl.held = null; },
   // что цепляет струна: ближнее подходящее в ATT_R от края (и ближнее неподходящее — показать красным, почему нет)
   /** @param {any} H @returns {[any, any]} */
   tieOf(H) {
@@ -533,10 +537,18 @@ const Quarks = {
   leadStep(H, dt) {
     if (H.hq >= 0 && H.yk) {
       const B = H.m[1 - H.hq], L = Math.hypot(H.yk[0] - B.x, H.yk[1] - B.y);
-      H.str = clamp((L - PAIR_L) / (YANK_D - PAIR_L), 0, 1);
-      if (L > YANK_D) { this.yank(H); return; }
+      if (!H.arm && H.hT >= 0) { // взвод: палец стоит на кварке YANK_HOLD с
+        if (Math.hypot(H.yk[0] - H.yk0[0], H.yk[1] - H.yk0[1]) * cam.z > YANK_STILL) H.hT = -1; // повёл — ведёшь пару
+        else if ((H.hT += dt) >= YANK_HOLD) { H.arm = true; const A = H.m[H.hq]; fxRing(A.x, A.y, .2, GOLD, 1.1, .45); Sfx.play('snap'); }
+      }
+      if (L > YANK_D && !H.arm) { // не взведён — струна не рвётся, пара идёт следом
+        const ux = (H.yk[0] - B.x) / L, uy = (H.yk[1] - B.y) / L, k = L - YANK_D * .97;
+        H.x += ux * k; H.y += uy * k; for (const q of H.m) if (Number.isFinite(q.x)) { q.x += ux * k; q.y += uy * k; }
+      }
+      H.str = clamp((Math.min(L, H.arm ? L : YANK_D * .97) - PAIR_L) / (YANK_D - PAIR_L), 0, 1);
+      if (L > YANK_D && H.arm) { this.yank(H); return; }
       // рывку учат до первого разрыва (REVIEW_NEON_6 «Адроны» №7, урок 127): струна натянута наполовину — кадр встанет, когда отпустишь
-      if (H.str > .5 && !this.st.yank && !Spot.had('Струна натянута')) this.spot(H, 'Струна натянута', 'тянешь пару за кварк: струна между ними натягивается.\nРванёшь дальше, порвётся: из вакуума родится новая пара.\nВести пару целиком: бери за середину');
+      if (H.str > .5 && !this.st.yank && !Spot.had('Струна натянута')) this.spot(H, 'Струна натянута', 'тянешь пару за кварк: струна натянута, пара идёт следом.\nПорвать её: зажми кварк и подержи, пока не вспыхнет золотом,\nпотом рвани. Из вакуума родится новая пара');
     }
     if (H.near0 && Math.hypot(H.x - H.p0[0], H.y - H.p0[1]) > FREE_D) H.near0 = null; // отвёл — соседи снова в счёт
     const [tie, bad] = this.tieOf(H); H.tie = tie; H.bad = tie ? null : bad;
@@ -549,8 +561,9 @@ const Quarks = {
       if (!this.judge(H, q).ok) { if (H.nb <= 0 && q.nb <= 0) this.collide(H, q, 'hand'); continue; }
       const [mx, my] = S2W(mouse.x, mouse.y), o = this.collide(H, q, 'hand');
       this.sl.held = null;
-      // сложилась пара — она остаётся в руке: веди к третьему цвету
-      if (o && !o.dead && o.kind === 'pair' && mouse.down) { this.sl.held = o; o.held = true; o.vx = o.vy = 0; o.off = [o.x - mx, o.y - my]; o.hq = -1; o.yk = null; o.tie = o.bad = null; o.str = 0; this.mark0(o); }
+      // сложилась пара — она остаётся в руке: веди к третьему цвету. Первая за игру — из руки: понятие — пауза,
+      // кадр «Пара — ещё не белое» встаёт, как отпустишь (урок 131; раньше довёл до белого в руке — кадра не было)
+      if (o && !o.dead && o.kind === 'pair' && mouse.down && Spot.had('Пара — ещё не белое')) { this.sl.held = o; o.held = true; o.vx = o.vy = 0; o.off = [o.x - mx, o.y - my]; o.hq = -1; o.yk = null; o.tie = o.bad = null; o.str = 0; this.mark0(o); }
       return;
     }
   },
@@ -1015,7 +1028,7 @@ const Quarks = {
       const qs = o.m.filter(q => !q.anti);
       for (const q of qs) { cc[q.col]++; if (q.fl === 'd') dc[q.col]++; }
       if (o.kind === 'q') { one[o.m[0].col]++; if (o.m[0].fl === 'u' && o.cold > 0) dc[o.m[0].col]++; }
-      else if (o.kind === 'pair') pairs.push(o);
+      else if (o.kind === 'pair') { pairs.push(o); for (const q of qs) if (q.fl === 'u') dc[q.col]++; } // рывок за u пары оставит в ней d того же цвета (урок 131)
     }
     const nuc = np.p + np.n + pend, all = Math.min(...cc);
     const free = nuc > 0 || vac || one.every(k => k > 0) || pairs.some(o => one[this.missing(o)[0]] > 0) || !pairs.length;
@@ -1298,7 +1311,8 @@ const Quarks = {
       line(ox - r * .5, oy - r * .5, ox + r * .5, oy + r * .5, Q_NO, .8 * al, 2); line(ox - r * .5, oy + r * .5, ox + r * .5, oy - r * .5, Q_NO, .8 * al, 2);
       label(j.label, ox, oy - r - 12, 13, Q_NO, .95 * al, 700);
     } else if (!(b.hq >= 0)) label(b.m.length === 2 ? `веди к ${Q_COLN[this.missing(b)[0]]} кварку` : b.m[0].anti ? `веди к ${Q_COLN[b.m[0].col]} кварку` : 'веди к другому цвету', sx, sy - b.rad * z - 18, 12, [235, 235, 245], .8 * al, 700);
-    if (b.hq >= 0 && b.str > .25) { const [qx, qy] = W2S(b.m[b.hq].x, b.m[b.hq].y); label(`натяжение ${Math.round(b.str * 100)} %`, qx, qy - 22, 13, mixc([255, 235, 170], [255, 255, 255], b.str), al, 800); }
+    if (b.hq >= 0 && b.arm) { const [qx, qy] = W2S(b.m[b.hq].x, b.m[b.hq].y); label('рвани: струна порвётся', qx, qy - 22, 13, GOLD, al, 800); }
+    else if (b.hq >= 0 && b.str > .25) { const [qx, qy] = W2S(b.m[b.hq].x, b.m[b.hq].y); label(`натяжение ${Math.round(b.str * 100)} %`, qx, qy - 22, 13, mixc([255, 235, 170], [255, 255, 255], b.str), al, 800); }
   },
   drawPlayer(al) {
     ctx.globalAlpha = al;

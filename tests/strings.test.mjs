@@ -49,6 +49,7 @@ test('струна: зажал кварк — ведёшь; у другого ц
   g.ev(`globalThis.__r = ${mk([{ col: 0, fl: 'u', anti: false }], -2)}`);
   g.ev(`globalThis.__g = ${mk([{ col: 1, fl: 'u', anti: false }], 1)}`);
   g.ev(`globalThis.__b = ${mk([{ col: 2, fl: 'd', anti: false }], 1, 3)}`);
+  g.ev(`Known.add('spot:Пара — ещё не белое')`); // первая пара — из руки, с паузой (урок 131); здесь пара уже знакома
   press(g, '__r');
   assert.equal(g.ev('G.stage.sl.held === __r && G.stage.lead(__r)'), true, 'взял и ведёт, не рогатка');
   glide(g, g.ev('__g.x') - .5, g.ev('__g.y'), 30);
@@ -138,9 +139,9 @@ test('струна: рывок за кварк пары рвёт струну �
   g.ev('globalThis.__A = __p.m[0]');
   press(g, '__A');
   assert.equal(g.ev('G.stage.sl.held === __p && __p.hq'), 0, 'взял кварк пары');
-  // медленно — пара тянется следом, струна цела
-  glide(g, g.ev('__A.x') + .8, g.ev('__A.y'), 40);
-  assert.equal(g.ev('__p.dead'), false, 'медленно — пара идёт следом');
+  // подержал на месте — кварк взведён (урок 131: рывок намеренный)
+  g.step(30);
+  assert.equal(g.ev('__p.arm'), true, 'подержал — взведён');
   // рывок
   glide(g, g.ev('__A.x') + 4, g.ev('__A.y'), 4);
   assert.equal(g.ev('__p.dead'), true, 'струна порвалась');
