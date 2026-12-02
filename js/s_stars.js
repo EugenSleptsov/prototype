@@ -60,7 +60,7 @@ Object.assign(NUC_HALO, { 15: [255, 160, 60], 16: [250, 230, 70] }); // фосф
 const Stars = {
   key: 'stars', name: 'Звёзды', bg: [26, 10, 18], sling: true,
   get controls() { return this.phase === 'core' ? 'Зажать ядро, оттянуть, отпустить' : 'Зажать и вести: гравитация сгребает газ'; },
-  gest() { return this.phase === 'core' ? { obj: 'ядро: оттянуть, отпустить — в другое', empty: 'тянуть: карта' }
+  gest() { return this.phase === 'core' ? { obj: 'ядро: оттянуть и отпустить в другое', empty: 'тянуть: карта' }
     : { empty: 'вести: яма сгребает газ · отпустить в золотой полосе' }; },
 
   // рогатка и броски — как на уровне ядер
@@ -439,7 +439,7 @@ const Stars = {
     if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; P.vx = P.vy = 0; }
     if (live && !this.yShown && !G.prev) { // итог «Ядер» — в облаке: сколько в нём гелия (подольше обычного всплывающего)
       const y = Math.round(/** @type {number} */ (this.Yin) * 100), cut = y > Math.round(this.heP * 100);
-      this.yShown = true; this.float(P.x, P.y + 2.5, `${this.ownGas ? `твои ядра ×${CARRY_K.stars} · ` : ''}гелий из «Ядер»: ${y} %${cut ? ` — в облаке ${Math.round(this.heP * 100)} %: водород нужен азоту` : ''}`, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;
+      this.yShown = true; this.float(P.x, P.y + 2.5, `${this.ownGas ? `твои ядра ×${CARRY_K.stars} · ` : ''}гелий из «Ядер»: ${y} %${cut ? `, в облаке ${Math.round(this.heP * 100)} %: водород нужен азоту` : ''}`, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;
     }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.6);

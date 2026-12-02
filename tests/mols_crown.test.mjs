@@ -105,10 +105,10 @@ test('финал: портрет бульона (самое ценное — в 
   assert.match(r.run, /Молекулы/);
   assert.match(r.tl, /ВРЕМЯ ВЫШЛО/, 'итоги уровня — в экране конца');
   assert.doesNotMatch(r.tl, /с собой/, 'на последнем уровне ✦ нести некуда');
-  assert.match(r.txt, /Венец — глицин/);
+  assert.match(r.txt, /Венец: глицин/);
   assert.doesNotMatch(r.txt, /скоро/, '«органика скоро» — один раз, в разметке');
   // второй забег — сравнение с лучшим бульоном
   const g2 = toMols(); g2.ev(`localStorage.setItem('proto.lb.v1', ${JSON.stringify(JSON.stringify({ 'soup.molecules': [{ n: 'Игрок', s: 1000, t: 200, d: 1 }] }))})`);
   g2.ev(`(() => { const S = G.stage, J = __j; S.res.add('H₂O'); let W = J.join(J.at('O', 700), 0, J.at('H', 730), 0); W = J.join(W, J.idx(W, 'O'), J.at('H', 760), 0); S.cheated = false; S.finish(true); })()`);
-  assert.match(g2.ev(`document.getElementById('endart').innerHTML`), /лучший бульон — 1000/);
+  assert.match(g2.ev(`document.getElementById('endart').innerHTML`), /лучший бульон: 1000/);
 });

@@ -39,7 +39,7 @@ test('второе ревью № 7: диметиловый эфир CH₃–O�
   assert.ok(g.ev(`G.stage.found.includes('C₂H₅OH')`), 'этанол открыт');
   // в Кодексе у обоих — факт и подсказка, чем они различаются
   const card = f => g.ev(`(() => { const c = COMP.find(x => x.f === '${f}'); return [MOL_FACT[c.f] || '', molHow(c)]; })()`);
-  assert.match(card('CH₃OCH₃')[0], /межзвёздных/); assert.match(card('CH₃OCH₃')[1], /оба — на кислороде/);
+  assert.match(card('CH₃OCH₃')[0], /межзвёздных/); assert.match(card('CH₃OCH₃')[1], /оба на кислороде/);
   assert.match(card('C₂H₅OH')[1], /связаны между собой/);
   assert.ok(g.ev(`ORGANIC.includes('CH₃OCH₃') && ORGANIC.includes('C₂H₅OH')`));
 });

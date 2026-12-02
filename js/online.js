@@ -139,7 +139,7 @@ function mxHtml(rows, c, cum, isMe, src) {
     `<button type="button" data-m="1" class="${cum ? 'on' : ''}" aria-pressed="${cum}">накопительный</button></span></div>` +
     `<div class="mxw"><table class="lb mx"><thead><tr><th>#</th><th class="nm">имя</th>${cols.map(th).join('')}<th class="tm">время</th></tr></thead>` +
     `<tbody>${rows.slice(0, MX_TOP).map(row).join('')}${me >= MX_TOP ? row(rows[me], me) : ''}</tbody></table></div>` +
-    `<div class="mxh">${cum ? 'в столбце — сумма очков с «Частиц» по этот уровень' : 'в столбце — очки одного уровня'} · нажми на столбец — сортировка · золото — лучший в столбце</div>`;
+    `<div class="mxh">${cum ? 'в столбце: сумма очков с «Частиц» по этот уровень' : 'в столбце: очки одного уровня'} · нажми на столбец: сортировка · золото: лучший в столбце</div>`;
 }
 /** живая матрица в элементе: клики по режиму и столбцам перерисовывают
  * @param {HTMLElement} el @param {RunRow[]} all @param {boolean} online @param {(r: RunRow) => boolean} isMe @param {string} src */

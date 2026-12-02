@@ -49,7 +49,7 @@ test('струна: зажал кварк — ведёшь; у другого ц
   g.ev(`globalThis.__r = ${mk([{ col: 0, fl: 'u', anti: false }], -2)}`);
   g.ev(`globalThis.__g = ${mk([{ col: 1, fl: 'u', anti: false }], 1)}`);
   g.ev(`globalThis.__b = ${mk([{ col: 2, fl: 'd', anti: false }], 1, 3)}`);
-  g.ev(`Known.add('spot:Пара — ещё не белое')`); // первая пара — из руки, с паузой (урок 131); здесь пара уже знакома
+  g.ev(`Known.add('spot:Пара: ещё не белое')`); // первая пара — из руки, с паузой (урок 131); здесь пара уже знакома
   press(g, '__r');
   assert.equal(g.ev('G.stage.sl.held === __r && G.stage.lead(__r)'), true, 'взял и ведёт, не рогатка');
   glide(g, g.ev('__g.x') - .5, g.ev('__g.y'), 30);

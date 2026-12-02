@@ -1,6 +1,6 @@
 // «Адроны»: рывок намеренный, тупик знает рывок, первая пара — с паузой (REVIEW_NEON_6 §4 п. 8, «Адроны» №2, №3, №7;
 // урок 131). Обычный свайп за кварк пары (≈ 300 px/с) рвал струну за 0,1 с; stuckWhy объявлял «нет d-кварков», когда
-// рывок за u пары их даёт; первая пара оставалась в руке — «Пара — ещё не белое» не показывался, пока её не отпустят.
+// рывок за u пары их даёт; первая пара оставалась в руке — «Пара: ещё не белое» не показывался, пока её не отпустят.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -58,12 +58,12 @@ test('stuckWhy знает рывок: u в паре станет d того же
   assert.equal(g.ev('G.stage.stuckWhy()'), '', 'рывок за оба u трёх пар даст d d u — три нейтрона');
 });
 
-test('первая пара — из руки: «Пара — ещё не белое» встаёт, как отпустишь; знакомая пара — в руке', () => {
+test('первая пара — из руки: «Пара: ещё не белое» встаёт, как отпустишь; знакомая пара — в руке', () => {
   const g = toQuarks();
   g.ev(`globalThis.__r = ${mk([{ col: 0, fl: 'u', anti: false }], -2)}; globalThis.__g = ${mk([{ col: 1, fl: 'u', anti: false }], 1)}`);
   press(g, '__r'); glide(g, g.ev('__g.x') - .5, g.ev('__g.y'), 30); g.step(30);
   assert.ok(g.ev('G.stage.o.some(o => o.kind === "pair")'), 'сложилась пара');
   assert.equal(g.ev('G.stage.sl.held'), null, 'первая пара не в руке');
   g.ev('mouse.down = false; Spot.tick(0)');
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Пара — ещё не белое', g.ev('JSON.stringify({ q: Spot.q.map(s => s.txt), on: Spot.on, txt: Spot.txt, cine: !!Cine.stop })'));
+  assert.equal(g.ev('Spot.on && Spot.txt'), 'Пара: ещё не белое', g.ev('JSON.stringify({ q: Spot.q.map(s => s.txt), on: Spot.on, txt: Spot.txt, cine: !!Cine.stop })'));
 });

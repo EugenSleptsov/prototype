@@ -57,7 +57,7 @@ test('№8b разогрев — оценка качества, а не выбо
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start);
   const bar = drawn(g, 'G.stage.drawHeat(1)');
-  assert.ok(bar.some(t => /КАЧЕСТВО РАЗОГРЕВА|больше света — лучше/.test(t)), String(bar));
+  assert.ok(bar.some(t => /КАЧЕСТВО РАЗОГРЕВА|чем больше света, тем лучше/.test(t)), String(bar));
   assert.ok(!bar.some(t => /холодный|тёплый|горячий/.test(t)), `без «профилей»: ${bar}`);
   assert.ok(g.ev('PROF.every((p, i) => !i || (p.k[0] > PROF[i - 1].k[1]))'), 'каждая следующая оценка — строго горячее и светлее');
   g.ev(PREP.pump(.9)); g.ev('Cine.clear(); Cine.tick(99); G.stage.banner = 1');

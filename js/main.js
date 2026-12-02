@@ -26,7 +26,7 @@ const Ctl = {
     /** @type {HTMLElement} */ (document.getElementById('ctlb')).innerHTML =
       (rows ? `<h4>Сейчас: ${S.name}</h4><div class="lv">${rows}</div>` : '') +
       (det ? `<h4>Детектор (уровень «Частицы»)</h4><div class="mo gests">${GDESK}</div><ul class="to gl">${GTOUCH.map(l => `<li>${l}</li>`).join('')}</ul>` : '') +
-      (!det || inRun ? '' : '<h4>Уровни 2–6</h4><div class="lv"><div><b>по предмету</b>зажать, оттянуть, отпустить — рогатка; в «Адронах» кварк ведут на струне</div><div><b>по пустому</b>тянуть: карта</div></div>') +
+      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b>зажать, оттянуть, отпустить: рогатка; в «Адронах» кварк ведут на струне</div><div><b>по пустому</b>тянуть: карта</div></div>`) +
       `<h4>Всегда</h4><ul class="gl">${keysL.filter(l => !det || t || !/^(M|Колесо|X или)/.test(l)).map(l => `<li>${l}</li>`).join('')}</ul>`; // у детектора M, колесо и X уже есть
     /** @type {HTMLElement} */ (document.getElementById('ctlm')).style.display = 'flex';
   },

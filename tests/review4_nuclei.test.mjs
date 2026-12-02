@@ -74,7 +74,7 @@ test('№9: провал — без «✓» и не зелёным; очки з�
   assert.ok(!r.left.includes('✓'), r.left);
   assert.notDeepEqual(r.col, [140, 235, 170]);
   const rows = g.ev('JSON.stringify(G.stage.tally().rows)');
-  assert.match(rows, /"очки за гелий","0 — провал"/);
+  assert.match(rows, /"очки за гелий","0: провал"/);
 });
 
 test('№12: слиплось само — без ✦; разбил бросок Вселенной — без «нужно мягче»; быстрый бросок на лаге — не насквозь', () => {

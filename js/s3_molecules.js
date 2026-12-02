@@ -902,13 +902,13 @@ const Mols = {
     const own = [...new Set(this.soupList.filter((/** @type {any} */ x) => x.star).map((/** @type {any} */ x) => x.n))];
     return (this.failed ? `Облако сжалось: в бульоне ${this.st.soup} из ${M_SOUP}` : 'Первичный бульон готов') +
       ` · ценность ${this.st.soupV}.` + (this.found.length ? ` Открыто: ${this.found.join(', ')}.` : '') +
-      (own.length ? ` Из вещества твоих звёзд: ${own.join(', ')}.` : '') + (this.found.includes(CROWN) ? ' Венец — глицин: первая аминокислота.' : '');
+      (own.length ? ` Из вещества твоих звёзд: ${own.join(', ')}.` : '') + (this.found.includes(CROWN) ? ' Венец: глицин, первая аминокислота.' : '');
   },
   // портрет бульона для экрана конца: самое ценное — в центре, остальное — кольцом; рекорд бульона — сравнение с лучшим
   endArt() {
     const best = LB.best('soup.molecules'), prev = best ? best.s : null, v = this.st.soupV;
     if (!this.cheated && v > 0) LB.add('soup.molecules', { n: LB.name(), s: v, t: Math.floor(this.doneAt ?? this.clock), d: Date.now() });
-    const rec = this.cheated || !v ? '' : prev == null ? 'первый бульон в этом браузере' : v > prev ? `🏆 рекорд бульона: было ${prev}` : `лучший бульон — ${prev}`;
+    const rec = this.cheated || !v ? '' : prev == null ? 'первый бульон в этом браузере' : v > prev ? `🏆 рекорд бульона: было ${prev}` : `лучший бульон: ${prev}`;
     return { title: this.failed ? 'Облако сжалось' : 'Первичный бульон', svg: soupSvg(this.soupList), rec };
   },
   // стартовая строка: что пришло из «Атомов» (твои нейтральные C, N, O) и чего нет — то Вселенная принесёт, но не сразу
@@ -958,7 +958,7 @@ const Mols = {
       { pr: this.st.bonds, t: 'Собрать органику: связь C–C, C–O или C–N', h: 'CH₃OH, C₂H₆, CH₃NH₂; тяжёлое в тяжёлое бросай сильнее', s: 'органика', d: ORGANIC.some(f => fd.includes(f)) },
       { t: 'Сформировать законы', h: `${touch ? 'в лавке' : 'клавиши 1–4'}: «Синтез …»`, p: [Math.min(this.res.size, 2), 2], s: 'законы сформированы', d: this.res.size >= 2 },
       { pr: Math.min(this.inSoup(PHOS), M_PHOS) + Math.min(this.inSoup(SULF), M_SULF), t: 'Фосфат и сера в бульон', h: 'HPO₃: фосфору два =O (бросок сильнее) и OH. H₂S: сере два H', items: [[`${PHOS} ${Math.min(this.inSoup(PHOS), M_PHOS)}/${M_PHOS}`, this.inSoup(PHOS) >= M_PHOS], [`${SULF} ${Math.min(this.inSoup(SULF), M_SULF)}/${M_SULF}`, this.inSoup(SULF) >= M_SULF]], s: 'фосфат и сера', d: this.inSoup(PHOS) >= M_PHOS && this.inSoup(SULF) >= M_SULF },
-      { k: 'Первичный бульон', t: `Первичный бульон · ценность ${this.st.soupV}`, h: G.W < 640 ? `законы до ${M_SOUP_UNI}, остальное рогаткой · глицин: 750` : `законы сварят до ${M_SOUP_UNI}, остальное рогаткой · H₂ не в счёт · без названия — вполовину · CH₄ 60, CH₃OH 150, этанол 360, глицин 750`, p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP },
+      { k: 'Первичный бульон', t: `Первичный бульон · ценность ${this.st.soupV}`, h: G.W < 640 ? `законы до ${M_SOUP_UNI}, остальное рогаткой · глицин: 750` : `законы сварят до ${M_SOUP_UNI}, остальное рогаткой · H₂ не в счёт · без названия вполовину · CH₄ 60, CH₃OH 150, этанол 360, глицин 750`, p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP },
     ];
   },
   /** сколько соединений f в бульоне @param {string} f */
@@ -970,9 +970,9 @@ const Mols = {
       { t: 'открыть этанол', ok: () => this.found.includes('C₂H₅OH') },
       { t: 'венец: глицин', ok: () => this.found.includes(CROWN) },
       { t: `бульон за ${fmtClock(M_STAR_T)}`, ok: () => this.doneAt !== null && !this.failed && this.doneAt <= M_STAR_T, bad: () => this.clock > M_STAR_T },
-      { t: `${M_STAR_HAND} из ${M_SOUP} в бульон — рогаткой`, ok: () => this.st.soup - this.st.soupU >= M_STAR_HAND },
+      { t: `${M_STAR_HAND} из ${M_SOUP} в бульон рогаткой`, ok: () => this.st.soup - this.st.soupU >= M_STAR_HAND },
       { t: `ценность бульона ${M_STAR_V}`, ok: () => this.st.soupV >= M_STAR_V },
-      { t: `${M_STAR_OWN} в бульоне — из твоих звёзд`, ok: () => this.st.soupStar >= M_STAR_OWN, can: () => this.starN >= M_STAR_OWN },
+      { t: `${M_STAR_OWN} в бульоне из твоих звёзд`, ok: () => this.st.soupStar >= M_STAR_OWN, can: () => this.starN >= M_STAR_OWN },
     ];
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 10, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },

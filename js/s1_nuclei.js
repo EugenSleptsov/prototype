@@ -75,7 +75,7 @@ const N_OK = [120, 240, 160], N_BAR = [255, 190, 100], N_BAD = [255, 120, 110], 
 const Nuclei = {
   key: 'nuclei', name: 'Ядра', bg: [22, 8, 40], sling: true,
   controls: 'Зажать ядро, оттянуть, отпустить',
-  gest() { return { obj: 'ядро: оттянуть, отпустить — в другое', empty: 'тянуть: карта' }; },
+  gest() { return { obj: 'ядро: оттянуть и отпустить в другое', empty: 'тянуть: карта' }; },
 
   enter(prev) {
     this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.overAt = null; this.stAt = null; this.endCd = -1;
@@ -531,7 +531,7 @@ const Nuclei = {
 
   tally() {
     const c = this.counts(), n = this.he.hand + this.he.auto;
-    return { name: 'Ядра', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['гелий по массе', Math.round(this.Y() * 100) + ' %'], ['⁴He рогаткой', this.he.hand], ['⁴He от Вселенной', this.he.auto], ['водород p', c.p], ['очки за гелий', this.failed ? '0 — провал' : Math.round(this.Y() * 2000)]], auto: [this.he.auto, n], stars: this.stars };
+    return { name: 'Ядра', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['гелий по массе', Math.round(this.Y() * 100) + ' %'], ['⁴He рогаткой', this.he.hand], ['⁴He от Вселенной', this.he.auto], ['водород p', c.p], ['очки за гелий', this.failed ? '0: провал' : Math.round(this.Y() * 2000)]], auto: [this.he.auto, n], stars: this.stars };
   },
   cheat() {
     this.cheated = true;
@@ -628,7 +628,7 @@ const Nuclei = {
     if (!G.prev) hudTask(al, this.tk, 'УРОВЕНЬ 3', this.steps(), this.stars, `Гелий по массе: ${Math.round(this.Y() * 100)} %${this.overAt !== null && this.doneAt === null ? ` · добирай ещё ${Math.max(0, Math.ceil(N_OVER - (this.clock - this.overAt)))} с` : ''}`);
     if (!G.prev && this.doneAt === null) {
       const rest = Math.max(0, N_WIN - this.clock), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
-      label(`гелий ${Math.round(this.Y() * 100)} % из 25 · ⁴He — +${HE_STEP} %${rest <= N_WIN - N_PAR ? ` · остынет через ${fmtClock(rest)}` : ''}`, G.W / 2, aboveShop(), 13, c, .85 * al, 700);
+      label(`гелий ${Math.round(this.Y() * 100)} % из 25 · ⁴He: +${HE_STEP} %${rest <= N_WIN - N_PAR ? ` · остынет через ${fmtClock(rest)}` : ''}`, G.W / 2, aboveShop(), 13, c, .85 * al, 700);
     }
     hudBanner(this.banner, 'УРОВЕНЬ 3 · первые 3 минуты', 'Ядра', `собрать гелий, пока Вселенная горячая: ${fmtClock(N_WIN)}`, al, 'протоны + нейтроны → ядра → из гелия зажгутся звёзды');
     ctx.globalAlpha = 1;

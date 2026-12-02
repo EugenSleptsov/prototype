@@ -584,12 +584,12 @@ const Particles = {
   // словарь жестов (разбор дизайна: один на игру): по предмету · по пустому · карта
   gest() {
     const t = isTouch(), hold = t ? '◉ держать' : 'держать';
-    if (this.school && SCHOOL[this.school.i] === 'sling') return { obj: 'шарик: зажать, оттянуть, отпустить — рогатка', empty: '', map: '' };
+    if (this.school && SCHOOL[this.school.i] === 'sling') return { obj: 'шарик: зажать, оттянуть, отпустить: рогатка', empty: '', map: '' };
     if (this.school) return { obj: t ? '◉ тап у сгустка: посмотреть' : 'клик у сгустка: посмотреть', empty: `${hold} у двух сгустков: свести · отпустить: удар` + (t ? ' · с ◉ на ✕: разжать' : ' · правая кнопка: разжать'), map: t ? 'палец ведёт круг' : 'круг идёт за мышью' };
-    if (this.ep === 0 && !this.lit) return { obj: 'шарик поля: зажать, оттянуть, отпустить — рогатка; поймать на краю и оттянуть ещё', empty: '', map: '' };
+    if (this.ep === 0 && !this.lit) return { obj: 'шарик поля: зажать, оттянуть, отпустить: рогатка; поймать на краю и оттянуть ещё', empty: '', map: '' };
     return { obj: t ? '◉ тап по частице: снимок' : 'клик по частице: снимок',
       empty: this.ep === 3 ? `${hold}: щит · отпустить: ударная волна` : `${hold} у двух квантов: поле тянет и копит удар · отпустить: удар` + (t ? ' · с ◉ на ✕: разжать' : ' · правая кнопка: разжать'),
-      map: t ? 'палец ведёт детектор, карта — за ним' : 'карта — за детектором (ведёт мышь)' };
+      map: t ? 'палец ведёт детектор, карта идёт за ним' : 'карта идёт за детектором (ведёт мышь)' };
   },
 
   enter() {
@@ -2335,7 +2335,7 @@ const Particles = {
         // Цель не выполнена (Вселенная остыла раньше) — сбережённое всё равно уходит дальше, но без бонуса уровня
         this.failed = !this.epDone;
         this.advanced = true; this.release(); this.holding = false; this.finale = this.failed ? 2.4 : 1.6; this.tickStars(true);
-        if (this.failed) this.float(P.x, P.y - this.hr() - 1.1, 'Остывание: цель не выполнена, сбережённое — дальше', [255, 170, 140], 15);
+        if (this.failed) this.float(P.x, P.y - this.hr() - 1.1, 'Остывание: цель не выполнена, сбережённое идёт дальше', [255, 170, 140], 15);
         for (const o of this.p) {
           if (o.anti && SM[o.sp].kind === 'quark') fxFlash(o.x, o.y, .5, [255, 255, 255], .4);
           o.fade = rnd(.6, 1.2);
@@ -2774,7 +2774,7 @@ const Particles = {
   cxShop(law) {
     const g = /** @type {{ sp: string, st: number, law?: string }} */ (this.cxg); g.law = law; g.st = 3; this._pk = law;
     const it = this.shopItems().find(x => x.r.k === law); if (!it) { g.st = 9; return; }
-    const gift = Math.max(0, it.c - this.bal()); if (gift) { this.kn += gift; this.float(P.x, P.y - this.hr() - .3, `+${gift} ✦ — на закон ${this.lawOfKey(law)}`, [255, 215, 110], 14); }
+    const gift = Math.max(0, it.c - this.bal()); if (gift) { this.kn += gift; this.float(P.x, P.y - this.hr() - .3, `+${gift} ✦ на закон ${this.lawOfKey(law)}`, [255, 215, 110], 14); }
     Spot.show({ x: 0, y: 0, sel: '#shop button.pri' }, `Закон ${this.lawOfKey(law)}`, `${gift ? `+${gift} ✦ в подарок: на закон хватает.
 ` : ''}${law !== (QLAW[g.sp] || g.sp) ? `Нажми: это первый шаг к закону на ${SM[g.sp].sym}.
 ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь ${SM[g.sp].sym} сам` : `Нажми: горячая точка начнёт рождать ${SM[g.sp].sym}`}.
@@ -3169,7 +3169,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     }
     if (this.ep === 1 && Codex.has('H') && this.hig >= 1) {
       const o = this.p.find(o => !o.dead && !o.cap && !this.isQ(o) && this.grabbable(o) && o.born > .5 && seen(o));
-      if (o) this.explain(at(o), 'Масса — это вес', 'поле Хиггса дало массу: тяжёлое\nмедленное, поле его удержит.\nЧастица с античастицей\nв золотой полосе: родится Z');
+      if (o) this.explain(at(o), 'Масса: это вес', 'поле Хиггса дало массу: тяжёлое\nмедленное, поле его удержит.\nЧастица с античастицей\nв золотой полосе: родится Z');
     }
     if (this.ep === 2) {
       const tr = this.tracks.find(tr => tr.parent && this.wanted(tr.parent) && !tr.rec && this.t - tr.t < tr.life * .7 && seen(tr));
@@ -3219,7 +3219,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       const o = this.mk(pick(['u', 'd']), true, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, a + Math.PI, edu ? rnd(.04, .08) : rnd(.1, .3));
       o.wave = true; o.wv = edu ? WAVE_V_EDU : WAVE_V * hard.v; o.cd = 1.5; o.born = 1; list.push(o);
     }
-    if (edu) this.float(P.x, P.y - this.hr() - .6, 'учебная волна: зажми — щит оттолкнёт антикварки', SHIELD_C, 16);
+    if (edu) this.float(P.x, P.y - this.hr() - .6, 'учебная волна: зажми, и щит оттолкнёт антикварки', SHIELD_C, 16);
     W.cur = { list, all: list.slice(), t: 0, eaten0: this.st.eaten, lost: 0 }; W.dir = null;
     Sfx.play('fizzle');
   },
@@ -3331,7 +3331,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         // 6 — зарядка: сильнее (4 ⚡ — глюон), точно (2 ⚡ — мюон), и первое поколение
         { t: 'Собрать весь свет', h: 'свет вспышки разлетелся. Лови его кругом, кликать не нужно: фотон даёт ⚡ и ✦', p: [Math.max(0, this.stashN - this.phLeft()), this.stashN], s: 'весь свет собран', d: this.outAt >= 0 || this.rs.ph > 0, ch: 2 }, // закон уже есть — свет собирать незачем (иначе финалы глав ждали бы этот шаг)
         { t: 'Сформировать закон «Свет»', h: `свет кончился, сам он не рождается. Сформируй закон «Свет» ${buy('ph')} за знания ✦, и свет будет рождаться сам`, s: 'генерация света', d: this.rs.ph > 0, res: 'ph', ch: 3 },
-        { t: `Поймать ${LAW_CATCH} γ нового света`, h: 'свет теперь рождается по всей Вселенной. Лови его, копи ⚡ и ✦. Сталкивать пока нечего', p: [Math.min(this.lawCaught, LAW_CATCH), LAW_CATCH], s: 'свет — закон Вселенной', d: this.lawCaught >= LAW_CATCH || this.rs.ph >= 2 || this.joinOk, ch: 3 },
+        { t: `Поймать ${LAW_CATCH} γ нового света`, h: 'свет теперь рождается по всей Вселенной. Лови его, копи ⚡ и ✦. Сталкивать пока нечего', p: [Math.min(this.lawCaught, LAW_CATCH), LAW_CATCH], s: 'свет стал законом Вселенной', d: this.lawCaught >= LAW_CATCH || this.rs.ph >= 2 || this.joinOk, ch: 3 },
         { t: 'Ещё больше света: улучшить закон «Свет»', h: `улучши закон «Свет» ${buy('ph')} за знания ✦: загорятся горячие источники, свет в них гуще`, s: 'горячие источники', d: this.rs.ph >= 2 || this.joinOk, res: 'ph', ch: 4 },
         { t: `Поймать ${HZ_CATCH} γ у горячего источника`, h: `источник: оранжевое пятно. Заведи в него круг и ${tap}: возмущение за ${PERT_E} ⚡ родит свет, лови его`, p: [Math.min(this.hzCaught, HZ_CATCH), HZ_CATCH], s: 'источник даёт свет', d: this.hzCaught >= HZ_CATCH || this.fc.st > 0 || this.joinOk, ch: 4 },
         // финал главы 1 «Ливень» (урок 97): Вселенная вспыхивает светом FC_T с, лови сколько успеешь — рекорд в браузере
@@ -4160,14 +4160,14 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       const on = this.shield > 0 && !f.off, Rs = this.shR() * z;
       ring(sx, sy, Rs, SHIELD_C, on ? .6 : .15, on ? 2 : 1.5, [6, 6]);
       arc(sx, sy, r + 12, -Math.PI / 2, -Math.PI / 2 + TAU * this.shield, SHIELD_C, .85, 4);
-      if (!on) { label(f.off && f.t === 0 ? 'щит заряжается — отпусти' : 'щит пуст — отпусти', sx, sy - r - 30, 13, SHIELD_C, .75, 700); return; }
+      if (!on) { label(f.off && f.t === 0 ? 'щит заряжается, отпусти' : 'щит пуст, отпусти', sx, sy - r - 30, 13, SHIELD_C, .75, 700); return; }
       glow(sx, sy, Rs, SHIELD_C, .07); ring(sx, sy, r * .5 + 3 * Math.sin(G.T * 10), SHIELD_C, .9, 2);
       let n = 0;
       for (const o of this.p) {
         if (o.dead || !o.anti || SM[o.sp].kind !== 'quark' || Math.hypot(o.x - P.x, o.y - P.y) > this.pulseR()) continue;
         const [ox, oy] = W2S(o.x, o.y); ring(ox, oy, 11 + 2 * Math.sin(G.T * 12), SHIELD_C, .85, 2); n++;
       }
-      if (n && f.t > .25) label(`отпусти — удар ×${n}`, sx, sy - r - 30, 14, SHIELD_C, .95, 800);
+      if (n && f.t > .25) label(`отпусти: удар ×${n}`, sx, sy - r - 30, 14, SHIELD_C, .95, 800);
       return;
     }
     ring(sx, sy, R, FIELD_C, .35, 1.5, [6, 6]);
@@ -4319,10 +4319,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     else if (!this.lit && this.ep === 0) {
       const I = this.inf; g = 'holdrel'; hot = !I.hold; // значки: держишь — «отпусти», иначе — «зажми»
       if (I.hold) t = null; // прицел у шарика говорит сам: «слабо», «у края ✓», «перетянул»
-      else if (I.snapFx > 0) t = 'перетянул: шарик вывалился из чаши — резинку короче';
+      else if (I.snapFx > 0) t = 'перетянул: шарик вывалился из чаши, резинку короче';
       else if (!I.go) t = 'рогатка: зажать шарик, оттянуть и отпустить';
       else if (I.good < 2) t = 'поймать шарик на краю и оттянуть ещё: размах растёт';
-      else if (this.madeCls().length < PH_CLS.length) t = 'размах у края — жёсткий свет: нужны оба класса';
+      else if (this.madeCls().length < PH_CLS.length) t = 'размах у края даёт жёсткий свет: нужны оба класса';
     }
     else if (this.ep === 0 && this.lit && !this.rs.ph && this.shopOk()) { t = this.bal() >= RES_COST.ph[0] ? 'кнопка «Сформировать закон»: свет станет законом' : null; g = 'shop'; }
     else if (this.ep < 2 && this.lit && (un = this.unsnap())) {
@@ -4440,7 +4440,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     // сколько ещё живёт поле
     const left = I.go ? Math.max(0, INF.life - I.t) : INF.life;
     ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x0, y - 8, W * left / INF.life, 2);
-    label(narrow ? (I.go ? `РАЗОГРЕВ · поле живёт ${Math.ceil(left)} с` : 'РАЗОГРЕВ · больше света — лучше') : I.go ? `КАЧЕСТВО РАЗОГРЕВА · поле распадётся через ${Math.ceil(left)} с` : 'КАЧЕСТВО РАЗОГРЕВА · больше света — лучше', cx, y - 20, 11, [235, 240, 250], .85, 700);
+    label(narrow ? (I.go ? `РАЗОГРЕВ · поле живёт ${Math.ceil(left)} с` : 'РАЗОГРЕВ · чем больше света, тем лучше') : I.go ? `КАЧЕСТВО РАЗОГРЕВА · поле распадётся через ${Math.ceil(left)} с` : 'КАЧЕСТВО РАЗОГРЕВА · чем больше света, тем лучше', cx, y - 20, 11, [235, 240, 250], .85, 700);
     ctx.globalAlpha = 1;
   },
   // Шкала остывания (слева вверху): T в логарифме, слева горячо. Риски — где закрывается окно «сделать руками»:

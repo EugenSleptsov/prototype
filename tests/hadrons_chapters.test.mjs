@@ -85,12 +85,12 @@ test('главы «Адронов»: шар — шаг «Холода»: нук�
   assert.equal(g2.ev('Cine.q.concat(Cine.on ? [{ dur: Cine.dur, html: document.getElementById("cinein").innerHTML }] : []).find(x => x.html.includes("Глава 1 из 6")).dur'), g2.ev('CH_T_KNOWN'));
 });
 
-test('главы «Адронов»: новое понятие — стоп-кадр: первая пара рогаткой — «Пара — ещё не белое», когда руки свободны', () => {
+test('главы «Адронов»: новое понятие — стоп-кадр: первая пара рогаткой — «Пара: ещё не белое», когда руки свободны', () => {
   const g = hadrons();
   g.ev(`(() => { const S = G.stage; S.o = []; globalThis.__a = S.mk([{ col: 0, fl: 'u', anti: false }], S.C.x - 2, S.C.y); __a.age = 9;
     globalThis.__b = S.mk([{ col: 1, fl: 'u', anti: false }], S.C.x, S.C.y); __b.age = 9; __b.vx = __b.vy = 0; S.launch(__a, 8, 0); })()`);
   g.ev('Cine.clear(); Cine.tick(99)');
   g.step(20);
-  assert.equal(g.ev('Spot.on'), true); assert.equal(g.ev('Spot.txt'), 'Пара — ещё не белое');
-  assert.equal(g.ev(`Known.has('spot:Пара — ещё не белое')`), true, 'раз за игру');
+  assert.equal(g.ev('Spot.on'), true); assert.equal(g.ev('Spot.txt'), 'Пара: ещё не белое');
+  assert.equal(g.ev(`Known.has('spot:Пара: ещё не белое')`), true, 'раз за игру');
 });
