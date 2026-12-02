@@ -61,6 +61,10 @@ const CROWN = 'NH₂CH₂COOH';
 // в кадр не досыпает: её газ — водород, а недостающий C, N или O она приносит по одному из-за края, не раньше M_DRIP0 с
 // от входа и не чаще раза в M_DRIP с (раньше приток держал C ≥ 2, N ≥ 2, O ≥ 3 всегда — и неважно было, что ты принёс).
 // M_HEAVY — сколько свободных атомов в кадре считать «хватает»; M_START — стартовый набор, если уровень открыт с титула
+// M_FRAME — одна рамка (отступ от кадра-эталона) для «чего не хватает» (needEl) и «что видит закон» (autoChem): needEl считал
+// в +20, закон брал в −5 — тяжёлые висели в буфере между рамками, приток стоял, «Синтез HPO₃» не варил (REVIEW_NEON_6 «Молекулы» №3,
+// урок 129). M_PULL — течение, что несёт принесённый тяжёлый в рамку, пока он за ней; M_GIFT_IN — столько он «в пути» (считается)
+const M_FRAME = -5, M_PULL = 5, M_GIFT_IN = 8;
 const M_HEAVY = /** @type {[string, number][]} */ ([['C', 2], ['N', 2], ['O', 3], ['P', 1], ['S', 1]]), M_DRIP0 = 6, M_DRIP = 4;
 const M_START = /** @type {Record<string, number>} */ ({ C: 2, N: 2, O: 3, P: 1, S: 1 });
 // фосфат и сера в бульоне (автор 30.11: «раз есть фосфаты, значит фосфор и серу где-то надо создать»): HPO₃ — фосфат
@@ -354,7 +358,8 @@ const Mols = {
   // какого тяжёлого не хватает: чего из нужного (M_HEAVY) свободного в кадре меньше всего по доле; всего хватает — null.
   // По доле, а не по порядку: иначе C, N, O всегда шли первыми
   needEl() {
-    const one = (/** @type {string} */ el) => this.m.filter(m => m.atoms.length === 1 && m.atoms[0].el === el && inRef(m.x, m.y, 20)).length; // по кадру-эталону: отдалился — приток тот же
+    // по кадру-эталону (отдалился — приток тот же), в рамке закона; принесённый в пути — уже в счёте (иначе за ним звали следующий)
+    const one = (/** @type {string} */ el) => this.m.filter(m => !m.dead && m.atoms.length === 1 && m.atoms[0].el === el && (inRef(m.x, m.y, M_FRAME) || (m.gift != null && this.t - m.gift < M_GIFT_IN))).length;
     let best = null, bq = 1;
     for (const [el, n] of M_HEAVY) { const q = one(el) / n; if (q < bq) { bq = q; best = el; } }
     return best;
@@ -781,7 +786,7 @@ const Mols = {
     const goals = COMP.filter(x => this.res.has(x.f) && !Uni.off(this, x.f)); // выключенный «Синтез» Вселенная не варит
     if (!goals.length || (this.autoCd -= dt) > 0) return;
     this.autoCd = 2.4; // не чаще — у игрока есть время собрать своё
-    const f = this.m.filter(m => !m.dead && !m.held && m.age > 1 && !(m.hand > 0) && !(m.auto > 0) && !(this.t - (m.mineT ?? -99) < M_MINE) && this.freeSlots(m) && inRef(m.x, m.y, -5));
+    const f = this.m.filter(m => !m.dead && !m.held && m.age > 1 && !(m.hand > 0) && !(m.auto > 0) && !(this.t - (m.mineT ?? -99) < M_MINE) && this.freeSlots(m) && inRef(m.x, m.y, M_FRAME));
     // последний водород — игроку: свободных атомов H в кадре не больше M_HKEEP — Вселенная их не берёт (иначе «Синтез H₂» съедал весь
     // водород, и недостроенные каркасы оставались голыми)
     const isH = (/** @type {any} */ m) => m.atoms.length === 1 && m.atoms[0].el === 'H', hLow = this.m.filter(m => !m.dead && isH(m) && inRef(m.x, m.y, 10)).length <= M_HKEEP;
@@ -846,6 +851,8 @@ const Mols = {
       else {
         const j = 3.2 * Math.sqrt(dt); mol.vx += randn() * j; mol.vy += randn() * j; mol.w += randn() * .3 * Math.sqrt(dt); // вращение тихое: цель на прицеле не убегает
         const dr = Math.exp(-dt * .3); mol.vx *= dr; mol.vy *= dr; mol.w *= dr;
+        // принесённый тяжёлый за рамкой закона — течение несёт его внутрь (раньше висел в буфере за краем, урок 129)
+        if (mol.gift != null && mol.atoms.length === 1 && !inRef(mol.x, mol.y, M_FRAME)) { const dx = cam.x - mol.x, dy = cam.y - mol.y, d = Math.hypot(dx, dy) || 1; mol.vx += dx / d * M_PULL * dt; mol.vy += dy / d * M_PULL * dt; }
       }
       mol.x += mol.vx * dt; mol.y += mol.vy * dt; mol.a += mol.w * dt;
       mol.wp = mol.atoms.map((_, i) => this.wpos(mol, i));
@@ -1073,6 +1080,8 @@ const Mols = {
       ring(G.W / 2, G.H / 2, R, c, (.2 + .2 * (1 - k)) * al, 1.5, [6, 8]);
     }
     if (!G.prev) { hudTask(al, this.tk, 'УРОВЕНЬ 6', this.steps(), this.stars, 'Первичный бульон готов'); this.drawCount(al); }
+    // стрелки у края — к свободным тяжёлым атомам рядом за кадром (C, N, O, P, S): их не видно, а шагу они нужны (урок 129)
+    if (!G.prev && this.doneAt === null) edgeArrows(this.m.filter(m => !m.dead && m.atoms.length === 1 && m.atoms[0].el !== 'H' && m.atoms[0].el !== 'He' && inRef(m.x, m.y, 20)).map(m => [m.x, m.y, m.atoms[0].el, /** @type {RGB} */ (mixc(CHEM[m.atoms[0].el].c, [255, 255, 255], .35))]), 3);
     // облако сжимается: сколько осталось (последние M_WARN с — красным, мигает) — над лавкой, как срок звезды
     if (this.doneAt === null && !G.prev) {
       const r = Math.max(0, this.rest()), hot = r < M_WARN, y = aboveShop() - 6, w = Math.min(240, G.W * .5), f = clamp(r / this.life, 0, 1);
