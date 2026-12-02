@@ -82,6 +82,9 @@ const M_SV_UNK = .5, M_SV_UNK_MAX = 300, M_UNST = 2;
 // Окно: облако, где варится бульон, сжимается — через M_LIFE с в нём зажигается звезда, и её ультрафиолет рвёт молекулы.
 // Не успел сварить бульон — уровень кончается без бонуса (как звезда, догоревшая до цели); M_WARN — последние секунды красным.
 // 5 минут: бот, который варит бульон, с пустым переносом проходит за 140–260 с (на бедном тяжёлыми сиде — 450–480)
+// счётчик «Во Вселенной» (Counts): сколько готовых соединений каталога сейчас в мире — открытые, без H₂, не больше M_CNT строк
+// (на узком экране M_CNT_N); столбик слева вверху, а если там карточка задания (узкий экран) — под ней (урок 122)
+const M_CNT = 8, M_CNT_N = 5;
 const M_LIFE = 360, M_WARN = 30; // 300 → 360: шаг «Фосфат и сера» (урок 93)
 // испытания ★: бульон быстрее M_STAR_T с, M_STAR_HAND из 10 рогаткой, ценность M_STAR_V, M_STAR_OWN соединения с атомом твоей звезды
 const M_STAR_T = 180, M_STAR_HAND = 7, M_STAR_V = 1600, M_STAR_OWN = 3; // ценность 900 → 1600: та же планка при новой цене (обычный бульон стал ×1,8)
@@ -1067,7 +1070,7 @@ const Mols = {
       ctx.fillStyle = rgb([4, 10, 22], (.12 + .3 * (1 - k)) * al); ctx.fill('evenodd');
       ring(G.W / 2, G.H / 2, R, c, (.2 + .2 * (1 - k)) * al, 1.5, [6, 8]);
     }
-    if (!G.prev) hudTask(al, this.tk, 'УРОВЕНЬ 6', this.steps(), this.stars, 'Первичный бульон готов');
+    if (!G.prev) { hudTask(al, this.tk, 'УРОВЕНЬ 6', this.steps(), this.stars, 'Первичный бульон готов'); this.drawCount(al); }
     // облако сжимается: сколько осталось (последние M_WARN с — красным, мигает) — над лавкой, как срок звезды
     if (this.doneAt === null && !G.prev) {
       const r = Math.max(0, this.rest()), hot = r < M_WARN, y = aboveShop() - 6, w = Math.min(240, G.W * .5), f = clamp(r / this.life, 0, 1);
@@ -1078,6 +1081,33 @@ const Mols = {
     }
     hudBanner(this.banner, 'УРОВЕНЬ 6 · миллиард лет', 'Молекулы', 'собрать соединения и законы их синтеза', al, 'атомы → молекулы → первые кирпичики жизни');
     ctx.globalAlpha = 1;
+  },
+  // «Во Вселенной»: готовые соединения в мире сейчас — по каталогу (known: насыщенная молекула той же формулы и строения)
+  inWorld() {
+    /** @type {Record<string, number>} */
+    const n = {};
+    for (const mol of this.m) if (!mol.dead && mol.atoms.length > 1 && !this.freeSlots(mol)) { const c = this.known(mol); if (c) n[c.f] = (n[c.f] || 0) + 1; }
+    return n;
+  },
+  // строки счётчика: открытые соединения в порядке каталога, без H₂ (его не варят, «не в счёт»); больше max —
+  // остаются те, что сейчас есть в мире. Цвет — главного тяжёлого атома (P, S, N, O, C), осветлён: углерод на тёмном не виден
+  /** @param {number} [max] */
+  countRows(max = M_CNT) {
+    const n = this.inWorld();
+    let L = COMP.filter(x => x.f !== 'H₂' && this.found.includes(x.f));
+    if (L.length > max) L = L.filter(x => n[x.f]);
+    return L.slice(0, max).map(x => {
+      const el = ['P', 'S', 'N', 'O', 'C'].find(e => /** @type {Record<string, number>} */ (x.c)[e]) || 'H';
+      return { k: 'm:' + x.f, sym: x.f, c: /** @type {RGB} */ (mixc(CHEM[el].c, [255, 255, 255], .45)), n: n[x.f] || 0, seen: true };
+    });
+  },
+  // под #sub («облако · T ≈ 30 K»); карточка задания ближе к краю, чем ширина столбика, — под карточку (как leftTop «Частиц»)
+  /** @param {number} al */
+  drawCount(al) {
+    if (!G.started) return;
+    const narrow = G.W < 520 || G.H < 640, rows = this.countRows(narrow ? M_CNT_N : M_CNT); if (!rows.length) return;
+    const x0 = (G.W - Math.min(440, G.W - 24)) / 2, under = x0 < 170 && G.T - (G.taskAt ?? -9) < .2;
+    Counts.draw('ВО ВСЕЛЕННОЙ', rows, 16, under ? G.taskY + 14 : 56, al);
   },
   showCodex() { return false; },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub

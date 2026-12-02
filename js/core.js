@@ -976,13 +976,16 @@ const Counts = {
     ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.globalAlpha = alpha * .9; ctx.font = '600 10px system-ui,sans-serif'; ctx.fillStyle = 'rgba(220,225,240,.6)'; ctx.fillText(title, x, y);
     let cx = x + ctx.measureText(title).width + 12;
+    // столбиком числа — в колонку за самым длинным символом (формулы «Молекул»: NH₂CH₂COOH), не ближе 30 px
+    ctx.font = '600 12px system-ui,sans-serif';
+    const cw = Math.max(30, ...rows.map(R => R.seen ? ctx.measureText(R.sym).width + 8 : 0));
     rows.forEach((R, i) => {
       const { d, a } = this.note(R.k, R.n), up = d > 0, fc = R.seen && a > 0 ? mixc([235, 240, 250], up ? [140, 235, 170] : [255, 140, 120], a) : [235, 240, 250];
       const ry = line ? y : y + 16 + i * 16, sx = line ? cx : x;
       ctx.globalAlpha = alpha * (R.seen ? 1 : .45);
       ctx.font = '600 12px system-ui,sans-serif'; ctx.fillStyle = rgb(R.c, 1); ctx.fillText(R.seen ? R.sym : '?', sx, ry);
       if (!R.seen) { if (line) cx += 22; return; }
-      const nx = line ? sx + ctx.measureText(R.sym).width + 4 : x + 30;
+      const nx = line ? sx + ctx.measureText(R.sym).width + 4 : x + cw;
       ctx.font = `800 ${line ? 12 : 13}px system-ui,sans-serif`; ctx.fillStyle = rgb(fc, 1); ctx.fillText(String(R.n), nx, ry);
       const nw = ctx.measureText(String(R.n)).width;
       if (d && a > 0) { ctx.globalAlpha = alpha * a; ctx.font = '700 10px system-ui,sans-serif'; ctx.fillStyle = rgb(up ? [140, 235, 170] : [255, 140, 120], 1); ctx.fillText(up ? `+${d}` : `−${-d}`, nx + nw + 4, ry - 4 * (1 - a)); }
