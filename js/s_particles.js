@@ -603,7 +603,7 @@ const Particles = {
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
     this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { st: 0, t: 0, n: 0, cd: 0 }; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, max: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.frt = { st: 0, t: 0, n: 0, z: 0, cd: 0, s: 0, ox: 0, oy: 0, nx: 1, ny: 0, idle: 0 }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
-    this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
+    this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
     this.ep = 0; this.epDone = false; this.epGap = 0; this.gapFl = null; this.bannerFor = -1; this.banner = 99; this.epT = 0;
     this.pairs = 0; this.handSp = new Set(); this.tries = {}; this.decSeen = new Set(); this._pk = null; this.starsShown = false; this.cpOpen = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
@@ -622,7 +622,10 @@ const Particles = {
     this.tk = {}; this.stars = pickStars(this.starPool(i));
   },
   /** @param {number} x @param {number} y @param {string} txt @param {RGB} [c] @param {number} [sz] @param {number} [t] */
-  float(x, y, txt, c = [140, 220, 255], sz = 13, t = 0) { this.floats.push({ x, y, t, txt, c, sz }); Fly.from(x, y, txt); },
+  float(x, y, txt, c = [140, 220, 255], sz = 13, t = 0) { this.note(x, y, txt, c, sz, t); Fly.from(x, y, txt); },
+  // надпись без искр: ✦ в ней уже заплачены раньше (итог финала). Искры итога проматывали счётчик назад (урок 139)
+  /** @param {number} x @param {number} y @param {string} txt @param {RGB} [c] @param {number} [sz] @param {number} [t] */
+  note(x, y, txt, c = [140, 220, 255], sz = 13, t = 0) { this.floats.push({ x, y, t, txt, c, sz }); },
 
   // ---------- создание ----------
   /** @param {number} T */
@@ -662,7 +665,7 @@ const Particles = {
   srcK() { return Math.min(1, Math.PI * this.wr() ** 2 / torL(this) ** 2); },
   // тор: кванты (со следами), события и надписи — в образ у камеры
   /** @param {number} L */
-  wrap(L) { torWrap(this.p, L, (o, dx, dy) => torTrail(o.trail, dx, dy)); for (const a of [this.tracks, this.floats, this.hz, this.cz, this.hot, this.ripples]) torWrap(a, L); torWrap([this.wall], L); },
+  wrap(L) { torWrap(this.p, L, (o, dx, dy) => torTrail(o.trail, dx, dy)); for (const a of [this.tracks, this.floats, this.hz, this.cz, this.hot, this.ripples, this.perts]) torWrap(a, L); torWrap([this.wall], L); },
   // точка в кадре (не у самого детектора): закон «Свет» только что сформирован — генерацию видно глазами
   /** @returns {[number, number]} */
   viewPos() {
@@ -1483,7 +1486,7 @@ const Particles = {
     a.mate = b.mate = null; a.thrown = b.thrown = false; a.flung = b.flung = 0; a.v = b.v = undefined;
     if (!this.antiPair(a, b)) return false;
     const made = this.annihilate(a, b); this.pairs++; this.st.pairs++; this.learn.ann = true;
-    if (this.frt.st === 1) this.frtScore(made, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    if (this.frt.st === 1 && this.frtPast(a) && this.frtPast(b)) this.frtScore(made, (a.x + b.x) / 2, (a.y + b.y) / 2);
     return true;
   },
   // Эпоха 4: щит. Тянет кварки вещества к детектору, отталкивает антикварки. Заряд щита ограничен:
@@ -1601,7 +1604,8 @@ const Particles = {
   // Только сходящиеся: только что рождённая пара разлетается и друг друга не трогает; вернуть их друг к другу
   // может магнитное поле камеры (заряды закручиваются в разные стороны) или завёрнутый мир (ушла за край — вернулась с той стороны).
   annihilateMet() {
-    const f = this.p.filter(o => !o.dead && !o.calm && !o.veil && !this.isQ(o) && !o.cap && !(o.flung > 0) && o.cd <= 0 && o.born > .5 && SM[o.sp].kind !== 'nu' && SM[o.sp].kind !== 'boson');
+    const fr = this.frt.st === 1; // «Фронт» идёт: его пары ждут игрока, сами не гаснут и друг к другу не поворачивают (урок 139)
+    const f = this.p.filter(o => !o.dead && !(fr && o.frz) && !o.calm && !o.veil && !this.isQ(o) && !o.cap && !(o.flung > 0) && o.cd <= 0 && o.born > .5 && SM[o.sp].kind !== 'nu' && SM[o.sp].kind !== 'boson');
     for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
       const a = f[i], b = f[j];
       if (a.dead || b.dead || a.sp !== b.sp || a.anti === b.anti) continue;
@@ -1617,7 +1621,7 @@ const Particles = {
   /** @param {number} dt */
   attractE(dt) {
     if (!Codex.auto.has('e') || this.ep === 3) return;
-    const f = this.p.filter(o => o.sp === 'e' && !o.dead && !o.calm && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && !(o.mine > 0) && o.born >= 1 && o.cd <= 0);
+    const fr = this.frt.st === 1, f = this.p.filter(o => o.sp === 'e' && !o.dead && !(fr && o.frz) && !o.calm && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && !(o.mine > 0) && o.born >= 1 && o.cd <= 0);
     for (const a of f) {
       /** @type {Q | null} */
       let best = null, bd = E_PULL * E_PULL;
@@ -2937,7 +2941,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     W.st = 2; W.q = [];
     const rec = !this.cheated && LB.add('white', { n: LB.name(), s: W.n, t: null, d: Date.now() }).place === 0;
     fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    this.float(P.x, P.y - this.hr() - .7, `Белое: троек ${W.n} · +${W.n * WH_PAY} ✦`, GOLD, 17);
+    this.note(P.x, P.y - this.hr() - .7, `Белое: троек ${W.n} · +${W.n * WH_PAY} ✦`, GOLD, 17);
     this.float(P.x, P.y - this.hr() - .2, rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд белого') : `рекорд: ${best ? best.s : W.n}`, [255, 236, 170], 13, -.3);
     Tel.ev('fin', { k: 'white', st: 'end', n: W.n, rc: W.rc || 0, rec });
   },
@@ -2986,7 +2990,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // фронт догнал: масса есть — частица тяжелеет и плывёт медленно, поле может её взять
   /** @param {Q} o */
   frtFreeze(o) {
-    o.fzF = undefined; o.calm = false; o.v = undefined; o.p = this.meff(o) * .3; o.cd = .6;
+    o.fzF = undefined; o.frz = true; o.calm = false; o.v = undefined; o.p = this.meff(o) * .3; o.cd = .6;
     if (onScreen(...W2S(o.x, o.y), 0)) fxRing(o.x, o.y, .05, FR_C, .35, .4);
   },
   /** @param {number} dt */
@@ -3006,6 +3010,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (F.t >= FR_T && F.n > 0) { this.endFrt(); return; }
     if (F.idle > FR_IDLE && this.explain({ x: P.x, y: P.y, r: this.hr() * 1.4 }, 'Бери за фронтом', `за фронтом пары тяжёлые и медленные.\n${isTouch() ? 'держи ◉' : 'зажми'} у частицы и античастицы, отпусти:\nстолкнутся. В золотой полосе родится Z, +${FR_Z} ✦`)) F.idle = 0;
   },
+  // в счёт «Фронта» — пара, которую застудил фронт, или тело за ним: столкнул до фронта — не «за фронтом» (REVIEW_NEON_6
+  // «Частицы» №7, урок 139; раньше считалась любая аннигиляция рукой)
+  /** @param {Q} o */
+  frtPast(o) { const F = this.frt; return !!o.frz || (o.x - F.ox) * F.nx + (o.y - F.oy) * F.ny < F.s; },
   /** @param {Q[]} made @param {number} x @param {number} y */
   frtScore(made, x, y) {
     const F = this.frt, z = !!made[0] && made[0].sp === 'Z', v = z ? FR_Z : 1;
@@ -3018,7 +3026,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     for (const o of this.p) if (o.fzF != null && !o.dead) this.frtFreeze(o);
     const rec = !this.cheated && LB.add('front', { n: LB.name(), s: F.n, t: null, d: Date.now() }).place === 0;
     fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    this.float(P.x, P.y - this.hr() - .7, `Фронт: Z ×${F.z}${F.a ? `, аннигиляций ×${F.a}` : ''} · +${F.n} ✦`, GOLD, 17);
+    this.note(P.x, P.y - this.hr() - .7, `Фронт: Z ×${F.z}${F.a ? `, аннигиляций ×${F.a}` : ''} · +${F.n} ✦`, GOLD, 17);
     this.float(P.x, P.y - this.hr() - .2, rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд фронта') : `рекорд: ${best ? best.s : F.n} ✦`, [255, 236, 170], 13, -.3);
     Tel.ev('fin', { k: 'front', st: 'end', n: F.n, z: F.z, a: F.a || 0, rec });
   },
@@ -3064,7 +3072,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     C.st = 2;
     const rec = !this.cheated && LB.add('cascade', { n: LB.name(), s: C.n, t: null, d: Date.now() }).place === 0;
     fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    this.float(P.x, P.y - this.hr() - .7, `Каскад: звеньев ${C.v}, цепочка до ×${C.k} · +${C.n} ✦`, GOLD, 17);
+    this.note(P.x, P.y - this.hr() - .7, `Каскад: звеньев ${C.v}, цепочка до ×${C.k} · +${C.n} ✦`, GOLD, 17);
     this.float(P.x, P.y - this.hr() - .2, rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд каскада') : `рекорд: ${best ? best.s : C.n} ✦`, [255, 236, 170], 13, -.3);
     Tel.ev('fin', { k: 'cascade', st: 'end', n: C.n, v: C.v, len: C.k, rec });
   },
@@ -3270,7 +3278,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
       const a = f[i], b = f[j];
       if (a.dead || b.dead || a.sp !== b.sp || a.anti === b.anti) continue;
-      if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 < .3) { this.annihilate(a, b, true); this.annN = (this.annN || 0) + 1; }
+      if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 < .3) { this.annihilate(a, b, true); }
     }
   },
   // Эпоха 4: глюон в детекторе перекрашивает кварк — антицвет глюона гасит цвет кварка, кварк получает цвет глюона
@@ -4189,6 +4197,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         ctx.lineTo(hx + Math.cos(an + 2.4) * 9, hy + Math.sin(an + 2.4) * 9); ctx.lineTo(hx + Math.cos(an - 2.4) * 9, hy + Math.sin(an - 2.4) * 9); ctx.fill();
       }
     }
+    const lvT = this.lvTop();
     if (f.cap.length < 2) { wedge(sx, sy, Rg, a0, a0 + TAU * Math.max(.005, f.q), 2, 2 + 12 * f.q, FIELD_C, .6); return; }
     const kinds = f.cap.map(o => o.sp).sort().join(''), bd = this.band(f), inH = !!bd && f.E > bd[0] && f.E < bd[1];
     wedge(sx, sy, Rg, a0, a0 + TAU, 2, 14, [255, 255, 255], .08); // сколько можно набрать
@@ -4209,7 +4218,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         const an = a0 + TAU * (k - 1) / (LV_N - 1), la = an + (k === 1 ? .34 : k === LV_N ? -.34 : 0), c = Math.cos(an), s = Math.sin(an), got = (f.lv || 0) >= k;
         const xs = this.cellsAt(kinds, k), x = xs.find(v => !this.cellWhy(v, this.lvE(k), false)) || xs[0], why = x ? this.cellWhy(x, this.lvE(k), false) : '', open = !!x && !why;
         // ещё не создано то, без чего эту клетку не открыть (поколение закрыто) — ступень пустая: ни символа, ни подсказки
-        if (!x || this.cellHidden(why)) { line(sx + c * (Rg - 5), sy + s * (Rg - 5), sx + c * (Rg + 5), sy + s * (Rg + 5), [255, 255, 255], .25, 2); continue; }
+        // и выше потолка lvTop() — пустая: «4⚡ ?» звала туда, куда заряд не дойдёт (урок 139)
+        if (!x || k > lvT || this.cellHidden(why)) { line(sx + c * (Rg - 5), sy + s * (Rg - 5), sx + c * (Rg + 5), sy + s * (Rg + 5), [255, 255, 255], .25, 2); continue; }
         line(sx + c * (Rg - 8), sy + s * (Rg - 8), sx + c * (Rg + 8), sy + s * (Rg + 8), !open ? NO_C : got ? GOLD : [255, 255, 255], got || !open ? 1 : .7, 2);
         const lc = Math.cos(la), R = Rg + (Math.abs(lc) > .5 ? 42 : 24), lx = sx + lc * R, ly = sy + Math.sin(la) * R; // сбоку надпись шире — дальше от круга
         const col = !open ? NO_C : got ? GOLD : [255, 255, 255];

@@ -107,6 +107,9 @@ test('№15 (пересмотрен по просьбе игрока) ступе
   const g = field();
   const ring = () => drawn(g, `(() => { const S = G.stage, a = S.mk('ph', false, P.x + .2, P.y, 0, S.T), b = S.mk('ph', false, P.x - .2, P.y, 0, S.T); a.cap = b.cap = true;
     S.focus = { cap: [a, b], q: 0, E: 0, lv: 0, ang: 0, t: 0 }; S.drawField(400, 300, 40); S.focus = null; a.dead = b.dead = true; })()`);
+  let L0 = ring();
+  assert.ok(L0.includes('1⚡') && !L0.includes('4⚡'), `потолок 1⚡ до электрона — выше ступени пустые (урок 139): ${L0}`);
+  g.ev(`Codex.see('e'); G.stage.wall.st = 2`); // потолок снят: электрон снят, барьер пробит
   let L = ring();
   assert.ok(L.includes('4⚡'), `4⚡ в ${L}`);
   assert.ok(!/ГэВ|МэВ|√s/.test(L), `у удара нет энергии в цифрах: ${L}`);

@@ -200,7 +200,7 @@ const toEp = ep => {
 const startFin = (g, ch) => { g.ev(`G.stage.chap = ${ch}; Cine.clear(); Spot.clear()`); g.step(1); };
 // частица и античастица у детектора навстречу друг другу, √s = 2p (p = 45,6 — резонанс Z)
 const smashAt = (g, p) => g.ev(`(() => { const S = G.stage, a = S.mk('e', false, P.x, P.y, 0, ${p}), b = S.mk('e', true, P.x, P.y, Math.PI, ${p});
-  a.born = b.born = 1; const kn = S.kn; S.smash(a, b); return S.kn - kn; })()`);
+  a.born = b.born = 1; a.frz = b.frz = true; const kn = S.kn; S.smash(a, b); return S.kn - kn; })()`);
 
 test('«Фронт»: шаг после Z; после ленты — стоп-кадр; впереди фронта пары без массы, поле их не берёт; догнал — тяжелеют', () => {
   const g = toEp(1);

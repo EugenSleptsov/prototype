@@ -145,10 +145,10 @@ const Quarks = {
     if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
     // сбережённые кварки вырываются из детектора там же, где кружили, оставляя треки
-    for (const h of src) { const o = this.mk([{ col: h.col, fl: h.fl, anti: false }], h.x, h.y, h.vx, h.vy); o.age = 1; o.mine = true; o.tr = [[h.x, h.y]]; }
+    for (const h of src) { const o = this.mk([{ col: h.col, fl: h.fl, anti: false, own: true }], h.x, h.y, h.vx, h.vy); o.age = 1; o.mine = true; o.tr = [[h.x, h.y]]; }
     this.nSaved = src.length;
     // сбережённый кварк — образец: в плазме таких ×CARRY_K (того же цвета и аромата, рядом, твои); плазма растёт, если сберёг много
-    for (const h of src.slice(0, Q_OWN_MAX / CARRY_K.quarks)) for (const [x, y] of carryAt(h.x, h.y, .35, CARRY_K.quarks - 1)) { const o = this.mk([{ col: h.col, fl: h.fl, anti: false }], x, y, h.vx + randn() * .2, h.vy + randn() * .2); o.age = 1; o.mine = true; }
+    for (const h of src.slice(0, Q_OWN_MAX / CARRY_K.quarks)) for (const [x, y] of carryAt(h.x, h.y, .35, CARRY_K.quarks - 1)) { const o = this.mk([{ col: h.col, fl: h.fl, anti: false, own: true }], x, y, h.vx + randn() * .2, h.vy + randn() * .2); o.age = 1; o.mine = true; }
     this.nOwn = this.o.length;
     // итог «Частиц» решает, сколько живёт плазма: твоё вещество горячее — остынет позже (с титула — как было)
     this.heat = Math.round(Math.min(HEAT_MAX, HEAT_PER * this.nSaved)); this.coolT = Q_COOL + this.heat;
@@ -311,11 +311,15 @@ const Quarks = {
     S.miss++;
     if (S.k > 0) { this.float(o.x, o.y - .9, S.k > 1 ? `серия ×${S.k} сгорела` : 'серия сгорела', Q_NO, 14); S.k = 0; }
   },
+  // кварки плазмы из белого финала — в запас возврата; твой (q.own, из «Частиц») вернётся твоим: иначе ★ «ни один твой
+  // кварк не вымерз» засчитывалась даром (REVIEW_NEON_6 «Адроны» №10, урок 139)
+  /** @param {any} o */
+  finKeep(o) { for (const q of o.m) if (!q.w) this.finBack.push({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved, own: q.own }); },
   // белое финала ушло в счёт; кварки плазмы из него вернутся в конце финала (finEnd)
   /** @param {any} o */
   finGone(o) {
     o.dead = true;
-    for (const q of o.m) if (!q.w) this.finBack.push({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved });
+    this.finKeep(o);
     fxRing(o.x, o.y, .2, GOLD, 1.2, .5); fxFlash(o.x, o.y, .5, [255, 255, 255], .3);
   },
   // конец финала: уходящее белое — в счёт, остаток волн уходит, кварки плазмы из белого финала возвращаются
@@ -326,10 +330,10 @@ const Quarks = {
       if (!o.m.some(q => q.w)) continue;
       if (o.held) this.unhold(o);
       o.dead = true; fxFlash(o.x, o.y, .4, QCOL[o.m[0].col], .3);
-      for (const q of o.m) if (!q.w) this.finBack.push({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved });
+      this.finKeep(o);
     }
     const back = this.finBack; this.finBack = [];
-    for (const q of back) { const [x, y] = this.inDisk(.8); this.mk([q], x, y, randn() * .3, randn() * .3); }
+    for (const q of back) { const [x, y] = this.inDisk(.8); const o = this.mk([q], x, y, randn() * .3, randn() * .3); if (q.own) o.mine = true; }
     if (back.length) this.float(this.C.x, this.C.y + 1.2, `плазма восполнилась: +${back.length} кварков`, [255, 225, 190], 13);
     this.o = this.o.filter(o => !o.dead);
   },
@@ -338,7 +342,7 @@ const Quarks = {
     S.st = 2; this.finEnd();
     const rec = !this.cheated && LB.add('series', { n: LB.name(), s: S.n, t: null, d: Date.now() }).place === 0;
     fxRing(this.C.x, this.C.y, 1, GOLD, Q_R0, 1.2); Sfx.play(rec ? 'star' : 'goal');
-    this.float(this.C.x, this.C.y - 1.6, `Серия: белых ${S.w}, лучшая ×${S.best} · +${S.n} ✦`, GOLD, 17);
+    this.note(this.C.x, this.C.y - 1.6, `Серия: белых ${S.w}, лучшая ×${S.best} · +${S.n} ✦`, GOLD, 17);
     this.float(this.C.x, this.C.y - 1, rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд серии') : `рекорд: ${best ? best.s : S.n} ✦`, [255, 236, 170], 13);
     Tel.ev('fin', { k: 'series', st: 'end', n: S.n, w: S.w, best: S.best, miss: S.miss, rec });
   },
@@ -347,7 +351,7 @@ const Quarks = {
     O.st = 2; this.finEnd();
     const rec = !this.cheated && LB.add('order', { n: LB.name(), s: O.n, t: null, d: Date.now() }).place === 0;
     fxRing(this.C.x, this.C.y, 1, GOLD, Q_R0, 1.2); Sfx.play(rec ? 'star' : 'goal');
-    this.float(this.C.x, this.C.y - 1.6, `Заказ: выполнено ${O.ok} · +${O.n} ✦`, GOLD, 17);
+    this.note(this.C.x, this.C.y - 1.6, `Заказ: выполнено ${O.ok} · +${O.n} ✦`, GOLD, 17);
     this.float(this.C.x, this.C.y - 1, rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд заказа') : `рекорд: ${best ? best.s : O.n} ✦`, [255, 236, 170], 13);
     Tel.ev('fin', { k: 'order', st: 'end', n: O.n, ok: O.ok, rec });
   },
@@ -357,7 +361,8 @@ const Quarks = {
     const F = this.sr.st === 1 ? [this.sr, SR_T] : this.or.st === 1 ? [this.or, OR_T] : null; if (!F) return;
     const [X, T] = /** @type {[any, number]} */ (F), [cx, cy] = W2S(this.C.x, this.C.y), r = Q_R0 * cam.z + 8;
     if (X.t < T) arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - X.t / T), T - X.t < 5 ? [255, 170, 140] : GOLD, .6 * al, 3);
-    if (X === this.or && cy - r - 20 > 60) { const w = this.or.want; label(`заказ: ${HSYM[w]} = ${w === 'p' ? '● ● ◆' : '● ◆ ◆'}`, cx, cy - r - 16, 18, NP_C[w], .95 * al, 800); }
+    // над плазмой нет места (ПК: плазма выше кадра) — у верхнего края, под часами, на тёмной плашке (урок 139)
+    if (X === this.or) { const w = this.or.want; tag(`заказ: ${HSYM[w]} = ${w === 'p' ? '● ● ◆' : '● ◆ ◆'}`, cx, Math.max(cy - r - 16, G.W <= 700 ? (G.taskY || 0) + 30 : 96), 18, NP_C[w], .95 * al, 800); }
   },
   // точка в горячем диске (доля радиуса), подальше от уже лежащих
   inDisk(k, R0 = Q_R0) {
@@ -387,7 +392,9 @@ const Quarks = {
     for (const q of o.m) { q.x = o.x + q.lx * c - q.ly * s; q.y = o.y + q.lx * s + q.ly * c; q.vx = o.vx; q.vy = o.vy; }
     if (o.held && o.hq >= 0 && o.yk) { const q = o.m[o.hq]; q.x = o.yk[0]; q.y = o.yk[1]; } // держишь кварк пары — он у пальца, струна тянется
   },
-  float(x, y, txt, c = [140, 220, 255], sz = 14) { this.floats.push({ x, y, t: 0, txt, c, sz }); Fly.from(x, y, txt); },
+  float(x, y, txt, c = [140, 220, 255], sz = 14) { this.note(x, y, txt, c, sz); Fly.from(x, y, txt); },
+  // надпись без искр: ✦ в ней уже заплачены (итог финала), счётчик не проматывается назад (урок 139)
+  note(x, y, txt, c = [140, 220, 255], sz = 14) { this.floats.push({ x, y, t: 0, txt, c, sz }); },
   once(k, txt) { if (!this.msgs.has(k)) { this.msgs.add(k); tipMsg(this.key + ':' + k, txt); } }, // урок — раз за всю игру
   // барионы для «Ядер»: те же тела, члены — с координатами в мире
   get groups() { const g = new Map(); for (const o of this.o) if (!o.dead && isNuc(o)) g.set(o.id, o); return g; },
@@ -586,7 +593,7 @@ const Quarks = {
     this.unhold(H); H.dead = true; this.st.yank++; this.Q0 += 2;
     const m = this.mk([{ col: A.col, fl: A.fl, anti: false, w: A.w }, { col: A.col, fl, anti: true, w: A.w }], ax, ay, ux * 4, uy * 4);
     m.age = 9; m.mine = H.mine; m.byHand = true; m.src = 'hand';
-    const p = this.mk([{ col: B.col, fl: B.fl, anti: false, paid: B.paid, saved: B.saved, w: B.w }, { col: A.col, fl, anti: false, paid: A.paid, saved: A.saved, w: A.w }], bx + ux * PAIR_L / 2, by + uy * PAIR_L / 2);
+    const p = this.mk([{ col: B.col, fl: B.fl, anti: false, paid: B.paid, saved: B.saved, w: B.w, own: B.own }, { col: A.col, fl, anti: false, paid: A.paid, saved: A.saved, w: A.w, own: A.own }], bx + ux * PAIR_L / 2, by + uy * PAIR_L / 2);
     p.age = 9; p.mine = H.mine; p.byHand = H.byHand; p.hc = H.hc; p.rot = Math.atan2(-ux, uy); p.nb = .5; this.place(p);
     fxFlash(mx, my, .8, GOLD, .45); fxRing(mx, my, .3, GOLD, 1.6, .55); Sfx.play('pop');
     fxRing(ax, ay, .3, PI_C[m.pk], 1.8, .6);
@@ -650,7 +657,7 @@ const Quarks = {
   split(b, vx, vy) {
     b.dead = true; this.st.split++; this.st.strikes++;
     const s = Math.hypot(vx, vy) || 1, px = -vy / s, py = vx / s;
-    b.m.forEach((q, i) => { const k = i ? 1 : -1, o = this.mk([{ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved, w: q.w }], q.x, q.y, vx * .5 + px * k * 2.5, vy * .5 + py * k * 2.5); o.age = 9; o.mine = b.mine; o.nb = .6; });
+    b.m.forEach((q, i) => { const k = i ? 1 : -1, o = this.mk([{ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved, w: q.w, own: q.own }], q.x, q.y, vx * .5 + px * k * 2.5, vy * .5 + py * k * 2.5); o.age = 9; o.mine = b.mine; o.nb = .6; });
     fxRing(b.x, b.y, .2, [255, 255, 255], 1.6, .5); Sfx.play('pop');
     this.float(b.x, b.y - .7, 'пара разбита', [235, 235, 245], 13);
   },
@@ -701,7 +708,7 @@ const Quarks = {
       return false;
     }
     // paid — кварк уже был в оплаченной паре, saved — уже спасён за ✦: «сложил → разбил нуклоном → сложил» ✦ не печатает
-    const o = this.mk([...b.m, ...a.m].map(q => ({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved, w: q.w })), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4);
+    const o = this.mk([...b.m, ...a.m].map(q => ({ col: q.col, fl: q.fl, anti: q.anti, paid: q.paid, saved: q.saved, w: q.w, own: q.own })), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4);
     o.age = 9; o.nb = .5; o.rot = b.rot; o.mine = a.mine || b.mine || hand; o.byHand = hand || a.byHand || b.byHand;
     o.hc = hand ? this.chap : Math.max(a.hc ?? -1, b.hc ?? -1); // глава последней работы руками: пара из «Антицвета» + закон на экзамене — не «своя» (REVIEW_FABLE_5, «Адроны» №1)
     o.cold = Math.min(a.cold, b.cold); o.src = src;
@@ -1295,6 +1302,15 @@ const Quarks = {
     // курсор над готовым нуклоном — его можно взять: это шар бильярда
     else if (isNuc(o) && near && !this.warm()) { /* шар — с «Холода»: раньше зажатие тянет карту («Адроны» №6) */ ring(sx, sy, o.rad * zs + 7, [235, 235, 245], .75 * al, 1.5, [3, 4]); label('шар: зажми и бей', sx, sy + o.rad * zs + 22, 11, [235, 235, 245], .85 * al, 700); }
   },
+  // отпустил у подходящего: струна ещё тянет — видно, что она работает (раньше тела сползались сами по себе, урок 139)
+  /** @param {number} al */
+  drawReel(al) {
+    const R = this.reel; if (!R || R.a.dead || R.b.dead) return;
+    const [ax, ay] = W2S(R.a.x, R.a.y), [bx, by] = W2S(R.b.x, R.b.y), j = this.judge(R.a, R.b), k = clamp(R.t / REEL_T, 0, 1);
+    const col = (/** @type {any} */ o) => o.m.length === 2 ? mixc(QCOL[o.m[0].col], QCOL[o.m[1].col], .5) : o.m[0].anti ? QANTI[o.m[0].col] : QCOL[o.m[0].col];
+    this.tube(ax, ay, bx, by, col(R.a), col(R.b), QR * cam.z * .4, (.35 + .6 * k) * al, .5 * k, R.a.id);
+    ring(bx, by, R.b.rad * cam.z + 7, j.c, .7 * k * al, 2);
+  },
   // в руке цветное: струна к тому, что цепляется (у цели — что выйдет), неподходящее рядом — красным с причиной;
   // держишь кварк пары — натяжение до разрыва
   /** @param {any} b @param {number} al */
@@ -1316,6 +1332,7 @@ const Quarks = {
   },
   drawPlayer(al) {
     ctx.globalAlpha = al;
+    this.drawReel(al);
     this.sl.draw(al);
     this.drawShow(al);
     this.drawArrows();
@@ -1357,7 +1374,7 @@ const Quarks = {
     const z = cam.z, a = .9 * al;
     // пара «что → куда» держится, пока оба живы, на экране и подходят (Pin): не перескакивает на ближайших каждый кадр
     const live = (/** @type {any} */ o) => o && !o.dead && !o.held && !(o.fly > 0) && this.o.includes(o) && onScreen(...W2S(o.x, o.y), 0);
-    const ghost = (/** @type {any} */ from, /** @type {any} */ to, /** @type {string} */ txt, /** @type {string} */ tip) => {
+    const ghost = (/** @type {any} */ from, /** @type {any} */ to, /** @type {(f: any, t: any) => string} */ txt, /** @type {string} */ tip) => {
       const pp = Pin.get('q:' + tip, p => live(p[0]) && live(p[1]) && (tip === 'quarks:cue' ? !!(from && to) : fits(p[0], p[1])), () => from && to ? [from, to] : null);
       if (!pp || !Tips.ok(tip)) return;
       [from, to] = pp;
@@ -1365,7 +1382,7 @@ const Quarks = {
       if (!onScreen(fx, fy, 0) || !onScreen(tx, ty, 0)) return;
       ring(fx, fy, from.rad * z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * a, 2);
       if (isNuc(from)) ghostSling(fx, fy, tx, ty, al); else ghostLead(fx, fy, tx, ty, al); // шар — рогаткой, цветное — ведут
-      tipLine(txt, al);
+      tipLine(txt(from, to), al); // текст — о той паре, на которую показывает призрак (Pin держит прежнюю, урок 139)
     };
     const fits = (/** @type {any} */ x, /** @type {any} */ y) => x !== y && this.judge(x, y).ok;
     if (this.handN === 0) { // не shots: «?» обнуляет броски — призрак показывал бы базовый бросок вместо удара нуклоном («Адроны» №7)
@@ -1373,16 +1390,16 @@ const Quarks = {
       const pr = this.nearBody(o => o.kind === 'pair' && !o.m.some(q => HEAVY[q.fl]));
       const q = pr ? this.nearBody(o => o.kind === 'q' && fits(o, pr), pr.x, pr.y) : this.nearBody(o => o.kind === 'q' && !HEAVY[o.m[0].fl]);
       const to = pr || (q && this.nearBody(o => o.kind === 'q' && fits(q, o), q.x, q.y));
-      ghost(q, to, pr ? `паре нужен ${Q_COLN[this.missing(pr)[0]]}: веди его к паре` : 'зажать кварк и вести к другому цвету: струна стянет', pr ? 'quarks:pair' : 'quarks:sling');
+      ghost(q, to, (f, t) => t.kind === 'pair' ? `паре нужен ${Q_COLN[this.missing(t)[0]]}: веди его к паре` : 'зажать кварк и вести к другому цвету: струна стянет', pr ? 'quarks:pair' : 'quarks:sling');
     } else if (this.st.mesons === 0 && this.antiIn) {
       const aq = this.nearBody(o => o.kind === 'aq'), q = aq && this.nearBody(o => o.kind === 'q' && fits(aq, o), aq.x, aq.y);
-      ghost(aq, q, `полый кружок: антикварк, веди к ${Q_COLD[aq ? aq.m[0].col : 0]} кварку`, 'quarks:anti');
+      ghost(aq, q, f => `полый кружок: антикварк, веди к ${Q_COLD[f.m[0].col]} кварку`, 'quarks:anti');
     } else if (this.st.cueQ === 0 && !this.warm()) {
       // нуклон — шар: сбить им ближний цветной
       // замерзающий рядом — первым: его рукой уже не взять, только сбить обратно в тепло
       // цель — только та, куда прямой бросок и правда доходит и не губит её (REVIEW_DESIGN §5 п. 10: у борта шар отражается)
       const c = this.cueShow(), nu = c && c.nu, q = c && c.q;
-      ghost(nu, q, c && c.cold ? 'мёрзнет, рукой не взять: сбей шаром в тепло' : 'нуклон как шар: сбей им кварк', 'quarks:cue');
+      ghost(nu, q, (f, t) => this.inCold(t) ? 'мёрзнет, рукой не взять: сбей шаром в тепло' : 'нуклон как шар: сбей им кварк', 'quarks:cue');
     }
     const it = this.shopItems()[0];
     pointAt(it && this.bal() >= it.c ? document.querySelector('#shop button.pri.ok') : null);

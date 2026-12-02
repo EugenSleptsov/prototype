@@ -143,6 +143,7 @@ interface Q {
   /** родился во вспышке «Ливня» (время мира) — гаснет через FC_LIFE */ fcB?: number;
   /** летит в барьер (calm поставил барьер) */ wallC?: boolean;
   /** «Фронт»: без массы впереди фронта (время рождения) */ fzF?: number;
+  /** пара застужена фронтом «Фронта» (frtFreeze) */ frz?: boolean;
   /** «Каскад»: звено цепочки, рождённой финалом (осколки медленнее) */ csL?: boolean;
   /** след, в котором родился (звено цепочки распадов) */ trk?: Track;
   /** струя первого глюона, которую не исследовать: гаснет */
@@ -310,7 +311,6 @@ interface ParticlesState {
   tk: TaskPanel;
   stars: Star[];
   wave?: Wave;
-  annN?: number;
   /** исследование для текущего шага задания (кэш на кадр) */
   _pk: string | null | undefined; cxg: { sp: string, st: number, law?: string } | null; starsShown: boolean; lepDone: boolean; /** «Асимметрия» уже была в лавке эпохи 4 */ cpOpen: boolean;
 }
