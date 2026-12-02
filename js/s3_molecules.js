@@ -440,6 +440,12 @@ const Mols = {
     const k = ckey(this.counts(mol)), pc = this.piece(mol);
     return COMP.find(x => ckey(x.c) === k && (!SK[x.f] || partOf(x.f, pc))) || null;
   },
+  // соединение каталога у молекулы — с кешем до перемены состава или связей (draw спрашивает каждый кадр)
+  /** @param {any} mol */
+  known(mol) { const k = mol.atoms.length * 1000 + mol.bonds.length; if (mol.idK !== k) { mol.idK = k; mol.idC = this.ident(mol); } return mol.idC; },
+  // подпись над насыщенной: как в каталоге, шаге и всплывающих (HPO₃), а не по Хиллу (HO₃P — игрок думал, фосфат не опознан)
+  /** @param {any} mol */
+  tag(mol) { const c = this.known(mol); return c ? c.f : this.formula(mol); },
   formula(mol) { // порядок Хилла: C, H, затем по алфавиту
     const c = this.counts(mol), keys = Object.keys(c).sort((a, b) => {
       const o = k => k === 'C' ? 0 : k === 'H' && c.C ? 1 : 2; return o(a) - o(b) || a.localeCompare(b);
@@ -475,10 +481,13 @@ const Mols = {
     const hb = host.hb || 0; let own = !src ? src : hb * 2 >= hb + (host.ab || 0) ? 'hand' : 'auto';
     if (own === 'auto' && hb > 0 && this.st.soupU >= M_SOUP_UNI) own = 'hand';
     if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `тяжёлые молекулы в бульон, ценность: тяжёлые атомы × связи. Нужно ${M_SOUP}, законы сварят до ${M_SOUP_UNI}`);
-    if (heavy(cp) && own === 'auto' && this.st.soupU < M_SOUP_UNI && this.st.soup < M_SOUP) {
+    // фосфат и сера нужны шагу и остовам «Органики» — в бульон всегда, сверх M_SOUP и доли Вселенной: иначе бульон, набравший
+    // 10 до фосфата, запирал шаг «Фосфат и сера» (автор: «HPO3 я создал, но не засчитывается»; урок 121)
+    const must = cp.f === PHOS || cp.f === SULF;
+    if (heavy(cp) && own === 'auto' && (must || (this.st.soupU < M_SOUP_UNI && this.st.soup < M_SOUP))) {
       this.st.soupU++; sv = this.toSoup(host, cp, 'auto');
       if (this.st.soupU === M_SOUP_UNI) tipMsg('mols:soupU', `Законы сварили ${M_SOUP_UNI} из ${M_SOUP}: остальное рогаткой`);
-    } else if (heavy(cp) && own === 'hand' && this.st.soup < M_SOUP) sv = this.toSoup(host, cp, 'hand'); // рукой — в бульон с первой молекулы, и до закона (ответ автора, REVIEW_FABLE_5 §5 в. 6)
+    } else if (heavy(cp) && own === 'hand' && (must || this.st.soup < M_SOUP)) sv = this.toSoup(host, cp, 'hand'); // рукой — в бульон с первой молекулы, и до закона (ответ автора, REVIEW_FABLE_5 §5 в. 6)
     if (unk) { if (src === 'hand' || sv) this.float(x, y - 10, sv ? `${cp.f} · бульон +${sv}` : cp.f, [175, 185, 205], 12); return; }
     Codex.note('m:' + cp.f);
     if (!this.found.includes(cp.f)) {
@@ -966,7 +975,7 @@ const Mols = {
       const [cx, cy] = W2S(mol.x, mol.y); if (!onScreen(cx, cy, mol.R * z + 20)) continue;
       const ka = appear(mol.age), a = al * ka, sat = !this.freeSlots(mol) && mol.atoms.length > 1;
       const pts = mol.wp.map(p => W2S(p[0], p[1]));
-      if (sat && this.ident(mol)) glow(cx, cy, mol.R * z * 1.4, [140, 235, 170], .12 * a); // готовое соединение
+      if (sat && this.known(mol)) glow(cx, cy, mol.R * z * 1.4, [140, 235, 170], .12 * a); // готовое соединение
       const seen = new Map();
       for (const [i, j] of mol.bonds) {
         const key = Math.min(i, j) * 999 + Math.max(i, j), n = this.order(mol, i, j), k = seen.get(key) || 0; seen.set(key, k + 1);
@@ -990,7 +999,7 @@ const Mols = {
         }
         if (r > 9) label(at.el, sx, sy, Math.max(9, r * .5), at.el === 'H' ? [40, 40, 50] : [255, 255, 255], .85 * a);
       });
-      if (sat) label(this.formula(mol), cx, cy - mol.R * z - 8, 11, [190, 235, 210], .75 * a, 700);
+      if (sat) label(this.tag(mol), cx, cy - mol.R * z - 8, 11, [190, 235, 210], .75 * a, 700);
       if (mol.held) ring(cx, cy, mol.R * z + 6, GOLD, .9 * al, 2);
     }
     if (this.ignite >= 0) { // облако сжалось: в центре зажглась звезда, её свет заливает бульон
