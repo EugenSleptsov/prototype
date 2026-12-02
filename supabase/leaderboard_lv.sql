@@ -5,6 +5,6 @@
 alter table public.scores add column if not exists lv integer[];
 alter table public.scores drop constraint if exists lv_plausible;
 alter table public.scores add constraint lv_plausible check (
-  lv is null or (board = 'run' and cardinality(lv) between 1 and 7 and 0 <= all(lv) and 200000 >= all(lv))
+  lv is null or (board = 'run' and cardinality(lv) between 1 and 8 and 0 <= all(lv) and 200000 >= all(lv))
 );
 notify pgrst, 'reload schema'; -- чтобы REST сразу увидел новый столбец

@@ -1,6 +1,6 @@
 "use strict";
-const STAGES = [Particles, Quarks, Nuclei, Stars, Atoms, Mols, Orgs];
-const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Протоклетки', 'Клетки', 'Организмы'];
+const STAGES = [Particles, Quarks, Nuclei, Stars, Atoms, Mols, Orgs, Rna];
+const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
 const TRANS_DUR = 3, CTL_T = 15; // CTL_T — сколько секунд в первый визит видна строка управления
 // Управление — окном по кнопке (заставка: «Управление» сверху; игра: ☰ → «Управление», K), а не списком на заставке
 // (просьба игрока 29.11: на первом экране — только «Начать» и уровни). Детектор «Частиц» — значок жеста и что он делает
@@ -87,6 +87,7 @@ const heirOf = st => {
   if (st.key === 'stars') h.o = st.o.filter(o => !o.dead && o.Z >= 1).map(o => ({ ...at(o), Z: o.Z, mine: !!o.mine }));
   if (st.key === 'atoms') h.ions = st.ions.filter(io => !io.dead && io.ne >= io.Z).map(io => ({ ...at(io), Z: io.Z, ne: io.ne, dn: !!io.dn, mine: !!io.mine })); // в химию идут только нейтральные
   if (st.key === 'molecules') h.soupList = st.soupList.map(s => ({ f: s.f }));
+  if (st.key === 'organics') h.frozen = st.frozen || st.count(); // застывший бульон: нуклеотиды по буквам, кривые, остаток
   return h;
 };
 // снимок → то, что enter(prev) читает у прошлого уровня (массив groups читается через .values(), как Map)

@@ -46,7 +46,7 @@ const Online = {
     const body = { board, name: this.name(), score: Math.round(score), secs: secs == null ? null : Math.round(secs), v: ONLINE.v };
     const post = (/** @type {Record<string, unknown>} */ b) => this.req('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(b) }).then(() => true, () => false);
     if (!(lv && await this.hasLv())) return post(body);
-    // база со старой проверкой (lv до 6 уровней, до supabase/organics_fix.sql) не примет строку из 7 — тогда хотя бы сумма
+    // база со старой проверкой (lv до 7 уровней, до supabase/rna_fix.sql) не примет строку из 8 — тогда хотя бы сумма
     return await post({ ...body, lv }) || post(body);
   },
   /** очки одного уровня — в level_scores; true — принято @param {string} lvl @param {number} score @param {number} secs @param {number} stars */
@@ -82,7 +82,7 @@ const Online = {
 // по этот (кто впереди к концу «Ядер»). Сортировка — по выбранному столбцу; золото — лучший в столбце.
 // В браузере — все свои забеги; в общей таблице — лучший забег каждого игрока по выбранному столбцу.
 /** @typedef {{ n: string, lv: (number | null)[] | null, s: number, t: number | null, d: number }} RunRow */
-const MX_LV = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика'], MX_AB = ['Част', 'Адр', 'Ядра', 'Звёзд', 'Атом', 'Мол', 'Орг'];
+const MX_LV = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК'], MX_AB = ['Част', 'Адр', 'Ядра', 'Звёзд', 'Атом', 'Мол', 'Орг', 'РНК'];
 const MX_SUM = MX_LV.length, MX_TOP = 10, MX_KEEP = 10;
 const Runs = {
   /** свои забеги и старые суммы (до матрицы — без уровней) @returns {RunRow[]} */

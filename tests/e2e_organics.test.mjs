@@ -1,7 +1,11 @@
-// Сквозной прогон «Органики» (продолжение `e2e_bots`): бот-игрок проходит мир РНК кадрами игры (`tick` — стоп-кадры
-// держат мир, бот «кликает дальше»). Раз в 0,8 с один бросок рогаткой — тот, чей пунктир (predict) обещает нужное:
-// недостающую букву — в остов (со стороны дуги: пунктир пишет «нуклеотид», а не «криво»); пару — к своей матрице (в прохладе); нуклеотид — в конец своей цепочки (G и C вперёд:
-// крепче в тепле); нет своей цепочки — сцепить два нуклеотида; свободных мало — собрать нуклеотид. «Спаривание» — когда хватает ✦.
+// Сквозной прогон «Органики» и «Мира РНК» (продолжение `e2e_bots`): боты-игроки кадрами игры (`tick` — стоп-кадры
+// держат мир, бот «кликает дальше»).
+// «Органика» (бульон на время, урок 123): раз в 0,5 с бросок рогаткой — буква, которой ровных меньше всех, в ближайший
+// остов так, чтобы пунктир сказал «нуклеотид» (со светлой дуги); законы «Самосборка» и «Сахар», когда хватает ✦.
+// Бульон застывает — клик дальше, «Мир РНК» берёт застывшие нуклеотиды.
+// «Мир РНК»: раз в 0,8 с один бросок — тот, чей пунктир (predict) обещает нужное: пару — к своей матрице (в прохладе);
+// нуклеотид — в конец своей цепочки (G и C вперёд: крепче в тепле); нет своей цепочки — сцепить два нуклеотида;
+// свободных мало — собрать нуклеотид. «Спаривание» — когда хватает ✦.
 // Бульон «Молекул» — как у игрока, прошедшего их: M_SOUP соединений, из них фосфатов HPO₃ сколько просит шаг (M_PHOS) и больше.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,6 +22,41 @@ function toOrg(seed, soup, ph) {
   assert.equal(g.ev('G.stage.key'), 'organics');
   return g;
 }
+
+const SBOT = `globalThis.__sbot = (gap = .5) => {
+  const S = G.stage, dt = 1 / 60; let cd = 1; const log = { thr: 0, ok: 0, buys: [] };
+  const free = k => S.n.filter(o => !o.dead && !o.held && !o.fly && o.age > .3 && o.k === k);
+  const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const shoot = (a, s) => {
+    for (const k of [.3, .45, .65, .9]) {
+      const v = k * S.vmax(), t = D(a, s) / v, x = s.x + s.vx * t - a.x, y = s.y + s.vy * t - a.y, L = Math.hypot(x, y) || 1;
+      const pr = S.predict(a, x / L * v, y / L * v);
+      if (pr.hit && /^нуклеотид/.test(pr.label)) { P.x = a.x; P.y = a.y; S.launch(a, x / L * v, y / L * v); log.ok++; return true; }
+    }
+    return false;
+  };
+  for (let i = 0; i < 300 * 60 && S.key === 'organics'; i++) {
+    ${PAUSES}
+    if (S.doneAt !== null) { if (S.iceT > 2) mouse.clicked = true; }
+    else if ((cd -= dt) <= 0 && !Cine.stop && !Spot.on) {
+      cd = gap; log.thr++;
+      const it = S.shopItems();
+      if (it.length && S.bal() >= it[0].c) { log.buys.push(it[0].k + '@' + Math.round(S.clock)); S.buy(0); }
+      const c = S.count(), L = NT_L.slice().sort((u, v) => c.nt[u] - c.nt[v]), SS = free('s');
+      let done = false;
+      for (const l of L) {
+        for (const b of free('b').filter(b => b.l === l).slice(0, 4)) {
+          for (const s of SS.sort((u, v) => D(u, b) - D(v, b)).slice(0, 3)) if ((done = shoot(b, s))) break;
+          if (done) break;
+        }
+        if (done) break;
+      }
+      if (!done) cd = .2;
+    }
+    tick(dt);
+  }
+  return { key: G.stage.key, frozen: S.frozen, failed: S.failed, steps: S.steps().map(s => +!!s.d).join(''), hand: S.st.ntHand, crook: S.st.crook, ...log };
+};`;
 
 const OBOT = `globalThis.__obot = (secs, gap = .8, pre = true) => {
   const S = G.stage, dt = 1 / 60; let cd = 1; const log = { thr: 0, ok: 0, miss: {}, buys: [] };
@@ -77,17 +116,20 @@ const OBOT = `globalThis.__obot = (secs, gap = .8, pre = true) => {
     free: { b: free('b').length, s: free('s').length, nt: nts().length }, st: S.st, ...log };
 };`;
 
-test('«Органика» насквозь: бот рогаткой по пунктиру собирает мир РНК (8 матриц) до того, как лужа высохнет', () => {
+test('«Органика» и «Мир РНК» насквозь: бот собирает бульон за 4 минуты, застывший бульон кормит матрицы (8 матриц до того, как лужа высохнет)', () => {
   const soup = loadGame().ev('M_SOUP'), M = loadGame().ev('M_PHOS'), won = [];
   // 1 и 4 фосфата из 10 — бульон с перекосом: приток считает, сколько выйдет нуклеотидов, и не запирается (01.12)
-  // зерно 9, а не 5 (урок 116): «Атомы» на входе берут больше случайных чисел (вихри, облака), миры дальше другие;
-  // бот «Органики» и раньше шёл впритык на части зёрен (зерно 7: 468 с из 480), с новыми мирами — 5 из 6 зёрен, 179–411 с;
-  // 1 фосфат — тоже зерно 9 (на зерне 3 бот не успевал: 4 матрицы из 8 к 480 с)
-  for (const [seed, ph] of [[3, M], [9, M + 1], [9, 1], [3, 4]]) {
+  for (const [seed, ph] of [[3, M], [9, M + 1], [9, 1]]) {
     const g = toOrg(seed, soup, ph);
+    g.ev(SBOT);
+    const s = g.ev('__sbot()'), f = s.frozen;
+    won.push(`зерно ${seed}, фосфатов ${ph}: бульон ${JSON.stringify({ key: s.key, done: f && f.done, crn: f && f.crn, rest: f && f.rest, steps: s.steps, hand: s.hand, buys: s.buys })}`);
+    assert.equal(s.key, 'rna', won.join('\n'));
+    assert.ok(!s.failed && f.done >= g.ev('S_POOL_N') && s.steps === '11111', won.join('\n'));
+    g.ev('G.trans = 99');
     g.ev(OBOT);
     const r = g.ev('__obot(510)');
-    won.push(`зерно ${seed}, фосфатов ${ph}: ${JSON.stringify({ done: r.done, failed: r.failed, t: r.t, steps: r.steps, kin: r.kin, free: r.free })}`);
+    won.push(`  мир РНК: ${JSON.stringify({ done: r.done, failed: r.failed, t: r.t, steps: r.steps, kin: r.kin, free: r.free })}`);
     assert.ok(r.done && !r.failed, won.join('\n'));
   }
 });

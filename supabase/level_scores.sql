@@ -5,7 +5,7 @@
 
 create table if not exists public.level_scores (
   id         bigint generated always as identity primary key,
-  lvl        text        not null check (lvl in ('particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules', 'organics')),
+  lvl        text        not null check (lvl in ('particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules', 'organics', 'rna')),
   name       text        not null check (char_length(name) between 1 and 24 and name !~ '[<>]'),
   score      integer     not null check (score between 0 and 200000), -- очки уровня (шаги, ★, бонус за уровень)
   secs       integer     check (secs between 0 and 7200),              -- часы уровня, с

@@ -21,7 +21,7 @@ begin
     greatest(0, least(2000000000, coalesce(tel_num(e->'n'), 0)))::integer,
     tel_clamp(tel_num(e->'ms'), 0, 2000000000)::integer,
     e->>'ev',
-    case when e->>'lvl' in ('particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules', 'organics') then e->>'lvl' end,
+    case when e->>'lvl' in ('particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules', 'organics', 'rna') then e->>'lvl' end,
     tel_clamp(tel_num(e->'step'), -1, 99)::smallint,
     tel_clamp(tel_num(e->'lt'), -1, 100000)::real,
     case when jsonb_typeof(e->'d') = 'object' and pg_column_size(e->'d') <= 4096 then e->'d'

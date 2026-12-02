@@ -113,7 +113,7 @@ function rimPos(m, z) {
 // Перенос между уровнями (автор 30.11: «создали не один атом, и он стал всего одним материалом, а нужно количество,
 // существенное по здравому смыслу»). Сделанное на прошлом уровне — образец, а не штука: каждый масштаб крупнее прошлого,
 // и на следующем уровне сделанного становится ×CARRY_K[key] — рядом с ним, твоё. Фон Вселенной добирает только остаток.
-const CARRY_K = /** @type {Record<string, number>} */ ({ quarks: 2, nuclei: 3, stars: 2, atoms: 2, molecules: 3, organics: 6 });
+const CARRY_K = /** @type {Record<string, number>} */ ({ quarks: 2, nuclei: 3, stars: 2, atoms: 2, molecules: 3, organics: 6, rna: 1 });
 /** k копий вокруг точки: [[x, y]…] в пределах r @param {number} x @param {number} y @param {number} r @param {number} k */
 const carryAt = (x, y, r, k) => Array.from({ length: Math.max(0, k) }, () => { const a = Math.random() * TAU, d = r * (.4 + .6 * Math.random()); return [x + Math.cos(a) * d, y + Math.sin(a) * d]; });
 /** Точка в кадре будущего масштаба z1, но за краем нынешнего: туда Вселенная кладёт вещество заранее,
