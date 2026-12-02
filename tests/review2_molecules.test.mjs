@@ -104,7 +104,7 @@ test('ревью CO₂: Вселенная достраивает начатое
       const c = S.newMol('C', P.x, P.y), o = S.newMol('O', P.x + 30, P.y); c.age = o.age = 2;
       if (!S.merge(c, 0, 0, o, 0, 1, 'auto', 2)) throw new Error('C=O не встало');
       S.m = S.m.filter(m => !m.dead); const co = S.m[0]; co.vx = co.vy = co.w = 0;
-      const o2 = S.newMol('O', co.x - 120, co.y); o2.age = 2; o2.w = 0; })()`);
+      const o2 = S.newMol('O', co.x - 120, co.y); o2.age = 2; o2.w = 0; S.autoCd = 0; })()`); // первая попытка сразу: O у края кадра, и тепловое движение уносило его за край раньше (зависело от зерна)
     assert.equal(g.ev(`G.stage.m.map(m => G.stage.formula(m)).sort().join(' ')`), 'CO O');
     for (let i = 0; i < 60 * 25 && !g.ev(`G.stage.found.includes('CO₂')`); i++) g.ev('update(1 / 60)');
     assert.ok(g.ev(`G.stage.found.includes('CO₂')`), `сид ${seed}: O=C=O достроен`);

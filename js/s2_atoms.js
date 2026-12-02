@@ -40,7 +40,20 @@ const BK_CAP = 30, BK_START = 8, BK_FLY = .4, BK_R = 34;
 // рассыпалась впустую (замер бота)
 const HF_R = 3.2, SEAT_T = .3, HF_VMAX = 36, HF_DRAG = 3, HF_STOP = 1.5;
 const REC_RATE = 4; // «Рекомбинация»: столько электронов в секунду Вселенная сажает на ионы H и He сама (пока нейтральных меньше REC_TOP)
-const ION_DRAG = .6; // торможение ионов в туманности (1/с)
+// Течения туманности (автор 02.12, урок 116: «не нравится, что все атомы статичны»): по тору — вихри (FLOW_V — скорость на
+// радиусе вихря, их по одному на FLOW_A единиц площади тора, радиус VORT_R), ион тянется к скорости течения за 1/FLOW_K с.
+// Голый ион горячий — мечется (дрожь ION_JIT + ION_HOT·Q/Z), одетый спокоен и в кадре липнет к одетым соседям
+// (ближе CLUMP_R — тянет с CLUMP_A, ближе CLUMP_MIN — отталкивает): туманность кучкуется туда, где соберутся молекулы
+const FLOW_V = .9, FLOW_K = 1.2, FLOW_A = 1500, VORT_R = [6, 9], ION_JIT = .25, ION_HOT = .9, CLUMP_R = 2.5, CLUMP_A = .3, CLUMP_MIN = 1.2;
+// Электронные облака (автор 02.12: «в этих зонах больше электронов, но их надо искать по карте»): до CLOUD_N пятен
+// холодных медленных (CLOUD_V) электронов радиуса CLOUD_R; в облаке запас CLOUD_RES, на виду живут до CLOUD_LIVE разом.
+// Облако плывёт с течением; истощилось — гаснет, новое — через CLOUD_GAP с на CLOUD_D от тебя (за кадром).
+// «Чутьё облаков» (CLOUD_COST ✦) — стрелки у края к облакам; без него облако ищут глазами
+const CLOUD_N = 3, CLOUD_RES = [30, 40], CLOUD_LIVE = 14, CLOUD_R = 3.5, CLOUD_V = 1.2, CLOUD_GAP = [30, 45], CLOUD_D = [25, 55], CLOUD_COST = 20;
+const CLOUD_C = [150, 225, 255];
+// Волна УФ (урок 116): УФ туманности гаснет к ~88-й секунде, и поздний уровень был без угрозы. С UVW_T0 с, раз в UVW_GAP с,
+// вспыхивает соседняя звезда: UVW_WARN с мигает край, откуда придёт, потом UVW_N параллельных лучей поперёк кадра за UVW_DUR с
+const UVW_T0 = 75, UVW_GAP = [35, 50], UVW_WARN = 3, UVW_N = 12, UVW_DUR = 1;
 const A_SPARSE = .7; // в кадре меньше этой доли обычного числа ионов — пустота: недостающие считаются голыми
 const REC_TOP = .8; // «Рекомбинация» нейтрализует сама лишь до этой доли (цель уровня — атомы для молекул, урок 82)
 const A_REFM = 4; // доля нейтральных — по ионам кадра-эталона и ещё на столько за его краем (там ионы есть, но не видны)
@@ -142,7 +155,7 @@ const Atoms = {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
-    this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0 };
+    this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0, sense: 0 };
     this.hfs = []; this.fe = []; this.recT = 0; // горсти в полёте; электроны горсти, что летят к своему иону; накопитель закона
     // scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
     this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, ups: 0, knocked: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set();
@@ -206,6 +219,83 @@ const Atoms = {
     this.eForge = Math.min(E_FORGE, G.eRes || 0);
     this.bk.n = Math.min(this.cap(), BK_START + this.eForge);
     this.stars = pickStars(this.starPool());
+    // течения: вихри по всему тору (один — у места сверхновой: движение видно сразу), чередуя направление
+    const nv = Math.max(4, Math.round(L * L / FLOW_A));
+    this.vort = Array.from({ length: nv }, (_, i) => ({ x: i ? this.zc.x + rnd(-L / 2, L / 2) : this.zc.x + rnd(-4, 4), y: i ? this.zc.y + rnd(-L / 2, L / 2) : this.zc.y + rnd(-4, 4), r: rnd(VORT_R[0], VORT_R[1]), s: (i % 2 ? -1 : 1) * FLOW_V }));
+    this.motes = []; // пылинки течения: показывают, куда несёт
+    // облака: первое — недалеко от старта (на краю кадра), два — далеко по карте
+    this.clouds = []; this.cloudT = rnd(CLOUD_GAP[0], CLOUD_GAP[1]); this.cl = { got: 0, seen: 0 };
+    this.addCloud(rnd(8, 10)); for (let i = 1; i < CLOUD_N; i++) this.addCloud(rnd(CLOUD_D[0], CLOUD_D[1]));
+    this.wave = null; this.waveAt = UVW_T0; this.waves = 0;
+  },
+  // ---------- течения ----------
+  /** скорость течения в точке: сумма вихрей (по тору), у каждого пик FLOW_V на его радиусе @param {number} x @param {number} y @returns {[number, number]} */
+  flow(x, y) {
+    let fx = 0, fy = 0; const L = torL(this);
+    for (const v of this.vort) {
+      const dx = torD(x - v.x, L), dy = torD(y - v.y, L), d2 = dx * dx + dy * dy, r2 = v.r * v.r;
+      if (d2 > 9 * r2) continue;
+      const k = v.s * Math.exp(.5 - d2 / (2 * r2)) / v.r; fx -= dy * k; fy += dx * k;
+    }
+    return [fx, fy];
+  },
+  // пылинки течения у камеры: живут несколько секунд, несутся вихрями — видно, куда несёт ионы
+  /** @param {number} dt */
+  tickMotes(dt) {
+    const [hw, hh] = halfView();
+    for (const m of this.motes) { const [fx, fy] = this.flow(m.x, m.y); m.vx = fx; m.vy = fy; m.x += fx * dt; m.y += fy * dt; m.t += dt; }
+    this.motes = this.motes.filter(m => m.t < m.life && inView(m.x, m.y, 1));
+    while (this.motes.length < 70) this.motes.push({ x: cam.x + rnd(-hw, hw), y: cam.y + rnd(-hh, hh), vx: 0, vy: 0, t: 0, life: rnd(3, 6) });
+  },
+  // ---------- электронные облака ----------
+  /** новое облако на расстоянии d от лукошка @param {number} d */
+  addCloud(d) {
+    const a = Math.random() * TAU;
+    this.clouds.push({ x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, r: CLOUD_R, res: Math.round(rnd(CLOUD_RES[0], CLOUD_RES[1])), age: 0, gone: -1, ph: Math.random() * TAU });
+  },
+  /** сколько электронов облака сейчас летает в нём @param {any} c */
+  cloudLive(c) { let n = 0; for (const e of this.el) if (e.cl === c && !e.dead) n++; return n; },
+  /** облака: плывут с течением, на виду держат CLOUD_LIVE электронов из запаса; истощилось — гаснет, новое — по карте @param {number} dt @param {boolean} live */
+  tickClouds(dt, live) {
+    for (const c of this.clouds) {
+      c.age += dt; const [fx, fy] = this.flow(c.x, c.y); c.x += fx * dt; c.y += fy * dt;
+      if (c.gone >= 0) { c.gone += dt; continue; }
+      const near = inView(c.x, c.y, c.r + 4), n = this.cloudLive(c);
+      if (!near) { for (const e of this.el) if (e.cl === c && !e.dead) { e.dead = true; c.res++; } continue; } // ушло из виду — электроны вернулись в запас
+      let k = n;
+      for (; k < CLOUD_LIVE && c.res > 0 && live; k++) {
+        c.res--; const a = Math.random() * TAU, rr = c.r * Math.sqrt(Math.random()), h = Math.random() * TAU;
+        this.el.push({ x: c.x + Math.cos(a) * rr, y: c.y + Math.sin(a) * rr, vx: Math.cos(h) * CLOUD_V, vy: Math.sin(h) * CLOUD_V, k: 1, slow: 0, brk: 0, by: null, age: 0, cl: c });
+      }
+      if (c.res <= 0 && !k) { c.gone = 0; if (live && inView(c.x, c.y, 0)) { this.float(c.x, c.y, 'облако истощилось', CLOUD_C, 12); this.once('cloudGone', `Облако истощилось. Новое ищи по карте${this.up.sense ? '' : ': в лавке есть «Чутьё облаков»'}`); } }
+      // впервые на виду — новое понятие (после первой горсти: раньше идёт обучение сети и горсти, одно понятие за раз)
+      if (live && this.caps.hand > 0 && inView(c.x, c.y, -1)) { this.cl.seen = 1; this.spot(c, 'Электронное облако', 'здесь холодные медленные электроны:\nсеть берёт их пачкой. Облако истощится,\nновое ищи по карте', c.r, () => c.gone < 0); }
+    }
+    this.clouds = this.clouds.filter(c => c.gone < 1.5);
+    if (this.clouds.filter(c => c.gone < 0).length < CLOUD_N && (this.cloudT -= dt) <= 0) { this.cloudT = rnd(CLOUD_GAP[0], CLOUD_GAP[1]); this.addCloud(rnd(CLOUD_D[0], CLOUD_D[1])); }
+  },
+  // ---------- волна УФ ----------
+  /** вспышка соседней звезды: предупреждение у края, потом лучи поперёк кадра @param {number} dt */
+  tickWave(dt) {
+    if (!this.wave) {
+      if (this.clock < this.waveAt) return;
+      const a = Math.random() * TAU, W0 = this.wave = { a, t: 0, k: 0 }; this.waves++;
+      // пятно — у края экрана с той стороны, на четверть внутрь (не в углу под кнопками)
+      const [ex, ey] = edgeAt(P.x + Math.cos(a) * 1e3, P.y + Math.sin(a) * 1e3), [wx, wy] = S2W(G.W / 2 + (ex - G.W / 2) * .62, G.H / 2 + (ey - G.H / 2) * .62);
+      this.spot({ x: wx, y: wy }, 'Вспышка соседней звезды', 'с этой стороны придёт волна\nжёсткого света. Одетые целиком держат,\nнедоодетых закрой сетью', 2.5, () => this.wave === W0 && W0.t < UVW_WARN);
+      Sfx.play('overheat');
+      return;
+    }
+    // первая волна ждёт своего стоп-кадра (он ждёт, пока отпустишь сеть или сойдёт заставка): сперва объяснение, потом лучи
+    const W = this.wave; if (!(W.t < 1 && Spot.q.some(s => s.txt === 'Вспышка соседней звезды'))) W.t += dt;
+    // фронт: лучи — сразу за краем кадра с той стороны (R — до края по ходу), разброс — во всю ширину кадра поперёк хода (O)
+    const dx = Math.cos(W.a), dy = Math.sin(W.a), [hw, hh] = halfView(), R = hw * Math.abs(dx) + hh * Math.abs(dy) + 1.5, O = hw * Math.abs(dy) + hh * Math.abs(dx);
+    while (W.t >= UVW_WARN && W.k < UVW_N && W.t - UVW_WARN >= W.k / UVW_N * UVW_DUR) {
+      const o = (-1 + 2 * (W.k + Math.random()) / UVW_N) * O; W.k++;
+      this.ph.push({ x: P.x + dx * R - dy * o, y: P.y + dy * R + dx * o, vx: -dx * UV_V, vy: -dy * UV_V, t: 0, hard: true, E: rnd(11, 24), life: 2 * R / UV_V + .5, wv: true,
+        red: this.rs.red && !Uni.off(this, 'red') && Math.random() < RED_P ? rnd(.8, 1.6) : 0 });
+    }
+    if (W.k >= UVW_N) { this.wave = null; this.waveAt = this.clock + rnd(UVW_GAP[0], UVW_GAP[1]); }
   },
   float(x, y, txt, c = [140, 220, 255], sz = 13) { this.floats.push({ x, y, t: 0, txt, c, sz }); Fly.from(x, y, txt); },
   // pend — сколько электронов горсти к нему летят, hN — сколько электронов иона посадил ты (ручная цена — на электрон, а не на ион),
@@ -287,7 +377,7 @@ const Atoms = {
   },
   // тор: сторона — от кадра «Атомов» (A_VIEW); ионы, электроны, свет, след и надписи — в образ у камеры
   /** @param {number} L */
-  wrap(L) { for (const a of [this.ions, this.el, this.ph, this.tr, this.floats, this.hfs]) torWrap(a, L); },
+  wrap(L) { for (const a of [this.ions, this.el, this.ph, this.tr, this.floats, this.hfs, this.clouds]) torWrap(a, L); },
   // доля нейтральных — по ионам в кадре и рядом: электроны живут только здесь, и улетевшие далеко ядра сверхновой не держат уровень
   recOn() { return !!this.rs.rec && !Uni.off(this, 'rec'); },
   // знаменатель — не меньше A_SPARSE обычного числа ионов кадра: увёл камеру в пустоту, где пара нейтральных, —
@@ -344,7 +434,7 @@ const Atoms = {
     const b = this.bk; b.n--; const a = Math.random() * TAU;
     this.el.push({ x: b.x, y: b.y, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, k: 1, slow: 0, brk: .6, by: null, age: 1 });
     if (G.T - (b.lkT || -9) > 2) { b.lkT = G.T; this.float(b.x, b.y + 1.6, 'e⁻ утёк из лукошка', [255, 190, 150], 11); }
-    this.spot(this.bk, 'Электроны утекают', 'из полного лукошка электроны\nутекают быстрее. Копи горсть\nтолько для тяжёлого иона', 1.4);
+    if (b.n >= this.cap() / 2) this.spot(this.bk, 'Электроны утекают', 'из полного лукошка электроны\nутекают быстрее. Копи горсть\nтолько для тяжёлого иона', 1.4);
   },
   // недоодетый ион потерял внешний электрон: с него уходит и твоя работа
   /** @param {any} io */
@@ -434,10 +524,21 @@ const Atoms = {
     // run — туманность ещё живёт: после «остыла сама» ни горстей, ни закона, ни света
     const run = act && !this.failed;
     this.tickNet(live, dt);
+    this.tickClouds(dt, live && this.doneAt === null);
+    if (act) this.tickMotes(dt);
     const vth = this.vth();
+    // одетые в кадре липнут друг к другу (кучки — где соберутся молекулы); голые горячие — мечутся
+    const nb = this.ions.filter(i => !i.dead && i.ne >= i.Z && inView(i.x, i.y, 2)), kf = 1 - Math.exp(-dt * FLOW_K);
+    for (let a = 0; a < nb.length; a++) for (let b = a + 1; b < nb.length; b++) {
+      const u = nb[a], w = nb[b], dx = w.x - u.x, dy = w.y - u.y, d = Math.hypot(dx, dy);
+      if (d > CLUMP_R || d < 1e-6) continue;
+      const f = (d < CLUMP_MIN ? -3 * CLUMP_A * (CLUMP_MIN - d) / CLUMP_MIN : CLUMP_A) * dt / d;
+      u.vx += dx * f; u.vy += dy * f; w.vx -= dx * f; w.vy -= dy * f;
+    }
     for (const io of this.ions) {
       io.age += dt; io.rot += dt * 2;
-      const j = .25 * Math.sqrt(dt); io.vx += randn() * j; io.vy += randn() * j; const k = Math.exp(-dt * ION_DRAG); io.vx *= k; io.vy *= k;
+      const Q = Math.max(0, io.Z - io.ne), j = (ION_JIT + ION_HOT * Q / io.Z) * Math.sqrt(dt), [fx, fy] = this.flow(io.x, io.y);
+      io.vx += randn() * j + (fx - io.vx) * kf; io.vy += randn() * j + (fy - io.vy) * kf; // течение несёт, ион к нему подстраивается
       io.x += io.vx * dt; io.y += io.vy * dt;
       if (io.src && G.prev) { const [px, py] = toPrev(io.x, io.y); io.src.x = px; io.src.y = py; io.src.vx = io.src.vy = 0; } // ядро гаснет там, где проявляется ион
     }
@@ -492,6 +593,15 @@ const Atoms = {
         e.x += (N.x + Math.cos(e.na) * R - e.x) * k; e.y += (N.y + Math.sin(e.na) * R - e.y) * k; e.vx = e.vy = 0;
         continue;
       }
+      if (e.cl) { // электрон облака: медленный, блуждает внутри пятна и плывёт с ним
+        const c = e.cl, [fx, fy] = this.flow(c.x, c.y), tw = randn() * 1.2 * Math.sqrt(dt), cs = Math.cos(tw), sn = Math.sin(tw);
+        [e.vx, e.vy] = [e.vx * cs - e.vy * sn, e.vx * sn + e.vy * cs];
+        const dx = c.x - e.x, dy = c.y - e.y, d = Math.hypot(dx, dy);
+        if (d > c.r * .9) { const h = Math.atan2(dy, dx); e.vx = Math.cos(h) * CLOUD_V; e.vy = Math.sin(h) * CLOUD_V; }
+        e.x += (e.vx + fx) * dt; e.y += (e.vy + fy) * dt;
+        if (live && run && this.net && this.net.r && Math.hypot(e.x - this.net.x, e.y - this.net.y) < this.net.r) { this.netCatch(e); if (e.net) { e.cl = null; this.cl.got++; } }
+        continue;
+      }
       let s = Math.hypot(e.vx, e.vy) || 1e-6;
       // тепло держит скорость, направление блуждает
       const tw = randn() * .5 * Math.sqrt(dt), cs = Math.cos(tw), sn = Math.sin(tw);
@@ -538,9 +648,9 @@ const Atoms = {
     if (!live) return;
     // приток электронов из плазмы — из-за края, сколько не хватает ионам в кадре
     const vis = this.ions.filter(i => inView(i.x, i.y, 2)), free = vis.reduce((s, i) => s + Math.max(0, i.Z - i.ne), 0);
-    const nE = this.el.filter(e => inView(e.x, e.y, 2)).length;
+    const nE = this.el.filter(e => !e.cl && inView(e.x, e.y, 2)).length; // облака — сверх обычного притока
     if (this.doneAt === null) for (let i = 0; i < 2 && nE + i < Math.min(A_ECAP, free + 8); i++) this.spawnE(false);
-    if (this.doneAt === null) this.tickStars(false);
+    if (this.doneAt === null) { this.tickWave(dt); this.tickStars(false); }
     if (this.doneAt === null && this.coolAt === null && ((this.neutral() > HUNT_AT && this.clock >= A_EARLY) || this.clock > A_LATE) && !this.steps().every(s => s.d)) { // часы остывания — новое понятие: стоп-кадр
       this.coolAt = this.clock;
       // срок — от оставшейся работы: A_COOL и по секунде на электрон, которого не хватает счётчикам (не больше A_COOL_MAX сверху;
@@ -622,6 +732,7 @@ const Atoms = {
     const uc = this.up.cap, un = this.up.net;
     if (this.st.throws > 0 && uc < UP_COST.length) L.push({ k: 'cap', ic: '◡', name: 'Лукошко больше', about: `вмещает ${this.cap() + UP_CAP} e⁻ вместо ${this.cap()}`, c: UP_COST[uc], opt: true });
     if (this.st.scoop > 0 && this.up.cold < UP_COST.length) L.push({ k: 'cold', ic: '❄', name: 'Лукошко холоднее', about: `запас утекает на ${Math.round((1 - LEAK_UP) * 100)} % медленнее`, c: UP_COST[this.up.cold], opt: true });
+    if (this.cl.seen && !this.up.sense) L.push({ k: 'sense', ic: '☁', name: 'Чутьё облаков', about: 'стрелки у края ведут к электронным облакам', c: CLOUD_COST, opt: true });
     if (this.st.scoop > 0 && this.netLv() < NET_R.length) L.push({ k: 'net', ic: '◎', name: 'Сеть шире', about: `ещё ступень: радиус ${NET_R[this.netLv()]} вместо ${NET_R[this.netLv() - 1]}`, c: UP_COST[un], opt: true });
     return L;
   },
@@ -630,7 +741,7 @@ const Atoms = {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 1, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
-    if (it.k === 'cap' || it.k === 'net' || it.k === 'cold') { // улучшение, не закон
+    if (it.k === 'cap' || it.k === 'net' || it.k === 'cold' || it.k === 'sense') { // улучшение, не закон
       this.spent += it.c; this.up[it.k]++; this.st.ups++; Sfx.play('upgrade');
       fxRing(this.bk.x, this.bk.y, .5, GOLD, 3, 1); this.float(this.bk.x, this.bk.y - 1.5, `${it.ic} ${it.name}`, GOLD, 15); return;
     }
@@ -673,10 +784,23 @@ const Atoms = {
   // ---------- рисование ----------
   draw(al) {
     const z = cam.z;
+    // течение: пылинки с коротким хвостом по ходу вихря
+    for (const m of this.motes) {
+      const [sx, sy] = W2S(m.x, m.y), a = .22 * al * Math.min(1, m.t, (m.life - m.t)) ;
+      if (a > .01) line(sx, sy, sx - m.vx * .6 * z, sy - m.vy * .6 * z, [180, 190, 255], a, 1.2);
+    }
+    // электронные облака: голубое пятно, по краю — пунктир; сколько осталось — подписью
+    for (const c of this.clouds) {
+      const [sx, sy] = W2S(c.x, c.y), R = c.r * z; if (!onScreen(sx, sy, R + 40)) continue;
+      const a = al * Math.min(1, c.age) * (c.gone >= 0 ? clamp(1 - c.gone / 1.5, 0, 1) : 1), left = c.res + this.cloudLive(c), w = .6 + .4 * Math.min(1, left / CLOUD_RES[0]);
+      glow(sx, sy, R * 1.5, CLOUD_C, (.12 + .04 * Math.sin(G.T * 2 + c.ph)) * w * a);
+      ring(sx, sy, R, CLOUD_C, .3 * w * a, 1.2, [3, 6]);
+      if (c.gone < 0 && left && Math.hypot(c.x - this.bk.x, c.y - this.bk.y) > c.r + 1.5) label(`облако e⁻ · ${left}`, sx, sy + R + 14, 12, CLOUD_C, .75 * a, 700);
+    }
     for (const p of this.ph) {
       const [sx, sy] = W2S(p.x, p.y); if (!onScreen(sx, sy, 40)) continue;
       if (p.hard) { // УФ: яркий, с длинным хвостом — видно издалека, успей перечеркнуть
-        line(sx, sy, sx - p.vx * .09 * z, sy - p.vy * .09 * z, UV_C, .85 * al, Math.max(2, .14 * z));
+        const tl = p.wv ? .2 : .09; line(sx, sy, sx - p.vx * tl * z, sy - p.vy * tl * z, UV_C, .85 * al, Math.max(2, .14 * z)); // волна — хвост длиннее: видно фронт
         glow(sx, sy, Math.max(6, .5 * z), UV_C, (.45 + .25 * Math.sin(G.T * 18)) * al);
       } else if (p.esc) line(sx, sy, sx - p.vx * .07 * z, sy - p.vy * .07 * z, UV_C, .45 * clamp(1 - (p.t - p.redT) / 1.2, 0, 1) * al, Math.max(1.6, .1 * z)); // ушёл из туманности — гаснет вдали
       else line(sx, sy, sx - p.vx * .05 * z, sy - p.vy * .05 * z, p.cut ? UV_C : [255, 200, 140], (p.cut ? .4 : .25) * al, Math.max(1.2, .08 * z));
@@ -718,6 +842,7 @@ const Atoms = {
       const [sx, sy] = W2S(e.x, e.y); if (!onScreen(sx, sy, 20)) continue;
       const a = al * appear(e.age);
       if (e.fly !== undefined) { glow(sx, sy, Math.max(5, .45 * z), [170, 255, 210], .7 * a); ball(sx, sy, Math.max(1.6, .1 * z), [230, 255, 240], a); }
+      else if (e.cl) { glow(sx, sy, Math.max(3, .3 * z), CLOUD_C, .45 * a); ball(sx, sy, Math.max(1.2, .08 * z), [225, 245, 255], a); }
       else { line(sx, sy, sx - e.vx * .05 * z, sy - e.vy * .05 * z, [120, 190, 255], .4 * a, Math.max(1, .07 * z)); glow(sx, sy, Math.max(3, .3 * z), [120, 200, 255], .55 * a); ball(sx, sy, Math.max(1.2, .08 * z), [200, 235, 255], a); }
     }
     // горсти в полёте и электроны горсти, что садятся на ионы
@@ -775,9 +900,18 @@ const Atoms = {
       ring(bx, by, this.pourR() * cam.z, pp ? pp.c : [255, 255, 255], (pp ? .45 : .12) * al, 1.5, [6, 6]);
       if (pp) label(pp.label, bx, by - this.pourR() * cam.z - 12, 13, pp.c, .9 * al, 700);
     }
-    if (!G.prev) this.drawHunt(al);
+    if (!G.prev) { this.drawHunt(al); this.drawWave(al); if (this.up.sense && this.doneAt === null) edgeArrows(this.clouds.filter(c => c.gone < 0).map(c => [c.x, c.y, `e⁻ ${c.res + this.cloudLive(c)}`, CLOUD_C]), CLOUD_N); }
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.6 - fl.t, 0, 1), 700); }
     ctx.globalAlpha = 1;
+  },
+  // волна УФ идёт: край, откуда придёт, мигает фиолетовым, с отсчётом
+  drawWave(al) {
+    const W = this.wave; if (!W || W.t >= UVW_WARN + .3) return;
+    const [x, y, an] = edgeAt(P.x + Math.cos(W.a) * 1e3, P.y + Math.sin(W.a) * 1e3), pu = .5 + .5 * Math.sin(G.T * 12);
+    glow(x, y, 90, UV_C, (.25 + .3 * pu) * al);
+    ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = rgb(UV_C, (.5 + .4 * pu) * al); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(G.W / 2, G.H / 2, Math.hypot(x - G.W / 2, y - G.H / 2), an - .35, an + .35); ctx.stroke(); ctx.restore();
+    const rest = Math.max(0, Math.ceil(UVW_WARN - W.t));
+    label(rest ? `волна УФ через ${rest}` : 'волна УФ', x - Math.cos(an) * 46, y - Math.sin(an) * 30, 13, UV_C, .95 * al, 800);
   },
   // охота за последними процентами: голые ионы, что идут в долю, — тонкое розовое кольцо (цвет свечения),
   // а те, что за краем экрана (счёт идёт и на A_REFM за кадром), — стрелки у края с символом иона
