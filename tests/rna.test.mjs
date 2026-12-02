@@ -189,3 +189,27 @@ test('«Мир РНК»: основание и остов проходят ск�
   assert.equal(g.ev('G.stage.touch(__nt, 0, 0)'), null, 'нуклеотид не задевает основание');
   assert.equal(g.ev('G.stage.touch(__nt, ...G.stage.pos(__c, 2)).t'), 'side', 'нуклеотид в цепочку — как раньше');
 });
+
+test('«Мир РНК»: закон не строит мир сам — копия без твоей пары не твоего рода; одна пара рукой — твоего (урок 124)', () => {
+  const g = rna();
+  g.ev(`(() => { const S = G.stage; S.ch = []; S.dripT = 1e9; globalThis.__m = S.newChain('GACAU'.split(''), 0, 0, 0, true, 0); __m.w = 0; __m.hp = 1e9;
+    for (let i = 0; i < 60; i++) { const o = S.addNt('CUGUA'[i % 5], (i % 10) * 3 - 15, 8 + Math.floor(i / 10) * 3); o.thrown = 9; }
+    S.res.add('pair'); Uni.learn(S, 'pair', '⇄', 'Спаривание'); S.cyc = 0; S.warm = false; S.kn = 0; })()`);
+  // только закон: копия собрана без руки
+  for (let k = 0; k < 40 && !g.ev('__m.cp && __m.cp.length === 5'); k++) { g.ev('G.stage.cyc = 0'); g.step(60); }
+  assert.equal(g.ev('__m.cp.join("")'), 'CUGUA');
+  assert.equal(g.ev('G.stage.st.hand'), 0);
+  g.ev('G.stage.splitOne(__m)');
+  assert.equal(g.ev('G.stage.kin()'), 1, 'копия закона — не твоего рода');
+  assert.equal(g.ev('G.stage.ch.length'), 2);
+  assert.equal(g.ev('G.stage.st.alien'), 1);
+  assert.equal(g.ev('Spot.q.some(s => s.txt === "Твой род") || Spot.txt === "Твой род"'), true, 'первый раз — стоп-кадр');
+  assert.equal(g.ev('G.stage.st.cleanDup'), 0, '★ «копия без ошибки» — не за закон');
+  const kn = g.ev('G.stage.kn');
+  assert.ok(kn <= 5 + .01, '✦ закона — по 1 за пару, без бонусов копии: ' + kn);
+  // одна пара рукой — копия твоего рода, остальное достроит закон
+  g.ev(`(() => { const S = G.stage, o = S.addNt('C', 0, 0); o.vx = 30; S.hit(o, { t: 'pair', o: __m, i: 0, x: 0, y: 0 }, 'hand'); })()`);
+  for (let k = 0; k < 40 && !g.ev('__m.cp && __m.cp.length === 5'); k++) { g.ev('G.stage.cyc = 0'); g.step(60); }
+  g.ev('G.stage.splitOne(__m)');
+  assert.equal(g.ev('G.stage.kin()'), 2);
+});

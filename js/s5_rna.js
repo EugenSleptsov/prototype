@@ -177,7 +177,7 @@ const Rna = {
   nextSlot(c) { return this.isTpl(c) && !this.warm && (!c.cp || c.cp.length < c.s.length) ? (c.cp ? c.cp.length : 0) : -1; },
   // kr — какие буквы цепочки кривые
   newChain(s, x, y, a, mine, gen, kr = s.map(() => false)) {
-    const c = { s, kr, x, y, a, vx: 0, vy: 0, w: 0, cp: null, mine, gen, age: 0, dead: false, bad: 0, hand: 0, held: false, thrown: 9, heat: 0, lawT: 0, hp: 0, pr: /** @type {any} */ (null) };
+    const c = { s, kr, x, y, a, vx: 0, vy: 0, w: 0, cp: null, cph: 0, mine, gen, age: 0, dead: false, bad: 0, hand: 0, held: false, thrown: 9, heat: 0, lawT: 0, hp: 0, pr: /** @type {any} */ (null) };
     c.pr = this.props(c); c.hp = c.pr.hp; this.ch.push(c); return c;
   },
   // свойства цепочки по звеньям: прочность, скорость, плавление, особые (сколько звеньев каждого)
@@ -212,7 +212,7 @@ const Rna = {
   /** @param {any} c */
   dropCopy(c) {
     if (c.cp) c.cp.forEach((/** @type {string} */ l, /** @type {number} */ i) => { const [x, y] = this.slot(c, i), o = this.addNt(l, x, y); o.age = 1; o.cr = !!(c.cpk && c.cpk[i]); });
-    c.cp = null; c.cpk = null;
+    c.cp = null; c.cpk = null; c.cph = 0;
   },
   // кривой в цепочке распался (тепло): на его месте основание и остов, цепочка рвётся надвое
   /** @param {any} c @param {number} i */
@@ -330,26 +330,27 @@ const Rna = {
     if (h.t === 'nt') { // две буквы — цепочка
       h.o.dead = true; const a = Math.atan2(h.o.y - b.y, h.o.x - b.x);
       const c = this.newChain([b.l, h.o.l], (b.x + h.o.x) / 2, (b.y + h.o.y) / 2, a, me, 0, [!!b.cr, !!h.o.cr]); this.linkNote(c, 1); c.vx = (b.vx + h.o.vx) * .15; c.vy = (b.vy + h.o.vy) * .15; c.hand = me ? 1 : 0;
-      this.st.bonds++; this.kn += 1; fxRing(h.x, h.y, 1.5, [140, 240, 170], 6, .4);
+      this.st.bonds++; if (me) this.kn += 1; else Uni.pay(this, 'clay', 1); fxRing(h.x, h.y, 1.5, [140, 240, 170], 6, .4);
       this.float(h.x, h.y - 1.5, `${b.l}–${h.o.l}: цепочка`, [140, 240, 170], 13);
       this.spot(c, 'Цепочка', 'цепочка растёт с одного конца, где кольцо: бросай туда');
     } else if (h.t === 'end') {
       const c = h.o; c.s.push(b.l); c.kr.push(!!b.cr); c.x += Math.cos(c.a) * O_D / 2; c.y += Math.sin(c.a) * O_D / 2; // середина сдвигается: стоящие буквы на местах
       const was = c.pr.hp; c.pr = this.props(c); c.hp += c.pr.hp - was; this.linkNote(c, c.s.length - 1);
-      this.st.ext++; this.kn += 1; if (me) c.mine = true; this.st.long = Math.max(this.st.long, c.s.length);
+      this.st.ext++; if (me) { this.kn += 1; c.mine = true; } else Uni.pay(this, 'clay', 1); this.st.long = Math.max(this.st.long, c.s.length);
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
       if (me && !this.poorShown && this.poor.includes(b.l)) { this.poorShown = true; const sk = this.stock().n; this.spot(c, 'Редкие буквы', `${this.poor.join(' и ')} мало (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}), ${this.rich.join(' и ')} много. Копия тратит буквы, как в матрице: из редких крепче, но на восемь копий может не хватить. Счёт над лавкой`); }
       if (c.s.length === O_TPL) {
-        this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); this.kn += 5;
+        this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); if (me) this.kn += 5;
         this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом. К её буквам встают пары: A к U, G к C`);
       }
     } else if (h.t === 'pair') {
       // пара к кривому через раз выходит кривой: изъян матрицы переходит в копию
       const c = h.o, ck = !!b.cr || (c.kr[h.i] && Math.random() < O_CROOK_COPY); (c.cp || (c.cp = [])).push(b.l); (c.cpk || (c.cpk = [])).push(ck); this.st.pairs++;
-      if (ck) { this.st.crookCopy++; if (inView(h.x, h.y, 0)) this.float(h.x, h.y - 1.5, b.cr ? 'кривая пара: слабое звено копии' : `напротив кривого ${c.s[h.i]}: копия кривая`, [255, 170, 110], 12); } this.kn += 2; if (me) this.st.hand++; else this.st.auto++;
+      if (ck) { this.st.crookCopy++; if (inView(h.x, h.y, 0)) this.float(h.x, h.y - 1.5, b.cr ? 'кривая пара: слабое звено копии' : `напротив кривого ${c.s[h.i]}: копия кривая`, [255, 170, 110], 12); }
+      if (me) { this.kn += 2; this.st.hand++; c.cph = (c.cph || 0) + 1; } else { this.st.auto++; Uni.pay(this, 'pair', 1); } // автоматика — через закон, на прилёте (урок 124)
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
       if (c.cp.length === c.s.length) {
-        this.st.dup++; if (!c.bad) this.st.cleanDup++; this.kn += 10; Sfx.play('upgrade');
+        this.st.dup++; if (!c.bad && c.cph === c.s.length) this.st.cleanDup++; if (c.cph) this.kn += 10; Sfx.play('upgrade'); // ★ и ✦ — копии с твоей рукой
         const [mx, my] = this.pos(c, c.s.length / 2); this.float(mx, my - 3, 'двойная нить: в тепле разойдётся надвое', GOLD, 15);
         this.spot(c, 'Двойная нить', 'копия держится за матрицу. В тепле нити разойдутся в две матрицы');
       }
@@ -372,10 +373,15 @@ const Rna = {
   split() { for (const c of [...this.ch]) if (!c.dead && c.cp && c.cp.length === c.s.length) this.splitOne(c); },
   splitOne(c) {
     {
-      const nx = -Math.sin(c.a), ny = Math.cos(c.a), sx = c.x + nx * O_PW, sy = c.y + ny * O_PW, d = this.newChain(c.cp.slice(), sx, sy, c.a, c.mine, c.gen + 1, c.cp.map((/** @type {string} */ _, /** @type {number} */ i) => !!(c.cpk && c.cpk[i])));
-      d.vx = nx * 2.4; d.vy = ny * 2.4; c.vx -= nx * 1.2; c.vy -= ny * 1.2; c.cp = null; c.cpk = null; c.bad = 0; c.heat = 0;
-      this.st.split++; this.kn += 5; fxRing(sx, sy, 2, [255, 190, 120], 9, .5); this.st.best = Math.max(this.st.best, d.pr.hp, c.pr.hp);
-      this.float(sx, sy - 3, 'нити разошлись: две матрицы', [255, 210, 150], 14);
+      // копия твоего рода — если в ней есть хоть одна твоя пара (урок 124: закон помогает, но мир РНК строит рука)
+      const kin = c.mine && (c.cph || 0) > 0;
+      const nx = -Math.sin(c.a), ny = Math.cos(c.a), sx = c.x + nx * O_PW, sy = c.y + ny * O_PW, d = this.newChain(c.cp.slice(), sx, sy, c.a, kin, c.gen + 1, c.cp.map((/** @type {string} */ _, /** @type {number} */ i) => !!(c.cpk && c.cpk[i])));
+      d.age = 1; // копия была видна второй нитью: не проявляется заново (под стоп-кадром мир стоит, с age 0 её не видно)
+      d.vx = nx * 2.4; d.vy = ny * 2.4; c.vx -= nx * 1.2; c.vy -= ny * 1.2; c.cp = null; c.cpk = null; c.cph = 0; c.bad = 0; c.heat = 0;
+      this.st.split++; if (kin) this.kn += 5; fxRing(sx, sy, 2, [255, 190, 120], 9, .5); this.st.best = Math.max(this.st.best, d.pr.hp, c.pr.hp);
+      if (kin || !c.mine) this.float(sx, sy - 3, 'нити разошлись: две матрицы', [255, 210, 150], 14);
+      else { this.st.alien = (this.st.alien || 0) + 1; this.float(sx, sy - 3, 'копия без твоей пары: не твоего рода', [255, 190, 150], 14);
+        this.spot(d, 'Твой род', 'копию целиком собрал закон: она не твоего рода. Брось в копию хоть одну пару сам, закон достроит остальное'); }
       this.spot(d, 'Самокопирование', 'одна цепочка даёт две, две дают четыре: каждая копия тоже матрица');
     }
   },
@@ -388,7 +394,7 @@ const Rna = {
       c.lawT = 0;
       const j = this.nextSlot(c), need = PAIR[c.s[j]], [sx, sy] = this.slot(c, j);
       const o = this.n.filter(o => this.idle(o) && o.k === 'nt' && !o.cr && o.l === need && o.thrown > 3).sort((a, b) => Math.hypot(a.x - sx, a.y - sy) - Math.hypot(b.x - sx, b.y - sy))[0];
-      if (o && this.flyTo(o, () => c.dead || this.nextSlot(c) !== j ? null : this.slot(c, j), () => { const [x, y] = this.slot(c, j); this.hit(o, { t: 'pair', o: c, i: j, x, y }, 'auto'); })) { c.in = o; Uni.pay(this, 'pair', 1); }
+      if (o && this.flyTo(o, () => c.dead || this.nextSlot(c) !== j ? null : this.slot(c, j), () => { const [x, y] = this.slot(c, j); this.hit(o, { t: 'pair', o: c, i: j, x, y }, 'auto'); })) c.in = o;
     }
     if ((this.autoCd -= dt) > 0) return; this.autoCd = O_AUTO;
     if (this.res.has('clay') && Uni.on(this, 'clay')) {
@@ -396,10 +402,10 @@ const Rna = {
       const free = this.n.filter(o => this.idle(o) && o.k === 'nt' && !o.cr && o.thrown > 3); // глина берёт только ровные
       if (c && free.length) {
         const o = free[Math.floor(Math.random() * free.length)], n = c.s.length;
-        if (this.flyTo(o, () => c.dead || c.cp || c.s.length !== n ? null : this.pos(c, n), () => { const [x, y] = this.pos(c, n); this.hit(o, { t: 'end', o: c, i: n, x, y }, 'auto'); })) { c.in = o; Uni.pay(this, 'clay', 1); }
+        if (this.flyTo(o, () => c.dead || c.cp || c.s.length !== n ? null : this.pos(c, n), () => { const [x, y] = this.pos(c, n); this.hit(o, { t: 'end', o: c, i: n, x, y }, 'auto'); })) c.in = o;
       } else if (free.length >= 2) {
         const o = free[0], q = free.find(x => x !== o && Math.hypot(x.x - o.x, x.y - o.y) < 12);
-        if (q && this.flyTo(o, () => this.idle(q) ? [q.x, q.y] : null, () => this.hit(o, { t: 'nt', o: q, i: 0, x: q.x, y: q.y }, 'auto'))) { q.res = o; Uni.pay(this, 'clay', 1); }
+        if (q && this.flyTo(o, () => this.idle(q) ? [q.x, q.y] : null, () => this.hit(o, { t: 'nt', o: q, i: 0, x: q.x, y: q.y }, 'auto'))) q.res = o;
       }
     }
   },
@@ -562,7 +568,7 @@ const Rna = {
       { t: 'Достроить копию: A к U, G к C', h: 'пару бросай в свет напротив матрицы, по порядку', s: 'двойная нить', d: this.st.dup > 0 },
       { t: 'Дождаться тепла: нити расходятся', h: 'в тепле нить делится на две матрицы', s: 'самокопирование', d: this.st.split > 0 },
       { t: 'Сформировать закон «Спаривание»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'}: «Спаривание»`, s: 'закон спаривания', d: this.res.has('pair') },
-      { t: `Мир РНК: ${O_GOAL} матриц твоего рода`, h: 'копируй копии: 1 → 2 → 4 → 8', p: [Math.min(kin, O_GOAL), O_GOAL], s: 'мир РНК', d: kin >= O_GOAL },
+      { t: `Мир РНК: ${O_GOAL} матриц твоего рода`, h: 'в каждую копию хоть одну пару сам: закон достроит. 1 → 2 → 4 → 8', p: [Math.min(kin, O_GOAL), O_GOAL], s: 'мир РНК', d: kin >= O_GOAL },
     ];
   },
   starPool() {
