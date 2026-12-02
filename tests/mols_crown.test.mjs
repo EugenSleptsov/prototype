@@ -28,7 +28,7 @@ function toMols(seed = 3) {
 }
 const J = (g, e) => JSON.parse(g.ev(`JSON.stringify(${e})`));
 
-test('каталог: формамид и глицин опознаются по каркасу; тот же состав с другим строением — не из бульона', () => {
+test('каталог: формамид и глицин опознаются по каркасу; тот же состав с другим строением — не из каталога (в бульон вполовину)', () => {
   const g = toMols();
   const r = J(g, `(() => { const { S } = __j, J = __j; for (const m of S.m) m.dead = true; S.m = [];
     let F = J.join(J.at('C'), 0, J.at('O', 30), 0, 2); F = J.join(F, J.idx(F, 'C'), J.at('H', 60), 0); F = J.join(F, J.idx(F, 'C'), J.at('N', 90), 0);
@@ -38,9 +38,10 @@ test('каталог: формамид и глицин опознаются по
     X = J.join(X, J.idx(X, 'O'), J.at('H', 590), 0); X = J.join(X, J.idx(X, 'C'), J.at('H', 620), 0); X = J.join(X, J.idx(X, 'C'), J.at('H', 650), 0);
     const Gl = J.gly();
     return { F: S.ident(F) && S.ident(F).f, X: [S.formula(X), S.freeSlots(X), S.ident(X)], G: Gl && S.ident(Gl) && S.ident(Gl).f, sound: J.sound(Gl),
-      vF: S.soupVal(F, 'hand'), vG: S.soupVal(Gl, 'hand'), org: ORGANIC.includes('HCONH₂') && ORGANIC.includes(CROWN) }; })()`);
+      vF: S.soupVal(F, 'hand'), vX: S.soupVal(X, 'hand', true), vG: S.soupVal(Gl, 'hand'), org: ORGANIC.includes('HCONH₂') && ORGANIC.includes(CROWN) }; })()`);
   assert.equal(r.F, 'HCONH₂');
   assert.deepEqual(r.X, ['CH₃NO', 0, null], 'формальдоксим — не формамид');
+  assert.equal(r.vX, 135, 'не из каталога — вполовину: 270 / 2');
   assert.equal(r.G, 'NH₂CH₂COOH', 'NH₂–CH₂ садится на –C(=O)OH');
   assert.ok(r.sound, 'связи глицина смотрят на соседей');
   assert.equal(r.vF, 270); assert.equal(r.vG, 750, 'глицин — 750: 5 тяжёлых × 10 связей');

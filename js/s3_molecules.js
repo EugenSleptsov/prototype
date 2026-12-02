@@ -76,6 +76,9 @@ const M_SOUP = 10, M_SOUP_UNI = 6;
 // тяжёлый атом (REVIEW_NEON_4 «Молекулы» №3). Сваренное законом — так же (было вполовину: купить законы и выключить
 // было выгоднее), с атомом твоей звезды — ×M_SV_STAR. Раньше очки уровня кончались на 2000 (вехи): переиграть было незачем.
 const M_SV = 30, M_SV_STAR = 1.5;
+// насыщенное не из каталога (пропан, H₂C=N–OH…) — тоже бульон, но вполовину и не дороже M_SV_UNK_MAX (дешевле этанола 360):
+// длинная цепь не выгоднее глицина. Неустойчивое (кислород между двумя O или N: O–O–O, N–O–O) распадается через M_UNST с (урок 120)
+const M_SV_UNK = .5, M_SV_UNK_MAX = 300, M_UNST = 2;
 // Окно: облако, где варится бульон, сжимается — через M_LIFE с в нём зажигается звезда, и её ультрафиолет рвёт молекулы.
 // Не успел сварить бульон — уровень кончается без бонуса (как звезда, догоревшая до цели); M_WARN — последние секунды красным.
 // 5 минут: бот, который варит бульон, с пустым переносом проходит за 140–260 с (на бедном тяжёлыми сиде — 450–480)
@@ -144,7 +147,7 @@ const fits = (c, t) => Object.keys(c).every(k => (t[k] || 0) >= c[k]);
 const heavy = (/** @type {{c: Record<string, number>}} */ cp) => Object.keys(cp.c).some(e => e !== 'H');
 // Портрет бульона (SVG): молекулы — как в игре (шары, связи, кратные — параллельными линиями, искра — атом твоей звезды),
 // самая ценная крупно в центре с названием, остальные — кольцом с формулой и ценностью. Пустой бульон — пусто
-/** @param {{ f: string, n: string, v: number, star: boolean, g?: { a: [string, number, number, number][], b: number[][] } }[]} list */
+/** @param {{ f: string, n: string, v: number, star: boolean, unk?: boolean, g?: { a: [string, number, number, number][], b: number[][] } }[]} list */
 function soupSvg(list) {
   const L = list.filter(x => x.g).slice().sort((a, b) => b.v - a.v).slice(0, 10); if (!L.length) return '';
   const W = 640, H = 360, cx = W / 2, cy = 172, f1 = (/** @type {number} */ x) => x.toFixed(1), out = /** @type {string[]} */ ([]);
@@ -178,7 +181,7 @@ function soupSvg(list) {
     out.push(`<text x="${f1(x)}" y="${f1(y + 34)}" font-size="12" fill="${it.star ? '#ffe08c' : '#c9d3e6'}" text-anchor="middle">${it.f} · ${it.v}</text>`);
   });
   const c0 = L[0]; mol(c0, cx, cy - 12, 70);
-  out.push(`<text x="${cx}" y="${cy + 74}" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">${c0.n} ${c0.f} · ${c0.v}</text>`);
+  out.push(`<text x="${cx}" y="${cy + 74}" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">${c0.unk ? '' : c0.n + ' '}${c0.f} · ${c0.v}</text>`);
   if (c0.star) out.push(`<text x="${cx}" y="${cy + 92}" font-size="12" fill="#ffe08c" text-anchor="middle">из вещества твоих звёзд</text>`);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Портрет бульона: ${L.map(x => x.f).join(', ')}" font-family="system-ui,sans-serif">${out.join('')}</svg>`;
 }
@@ -191,7 +194,7 @@ const Mols = {
   enter(prev) {
     this.m = []; this.t = 0; this.clock = 0; this.hints = []; this.lowEMsgT = 0; this.floats = []; this.tk = {}; this.banner = -1.5;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.found = []; this.res = new Set(); this.autoCd = 1; this.doneAt = null; this.cheated = false;
-    this.st = { bonds: 0, broke: 0, auto: 0, hand: 0, soup: 0, soupU: 0, soupV: 0, soupStar: 0, triple: 0, tear: 0, cut: 0 }; this.tore = false;
+    this.st = { bonds: 0, broke: 0, auto: 0, hand: 0, soup: 0, soupU: 0, soupV: 0, soupStar: 0, triple: 0, tear: 0, cut: 0, decay: 0 }; this.tore = false;
     this.life = M_LIFE; this.crownAt = null; this.endWait = 0; this.cloudSpot = false; this.psSpot = false; this.failed = false; this.warned = false; this.ignite = -1; this.igAt = [0, 0]; this.soupList = [];
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     // brought — сколько твоих нейтральных C, N, O пришло из «Атомов» (null — уровень открыт с титула); dripT — до следующего тяжёлого от Вселенной
@@ -458,11 +461,13 @@ const Mols = {
       if (!this.psSpot && host.atoms.some((/** @type {any} */ a) => a.el === 'P' || a.el === 'S')) { this.psSpot = true; this.spot(host, 'Фосфор и сера', 'фосфор держит пять связей, сера две. HPO₃: метафосфат, остов РНК. H₂S: сероводород'); }
       if (this.st.bonds === 1) this.spot(host, 'Связь', 'общая пара электронов. Валентность: H 1, O 2, N 3, C 4. Связи заняты и молекула в каталоге: открытие');
     }
+    // неустойчивое (O–O–O, N–O–O…) — через M_UNST с распадётся на атомы (decay), в бульон и каталог не идёт
+    if (this.unstable(host)) { if (host.unst == null) { host.unst = this.t + M_UNST; this.spot(host, 'Неустойчивое', 'кислород между двумя O или N не держится: через пару секунд распадётся на атомы. H–O–O–H держится'); } return; }
     if (this.freeSlots(host)) return;
-    const cp = this.ident(host);
-    // насыщенное, но не из каталога (пропан, CH₂(OH)₂…) — реакция удалась, просто это не бульон: хотя бы формула
-    if (!cp) { if (src === 'hand') this.float(x, y - 10, `${this.formula(host)} · не из бульона`, [175, 185, 205], 12); return; }
-    if (src === 'auto') { this.st.auto++; Uni.pay(this, this.res.has(cp.f) && !Uni.off(this, cp.f) ? cp.f : [...this.res].find(k => !Uni.off(this, k)) || cp.f, 2); } else if (src === 'hand') this.st.hand++;
+    // насыщенное не из каталога (пропан, CH₂(OH)₂, H₂C=N–OH…) — настоящее вещество: в бульон, как и каталожное, но вполовину
+    // (soupVal) и без открытия — ни названия, ни ✦, ни Кодекса, ни «Синтеза». Раньше — серая формула «· не из бульона», тупик
+    const known = this.ident(host), unk = !known, cp = known || { f: this.formula(host), n: this.formula(host), c: this.counts(host), unk: true };
+    if (unk) { /* ни ✦ Вселенной, ни счёта собранного */ } else if (src === 'auto') { this.st.auto++; Uni.pay(this, this.res.has(cp.f) && !Uni.off(this, cp.f) ? cp.f : [...this.res].find(k => !Uni.off(this, k)) || cp.f, 2); } else if (src === 'hand') this.st.hand++;
     // Вселенная учится — бульон варит она и ты вместе, но её доля — не больше M_SOUP_UNI: последнее — рогаткой;
     // H₂ в бульон не в счёт (иначе финал проходился штамповкой H + H)
     let sv = 0;
@@ -474,6 +479,7 @@ const Mols = {
       this.st.soupU++; sv = this.toSoup(host, cp, 'auto');
       if (this.st.soupU === M_SOUP_UNI) tipMsg('mols:soupU', `Законы сварили ${M_SOUP_UNI} из ${M_SOUP}: остальное рогаткой`);
     } else if (heavy(cp) && own === 'hand' && this.st.soup < M_SOUP) sv = this.toSoup(host, cp, 'hand'); // рукой — в бульон с первой молекулы, и до закона (ответ автора, REVIEW_FABLE_5 §5 в. 6)
+    if (unk) { if (src === 'hand' || sv) this.float(x, y - 10, sv ? `${cp.f} · бульон +${sv}` : cp.f, [175, 185, 205], 12); return; }
     Codex.note('m:' + cp.f);
     if (!this.found.includes(cp.f)) {
       this.found.push(cp.f); this.kn += 15; Sfx.play('fresh');
@@ -495,19 +501,37 @@ const Mols = {
   // ценность соединения в бульоне: тяжёлые атомы × связи (bonds — по одной на кратность); с атомом твоей звезды — дороже.
   // src — кто сварил: законом — так же, как рогаткой
   /** @param {any} mol @param {'hand' | 'auto'} src */
-  soupVal(mol, src) { // eslint-disable-line no-unused-vars
+  /** @param {any} mol @param {'hand' | 'auto'} src @param {boolean} [unk] не из каталога — вполовину, не дороже M_SV_UNK_MAX */
+  soupVal(mol, src, unk = false) { // eslint-disable-line no-unused-vars
     const hv = mol.atoms.filter((/** @type {any} */ a) => a.el !== 'H').length;
     const star = mol.atoms.some((/** @type {any} */ a) => a.star);
-    return Math.round(M_SV / 2 * hv * mol.bonds.length * (star ? M_SV_STAR : 1));
+    const v = M_SV / 2 * hv * mol.bonds.length * (star ? M_SV_STAR : 1);
+    return Math.round(unk ? Math.min(M_SV_UNK_MAX, v * M_SV_UNK) : v);
+  },
+  // неустойчивое: кислород, связанный с двумя разными O или N (O–O–O, N–O–O, N–O–N). Перекись H–O–O–H, гидроксиламин,
+  // гидразин N–N и перекись C–O–O–C держатся
+  /** @param {any} mol */
+  unstable(mol) { return mol.atoms.some((/** @type {any} */ a) => a.el === 'O' && new Set(a.b.filter((/** @type {number} */ x) => x >= 0 && (mol.atoms[x].el === 'O' || mol.atoms[x].el === 'N'))).size >= 2); },
+  // распад неустойчивого: атомы разлетаются свободными (искра звезды остаётся при атоме), «неустойчиво» над местом
+  /** @param {any} mol */
+  decay(mol) {
+    if (!this.unstable(mol)) { mol.unst = null; return; } // успел разорвать лишнее — держится
+    mol.dead = true; this.st.decay++;
+    mol.atoms.forEach((/** @type {any} */ a, /** @type {number} */ i) => {
+      const p = mol.wp[i], n = this.newMol(a.el, p[0], p[1]), dx = p[0] - mol.x, dy = p[1] - mol.y, d = Math.hypot(dx, dy) || 1;
+      n.atoms[0].star = a.star; n.age = 1; n.vx = mol.vx + dx / d * 8; n.vy = mol.vy + dy / d * 8; n.mine = mol.mine; if (mol.mineT != null) n.mineT = mol.mineT;
+    });
+    fxFlash(mol.x, mol.y, 10, [255, 170, 120], .6); fxRing(mol.x, mol.y, 4, [255, 170, 120], 26, .6); Sfx.play('snap');
+    this.float(mol.x, mol.y - 10, `${this.formula(mol)} · неустойчиво`, [255, 170, 120], 14);
   },
   // соединение — в бульон: счёт, ценность, строка списка (для конца — что сварено из твоих звёзд)
   /** @param {any} host @param {any} cp @param {'hand' | 'auto'} src */
   toSoup(host, cp, src) {
-    const v = this.soupVal(host, src), star = host.atoms.some((/** @type {any} */ a) => a.star);
+    const v = this.soupVal(host, src, !!cp.unk), star = host.atoms.some((/** @type {any} */ a) => a.star);
     this.st.soup++; this.st.soupV += v; if (star) this.st.soupStar++;
     // снимок строения — для портрета бульона в конце (молекулу потом могут разобрать или унести за край)
     const g = { a: host.atoms.map((/** @type {any} */ a) => [a.el, a.lx, a.ly, a.star ? 1 : 0]), b: this.piece(host).b };
-    const it = { f: cp.f, n: cp.n, v, src, star, g };
+    const it = { f: cp.f, n: cp.n, v, src, star, g, unk: !!cp.unk };
     host.soup = src; host.soupV = v; host.soupStar = star; host.soupIt = it; this.soupList.push(it);
     return v;
   },
@@ -815,6 +839,7 @@ const Mols = {
     }
     if (act) this.magnet(dt);
     this.collide();
+    for (const mol of this.m.slice()) if (mol.unst != null && !mol.dead && this.t >= mol.unst) this.decay(mol); // неустойчивое распадается
     if (!live) return;
     if (this.doneAt === null) {
       this.autoChem(dt);
@@ -912,7 +937,7 @@ const Mols = {
       { pr: this.st.bonds, t: 'Собрать органику: связь C–C, C–O или C–N', h: 'CH₃OH, C₂H₆, CH₃NH₂; тяжёлое в тяжёлое бросай сильнее', s: 'органика', d: ORGANIC.some(f => fd.includes(f)) },
       { t: 'Сформировать законы', h: `${touch ? 'в лавке' : 'клавиши 1–4'}: «Синтез …»`, p: [Math.min(this.res.size, 2), 2], s: 'законы сформированы', d: this.res.size >= 2 },
       { t: 'Фосфат и сера в бульон', h: 'HPO₃: фосфору два =O (бросок сильнее) и OH. H₂S: сере два H', items: [[`${PHOS} ${Math.min(this.inSoup(PHOS), M_PHOS)}/${M_PHOS}`, this.inSoup(PHOS) >= M_PHOS], [`${SULF} ${Math.min(this.inSoup(SULF), M_SULF)}/${M_SULF}`, this.inSoup(SULF) >= M_SULF]], s: 'фосфат и сера', d: this.inSoup(PHOS) >= M_PHOS && this.inSoup(SULF) >= M_SULF },
-      { t: `Первичный бульон · ценность ${this.st.soupV}`, h: G.W < 640 ? `законы до ${M_SOUP_UNI}, остальное рогаткой · глицин: 750` : `законы сварят до ${M_SOUP_UNI}, остальное рогаткой · H₂ не в счёт · CH₄ 60, CH₃OH 150, этанол 360, глицин 750`, p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP },
+      { t: `Первичный бульон · ценность ${this.st.soupV}`, h: G.W < 640 ? `законы до ${M_SOUP_UNI}, остальное рогаткой · глицин: 750` : `законы сварят до ${M_SOUP_UNI}, остальное рогаткой · H₂ не в счёт · без названия — вполовину · CH₄ 60, CH₃OH 150, этанол 360, глицин 750`, p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP },
     ];
   },
   /** сколько соединений f в бульоне @param {string} f */

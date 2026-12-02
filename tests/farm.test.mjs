@@ -21,7 +21,9 @@ test('фермы: «Молекулы» — очков за связь нет, H�
   g.ev(`(() => { const S = G.stage; S.counts = () => ({ H: 2, O: 1 }); S.afterMerge(S.m[0], 'auto', 0, 0); })()`);
   assert.equal(g.ev('G.stage.st.soup'), 1, 'вода — в бульон');
   g.ev(`(() => { const S = G.stage; S.counts = () => ({ C: 3, H: 8 }); S.afterMerge(S.m[0], 'hand', 0, 0); })()`);
-  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'C₃H₈ · не из бульона')`), 'насыщенное вне каталога — хотя бы формула');
+  assert.equal(g.ev('G.stage.st.soup'), 2, 'насыщенное вне каталога (пропан) — тоже в бульон (урок 120)');
+  assert.ok(g.ev(`G.stage.floats.some(f => f.txt.startsWith('C₃H₈'))`), 'с формулой');
+  assert.equal(g.ev(`G.stage.found.includes('C₃H₈')`), false, 'но не открытие');
   g.ev(`(() => { const S = G.stage; S.res.clear(); S.found = ['H₂', 'H₂O']; })()`);
   assert.equal(g.ev('G.stage.shopItems()[0].f'), 'H₂O', 'первым в лавке (и «для задания») — соединение с тяжёлым атомом');
 });
