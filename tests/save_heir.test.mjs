@@ -18,7 +18,7 @@ const pass = (from, prep, look) => {
 };
 
 test('сохранение: снимок наследства лежит в proto.save и годится для JSON', () => {
-  const { sv } = pass(1, `for (const o of G.stage.o.slice(0, 4)) o.kind = 'p'; for (const o of G.stage.o.slice(4, 6)) o.kind = 'n'`, '0');
+  const { sv } = pass(1, `for (let i = 0; i < 6; i++) G.stage.white.push({ kind: i < 4 ? 'p' : 'n', fl: ['u', 'u', 'd'], x: i, y: 3, vx: 0, vy: 0, t: 9, id: 500 + i })`, '0');
   assert.equal(sv.i, 2); assert.equal(sv.heir.key, 'quarks');
   assert.equal(sv.heir.groups.length, 6);
   assert.ok(sv.carry > 0, '✦ с собой тоже в сохранении');
@@ -26,12 +26,12 @@ test('сохранение: снимок наследства лежит в prot
 
 test('«Частицы» → «Адроны»: сбережённые кварки ×2 и поколения — и после «Продолжить»', () => {
   const prep = `G.stage.rs.q2 = 1; G.stage.handoff = [0, 1, 2, 0, 1].map((col, i) => ({ x: i * .3, y: .5, vx: .1, vy: 0, col, fl: i % 2 ? 'd' : 'u' }))`;
-  const { seen, got } = pass(0, prep, `[Quarks.nSaved, Quarks.nOwn, Quarks.gen2, Quarks.coolT]`);
-  assert.equal(seen[0], 5); assert.deepEqual(got, seen);
+  const { seen, got } = pass(0, prep, `[Thread.nSaved, Thread.nOwn, Thread.gk.s, Thread.warmT]`);
+  assert.deepEqual(seen, [5, 10, 1.4, 0]); assert.deepEqual(got, seen);
 });
 
 test('«Адроны» → «Ядра»: нуклоны ×3 и доля нейтронов', () => {
-  const prep = `for (const o of G.stage.o.slice(0, 4)) o.kind = 'p'; for (const o of G.stage.o.slice(4, 6)) o.kind = 'n'`;
+  const prep = `for (let i = 0; i < 6; i++) G.stage.white.push({ kind: i < 4 ? 'p' : 'n', fl: ['u', 'u', 'd'], x: i, y: 3, vx: 0, vy: 0, t: 9, id: 500 + i })`;
   const { seen, got } = pass(1, prep, `[Evo.o.filter(o => o.mine).length, Evo.nFrac, Evo.npMsg]`);
   assert.equal(seen[0], 6 * 3); assert.deepEqual(got, seen);
 });

@@ -59,8 +59,9 @@ function seeded(seed) { // mulberry32
 }
 
 // Загрузить игру. Возвращает { ev(expr), step(n), frame(), ... } — ev выполняет код внутри игры
+// had0 — прежние «Адроны» (s0_quarks.js, ?had=0) уровнем 2, рекорды пишутся
 // last — ключ последнего уровня забега (тесты конца «Молекул»: после них игра кончалась, теперь дальше — «Органика»)
-export function loadGame({ seed = 1, touch = false, storage = {}, last = '' } = {}) {
+export function loadGame({ seed = 1, touch = false, storage = {}, last = '', had0 = false } = {}) {
   const els = new Map(), store = new Map(Object.entries(storage));
   const body = fakeEl('body'); if (touch) body.classList.add('touch');
   const document = lax({
@@ -101,6 +102,7 @@ export function loadGame({ seed = 1, touch = false, storage = {}, last = '' } = 
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   }
   const ev = code => vm.runInContext(code, ctx);
+  if (had0) ev('STAGES[1] = Quarks');
   if (last) ev(`STAGES.length = STAGES.findIndex(s => s.key === '${last}') + 1`);
   ev(`globalThis.__step = (n, dt = 1 / 60, draw = false) => { for (let i = 0; i < n; i++) { update(dt); if (draw) { render(); hud(); } } };`);
   // как в игре: ленты и стоп-кадры держат мир (step — только мир, для тестов механики)

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
-const start = (seed = 5) => { const g = loadGame({ seed }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()'); return g; };
+const start = (seed = 5) => { const g = loadGame({ had0: true, seed }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()'); return g; };
 const catchPh = (g, n = 1) => g.ev(`(() => { const S = G.stage; for (let i = 0; i < ${n}; i++) { const o = S.mk('ph', false, P.x, P.y, 0, S.T); o.born = 1; S.absorb(o); } })()`);
 
 test('закон «Свет»: пока его не показали, новый свет не считается и задания «Поймать 15 γ» нет', () => {
@@ -25,7 +25,7 @@ test('закон «Свет»: пока его не показали, новый
 });
 
 const toShower = () => {
-  const g = loadGame({ seed: 5 });
+  const g = loadGame({ had0: true, seed: 5 });
   g.ev(PREP.start); g.ev(PREP.pump());
   g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; const ph = () => S.shopItems().findIndex(it => it.r && it.r.k === 'ph');
     S.buy(ph()); for (const c of S.madeCls()) S.measure(c); S.buy(ph()); S.hzCaught = HZ_CATCH; S.lawCaught = LAW_CATCH; S.litT = 9; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
@@ -89,13 +89,13 @@ test('«Барьер»: сперва «Проверка» через EXAM_T, п�
 });
 
 test('цены после «Ливня» выше «Света»; вся лавка не покупается с одного «Ливня»', () => {
-  const g = loadGame();
+  const g = loadGame({ had0: true });
   assert.ok(g.ev('Math.min(...Object.values(LAW_COST), RES_COST.g[0]) > RES_COST.ph[1]'));
   assert.ok(g.ev('Object.values(LAW_COST).reduce((s, c) => s + c, 0)') > 250);
 });
 
 test('лавка: покупка появляется через 3–5 с после условий и проступает; клавиша скрытую не берёт; ушла и вернулась — ждёт снова', () => {
-  const g = loadGame(); g.ev('G.started = true; advance(); G.trans = 99; G.T = 100');
+  const g = loadGame({ had0: true }); g.ev('G.started = true; advance(); G.trans = 99; G.T = 100');
   const r = g.ev(`(() => { const mk = k => ({ dataset: { k }, style: {} }), a = mk('a'), b = mk('b'); let L = [a];
     const el = { style: { display: 'flex' }, querySelectorAll: () => L }, out = [], t = (T, list) => { G.T = T; L = list; el.style.display = 'flex'; Shop.tick(el); out.push([a.style.display, b.style.display, el.style.display, !!a.style.animation]); };
     t(100, [a]); t(100 + Shop.LATE - .1, [a]); t(100 + Shop.LATE + .1, [a]); t(100 + Shop.LATE + 2, [a, b]);
@@ -113,7 +113,7 @@ test('лавка: покупка появляется через 3–5 с пос
 
 // ответы автора на вопросы REVIEW_NEON_6 §4 п. 14: «Звёзды» (урок 144), «Атомы» (145)
 const toStage = (key, seed = 3) => {
-  const g = loadGame({ seed }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  const g = loadGame({ had0: true, seed }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   for (let i = 0; i < 9 && g.ev('G.stage.key') !== key; i++) g.ev('advance(); G.trans = 99');
   g.step(60); g.ev('Cine.clear(); Spot.clear()'); return g;
 };
@@ -166,7 +166,7 @@ test('«Адроны»: шар изнутри достаёт мёрзнущег�
 });
 
 test('«Частицы»: изученные кварки и лептоны копятся в мире, а не стоят по паре (урок 150)', () => {
-  const g = loadGame({ seed: 5 }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  const g = loadGame({ had0: true, seed: 5 }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`(() => { const S = G.stage; S.school = false; for (const k of ['g','e','u','d','mu','c','s']) Codex.run.add(k);
     for (const k of ['q1','q2','e','mu']) S.rs[k] = 1; S.rs.coll = 1; for (const k of ['e','mu']) Codex.auto.add(k); S.qSync(); })()`);
   const n = sp => g.ev(`G.stage.p.filter(o => !o.dead && o.sp === '${sp}').length`);

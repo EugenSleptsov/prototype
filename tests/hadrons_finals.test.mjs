@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function hadrons() {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'quarks') g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Cine.tick(99)');

@@ -6,14 +6,14 @@ import { strings } from './jsstrings.mjs';
 import { loadGame, PREP } from './harness.mjs';
 
 const toStage = (key, seed = 3) => {
-  const g = loadGame({ seed });
+  const g = loadGame({ had0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   for (let i = 0; i < 9 && g.ev('G.stage.key') !== key; i++) g.ev('advance(); G.trans = 99');
   g.step(120); g.ev('Cine.clear(); Spot.clear()');
   return g;
 };
 const front = () => {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
   g.ev(`(() => { ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z'].forEach(k => Codex.see(k)); const S = G.stage;
     S.startEpoch(1); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[1].startT; S.epT = 9; Cine.clear(); Spot.clear(); Beat.clear(); S.chap = 7.5; })()`);
@@ -48,7 +48,7 @@ test('итог финала не проматывает счётчик наза�
 });
 
 test('новый забег: вспышка ⚡ сброшена; завёрнутый мир переносит и возмущения', () => {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start);
   assert.equal(g.ev('G.stage.enGain = 5; G.stage.enter(); G.stage.enGain'), -9);
   assert.equal(g.ev('(() => { const S = G.stage; S.perts = [{ z: {}, sp: "ph", x: cam.x + 300, y: cam.y, t: 0 }]; S.wrap(50); return Math.abs(S.perts[0].x - cam.x) <= 50; })()'), true);

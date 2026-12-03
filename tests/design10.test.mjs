@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function to(key, seed = 5) {
-  const g = loadGame({ seed });
+  const g = loadGame({ had0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   if (key === 'quarks') g.ev('G.stage.skipChapters()');

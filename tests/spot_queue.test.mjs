@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function started() {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()');
   return g;
 }
@@ -50,7 +50,7 @@ test('цель погибла или уровень сменился — сто�
 });
 
 test('«Адроны»: стоп-кадр «Антикварк» больше не сгорает под лентой главы 12 — показан, когда она сошла', () => {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'quarks') g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Spot.clear()'); g.step(60 * 3);
@@ -64,7 +64,7 @@ test('«Адроны»: стоп-кадр «Антикварк» больше н
 });
 
 test('смена уровня снимает ленты без паузы прошлого уровня: главы «Адронов» не идут поверх «Ядер»', () => {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'quarks') g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Cine.show("<b>Глава 14</b>", 6.5, 0, true); Cine.show("<b>Глава 15</b>", 6.5, 0, true); Cine.show("пауза-открытие", 6)');
@@ -75,7 +75,7 @@ test('смена уровня снимает ленты без паузы про
 });
 
 test('«Атомы»: стоп-кадр остывания не встаёт посреди натянутой рогатки — после броска', () => {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Cine.tick(99); Spot.clear()'); g.step(120);
@@ -87,7 +87,7 @@ test('«Атомы»: стоп-кадр остывания не встаёт п�
 });
 
 test('«Звёзды»: стоп-кадр ждёт, пока камера доедет (после нового облака мир сжат, камера едет с недр)', () => {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'stars') g.ev('advance(); G.trans = 99');
   g.step(240);

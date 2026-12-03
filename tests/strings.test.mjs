@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const toQuarks = () => {
-  const g = loadGame({ seed: 7 });
+  const g = loadGame({ had0: true, seed: 7 });
   g.ev(PREP.start); g.ev('jumpTo(1); G.trans = 99; if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip()');
   g.ev('G.stage.o = []');
   return g;

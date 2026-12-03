@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ seed });
+  const g = loadGame({ had0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   return g;
@@ -63,7 +63,7 @@ test('фермы: законы Вселенной платят, пока игр�
 });
 
 test('Кодекс: неоткрытая молекула подсказывает элементы и число атомов (не формулу)', () => {
-  const g = loadGame();
+  const g = loadGame({ had0: true });
   assert.equal(g.ev(`molHow({ c: { H: 2, O: 1 } })`), 'Нужны H и O, всего 3 атома.');
   assert.equal(g.ev(`molHow({ c: { H: 2 } })`), 'Только H, всего 2 атома.');
   assert.match(g.ev(`molHow({ c: { C: 1, O: 2 }, mb: 2 })`), /^Нужны C и O, всего 3 атома\. Нужна двойная связь/);

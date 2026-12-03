@@ -64,7 +64,7 @@ test('кадр-пауза: начало нового уровня — один �
   assert.equal(g.ev('Cine.stop'), false, 'лента без паузы: игра идёт');
   assert.equal(g.ev('Cine.tick(.1)'), false);
   assert.match(html(g), /class="on">Адроны/, 'на пути подсвечен текущий уровень');
-  assert.match(html(g), /без них не будет ни одного ядра/);
+  assert.match(html(g), /без них не будет ядер/);
   g.ev('Cine.tick(99)');
   g.step(30, true);
   assert.ok(!g.ev('Cine.on') || !/class="on">Адроны/.test(html(g)), 'заголовок уровня не повторяется');

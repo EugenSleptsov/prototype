@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const toQuarks = () => {
-  const g = loadGame({ seed: 7 });
+  const g = loadGame({ had0: true, seed: 7 });
   g.ev(PREP.start); g.ev('jumpTo(1); G.trans = 99; if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip()');
   g.ev('G.stage.o = []');
   return g;
@@ -43,7 +43,7 @@ test('порог взвода: YANK_HOLD с на месте; повёл рань
 });
 
 test('stuckWhy знает рывок: u в паре станет d того же цвета — не тупик «нет d-кварков»', () => {
-  const g = loadGame({ seed: 5 });
+  const g = loadGame({ had0: true, seed: 5 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev('for (let i = 0; i < 9 && G.stage.key !== "quarks"; i++) advance(); G.trans = 99');
   g.step(240); g.ev('Cine.clear(); Spot.clear()');

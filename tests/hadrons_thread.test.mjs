@@ -1,4 +1,4 @@
-// Прототип «Нить» (автор 03.12, уроки 168–169): включается ?had=1. Правила линии, стяжка нити, обмен, сдвиг, лавка по одному,
+// «Адроны»: «Нить» (автор 03.12, уроки 168–173). Правила линии, стяжка нити, обмен, сдвиг, лавка по одному,
 // тупика нет, и бот мышью проходит до «Ядер».
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { loadGame, PREP } from './harness.mjs';
 
 function thr(seed = 3, opt = {}) {
   const g = loadGame({ seed, ...opt });
-  g.ev('STAGES[1] = Thread'); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev('advance(); G.trans = 99'); g.step(2);
   g.ev('Cine.clear(); Spot.clear(); G.stage.banner = 99; globalThis.S = G.stage');
   // доска строкой: «R●» нет — цвет цифрой и форма буквой: '0u1d2u'
@@ -17,9 +17,10 @@ function thr(seed = 3, opt = {}) {
   return g;
 }
 
-test('нить: без ?had=1 уровень прежний; прототип в рекорды не идёт', () => {
-  const g = loadGame({ seed: 1 }); assert.ok(g.ev('STAGES[1] === Quarks'));
-  const t = thr(); assert.ok(t.ev('S === Thread && S.cheated'));
+test('нить: уровень 2 — «Нить»; прежние «Адроны» — had0 и в рекорды не идут по адресу', () => {
+  const g = loadGame({ seed: 1 }); assert.ok(g.ev('STAGES[1] === Thread && !HAD0'));
+  assert.ok(loadGame({ seed: 1, had0: true }).ev('STAGES[1] === Quarks'));
+  assert.equal(thr().ev('S.cheated'), false);
 });
 
 test('нить: линия через трёх соседей разных цветов — протон или нейтрон, нить стягивается', () => {
@@ -102,6 +103,46 @@ test('нить: в «Ядра» уходит не больше 18 нуклоно
   assert.ok(p + n <= 19 && Math.abs(n / (p + n) - .25) < .06, `${p} ${n}`);
 });
 
+test('нить: поколения — тяжёлый подходит к любой форме, гиперон каскадом доходит до нуклона; c на нити распадается', () => {
+  const g = thr(); g.ev(`board('0u1u2s0c1u2u0u'); S.bd.rows[0].q[3].life = 2; drag([[0, 0], [0, 1], [0, 2]])`); g.step(90);
+  assert.equal(g.ev('S.white[0].kind'), 'hyp'); assert.equal(g.ev('S.kn'), 18, '3 ✦ за белое, 3 за s и 12 за новое в кодексе');
+  assert.equal(g.ev('S.bd.rows[0].q[0].fl'), 'c'); g.ev('S.turn()'); assert.equal(g.ev('S.bd.rows[0].q[0].fl'), 's', 'c стал s');
+  assert.equal(g.ev('S.white[0].kind'), 'p');
+});
+
+test('нить: антинить — пион, антинуклон сжигает нуклон, экзотика по составу; кварк с антикварком тройкой не складываются', () => {
+  const g = thr(), K = L => g.ev(`S.kind(${JSON.stringify(L.map(x => ({ col: +x[0], fl: x[1].toLowerCase(), anti: x[1] !== x[1].toLowerCase() })))})`);
+  assert.equal(K(['0u', '0D']), 'meson'); assert.equal(K(['0u', '1D']), ''); assert.equal(K(['0U', '1D', '2U']), 'anti'); assert.equal(K(['0u', '1D', '2u']), '');
+  assert.equal(K(['0u', '1d', '0U', '1D']), ''); g.ev(`S.buys.add('exo')`);
+  assert.equal(K(['0u', '1d', '0U', '1D']), 'tetra'); assert.equal(K(['0u', '1d', '2u', '2d', '2U']), 'penta'); assert.equal(K(['0u', '1d', '2u', '0d', '1u', '2d']), 'hexa'); assert.equal(K(['0u', '0d', '0u', '0d', '1u', '2d']), '');
+  g.ev(`S.white.push({ kind: 'p', fl: ['u', 'u', 'd'], x: S.C.x + 2, y: S.C.y, vx: 0, vy: 0, t: 9, id: 900 }); S.an.push({ x: S.C.x, y: S.C.y, k: 'p', t: 0 })`); g.step(120);
+  assert.equal(g.ev('S.white.length + S.an.length'), 0); assert.equal(g.ev('S.st.burn'), 1);
+});
+
+test('нить: холод — застывшего не взять, с этого конца новые не приходят, сдвига нет; «Тепло пионов» оттаивает (урок 172)', () => {
+  const g = thr(); g.ev(`S.startFin('white'); S.fin = null; board('0u1d2u0u1d2u0u1d2u0u1d2u'); S.buys.add('shift'); S.freeze(1)`);
+  assert.ok(g.ev('S.bd.rows[0].q[0].ice > 0')); assert.equal(g.ev('S.pickAt(S.bd.rows[0].q[0].gx, S.bd.rows[0].q[0].gy, .62)'), null);
+  assert.ok(!g.ev('S.moves(S.bd.rows).some(m => m.some(c => c.q.ice))')); assert.equal(g.ev('S.shift(0, 1)'), false);
+  g.ev('drag([[0, 1], [0, 2], [0, 3]])'); assert.ok(g.ev('S.bd.rows[0].q[0].ice > 0 && S.bd.rows[0].q.length < 12'), 'слева не пришли');
+  g.ev('S.thaw()'); assert.equal(g.ev('S.bd.rows[0].q.length'), 12); assert.equal(g.ev('S.st.thaw'), 1);
+});
+
+test('нить: «Последняя нить» — без новых, счёт кварками, тепло «Частиц» откладывает холод, закончить можно (уроки 172–173)', () => {
+  const g = thr(); g.ev(`for (const k of ['delta', 'row2', 'row3', 'link', 'shift', 'anti']) S.buys.add(k); S.tickChapter = () => {}; S.chap = 6.5; S.warmT = 1; S.startFin('last')`); g.step(150);
+  assert.equal(g.ev('S.left()'), 48); g.ev(`S.lock = 0; globalThis.m = S.moves(S.bd.rows).find(m => m.length === 3 && S.kind(m.map(c => c.q)) !== 'anti'); drag(m.map(c => [c.k, c.i]))`);
+  assert.equal(g.ev('S.fin.n'), 3); assert.equal(g.ev('S.left()'), 45); assert.equal(g.ev('S.warmT'), 0); assert.equal(g.ev('S.bd.rows.flatMap(r => r.q).filter(q => q.ice).length'), 0);
+  g.ev('S.turn()'); assert.equal(g.ev('S.bd.rows.flatMap(r => r.q).filter(q => q.ice).length'), 2);
+  g.ev('S.tearOn = true; S.mrg = []; S.buy(S.shopItems().findIndex(x => x.k === "tear"))'); assert.equal(g.ev('S.fins.last'), 3); assert.equal(g.ev('S.fin'), null);
+});
+
+test('нить: кварки из «Частиц» приходят своими ×2, в белом +1 ✦; тяжёлый ждёт закона (урок 173)', () => {
+  const g = loadGame({ seed: 2 }); g.ev(PREP.start);
+  g.ev(`G.stage.handoff = Array.from({ length: 13 }, (_, i) => ({ x: 0, y: 0, vx: 0, vy: 0, col: i % 3, fl: i ? 'u' : 's' })); advance(); G.trans = 99; globalThis.S = G.stage`);
+  assert.equal(g.ev('[S.nSaved, S.nOwn, S.warmT].join()'), '13,26,2');
+  g.ev('globalThis.L = Array.from({ length: 200 }, () => S.fresh())'); assert.equal(g.ev('L.filter(q => q.own).length'), 24); assert.ok(g.ev(`L.every(q => q.fl !== 's')`));
+  g.ev(`S.buys.add('gen2')`); assert.equal(g.ev('Array.from({ length: 60 }, () => S.fresh()).filter(q => q.own).length'), 2);
+});
+
 // бот: линии мышью по решению (или первый ход), обмен, если троек нет, лавка, стрелка сдвига
 export const BOT = `(() => { const S = G.stage; let n = 0, w = 0, lines = new Set();
   const at = (x, y) => { [mouse.x, mouse.y] = W2S(x, y); mouse.has = true; mouse.idle = false; };
@@ -112,20 +153,20 @@ export const BOT = `(() => { const S = G.stage; let n = 0, w = 0, lines = new Se
     if (Cine.stop || Spot.on || !S.bd || S.lock > 0 || S.mrg.length || S.doneAt !== null || n % 40) continue;
     const it = S.shopItems(), i = it.findIndex(x => x.k !== 'tear' && S.bal() >= x.c); if (i >= 0) { S.buy(i); continue; }
     if (S.has('shift') && !S.st.shifts) { const k = S.knobs()[0]; if (k) { at(k[2], k[3]); mouse.down = mouse.clicked = true; tick(1 / 60); mouse.down = false; tick(1 / 60); continue; } }
-    const rows = S.bd.rows, mv = S.moves(rows), cr = S.steps()[S.curStep()]?.s === 'связь' && mv.find(m => new Set(m.map(c => c.k)).size > 1), m = cr || (SMART && S.best(rows)) || mv[Math.random() * mv.length | 0];
+    const rows = S.bd.rows, mv = S.moves(rows), cr = S.steps()[S.curStep()]?.s === 'связь' && mv.find(m => new Set(m.map(c => c.k)).size > 1), ex = S.has('exo') && (SMART || S.curStep() === 20 || S.curStep() === 23 || !mv.length) && S.exoPath(), ms = [18, 23].includes(S.curStep()) && mv.find(m => m.length === 2), m = ms || ex || cr || (SMART && S.best(rows)) || mv[Math.random() * mv.length | 0];
     globalThis.opt = globalThis.opt || {}; { const K = S.fin ? S.fin.k : 'ch' + Math.floor(S.chap); (opt[K] = opt[K] || []).push(mv.length); }
     if (m) { go(m); continue; }
-    if (S.gl > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k, r.off + i + 1); if (!b || a.q.col === b.q.col) return;
+    if (S.gl > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k, r.off + i + 1); if (!b || a.q.col === b.q.col || a.q.ice || b.q.ice) return;
       [a.q.col, b.q.col] = [b.q.col, a.q.col]; const c = S.moves(rows).length; [a.q.col, b.q.col] = [b.q.col, a.q.col]; if (!best || c > best[0]) best = [c, a, b]; }));
       if (best && best[0]) { go([best[1], best[2]]); continue; } }
     const t = it.findIndex(x => x.k === 'tear'); if (t >= 0) S.buy(t);
   }
   return JSON.stringify({ t: fmtClock(S.clock), done: S.doneAt !== null, key: G.stage.key, p: S.np().p, n: S.np().n, fins: S.fins, st: S.st, kn: S.kn, bal: S.bal(), buys: [...S.buys], step: S.curStep(), lines: [...lines], opt: Object.fromEntries(Object.entries(opt).map(([k, v]) => [k, (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ' нулей ' + v.filter(x => !x).length + '/' + v.length])) }); })()`;
 for (const smart of [1, 0]) test(`нить: бот (${smart ? 'по решению' : 'наугад'}) проходит от начала до «Ядер»`, { timeout: 300000 }, () => {
-  const g = loadGame({ seed: 5 + smart }); g.ev('STAGES[1] = Thread'); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  const g = loadGame({ seed: 5 + smart }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev('advance(); G.trans = 99'); g.ev(`globalThis.SMART = ${smart}`);
   const r = JSON.parse(g.ev(BOT)); if (process.env.BOT) console.log(r);
   assert.ok(r.done, JSON.stringify(r)); assert.ok(r.p + r.n >= 12);
-  for (const k of ['Нить кварков', 'Белое', 'Протон', 'Нейтрон', 'Обмен цветом', 'Белая нить', 'Закон «Дельта»', 'Вторая нить', 'Заказ', 'Связь нитей', 'Сдвиг', 'Узел']) assert.ok(r.lines.includes(k), `пауза «${k}» не показана: ${r.lines}`);
+  for (const k of ['Нить кварков', 'Белое', 'Протон', 'Нейтрон', 'Обмен цветом', 'Белая нить', 'Закон «Дельта»', 'Вторая нить', 'Заказ', 'Связь нитей', 'Сдвиг', 'Узел', 'Странный кварк', 'Гиперон', 'Прелестный кварк', 'Антикварки', 'Пион', 'Экзотика', 'Застывание', 'Тепло пионов', 'Последняя нить']) assert.ok(r.lines.includes(k), `пауза «${k}» не показана: ${r.lines}`);
   g.play(300); assert.equal(g.ev('G.stage.key'), 'nuclei'); g.ev('render()'); assert.ok(g.ev('G.stage.o.some(o => o.mine)'), 'нуклоны дошли до «Ядер»');
 });

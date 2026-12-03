@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
-function toStage(key, seed = 3) {
-  const g = loadGame({ seed });
+function toStage(key, seed = 3, had0 = false) {
+  const g = loadGame({ seed, had0 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.step(240);
@@ -54,7 +54,7 @@ test('частицы: тройки кварков считаются точно 
 });
 
 test('адроны: антибарионов нет — антикварк гасит только один кварк своего цвета', () => {
-  const g = toStage('quarks');
+  const g = toStage('quarks', 3, true);
   assert.equal(g.ev(`(() => { const S = G.stage, a = S.mk([{ col: 0, fl: 'u', anti: true }], 0, 0), b = S.mk([{ col: 1, fl: 'u', anti: true }], 0, 0); return S.judge(a, b).ok; })()`), false);
   assert.equal(g.ev(`(() => { const S = G.stage, a = S.mk([{ col: 0, fl: 'u', anti: true }], 0, 0), b = S.mk([{ col: 0, fl: 'u', anti: false }, { col: 1, fl: 'd', anti: false }], 0, 0); return S.judge(a, b).why; })()`), 'antipair');
 });
@@ -82,8 +82,9 @@ test('атомы: подпись гелия — над его оболочкой
 
 for (const key of ['quarks', 'nuclei', 'atoms']) test(`чит ]: ${key} — уровень и правда доходит до конца`, () => {
   const g = toStage(key);
-  g.ev('G.stage.cheat()');
-  g.step(30);
+  for (let i = 0; i < (key === 'quarks' ? 4 : 1); i++) { g.ev('G.stage.cheat()'); if (key === 'quarks') g.ev('Cine.clear(); Spot.clear()'), g.step(400), g.ev('Cine.clear(); Spot.clear()'); } // «Адроны»: главы 4, 5, 6, конец
+  g.step(key === 'quarks' ? 600 : 30);
+  if (g.ev('G.stage.key') !== key) return; // уже перешёл дальше
   assert.notEqual(g.ev('G.stage.doneAt'), null, g.ev('G.stage.steps().map(s => +s.d).join("")'));
 });
 

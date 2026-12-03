@@ -98,6 +98,7 @@ const HCH_N = Object.keys(HCHAP).filter(k => +k % 1 === 0).length, hChap = (/** 
 const HADRON = {
   p: ['p⁺', 'протон', 'uud'], n: ['n⁰', 'нейтрон', 'udd'], delta: ['Δ', 'дельта-барион', 'uuu (Δ⁺⁺) или ddd (Δ⁻)'], meson: ['π', 'пион', 'u d̄ (π⁺) · d ū (π⁻) · u ū, d d̄ (π⁰)'],
   qq: ['qq', 'дикварк', 'два кварка разных цветов'],
+  tetra: ['q²q̄²', 'тетракварк', '2 кварка и 2 антикварка'], penta: ['q⁴q̄', 'пентакварк', '4 кварка и антикварк'], hexa: ['q⁶', 'гексакварк', '6 кварков'],
   lam: ['Λ⁰', 'лямбда-гиперон', 'uds'], sig: ['Σ', 'сигма-гиперон', 'uus (Σ⁺) · dds (Σ⁻)'], xi: ['Ξ', 'кси-гиперон', 'uss (Ξ⁰) · dss (Ξ⁻)'],
   omega: ['Ω⁻', 'омега-гиперон', 'sss'], lamc: ['Λc⁺', 'очарованный барион', 'udc (и другие с c)'], lamb: ['Λb⁰', 'прелестный барион', 'udb (и другие с b)'],
 };
@@ -139,7 +140,7 @@ const Quarks = {
   enter(prev) {
     this.o = []; this.pi = []; this.away = []; this.floats = []; this.id = 1; this.t = 0; this.cool = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.failWhy = '';
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.rs = { conf: 0 }; this.banner = -1.5; this.learn = {};
-    this.advanced = false; this.cheated = false; this.res = null; this.autoCd = 1; this.vacCd = VAC_CD; this.stuckT = 0; this.tk = {}; this.msgs = new Set();
+    this.advanced = false; this.cheated = HAD0; this.res = null; this.autoCd = 1; this.vacCd = VAC_CD; this.stuckT = 0; this.tk = {}; this.msgs = new Set();
     this.made = { p: 0, n: 0 }; this.pure = { p: 0, n: 0 }; this.handN = 0; this.autoN = 0; this.goneWhite = 0;
     this.chap = CH_COLOR - 1; this.mk11 = null; this.antiIn = false; // глава; p⁺ и n⁰ к началу «Аромата»; антикварки пришли
     // финалы глав: st 0 — ждёт, 1 — идёт, 2 — сделан; finBack — цветное, отошедшее на время финала (вернёт flow)
