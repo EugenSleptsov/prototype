@@ -5,32 +5,51 @@
    - линия через трёх соседей трёх разных цветов: белое. uud — протон, udd — нейтрон, с законом «Дельта» и uuu / ddd;
    - линия через двух соседей: обмен цветом, тратит глюон (цвет кочует, форма на месте — так кварки и делают на самом деле).
    Взял — нить стянулась к середине. Белое уходит в поле вокруг нитей: это вещество для «Ядер».
+   С проверки «Белая нить» нить условно бесконечна (автор 03.12, урок 170): видно окно на TH_LEN кварков, взятое восполняется
+   с обоих концов, сдвиг двигает нить сквозь окно (ушедшее за край помнится). «Дочиста» — только до неё.
    Тупика нет: ходы кончились — нить рвётся, остаток уходит в чужие нити, приходит новая.
    Лавка по одному: «Дельта», «Ещё нить», «Третья нить», «Связь» (три в ряд поперёк и наискосок), «Сдвиг» (1 за ход).
    Линии прямые («3 в ряд»); кнопка над нитями включает ломаные — сравнить (с ними всё складывается почти само, проба ботом).
-   Доски глав 1–2 собраны задом наперёд из готового решения (вставить тройку = отменить взятие), из нескольких берётся
-   та, которую наугад очищают реже; «Узел» — случайный.
-   Чего в прототипе нет: поколений, антинити, холода, кварков из «Частиц». */
+   Две учебные доски собраны задом наперёд из готового решения (вставить тройку = отменить взятие), из нескольких берётся
+   та, которую наугад очищают реже.
+   Поколения (глава 4, урок 171): s, c, b подходят к любой форме — гиперон; каскадом, шаг за ход, он доходит до нуклона; c и b
+   на нити живут считанные ходы. Антинить (глава 5): q q̄ своего цвета — пион (глюон и ✦); три антикварка — антипротон, он сжигает
+   твой нуклон; раз в TH_AN ходов антинить складывает его сама. «Экзотика»: линия до шести, после трёх гнётся — тетра 2q 2q̄,
+   пента 4q q̄ (нуклон и пион), гекса 6q (два нуклона).
+   Чего в прототипе нет: холода, кварков из «Частиц». Чит ] — к главе 4, затем 5, затем конец. */
 const TH_GL0 = 3, TH_GLM = 5; // глюоны: на старте и потолок; каждый p или n даёт ещё один
 const TH_PAY = 3, TH_PAYD = 1, TH_CLEAN = 5, TH_DT = 2, TH_HAND = 18; // ✦ за нуклон, за Δ, за чистую доску; ходов живёт Δ; нуклонов в «Ядра» не больше
 const TH_LEAD = 14, TH_NEXT = .9, TH_IN = .9, TH_MRG = .55, TH_SH = 3; // подсказка хода через с; пауза между досками; въезд; слияние; сдвиг не дальше
-const TH_GOAL = 12, TH_TRY = 14;
+const TH_GOAL = 12, TH_TRY = 14, TH_LEN = 12;
+// проверки: белых в «Белой нити» не больше; ходов в «Заказе» и «Узле»; глюонов на старте проверки не меньше TH_GL0
+const TH_RUN = 15, TH_TURNS = 12;
+// тяжёлые: доля на нити, ✦ сверх нуклона, очки «Редких», сколько ходов живут на нити, во что переходят
+const TH_HV = /** @type {Record<string, { p: number, kn: number, w: number, life: number, to: string, law: string }>} */ ({ s: { p: .16, kn: 3, w: 1, life: 0, to: 'u', law: 'gen2' }, c: { p: .08, kn: 6, w: 2, life: 5, to: 's', law: 'gen2' }, b: { p: .07, kn: 10, w: 3, life: 4, to: 'c', law: 'gen3' } });
+const TH_AN = 6, TH_EX = /** @type {Record<string, [string, number, number]>} */ ({ meson: ['π пион', 2, 1], tetra: ['тетракварк', 8, 3], penta: ['пентакварк', 10, 4], hexa: ['гексакварк', 6, 2] }); // имя, ✦, очки «Экзотики»
 const TH_SHOP = /** @type {Record<string, { ic: string, name: string, about: string, c: number }>} */ ({
   delta: { ic: 'Δ', name: 'Дельта', about: 'три одинаковые формы тоже белое', c: 25 },
   row2: { ic: '≡', name: 'Ещё нить', about: 'вторая нить рядом с первой', c: 35 },
   row3: { ic: '☰', name: 'Третья нить', about: 'ещё одна нить', c: 40 },
   link: { ic: '╳', name: 'Связь нитей', about: 'три в ряд и поперёк нитей, и наискосок', c: 40 },
   shift: { ic: '⇄', name: 'Сдвиг', about: 'раз за ход сдвинуть нить на шаг', c: 35 },
+  gen2: { ic: '▲', name: 'Второе поколение', about: 'на нити появятся s ▲ и c ■', c: 80 },
+  gen3: { ic: '⬢', name: 'Третье поколение', about: 'на нити появится b ⬢', c: 90 },
+  anti: { ic: '○', name: 'Антинить', about: 'нить антикварков рядом с твоими', c: 120 },
+  exo: { ic: '✺', name: 'Экзотика', about: 'линия до шести кварков, после трёх гнётся', c: 140 },
 });
 const TH_CH = /** @type {Record<number, { n: string, line: string, fin?: string }>} */ ({
   1: { n: 'Нить', line: 'Кварки держит струна. Собирай белое из соседей, пока нить не кончится' },
-  1.5: { n: 'Белая нить', line: 'Три длинные нити подряд. Сколько очистишь дочиста? Часов нет, думай сколько хочешь', fin: 'white' },
+  1.5: { n: 'Белая нить', line: `Теперь нить бесконечна: взял тройку, и с концов пришли новые кварки. Собери подряд до ${TH_RUN} белых, пока есть ходы и глюоны`, fin: 'white' },
   2: { n: 'Формы', line: 'Форма решает, что выйдет: ● ● ◆ протон, ● ◆ ◆ нейтрон' },
-  2.5: { n: 'Заказ', line: 'Вселенная просит 4 протона и 2 нейтрона. Кварков ровно столько, лишних нет', fin: 'order' },
+  2.5: { n: 'Заказ', line: `Вселенная просит то протон, то нейтрон. У тебя ${TH_TURNS} ходов: засчитывается только заказанное, обмен цветом тоже ход`, fin: 'order' },
   3: { n: 'Связь', line: 'Нити рядом, и струна может перекинуться с одной на другую' },
-  3.5: { n: 'Узел', line: 'Запутанная доска. Собери из неё столько белого, сколько сможешь', fin: 'knot' },
+  3.5: { n: 'Узел', line: `У тебя ${TH_TURNS} ходов. Три в ряд через нити: 2 очка, вдоль нити: 1, Δ не в счёт. Сдвиг хода не тратит`, fin: 'knot' },
+  4: { n: 'Поколения', line: 'Тяжёлые кварки подходят к любой форме и дороже. Но живут недолго' },
+  4.5: { n: 'Редкие', line: `${TH_TURNS} ходов. Каждый тяжёлый кварк в белом: s 1 очко, c 2, b 3`, fin: 'rare' },
+  5: { n: 'Антинить', line: 'Из вакуума пришла нить антикварков. Гаси их, пока они не добрались до твоих нуклонов' },
+  5.5: { n: 'Зоопарк', line: `${TH_TURNS} ходов. Пион 1 очко, гексакварк 2, тетракварк 3, пентакварк 4`, fin: 'zoo' },
 });
-const TH_CHN = 3, TH_FIN = /** @type {Record<string, number>} */ ({ white: 3, order: 1, knot: 1 }), TH_ORD = { p: 4, n: 2 };
+const TH_CHN = 5;
 /** @typedef {{ col: number, fl: string, x: number, y: number, t: number, fl0?: number }} ThQ */
 
 const Thread = {
@@ -40,10 +59,9 @@ const Thread = {
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(), failed: false, banner: -1.5, advanced: false, cheated: true,
-      floats: [], tk: {}, bd: null, nextT: 0, lock: 0, mrg: [], pi: [], away: [], white: [], id: 1, path: [], hov: null, gl: TH_GL0, buys: new Set(), straight: true, shiftOk: true, swapOn: false, tearOn: false,
-      chap: 0, fin: null, fins: {}, idle: 0, tip: null, mk: null, wasFin: false, deadT: 0,
+      floats: [], tk: {}, bd: null, nextT: 0, lock: 0, mrg: [], pend: false, allD: false, pi: [], an: [], anT: 0, away: [], white: [], id: 1, path: [], hov: null, gl: TH_GL0, buys: new Set(), straight: true, shiftOk: true, swapOn: false, tearOn: false,
+      chap: 0, inf: false, bag: [], fin: null, fins: {}, idle: 0, tip: null, mk: null, wasFin: false, deadT: 0,
       made: { p: 0, n: 0, delta: 0 }, st: { turns: 0, swaps: 0, shifts: 0, clean: 0, torn: 0, lost: 0, cross: 0, bad: 0, pure: 0, big: 0 } });
-    this.bdSwaps = 0;
     this.hr = prev && prev.hr ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y }; this.u = 1;
@@ -55,8 +73,6 @@ const Thread = {
   tall() { return G.H > G.W * 1.15; },
 
   // ---------- доска: нити из кварков, место кварка вдоль нити — off + i ----------
-  /** длина нити: на узком экране короче @param {number} n */
-  len(n) { return this.tall() ? Math.min(n, 9) : n; },
   /** собрана из решения: тройки вставляются в случайные места @param {number} R @param {number} n @param {string[]} fls формы троек, по порядку вставки */
   gen(R, n, fls) {
     const rows = Array.from({ length: R }, () => []);
@@ -84,16 +100,32 @@ const Thread = {
     for (const x of [a, b]) for (let i = N - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [x[i], x[j]] = [x[j], x[i]]; }
     return Array.from({ length: R }, (_, r) => Array.from({ length: n }, (_, i) => ({ col: a[r * n + i], fl: b[r * n + i] })));
   },
+  /** кварк из соседнего объёма: по мешку — поровну цветов и форм */
+  fresh(anti = false) {
+    if (!this.bag.length) this.bag = this.shuf([0, 1, 2].flatMap(col => ['u', 'd'].map(fl => ({ col, fl }))));
+    const q = { ...this.bag.pop(), x: 0, y: 0, t: 0, anti };
+    if (!anti) for (const k of ['b', 'c', 's']) if (this.has(TH_HV[k].law) && Math.random() < TH_HV[k].p) { q.fl = k; q.life = TH_HV[k].life; break; }
+    return q;
+  },
+  /** окно нити k: лишнее — за край (помнится), недостающее — из-за края @param {number} k */
+  feed(k) {
+    const r = this.bd.rows[k], a = -TH_LEN / 2, b = TH_LEN / 2, add = (q, x) => { q.nw = false; q.t = 0; [q.gx, q.gy] = this.at(k, x); [q.x, q.y] = this.at(k, x + (x < 0 ? -2 : 2)); return q; };
+    r.q = [...r.q];
+    while (r.off < a) { r.L.push(r.q.shift()); r.off++; }
+    while (r.off + r.q.length > b) r.R.push(r.q.pop());
+    while (r.off > a) { r.off--; r.q.unshift(add(r.L.pop() || this.fresh(r.anti), r.off)); }
+    while (r.off + r.q.length < b) r.q.push(add(r.R.pop() || this.fresh(r.anti), r.off + r.q.length));
+  },
   forms(n, eq = 0) { return Array.from({ length: n }, () => Math.random() < eq ? pick(['uuu', 'ddd']) : pick(['uud', 'udd'])); },
   /** @param {{ col: number, fl: string }[][]} rows */
   setBoard(rows) {
     const n = Math.max(...rows.map(r => r.length)), h = n % 2 ? 0 : .5;
-    this.bd = { n, h, rows: rows.map(q => ({ off: -Math.floor(n / 2), sh: 0, q: q.map(o => ({ ...o, x: 0, y: 0, t: 0 })) })), t: 0 };
+    this.bd = { n, h, rows: rows.map(q => ({ off: -Math.floor(n / 2), sh: 0, L: [], R: [], anti: !!q[0].anti, q: q.map(o => ({ ...o, x: 0, y: 0, t: 0 })) })), t: 0 };
     this.lay();
     // въезжают вдоль нити из-за края кадра
     const far = viewRadius() * 1.3;
     this.bd.rows.forEach((r, k) => r.q.forEach(q => { const s = k % 2 ? 1 : -1; if (this.tall()) { q.x = q.gx; q.y = q.gy + s * far; } else { q.x = q.gx + s * far; q.y = q.gy; } }));
-    this.lock = TH_IN; this.path = []; this.tip = null; this.idle = 0; this.bdSwaps = 0; this.deadT = 0; this.shiftOk = true; Sfx.play('fresh');
+    this.lock = TH_IN; this.path = []; this.tip = null; this.idle = 0; this.deadT = 0; this.shiftOk = true; Sfx.play('fresh');
   },
   // где кварки стоят: u — клетка в мире (на экране 26–54 px), C — середина свободного места
   /** @param {number} [k] доля пути середины к новому месту (панель задания меняет высоту — доска не прыгает) */
@@ -116,11 +148,21 @@ const Thread = {
   near(a, b) { const dk = Math.abs(a.k - b.k), dx = Math.abs(a.x - b.x); return dk + dx > 0 && dx <= 1 && (dk === 0 || dk === 1 && this.has('link')); },
   /** прямая линия: третий продолжает направление @param {any} a @param {any} b @param {any} c */
   lineOk(a, b, c) { return !this.straight || b.k - a.k === c.k - b.k && b.x - a.x === c.x - b.x; },
-  /** чем станут три кварка: p, n, delta или '' @param {{ col: number, fl: string }[]} m */
+  /** чем станут кварки: p, n, delta, hyp, anti, meson, tetra, penta, hexa или '' @param {any[]} m */
   kind(m) {
-    if (m.length !== 3 || new Set(m.map(q => q.col)).size !== 3) return '';
-    const u = m.filter(q => q.fl === 'u').length;
-    return u === 2 ? 'p' : u === 1 ? 'n' : this.has('delta') && !this.noD ? 'delta' : '';
+    const q = m.filter(x => !x.anti), a = m.filter(x => x.anti), cnt = L => [0, 1, 2].map(c => L.filter(x => x.col === c).length), eq = (x, y) => x.every((v, i) => v === y[i]);
+    if (m.length === 2) return a.length === 1 && q[0].col === a[0].col ? 'meson' : '';
+    if (m.length === 3) {
+      if (q.length && a.length || new Set(m.map(x => x.col)).size !== 3) return '';
+      if (a.length) return 'anti';
+      if (m.some(x => TH_HV[x.fl])) return 'hyp';
+      const u = m.filter(x => x.fl === 'u').length;
+      return u === 2 ? 'p' : u === 1 ? 'n' : this.has('delta') && !this.noD ? 'delta' : '';
+    }
+    if (!this.has('exo')) return '';
+    if (m.length === 4) return a.length === 2 && eq(cnt(q), cnt(a)) ? 'tetra' : '';
+    if (m.length === 5) return a.length === 1 && cnt(q).every((v, c) => v === (c === a[0].col ? 2 : 1)) ? 'penta' : '';
+    return m.length === 6 && !a.length && cnt(q).every(v => v === 2) ? 'hexa' : '';
   },
   /** все ходы-тройки доски @param {any[]} rows @returns {any[][]} */
   moves(rows) {
@@ -129,6 +171,7 @@ const Thread = {
     const nb = c => { const L = []; for (let dk = link ? -1 : 0; dk <= (link ? 1 : 0); dk++) for (let dx = -1; dx <= 1; dx++) if (dk || dx) { const o = this.cell(rows, c.k + dk, c.x + dx); if (o) L.push(o); } return L; };
     for (const b of cells) { // b — середина линии
       const L = nb(b);
+      if (!b.q.anti) for (const o of L) if (o.q.anti && this.kind([b.q, o.q])) out.push([b, o]);
       for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
         const a = L[i], c = L[j]; if (!this.lineOk(a, b, c) || !this.kind([a.q, b.q, c.q])) continue;
         const key = [a, b, c].map(o => o.k * 100 + o.i).sort((p, q) => p - q).join(); if (seen.has(key)) continue;
@@ -156,10 +199,29 @@ const Thread = {
     for (const m of this.moves(rows)) if (go(this.without(rows, m))) return m;
     return null;
   },
+  /** ход для подсказки: ведёт к чистой доске; на бесконечной — нужный проверке, после которого ходов больше @param {any[]} rows */
+  best(rows) {
+    if (!this.inf) return this.solve(rows, 400) || this.moves(rows)[0];
+    const F = this.fin, val = m => (this.kind(m.map(c => c.q)) === 'anti' ? -300 : 0) + (F && F.k === 'zoo' && m.length === 2 ? 100 : 0) + (this.chap >= 4 ? 20 * m.filter(c => TH_HV[c.q.fl] && !c.q.anti).length : 0) + (F && F.k === 'order' && this.kind(m.map(c => c.q)) === F.want ? 100 : 0) + (F && F.k === 'knot' && new Set(m.map(c => c.k)).size > 1 ? 100 : 0) + this.moves(this.without(rows, m)).length;
+    return this.moves(rows).map(m => ({ m, v: val(m) })).sort((a, b) => b.v - a.v).map(x => x.m)[0];
+  },
+  /** линия к экзотике: сперва с антикварками, иначе гекса */
+  exoPath() {
+    const R = this.bd.rows, cells = []; let best = null, v = 0, n = 0; R.forEach((r, k) => r.q.forEach((q, i) => cells.push({ k, i, x: r.off + i, q })));
+    const go = P => {
+      if (v >= 4 || n++ > 30000) return;
+      const k = P.length > 3 && TH_EX[this.kind(P.map(c => c.q))]; if (k && k[2] > v) { best = P; v = k[2]; }
+      if (P.length >= 6 || v >= 3 && P.length >= 5) return;
+      const l = P[P.length - 1]; for (let dk = -1; dk <= 1; dk++) for (let dx = -1; dx <= 1; dx++) if (dk || dx) { const o = this.cell(R, l.k + dk, l.x + dx); if (o && !P.some(p => p.q === o.q)) go([...P, o]); }
+    };
+    for (const c of cells.reverse()) { n = 0; go([c]); if (v >= 4) break; }
+    return best;
+  },
   // ходов нет и не будет: троек нет, а обменом не помочь (нет глюонов, осталось меньше трёх или формы одни и те же)
   hopeless() {
     if (!this.bd || this.moves(this.bd.rows).length) return false;
     if (this.gl < 1 || !this.swapOn) return true;
+    if (this.inf) return false;
     const L = this.bd.rows.flatMap(r => r.q); if (L.length < 3) return true;
     if (new Set(L.map(q => q.col)).size < 3) return true;
     if (!this.has('delta') && new Set(L.map(q => q.fl)).size < 2) return true;
@@ -171,25 +233,17 @@ const Thread = {
   curStep() { return this.steps().findIndex(s => !s.d); },
   nextBoard() {
     const R = this.nRows();
-    if (this.fin) {
-      const k = this.fin.k;
-      if (k === 'white') return this.setBoard(this.hard(1, this.len(12), () => this.forms(this.len(12) / 3)));
-      if (k === 'order') return this.setBoard(this.hard(2, 9, () => this.shuf(['uud', 'uud', 'uud', 'uud', 'udd', 'udd'])));
-      return this.setBoard(this.mix(Math.max(3, R), 9));
-    }
+    if (this.inf) { for (let i = 0; i < 40; i++) { this.setBoard(Array.from({ length: R + (this.has('anti') ? 1 : 0) }, (_, k) => Array.from({ length: TH_LEN }, () => this.fresh(k === R)))); if (this.moves(this.bd.rows).length >= 2) break; } return; }
     const s = this.curStep();
     if (s <= 0) return this.setBoard(this.gen(1, 6, ['udd', 'uud']));
-    if (s === 1) return this.setBoard(this.hard(1, 9, () => this.shuf(['uud', 'udd', pick(['uud', 'udd'])]), .5));
-    if (s === 3) return this.setBoard(this.gen(R, 9, this.shuf(['uud', 'udd', pick(['uud', 'udd'])])));
-    if (s <= 6) return this.setBoard(this.hard(R, 9, () => this.forms(3 * R, this.has('delta') ? .4 : 0), .7));
-    return this.setBoard(this.mix(R, 9));
+    return this.setBoard(this.hard(1, 9, () => this.shuf(['uud', 'udd', pick(['uud', 'udd'])]), .5));
   },
   shuf(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; },
   // доска кончилась: clean — вся белая, иначе порвана
   endBoard(clean) {
     const n = this.left();
     if (clean) {
-      this.st.clean++; if (this.bd.n >= 9) this.st.big++; if (!this.bdSwaps) this.st.pure++; this.kn += TH_CLEAN; this.gl = Math.min(TH_GLM, this.gl + 1); Sfx.play('goal');
+      this.st.clean++; if (this.bd.n >= 9) this.st.big++; this.kn += TH_CLEAN; this.gl = Math.min(TH_GLM, this.gl + 1); Sfx.play('goal');
       this.float(this.C.x, this.C.y, `Нить дочиста +${TH_CLEAN} ✦`, GOLD, 20); fxRing(this.C.x, this.C.y, .5, [255, 255, 255], viewRadius() * .7, 1);
     } else {
       this.st.torn++; this.st.lost += n; Sfx.play('snap');
@@ -197,79 +251,147 @@ const Thread = {
       for (const r of this.bd.rows) for (const q of r.q) { const a = Math.random() * TAU; this.away.push({ ...q, vx: Math.cos(a) * 7, vy: Math.sin(a) * 7, t: 0 }); }
     }
     this.bd = null; this.path = []; this.tip = null; this.nextT = TH_NEXT;
-    const F = this.fin;
-    if (F) {
-      F.i++; if (F.k === 'white' && clean) F.n++;
-      if (F.k === 'knot') F.n = 27 - n;
-      if (F.i >= TH_FIN[F.k]) {
-        if (F.k === 'order') F.n = Math.min(TH_ORD.p, this.made.p - F.p0) + Math.min(TH_ORD.n, this.made.n - F.n0);
-        this.fins[F.k] = F.n; this.fin = null; const pay = 5 + 3 * Math.min(F.n, 6); this.kn += pay; Sfx.play('star');
-        this.float(this.C.x, this.C.y - 1.2, `${TH_CH[this.chap].n}: ${this.finTxt(F.k, F.n)} · +${pay} ✦`, GOLD, 20);
-        this.nextT = 2.2;
-      }
-    }
+    if (this.fin && this.fin.k === 'white') this.endFin(); // «Белая нить» — до первого разрыва
   },
-  finTxt(k, n) { return k === 'white' ? `дочиста ${n} из ${TH_FIN.white}` : k === 'order' ? `${n} из ${TH_ORD.p + TH_ORD.n} заказанных` : `белым стали ${n} кварков`; },
+  startFin(k) { this.inf = true; this.gl = Math.max(this.gl, TH_GL0); this.fin = { k, n: 0, left: TH_TURNS, want: pick(['p', 'n']), sw: this.st.swaps }; this.nextT = .4; this.path = []; this.tip = null; },
+  // ход в счёт проверки: что собрано (k) и через сколько нитей
+  finTurn(k, cross, qs = []) {
+    const F = this.fin; if (!F) return;
+    F.left--;
+    if (F.k === 'white' && k !== 'swap') F.n++;
+    if (F.k === 'order' && k === F.want) { F.n++; F.want = pick(['p', 'n']); }
+    if (F.k === 'rare') F.n += qs.reduce((s, q) => s + (!q.anti && TH_HV[q.fl] ? TH_HV[q.fl].w : 0), 0);
+    if (F.k === 'zoo' && TH_EX[k]) F.n += TH_EX[k][2];
+    if (F.k === 'knot' && (k === 'p' || k === 'n')) F.n += cross ? 2 : 1;
+  },
+  finOver() { const F = this.fin; return !!F && !this.mrg.length && (F.k === 'white' ? F.n >= TH_RUN : F.left <= 0); },
+  endFin() {
+    const F = this.fin; this.fins[F.k] = F.n; this.fin = null; this.nextT = Math.max(this.nextT, 1.6);
+    if (F.k === 'white' && this.st.swaps === F.sw) this.st.pure = F.n;
+    const pay = 5 + 2 * Math.min(F.n, 12); this.kn += pay; Sfx.play('star');
+    this.float(this.C.x, this.C.y - 1.6, `${TH_CH[this.chap].n}: ${this.finTxt(F.k, F.n)} · +${pay} ✦`, GOLD, 20);
+  },
+  finTxt(k, n) { return k === 'white' ? `белых ${n}` : k === 'order' ? `заказов ${n} из ${TH_TURNS}` : `очков ${n}`; },
 
   // ---------- ход ----------
   /** что выйдет из линии: { ok, k, txt } */
   judge() {
     const m = this.path.map(c => c.q);
     if (m.length < 2) return null;
+    const k = this.kind(m), T = /** @type {Record<string, string>} */ ({ p: '→ протон', n: '→ нейтрон', delta: '→ Δ: распадётся через два хода', anti: '→ антипротон: сожжёт твой нуклон', meson: '→ пион: +1 глюон', tetra: '→ тетракварк: два пиона', penta: '→ пентакварк: нуклон и пион', hexa: '→ гексакварк: два нуклона' });
+    if (k === 'hyp') return { ok: true, k, txt: `→ ${this.hypSym(m)}: каскадом в нуклон` };
+    if (k && !(m.length === 3 && !this.lineOk(this.path[0], this.path[1], this.path[2]))) return { ok: true, k, txt: T[k] };
     if (m.length === 2) {
-      if (m[0].col === m[1].col) return { ok: false, k: '', txt: 'одинаковый цвет' };
+      if (!!m[0].anti !== !!m[1].anti) return { ok: false, k: this.has('exo') ? 'go' : '', txt: 'антикварк гасит только кварк своего цвета' };
+      if (m[0].col === m[1].col) return { ok: false, k: this.has('exo') ? 'go' : '', txt: 'одинаковый цвет' };
       if (!this.swapOn) return { ok: false, k: 'go', txt: 'веди дальше: нужен третий цвет' };
       return this.gl > 0 ? { ok: true, k: 'swap', txt: 'отпустить: обмен цветом, 1 глюон' } : { ok: false, k: 'go', txt: 'глюонов нет: веди к третьему цвету' };
     }
-    const k = this.kind(m);
-    if (k) return { ok: true, k, txt: k === 'p' ? '→ протон' : k === 'n' ? '→ нейтрон' : '→ Δ: распадётся через два хода' };
-    return { ok: false, k: '', txt: new Set(m.map(q => q.col)).size < 3 ? 'нужны три разных цвета' : 'одинаковые формы: нужен закон «Дельта»' };
+    if (this.has('exo')) return { ok: false, k: 'go', txt: 'веди дальше: тетра 2+2, пента 4+1, гекса 6' };
+    return { ok: false, k: '', txt: m.some(x => x.anti) && m.some(x => !x.anti) ? 'кварки и антикварки тройкой не складываются' : new Set(m.map(q => q.col)).size < 3 ? 'нужны три разных цвета' : 'одинаковые формы: нужен закон «Дельта»' };
   },
-  turn() { this.st.turns++; this.shiftOk = true; this.idle = 0; this.tip = null; this.decay(); },
+  /** имя гиперона по кваркам @param {any[]} m */
+  hypSym(m) { const k = m.map(x => x.fl || x).sort((a, b) => QORD.indexOf(a) - QORD.indexOf(b)).join(''); return HYP_SYM[k] ? HYP_SYM[k][0] : k; },
+  turn() { this.st.turns++; this.shiftOk = true; this.idle = 0; this.tip = null; this.decay(); this.age(); },
+  // ход прошёл: c и b на нити распадаются по счёту; антинить, если её не трогают, складывает антипротон сама
+  age() {
+    if (!this.bd) return;
+    for (const r of this.bd.rows) for (const q of r.q) if (q.life > 0 && --q.life <= 0) { q.fl = TH_HV[q.fl].to; q.life = TH_HV[q.fl] ? TH_HV[q.fl].life : 0; q.fl0 = .6; Sfx.play('decay'); }
+    if (this.inf && this.has('anti') && ++this.anT >= TH_AN) {
+      this.anT = 0; const k = this.bd.rows.findIndex(r => r.anti), r = this.bd.rows[k]; if (!r) return;
+      for (let i = 0; i + 2 < r.q.length; i++) { const m = [0, 1, 2].map(d => ({ k, i: i + d, x: r.off + i + d, q: r.q[i + d] })); if (this.kind(m.map(c => c.q)) === 'anti') { this.float(m[1].q.x, m[1].q.y - this.u * .8, 'антинить сложилась сама', [255, 160, 220], 14); this.take(m, 'anti'); break; } }
+    }
+  },
   act() {
     const J = this.judge(), m = this.path; this.path = [];
     if (!J) return;
     if (!J.ok) { if (J.k !== 'go') this.st.bad++; const [x, y] = [m[m.length - 1].q.x, m[m.length - 1].q.y]; this.float(x, y - this.u * .8, J.txt, [255, 150, 130], 14); Sfx.play('fizzle'); return; }
     if (J.k === 'swap') {
       const [a, b] = m.map(c => c.q); [a.col, b.col] = [b.col, a.col]; a.fl0 = b.fl0 = .6;
-      this.gl--; this.st.swaps++; this.bdSwaps++; Sfx.play('recolor'); fxRing((a.x + b.x) / 2, (a.y + b.y) / 2, .1, [255, 240, 200], this.u, .5);
+      this.gl--; this.st.swaps++; this.finTurn('swap', false); Sfx.play('recolor'); fxRing((a.x + b.x) / 2, (a.y + b.y) / 2, .1, [255, 240, 200], this.u, .5);
       this.turn(); return;
     }
-    if (new Set(m.map(c => c.k)).size > 1) this.st.cross++;
-    const qs = m.map(c => c.q); this.bd.rows = this.without(this.bd.rows, m);
-    this.mrg.push({ q: qs, k: J.k, t: 0, x: qs.reduce((s, q) => s + q.x, 0) / 3, y: qs.reduce((s, q) => s + q.y, 0) / 3 });
-    Sfx.play('bond', J.k === 'delta' ? 1 : 3); this.turn(); this.lay(0);
+    const cross = new Set(m.map(c => c.k)).size > 1; if (cross) this.st.cross++;
+    if (J.k === 'meson' || m.length > 3) this.anT = 0;
+    this.finTurn(J.k, cross, m.map(c => c.q)); this.take(m, J.k); Sfx.play('bond', J.k === 'delta' ? 1 : 3); this.turn(); this.lay(0);
+  },
+  // снять с нитей и слить @param {any[]} m @param {string} k
+  take(m, k) {
+    const qs = m.map(c => c.q), N = qs.length; this.bd.rows = this.without(this.bd.rows, m);
+    if (this.inf) for (const j of new Set(m.map(c => c.k))) this.feed(j);
+    this.mrg.push({ q: qs, k, t: 0, x: qs.reduce((s, q) => s + q.x, 0) / N, y: qs.reduce((s, q) => s + q.y, 0) / N });
   },
   /** сдвинуть нить k на шаг @param {number} k @param {number} d */
   shift(k, d) {
-    const r = this.bd && this.bd.rows[k]; if (!r || !this.has('shift') || !this.shiftOk || Math.abs(r.sh + d) > TH_SH) return false;
-    r.off += d; r.sh += d; this.shiftOk = false; this.st.shifts++; this.tip = null; this.idle = 0; Sfx.play('grab'); this.lay(0); return true;
+    const r = this.bd && this.bd.rows[k]; if (!r || !this.has('shift') || !this.shiftOk || !this.inf && Math.abs(r.sh + d) > TH_SH) return false;
+    r.off += d; r.sh += d; if (this.inf) this.feed(k); this.shiftOk = false; this.st.shifts++; this.tip = null; this.idle = 0; Sfx.play('grab'); this.lay(0); return true;
   },
   /** ручки сдвига на концах нитей: [нить, направление, x, y] */
   knobs() {
     if (!this.bd || !this.has('shift') || !this.shiftOk || this.doneAt !== null) return [];
-    return this.bd.rows.flatMap((r, k) => r.q.length ? [-1, 1].filter(d => Math.abs(r.sh + d) <= TH_SH).map(d => [k, d, ...this.at(k, d < 0 ? r.off - 1 : r.off + r.q.length)]) : []);
+    return this.bd.rows.flatMap((r, k) => r.q.length ? [-1, 1].filter(d => this.inf || Math.abs(r.sh + d) <= TH_SH).map(d => [k, d, ...this.at(k, d < 0 ? r.off - 1 : r.off + r.q.length)]) : []);
   },
   // белое родилось: тело в поле
   born(m) {
-    const a = Math.atan2(m.y - this.C.y, m.x - this.C.x) + rnd(-.5, .5), own = { kind: m.k, x: m.x, y: m.y, vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5, t: 0, dl: m.k === 'delta' ? TH_DT : 0, fl: m.q.map(q => q.fl), id: this.id++, dead: false };
-    this.white.push(own); this.made[m.k]++;
-    const v = m.k === 'delta' ? TH_PAYD : TH_PAY; this.kn += v;
-    if (m.k !== 'delta') this.gl = Math.min(TH_GLM, this.gl + 1);
+    const at = { x: m.x, y: m.y }, pion = n => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU; this.pi.push({ x: m.x, y: m.y, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, t: 0, pk: pick(['pi+', 'pi-', 'pi0']) }); } };
     fxFlash(m.x, m.y, this.u * .7, [255, 255, 255], .5); Sfx.play('catch', 2);
-    this.float(m.x, m.y - this.u * .8, `${HSYM[m.k] || 'Δ'} +${v} ✦`, m.k === 'delta' ? [255, 200, 130] : NP_C[m.k], 16);
-    if (G.stage === this) Quarks.zoo.call(this, m.k, m.x, m.y + 1.6);
+    if (m.k === 'anti') { this.an.push({ x: m.x, y: m.y, k: m.q.filter(q => q.fl === 'u').length >= 2 ? 'p' : 'n', t: 0, vx: 0, vy: 0 }); Spot.show(at, 'Антинуклон', 'три антикварка трёх цветов тоже белое. Он найдёт твой нуклон, и оба сгорят. Гаси антикварки пионами, пока они не сложились', .9); return; }
+    if (TH_EX[m.k]) {
+      const [nm, v] = TH_EX[m.k]; this.kn += v; this.gl = Math.min(TH_GLM, this.gl + 1); this.st[m.k] = (this.st[m.k] || 0) + 1; this.float(m.x, m.y - this.u * .8, `${nm} +${v} ✦`, [255, 225, 160], 16);
+      pion(m.k === 'tetra' ? 2 : m.k === 'hexa' ? 0 : 1);
+      if (m.k === 'penta') this.body('', m, m.q.filter(q => !q.anti).slice(0, 3).map(q => q.fl));
+      if (m.k === 'hexa') { const u = m.q.filter(q => q.fl === 'u').length; this.body('', m, ['u', u >= 3 ? 'u' : 'd', 'd']); this.body('', m, ['u', u >= 4 ? 'u' : 'd', 'd']); }
+      if (m.k === 'meson') Spot.show(at, 'Пион', 'кварк и антикварк одного цвета вместе белые. Пион живёт миг, зато отдаёт глюон', .9);
+      if (m.k === 'tetra') Spot.show(at, 'Тетракварк', 'два кварка и два антикварка: цвета погасили друг друга. Он тут же рассыпался на два пиона', .9);
+      if (m.k === 'penta') Spot.show(at, 'Пентакварк', 'четыре кварка и антикварк. Такой впервые увидели в 2015 году. Из него вышли нуклон и пион', .9);
+      if (m.k === 'hexa') Spot.show(at, 'Гексакварк', 'шесть кварков, каждого цвета по два. Из него вышли сразу два нуклона', .9);
+      return;
+    }
+    const own = this.body(m.k, m, m.q.map(q => q.fl)), hv = m.q.reduce((s, q) => s + (TH_HV[q.fl] ? TH_HV[q.fl].kn : 0), 0);
+    this.made[m.k] = (this.made[m.k] || 0) + 1;
+    const v = m.k === 'delta' ? TH_PAYD : TH_PAY + hv; this.kn += v;
+    if (m.k !== 'delta') this.gl = Math.min(TH_GLM, this.gl + 1);
+    this.float(m.x, m.y - this.u * .8, `${m.k === 'hyp' ? this.hypSym(m.q) : HSYM[m.k] || 'Δ'} +${v} ✦`, own.c || (m.k === 'delta' ? [255, 200, 130] : NP_C[m.k]), 16);
+    if (G.stage === this && m.k !== 'hyp') Quarks.zoo.call(this, m.k, m.x, m.y + 1.6);
     if (m.k === 'p') Spot.show(own, 'Протон', 'два кварка ● и один ◆. Белому струна не нужна: оно уходит в поле и ждёт ядер', .9);
     if (m.k === 'n') Spot.show(own, 'Нейтрон', 'один кварк ● и два ◆. Заряда у него нет, но без нейтронов не будет ядер тяжелее водорода', .9);
     if (m.k === 'delta') Spot.show(own, 'Δ живёт два хода', 'три одинаковые формы тяжелее нуклона. Через два хода Δ распадётся в нуклон и пион, ✦ за неё меньше', .9);
+    if (m.k === 'hyp') Spot.show(own, 'Гиперон', 'барион с тяжёлым кварком дороже. Каждый ход тяжёлый кварк становится легче: b → c → s → u, в конце выходит нуклон', .9);
   },
-  // Δ считает ходы: uuu → p + π⁺, ddd → n + π⁻
+  /** тело в поле: kind '' — нуклон по формам @param {string} kind @param {any} m @param {string[]} fl */
+  body(kind, m, fl) {
+    const a = Math.atan2(m.y - this.C.y, m.x - this.C.x) + rnd(-.5, .5), w = { kind: kind || (fl.filter(f => f === 'u').length >= 2 ? 'p' : 'n'), x: m.x, y: m.y, vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5, t: 0, dl: kind === 'delta' ? TH_DT : 0, fl, id: this.id++, dead: false, c: null };
+    if (!kind) w.fl = w.kind === 'p' ? ['u', 'u', 'd'] : ['u', 'd', 'd'];
+    if (kind === 'hyp') w.c = HYP_C[fl.includes('b') ? 'b' : fl.includes('c') ? 'c' : 's'];
+    this.white.push(w); return w;
+  },
+  // Δ считает ходы: uuu → p + π⁺, ddd → n + π⁻; гиперон — шаг каскада за ход
   decay() {
-    for (const w of this.white) if (w.kind === 'delta' && --w.dl <= 0) {
+    for (const w of this.white) {
+      if (w.kind === 'hyp') {
+        if (w.t < .5) continue; // родился этим ходом
+        const i = ['b', 'c', 's'].map(k => w.fl.indexOf(k)).find(j => j >= 0), f = w.fl[i], was = this.hypSym([...w.fl]);
+        w.fl[i] = TH_HV[f].to; this.pi.push({ x: w.x, y: w.y, vx: randn() * 4, vy: randn() * 4, t: 0, pk: 'pi-' }); Sfx.play('decay'); this.kn += 1; this.st.casc = (this.st.casc || 0) + 1;
+        if (w.fl.some(x => TH_HV[x])) { w.c = HYP_C[w.fl.includes('c') ? 'c' : 's']; this.float(w.x, w.y - .6, `${was} → ${this.hypSym([...w.fl])} + π`, w.c, 13); }
+        else { w.kind = w.fl.filter(x => x === 'u').length >= 2 ? 'p' : 'n'; w.fl = w.kind === 'p' ? ['u', 'u', 'd'] : ['u', 'd', 'd']; w.c = null; this.float(w.x, w.y - .6, `${was} → ${HSYM[w.kind]} + π`, NP_C[w.kind], 13); }
+        continue;
+      }
+      if (w.kind !== 'delta' || --w.dl > 0) continue;
       const up = w.fl[0] === 'u'; w.kind = up ? 'p' : 'n'; w.fl = up ? ['u', 'u', 'd'] : ['u', 'd', 'd']; const a = Math.random() * TAU;
       this.pi.push({ x: w.x, y: w.y, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, t: 0, pk: up ? 'pi+' : 'pi-' }); Sfx.play('decay');
       this.float(w.x, w.y - .6, up ? 'Δ → p + π⁺' : 'Δ → n + π⁻', [255, 200, 130], 14);
     }
+  },
+  // антинуклоны летят к ближайшему своему нуклону (сперва того же вида) и сгорают вместе с ним
+  tickAnti(dt) {
+    for (const o of this.an) {
+      o.t += dt; if (o.t < .6) continue;
+      const L = this.white.filter(w => w.kind === 'p' || w.kind === 'n'), S = L.filter(w => w.kind === o.k), w = (S.length ? S : L).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+      if (!w) { if (o.t > 3) o.dead = true; continue; }
+      const d = Math.hypot(w.x - o.x, w.y - o.y); o.x += (w.x - o.x) / (d || 1) * 4 * dt; o.y += (w.y - o.y) / (d || 1) * 4 * dt;
+      if (d < .5) { o.dead = w.dead = true; this.st.burn = (this.st.burn || 0) + 1; fxFlash(w.x, w.y, 1, [255, 255, 255], .6); fxRing(w.x, w.y, .3, [255, 160, 220], 2, .7); Sfx.play('annih'); this.float(w.x, w.y - .6, `${o.k === 'p' ? 'антипротон' : 'антинейтрон'} сжёг ${w.kind === 'p' ? 'протон' : 'нейтрон'}`, [255, 160, 220], 14); }
+    }
+    this.an = this.an.filter(o => !o.dead); this.white = this.white.filter(w => !w.dead);
   },
   // что получат «Ядра»: не больше TH_HAND нуклонов, доля n сохраняется
   get groups() {
@@ -279,16 +401,18 @@ const Thread = {
   },
 
   // ---------- главы ----------
-  chapOf() { const c = this.steps().find(s => !s.d); return c ? c.ch : 3.5; },
+  chapOf() { const c = this.steps().find(s => !s.d); return c ? c.ch : 5.5; },
   examCh(ch) { return !!TH_CH[ch] && !!TH_CH[ch].fin; },
   tickChapter() {
+    this.pend = false;
     if (this.doneAt !== null || this.advanced || G.prev || this.banner < .5 || this.fin) return;
     const c0 = TH_CH[this.chap];
-    if (c0 && c0.fin && this.fins[c0.fin] === undefined) { if (!Cine.on && !Spot.on) { this.fin = { k: c0.fin, i: 0, n: 0, p0: this.made.p, n0: this.made.n }; this.nextT = .4; } return; }
+    if (c0 && c0.fin && this.fins[c0.fin] === undefined) { if (!Cine.on && !Spot.on) { this.startFin(c0.fin); } return; }
     const ch = this.chapOf(), ex = ch % 1 > 0;
-    if (ch > this.chap && ex && this.bd) { tipMsg('th:end', 'Доиграй доску или порви нить: впереди проверка'); return; }
+    if (ch > this.chap && ex && this.bd && !this.inf) { tipMsg('th:end', 'Доиграй доску или порви нить: впереди проверка'); return; }
+    this.pend = this.inf && ch > this.chap; // нить бесконечна: без остановки рук паузы перед главой не дождаться
     if (!Beat.held('chap', ch > this.chap && !this.mrg.length, this.chap === 0 ? 0 : ex ? 2.5 : 1.2)) return;
-    this.chap = ch; const C = TH_CH[ch], n = Math.floor(ch); if (!C) return;
+    this.chap = ch; this.pend = false; const C = TH_CH[ch], n = Math.floor(ch); if (!C) return;
     const seen = Known.has('chap:t' + ch); Known.add('chap:t' + ch);
     if (C.fin) Cine.show(examHtml(`Глава ${n} из ${TH_CHN} · ${TH_CH[n].n}`, C.n, C.line, ''), CH_T + 2);
     else Cine.show(`<div class="ck">Глава ${n} из ${TH_CHN}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : CH_T, 0, true);
@@ -302,26 +426,35 @@ const Thread = {
     return [
       { t: 'Собрать белое из трёх соседей', h: how, hx: `${how}. Что выйдет, написано у линии ещё до того, как отпустишь`, s: 'белое', d: all > 0, ch: 1 },
       { t: 'Очистить нить дочиста', h: `собери в белое все кварки нити${this.swapOn ? '. Нет троек: обменяй цвета двух соседей' : ''}`, hx: 'взял тройку, и нить стянулась: кварки по бокам стали соседями. Думай, кто сойдётся после хода. Если троек нет, проведи по двум соседям и отпусти: они обменяются цветом за один глюон', s: 'нить дочиста', d: this.st.big > 0, ch: 1 },
-      { k: 'Белая нить', wait: run('white'), t: run('white') ? `Белая нить · ${Math.min(F.i + 1, 3)}/3 · дочиста ${F.n}` : 'Белая нить', h: 'три нити подряд, очисти сколько сможешь', hx: 'смотри на два хода вперёд: кто станет соседом, когда тройка уйдёт', s: 'белая нить', d: f.white !== undefined, ch: 1.5 },
+      { k: 'Белая нить', wait: run('white'), t: run('white') ? `Белая нить · ${F.n}/${TH_RUN}` : 'Белая нить', h: 'нить бесконечна: собирай белое, пока есть ходы. Нет троек: обменяй цвета за глюон', hx: 'смотри на ход вперёд: кто станет соседом, когда тройка уйдёт. Новые кварки приходят с концов. Каждый протон и нейтрон даёт глюон на обмен', s: 'белая нить', d: f.white !== undefined, ch: 1.5 },
       { t: 'Протон и нейтрон', h: 'формы: ● ● ◆ протон, ● ◆ ◆ нейтрон', hx: 'у кварка есть форма: ● это u, ◆ это d. Два ● и один ◆ дают протон, один ● и два ◆ нейтрон. Что выйдет, написано у линии', items: [['p⁺ = ● ● ◆', !!this.mk && m.p > this.mk.p], ['n⁰ = ● ◆ ◆', !!this.mk && m.n > this.mk.n]], s: 'протон и нейтрон', d: !!this.mk && m.p > this.mk.p && m.n > this.mk.n, ch: 2 },
       { ...buy('delta', 'с «Дельтой» три одинаковые формы тоже станут белыми. Так из нити уходит то, что раньше застревало'), ch: 2 },
       { ...buy('row2', 'рядом встанет вторая нить. Кварков больше, а соседи пока только вдоль своей нити'), ch: 2 },
-      { k: 'Заказ', wait: run('order'), t: run('order') ? `Заказ · p⁺ ${Math.max(0, m.p - F.p0)}/${TH_ORD.p} · n⁰ ${Math.max(0, m.n - F.n0)}/${TH_ORD.n}` : 'Заказ', h: '4 протона и 2 нейтрона. Δ портит заказ: кварков ровно столько, сколько нужно', hx: 'каждая тройка должна быть ● ● ◆ или ● ◆ ◆. Если взять Δ, форм на остальное не хватит', s: 'заказ', d: f.order !== undefined, ch: 2.5 },
+      { k: 'Заказ', wait: run('order'), t: run('order') ? `Заказ: ${F.want === 'p' ? 'протон ● ● ◆' : 'нейтрон ● ◆ ◆'} · ходов ${F.left} · есть ${F.n}` : 'Заказ', h: 'собирай то, что заказано сейчас. Другое тратит ход впустую', hx: 'заказ виден в названии шага и под нитями. Нет нужной тройки: обменяй цвета соседей, чтобы она сложилась. Обмен тоже ход', s: 'заказ', d: f.order !== undefined, ch: 2.5 },
       { ...buy('row3', 'третья нить встанет рядом. Три нити нужны, чтобы собирать три в ряд поперёк'), ch: 3 },
       { ...buy('link', 'струна перекинется между нитями: три в ряд можно будет собирать поперёк нитей и наискосок'), ch: 3 },
       { t: 'Три в ряд через нити', h: 'веди прямую линию поперёк нитей или наискосок', hx: 'начни на крайней нити и веди прямо через среднюю на третью: поперёк или наискосок. Цвета должны быть разные', p: [Math.min(this.st.cross, 2), 2], s: 'связь', d: this.st.cross >= 2, ch: 3 },
       { ...buy('shift', 'раз за ход нить можно сдвинуть на шаг. Соседи на другой нити станут другими'), ch: 3 },
       { t: 'Сдвинуть нить', h: 'нажми на стрелку у конца нити: она сдвинется на шаг', hx: 'стрелки стоят у концов каждой нити. Сдвиг один за ход и сам хода не тратит: смотри, кто окажется рядом', s: 'сдвиг', d: this.st.shifts > 0, ch: 3 },
-      { k: 'Узел', wait: run('knot'), t: 'Узел', h: 'собери из запутанной доски столько белого, сколько сможешь', hx: 'веди линии между нитями, сдвигай нить раз за ход, обменивай цвета. Когда ходов не останется, порви нить', s: 'узел', d: f.knot !== undefined, ch: 3.5 },
-      { t: 'Вещество для ядер', h: `${TH_GOAL} нуклонов в поле вокруг нитей`, p: [Math.min(N, TH_GOAL), TH_GOAL], s: 'вещество для ядер', d: N >= TH_GOAL, ch: 3.5 },
+      { k: 'Узел', wait: run('knot'), t: run('knot') ? `Узел · ходов ${F.left} · очков ${F.n}` : 'Узел', h: 'через нити 2 очка, вдоль нити 1. Сдвиг хода не тратит', hx: 'ищи тройки поперёк нитей и наискосок: они дороже. Нет такой: сдвинь одну нить на шаг, сдвиг бесплатный', s: 'узел', d: f.knot !== undefined, ch: 3.5 },
+      { ...buy('gen2', 'на нити станут появляться s ▲ и c ■. Они подходят к любой форме, а барион с ними дороже'), ch: 4 },
+      { t: 'Собрать два гиперона', h: 'возьми в тройку ▲ или ■: форма не важна, важны три цвета', hx: 'тяжёлый кварк подходит к любым двум кваркам других цветов. c ■ живёт на нити пять ходов, цифра над ним считает', p: [Math.min(m.hyp || 0, 2), 2], s: 'гипероны', d: (m.hyp || 0) >= 2, ch: 4 },
+      { ...buy('gen3', 'b ⬢ самый тяжёлый из тех, что успевают соединиться. Кварк t распадается раньше, чем найдёт пару, поэтому на нити его нет'), ch: 4 },
+      { k: 'Редкие', wait: run('rare'), t: run('rare') ? `Редкие · ходов ${F.left} · очков ${F.n}` : 'Редкие', h: 's 1 очко, c 2, b 3. Бери их в тройку, пока не распались', hx: 'в одну тройку можно взять и три тяжёлых. Нет цвета рядом: обменяй цвета или сдвинь нить', s: 'редкие', d: f.rare !== undefined, ch: 4.5 },
+      { ...buy('anti', 'рядом встанет нить антикварков: они полые. Антикварк гасит кварк своего цвета'), ch: 5 },
+      { t: 'Погасить три антикварка', h: 'веди от кварка к полому того же цвета рядом и отпусти: пион', hx: 'антикварки полые, они на своей нити. Проведи от кварка соседней нити к антикварку того же цвета: рядом или наискосок. Раз в несколько ходов антинить складывает антинуклон сама, и он сжигает твой нуклон. Пион сбивает ей счёт', p: [Math.min(this.st.meson || 0, 3), 3], s: 'пионы', d: (this.st.meson || 0) >= 3, ch: 5 },
+      { ...buy('exo', 'линию можно вести до шести кварков, и после третьего она гнётся'), ch: 5 },
+      { t: 'Собрать экзотику', h: 'тетра: 2 кварка и 2 антикварка тех же цветов. Пента: 4 и 1. Гекса: 6 кварков, каждого цвета по два', hx: 'веди линию дальше третьего кварка, её можно гнуть. Что выходит, написано у линии: отпусти, когда увидишь имя. Проще всего гексакварк: шесть кварков, красных, зелёных и синих по два', s: 'экзотика', d: (this.st.tetra || 0) + (this.st.penta || 0) + (this.st.hexa || 0) > 0, ch: 5 },
+      { k: 'Зоопарк', wait: run('zoo'), t: run('zoo') ? `Зоопарк · ходов ${F.left} · очков ${F.n}` : 'Зоопарк', h: 'пион 1 очко, гекса 2, тетра 3, пента 4', hx: 'дороже всего то, в чём есть антикварк: начинай линию у антинити. Нет такого рядом: собери гексакварк из своих нитей', s: 'зоопарк', d: f.zoo !== undefined, ch: 5.5 },
+      { t: 'Вещество для ядер', h: `${TH_GOAL} нуклонов в поле вокруг нитей`, p: [Math.min(N, TH_GOAL), TH_GOAL], s: 'вещество для ядер', d: N >= TH_GOAL, ch: 5.5 },
     ];
   },
   starPool() {
     return [
-      { t: 'три нити дочиста без обмена цветом', ok: () => this.st.pure >= 3 },
-      { t: 'заказ точно: 6 из 6', bad: () => this.fins.order !== undefined && this.fins.order < 6, ok: () => this.fins.order >= 6 },
-      { t: 'узел почти дочиста', bad: () => this.fins.knot !== undefined && this.fins.knot < 24, ok: () => this.fins.knot >= 24 },
-      { t: 'все три «Белые нити» дочиста', bad: () => this.fins.white !== undefined && this.fins.white < 3, ok: () => this.fins.white >= 3 },
+      { t: 'в «Белой нити» пять белых без обмена цветом', bad: () => this.fins.white !== undefined && this.st.pure < 5, ok: () => this.st.pure >= 5 },
+      { t: '«Белая нить»: десять белых', bad: () => this.fins.white !== undefined && this.fins.white < 10, ok: () => this.fins.white >= 10 },
+      { t: '«Заказ»: восемь из двенадцати', bad: () => this.fins.order !== undefined && this.fins.order < 8, ok: () => this.fins.order >= 8 },
+      { t: '«Узел»: двадцать очков', bad: () => this.fins.knot !== undefined && this.fins.knot < 20, ok: () => this.fins.knot >= 20 },
     ];
   },
   bal() { return Math.floor(this.kn - this.spent); },
@@ -334,7 +467,8 @@ const Thread = {
     else if (s >= 7 && !this.has('row3')) add('row3');
     else if (s >= 8 && !this.has('link')) add('link');
     else if (s >= 10 && !this.has('shift')) add('shift');
-    if (this.bd && this.tearOn && this.lock <= 0) it.push({ k: 'tear', ic: '✂', name: 'Порвать нить', about: 'остаток уйдёт в чужие нити, придёт новая', c: 0, opt: true });
+    else for (const [n, k] of /** @type {[number, string][]} */ ([[13, 'gen2'], [15, 'gen3'], [17, 'anti'], [19, 'exo']])) if (s >= n && !this.has(k)) { add(k); break; }
+    if (this.bd && this.tearOn && this.lock <= 0) it.push({ k: 'tear', ic: '✂', name: 'Порвать нить', about: this.fin && this.fin.k === 'white' ? 'закончить проверку' : 'остаток уйдёт в чужие нити, придёт новая', c: 0, opt: true });
     return it;
   },
   buy(i) {
@@ -344,18 +478,22 @@ const Thread = {
     this.spent += it.c; this.buys.add(it.k); Sfx.play('upgrade'); this.tip = null; this.idle = 0; this.path = [];
     this.float(this.C.x, this.C.y - 1.5, `${it.ic} ${it.name}`, GOLD, 18); fxRing(this.C.x, this.C.y, .5, GOLD, viewRadius() * .6, 1.2);
     if (it.k === 'row2' || it.k === 'row3') this.addRow();
+    if (it.k === 'anti') this.addRow(true);
+    if (it.k === 'gen2' || it.k === 'gen3') { const fl = it.k === 'gen2' ? 's' : 'b', q = this.bd && this.left() ? this.bd.rows[0].q[5] : null; if (q) { q.fl = fl; q.life = TH_HV[fl].life; q.fl0 = .6; Spot.show(q, fl === 's' ? 'Странный кварк' : 'Прелестный кварк', fl === 's' ? 'второе поколение: ▲ s и ■ c. Подходит к любой форме, барион с ним дороже' : 'третье поколение: ⬢ b, самый дорогой. Цифра рядом говорит, через сколько ходов он распадётся', 1); } }
+    if (it.k === 'exo') Spot.show({ x: this.C.x, y: this.C.y }, 'Экзотика', 'теперь линию можно вести до шести кварков, после третьего она гнётся. Вся она должна стать белой', 2.6);
     const B = this.bd && this.left() ? this.bd.rows.flatMap(r => r.q)[0] : null, at = { x: this.C.x, y: this.C.y };
     if (it.k === 'delta') Spot.show(B || at, 'Закон «Дельта»', 'три одинаковые формы трёх цветов тоже белое: ● ● ● или ◆ ◆ ◆', 1.2);
     if (it.k === 'row2') Spot.show(at, 'Вторая нить', 'пришла ещё одна нить. Соседи пока только вдоль своей нити', 2.4);
     if (it.k === 'link') Spot.show(at, 'Связь нитей', 'струна перекинулась: три в ряд теперь и поперёк нитей, и наискосок', 2.4);
     if (it.k === 'shift') { const k = this.knobs()[0]; Spot.show(k ? { x: k[2], y: k[3] } : at, 'Сдвиг', 'раз за ход нить можно сдвинуть на шаг: нажми стрелку у её конца. Сам сдвиг хода не тратит', .8); }
+    if (it.k === 'anti' && this.bd) { const R = this.bd.rows, q = R[R.length - 1].q[6]; if (q) Spot.show({ get x() { return q.x; }, get y() { return q.y; } }, 'Антикварки', 'полые: у них антицвет. Кварк и антикварк одного цвета вместе белые', 1.4); }
     if (it.k === 'row3') Spot.show(at, 'Третья нить', 'три нити рядом. Соседи пока только вдоль своей нити', 2.6);
   },
   // новая нить встаёт рядом с той, что на столе
-  addRow() {
+  addRow(anti = false) {
     const B = this.bd; if (!B) return;
-    const r = { off: -Math.floor(B.n / 2), sh: 0, q: this.gen(1, 9, this.forms(3))[0].map(o => ({ ...o, x: 0, y: 0, t: 0 })) };
-    r.off = -Math.floor(r.q.length / 2); B.rows.push(r); this.lay();
+    const r = { off: -TH_LEN / 2, sh: 0, L: [], R: [], anti, q: Array.from({ length: TH_LEN }, () => this.fresh(anti)) };
+    B.rows.push(r); this.lay();
     for (const q of r.q) { q.x = q.gx + (this.tall() ? 0 : viewRadius() * 1.2); q.y = q.gy + (this.tall() ? viewRadius() * 1.2 : 0); }
     this.lock = TH_IN;
   },
@@ -377,9 +515,9 @@ const Thread = {
     if (this.bd) this.bd.rows.forEach((r, kk) => r.q.forEach((q, i) => { const d = Math.hypot(q.gx - x, q.gy - y); if (d < bd) { bd = d; best = { k: kk, i, x: r.off + i, q }; } }));
     return best;
   },
-  chip() { return this.has('link') && this.bd ? [G.W / 2, W2S(this.C.x, this.C.y)[1] - (this.tall() ? this.bd.n / 2 + 1.2 : 2.6) * this.u * cam.z] : null; },
+  chip() { return this.has('link') && !this.has('exo') && this.bd ? [G.W / 2, W2S(this.C.x, this.C.y)[1] - (this.tall() ? this.bd.n / 2 + 1.2 : 2.6) * this.u * cam.z] : null; },
   input() {
-    const [x, y] = S2W(mouse.x, mouse.y), free = this.bd && this.lock <= 0 && this.doneAt === null;
+    const [x, y] = S2W(mouse.x, mouse.y), free = this.bd && this.lock <= 0 && this.doneAt === null && !this.pend && !this.allD;
     this.hov = free && !isTouch() && mouse.has && !mouse.idle ? this.pickAt(x, y, .55) : null;
     if (mouse.cancel) { mouse.cancel = false; this.path = []; }
     if (mouse.clicked) {
@@ -396,8 +534,8 @@ const Thread = {
       const o = this.pickAt(x, y, .5); if (!o) return;
       const L = this.path, i = L.findIndex(c => c.q === o.q);
       if (i >= 0) { if (i === L.length - 2) L.pop(); return; } // назад по линии
-      if (L.length >= 3 || !this.near(L[L.length - 1], o)) return;
-      if (L.length === 2 && !this.lineOk(L[0], L[1], o)) return;
+      if (L.length >= (this.has('exo') ? 6 : 3) || !this.near(L[L.length - 1], o)) return;
+      if (L.length === 2 && !this.has('exo') && !this.lineOk(L[0], L[1], o)) return;
       L.push(o); Sfx.play('pert', L.length);
     } else this.act();
   },
@@ -424,7 +562,7 @@ const Thread = {
     // подсказка хода: долго стоит — светится тройка, ведущая к чистой нити; в проверке вдвое позже
     if (!Talk.blocked()) this.idle += dt;
     const lim = (this.fin ? 2 : 1) * (this.made.p + this.made.n < 3 ? 6 : TH_LEAD);
-    if (!this.tip && this.idle > lim && this.gl >= 0) { this.noD = !!this.fin && this.fin.k === 'order'; const s = this.solve(R, 400) || mv()[0]; this.noD = false; if (s) this.tip = s.map(c => c.q); }
+    if (!this.tip && this.idle > lim && this.gl >= 0) { this.noD = !!this.fin && this.fin.k === 'order'; const s = this.has('exo') && this.exoPath() || this.has('anti') && (this.st.meson || 0) < 3 && mv().find(m => m.length === 2) || this.best(R); this.noD = false; if (s) this.tip = s.map(c => c.q); }
   },
   mid() { return this.midO || (this.midO = { x: 0, y: 0 }), Object.assign(this.midO, { x: this.C.x, y: this.C.y }); },
   update(dt, act) {
@@ -442,7 +580,7 @@ const Thread = {
     this.away = this.away.filter(o => o.t < 1.5);
     for (const o of this.pi) { o.t += dt; o.x += o.vx * dt; o.y += o.vy * dt; }
     this.pi = this.pi.filter(o => o.t < 1.2);
-    this.drift(dt);
+    this.drift(dt); this.tickAnti(dt);
     if (!run) { if (act) mouse.clicked = false; return; }
     this.tickChapter();
     if (this.doneAt === null) {
@@ -450,9 +588,11 @@ const Thread = {
       const c0 = TH_CH[this.chap], waitFin = c0 && c0.fin && !this.fin && this.fins[c0.fin] === undefined, waitCh = this.chapOf() > this.chap && (this.chapOf() % 1 > 0 || this.chap === 0);
       this.input();
       if (this.bd && !this.left() && !this.mrg.length) this.endBoard(true);
+      if (this.finOver()) this.endFin();
       const all = this.steps().every(s => s.d);
       if (!all && !this.bd && !waitFin && !waitCh && !this.mrg.length && (this.nextT -= dt) <= 0) this.nextBoard();
-      if (all && !this.bd && !this.mrg.length && (this.nextT -= dt) <= 0) { this.doneAt = this.clock; this.endCd = 5; this.bd = null; tickStars(this.stars, true, () => { this.kn += 10; }, false); Sfx.play('goal'); this.float(this.C.x, this.C.y - 1, 'вещество для ядер готово ✓', [140, 235, 170], 20); }
+      this.allD = all;
+      if (all && Beat.held('th:end', !this.mrg.length, 2.5)) { this.doneAt = this.clock; this.endCd = 5; tickStars(this.stars, true, () => { this.kn += 10; }, false); Sfx.play('goal'); this.float(this.C.x, this.C.y - 1, 'вещество для ядер готово ✓', [140, 235, 170], 20); }
       this.teach(dt);
       tickStars(this.stars, false, () => { this.kn += 10; this.float(this.C.x, this.C.y - 2, '★ +10 ✦', GOLD, 17); });
     } else mouse.clicked = false;
@@ -479,14 +619,19 @@ const Thread = {
   },
   tally() {
     const { p, n } = this.np(), s = this.st, f = this.fins;
-    return { name: 'Адроны', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['к ядрам: p⁺ · n⁰', `${p} · ${n}`], ['ходов', s.turns], ['нитей дочиста · порвано', `${s.clean} · ${s.torn}`], ['обменов · сдвигов', `${s.swaps} · ${s.shifts}`], ['ушло в чужие нити', s.lost],
-      ['«Белая нить» · «Заказ» · «Узел»', `${f.white ?? 0}/3 · ${f.order ?? 0}/6 · ${f.knot ?? 0}`]], stars: this.stars || [] };
+    return { name: 'Адроны', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['к ядрам: p⁺ · n⁰', `${p} · ${n}`], ['ходов', s.turns], ['нитей порвано', s.torn], ['обменов · сдвигов', `${s.swaps} · ${s.shifts}`], ['ушло в чужие нити', s.lost],
+      ['«Белая нить» · «Заказ» · «Узел»', `${f.white ?? 0} · ${f.order ?? 0}/${TH_TURNS} · ${f.knot ?? 0}`], ['«Редкие» · «Зоопарк»', `${f.rare ?? 0} · ${f.zoo ?? 0}`], ['пионы · экзотика', `${s.meson || 0} · ${(s.tetra || 0) + (s.penta || 0) + (s.hexa || 0)}`], ['нуклонов сгорело', s.burn || 0]], stars: this.stars || [] };
   },
   // чит: все законы, доска узла; ещё раз — конец уровня
   cheat() {
-    this.cheated = true; if (this.fins.knot === undefined && this.chap < 3) { for (const k of ['delta', 'row2', 'row3', 'link', 'shift']) this.buys.add(k); this.fins.white = this.fins.white ?? 0; this.fins.order = this.fins.order ?? 0; this.made.p += 4; this.made.n += 3; this.st.clean++; this.st.big++; this.st.cross = 2; this.swapOn = this.tearOn = true; this.mk = { p: 0, n: 0 }; this.fin = null; this.bd = null; this.nextT = .2; this.kn += 100; this.chap = 3; return; }
+    this.cheated = true;
+    if (this.chap < 5) {
+      const five = this.chap >= 4; for (const k of ['delta', 'row2', 'row3', 'link', 'shift', ...(five ? ['gen2', 'gen3'] : [])]) this.buys.add(k);
+      for (const k of ['white', 'order', 'knot', ...(five ? ['rare'] : [])]) this.fins[k] = this.fins[k] ?? 0;
+      this.mk = { p: -1, n: -1 }; this.made.hyp = five ? 2 : 0; this.made.p ||= 1; this.made.n ||= 1; this.st.clean++; this.st.big++; this.st.cross = 2; this.st.shifts++; this.swapOn = this.tearOn = true; this.inf = true; this.fin = null; this.bd = null; this.nextT = .2; this.kn += 150; this.chap = five ? 4.5 : 3.5; return;
+    }
     while (this.white.length < TH_GOAL) { const a = Math.random() * TAU, k = this.white.length % 4 ? 'p' : 'n'; this.white.push({ kind: k, fl: k === 'p' ? ['u', 'u', 'd'] : ['u', 'd', 'd'], x: this.C.x + Math.cos(a) * 4, y: this.C.y + Math.sin(a) * 3, vx: 0, vy: 0, t: 9, dl: 0, id: this.id++, dead: false }); }
-    Object.assign(this.fins, { white: 0, order: 0, knot: 0 }); this.st.shifts++; this.fin = null; this.bd = null;
+    Object.assign(this.fins, { white: 0, order: 0, knot: 0, rare: 0, zoo: 0 }); this.st.shifts++; for (const k of Object.keys(TH_SHOP)) this.buys.add(k); this.st.meson = 3; this.st.hexa = 1; this.made.hyp = 2; this.fin = null; this.bd = null;
   },
 
   // ---------- рисование ----------
@@ -494,19 +639,21 @@ const Thread = {
     const [x, y] = W2S(q.x, q.y), c = QCOL[q.col]; if (!onScreen(x, y, r * 3)) return;
     glow(x, y, r * 2.2, c, .3 * al);
     if (q.fl0 > 0) ring(x, y, r * (1.2 + 1.2 * (.6 - q.fl0)), c, q.fl0 / .6 * al, 3);
-    quark(x, y, r, c, q.fl, false, al);
+    quark(x, y, r, c, q.fl, !!q.anti, al);
+    if (q.life > 0) label(String(q.life), x + r * 1.1, y - r * 1.1, Math.max(11, r * .8), HYP_C[q.fl], .95 * al, 800);
     for (let t = 0; t <= q.col; t++) ball(x + (t - q.col / 2) * r * .42, y, Math.max(1.5, r * .15), [255, 255, 255], .9 * al); // цвет — ещё и точками
   },
   draw(al) {
     ctx.globalAlpha = 1; const z = cam.z, B = this.bd, r = this.u * z * .3;
     for (const w of this.white) this.drawW(w, al);
     for (const o of this.pi) { const [x, y] = W2S(o.x, o.y), a = (1 - o.t / 1.2) * al; glow(x, y, 14, PI_C[o.pk], .6 * a); label(HSYM[o.pk], x, y - 12, 12, PI_C[o.pk], a, 800); }
+    for (const o of this.an) { const [x, y] = W2S(o.x, o.y); glow(x, y, 26, [255, 120, 200], .35 * al); ring(x, y, .3 * z, [255, 160, 220], .95 * al, 2); label(o.k === 'p' ? 'p̄' : 'n̄', x, y, 15, [255, 200, 235], al, 800); }
     for (const o of this.away) this.drawQ(o, r, al * (1 - o.t / 1.5));
     if (B) {
       // связь между нитями: лёгкая сетка
       if (this.has('link')) B.rows.forEach((row, k) => row.q.forEach((q, i) => { for (let dx = -1; dx <= 1; dx++) { const o = this.cell(B.rows, k + 1, row.off + i + dx); if (!o || this.straight && B.rows.length < 3) continue; const [x1, y1] = W2S(q.x, q.y), [x2, y2] = W2S(o.q.x, o.q.y); line(x1, y1, x2, y2, [255, 255, 255], (dx ? .07 : .13) * al, 1); } }));
       B.rows.forEach((row, k) => this.drawStr(row.q, k, al));
-      for (const row of B.rows) for (const q of row.q) this.drawQ(q, r, al);
+      for (const row of B.rows) for (const q of row.q) this.drawQ(q, r, al * (this.inf ? smooth(0, .5, q.t) : 1));
       if (this.tip) for (const q of this.tip) { const [x, y] = W2S(q.x, q.y); ring(x, y, r * (1.55 + .12 * Math.sin(G.T * 6)), GOLD, .8 * al, 2); }
       if (this.hov && !this.path.length) { const [x, y] = W2S(this.hov.q.x, this.hov.q.y); ring(x, y, r * 1.45, [255, 255, 255], .6 * al, 1.5); }
       for (const [k, d, x, y] of this.knobs()) { const [sx, sy] = W2S(x, y), near = mouse.has && Math.hypot(mouse.x - sx, mouse.y - sy) < r * 1.7; ring(sx, sy, r * 1.05, GOLD, (near ? .95 : .45) * al, 1.5); label(this.tall() ? d < 0 ? '↑' : '↓' : d < 0 ? '←' : '→', sx, sy, r * 1.1, GOLD, (near ? 1 : .7) * al, 800); }
@@ -522,7 +669,7 @@ const Thread = {
   drawStr(q, k, al) {
     if (!q.length) return;
     const z = cam.z, u = this.u * z, tall = this.tall(), P2 = q.map(o => W2S(o.x, o.y)), a = P2[0], b = P2[P2.length - 1];
-    const pts = [tall ? [a[0], a[1] - u * .8] : [a[0] - u * .8, a[1]], ...P2, tall ? [b[0], b[1] + u * .8] : [b[0] + u * .8, b[1]]];
+    const tl = u * (this.inf ? 1.5 : .8), pts = [tall ? [a[0], a[1] - tl] : [a[0] - tl, a[1]], ...P2, tall ? [b[0], b[1] + tl] : [b[0] + tl, b[1]]];
     for (let pass = 0; pass < 2; pass++) {
       ctx.beginPath();
       pts.forEach(([x, y], i) => {
@@ -534,10 +681,10 @@ const Thread = {
     }
   },
   drawW(w, al) {
-    const z = cam.z, [x, y] = W2S(w.x, w.y), r = .3 * z * popIn(appear(w.t * 2)), c = w.kind === 'delta' ? [255, 200, 130] : NP_C[w.kind]; if (!onScreen(x, y, r * 3)) return;
+    const z = cam.z, [x, y] = W2S(w.x, w.y), r = .3 * z * popIn(appear(w.t * 2)), c = w.c || (w.kind === 'delta' ? [255, 200, 130] : NP_C[w.kind]); if (!onScreen(x, y, r * 3)) return;
     glow(x, y, r * 1.8, c, .22 * al); ball(x, y, r * .8, mixc(c, [255, 255, 255], .25), .5 * al); ring(x, y, r, c, .8 * al, 2);
     w.fl.forEach((f, i) => { const a = G.T * .7 + w.id + i * TAU / 3; quark(x + Math.cos(a) * r * .45, y + Math.sin(a) * r * .45, r * .2, mixc(QCOL[i], [255, 255, 255], .55), f, false, al); });
-    tag(w.kind === 'delta' ? `Δ ${w.dl}` : HSYM[w.kind], x, y - r - 10, 12, c, .9 * al, 800);
+    tag(w.kind === 'delta' ? `Δ ${w.dl}` : w.kind === 'hyp' ? this.hypSym([...w.fl]) : HSYM[w.kind], x, y - r - 10, 12, c, .9 * al, 800);
   },
   drawPlayer(al) {
     const L = this.path, z = cam.z, r = this.u * z * .3, J = this.judge();
@@ -561,7 +708,8 @@ const Thread = {
     if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 2 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${TH_CHN}`, this.steps(), this.stars, `К ядрам: ${p} p⁺ · ${n} n⁰`);
     if (!G.prev && !end && this.chap >= 1) {
       const y = Math.min(aboveShop() - 2, G.H - (isTouch() ? 114 : 84)), g = this.swapOn ? `глюоны ${'●'.repeat(this.gl)}${'○'.repeat(TH_GLM - this.gl)} · ` : '', s = this.has('shift') ? `сдвиг ${this.shiftOk ? '●' : '○'} · ` : '';
-      if (p + n) label(`${g}${s}в поле ${p} p⁺ ${n} n⁰`, G.W / 2, y, G.W < 520 ? 13 : 15, [225, 220, 240], .9 * al, 700);
+      if (p + n) label(`${g}${s}в поле ${p} p⁺ ${n} n⁰${this.has('anti') ? ` · антинуклон через ${TH_AN - this.anT}` : ''}`, G.W / 2, y, G.W < 520 ? 13 : 15, [225, 220, 240], .9 * al, 700);
+      const F = this.fin; if (F && this.bd) label(F.k === 'white' ? `белых ${F.n} из ${TH_RUN}` : F.k === 'order' ? `заказ: ${F.want === 'p' ? 'протон ● ● ◆' : 'нейтрон ● ◆ ◆'} · ходов ${F.left}` : `очков ${F.n} · ходов ${F.left}`, G.W / 2, y - 26, 16, F.k === 'order' ? NP_C[F.want] : GOLD, .95 * al, 800);
       const c = this.chip(); if (c) { ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.roundRect(c[0] - 90, c[1] - 15, 180, 30, 15); ctx.fill(); label(`линии: ${this.straight ? 'только прямые' : 'любые'}`, c[0], c[1], 13, GOLD, .9 * al, 700); }
     }
     hudBanner(this.banner, 'УРОВЕНЬ 2 · 10⁻⁶ с', 'Адроны', 'нить кварков: всё должно стать белым', al, 'из кварков выйдут протоны и нейтроны: без них не будет ядер');
