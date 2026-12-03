@@ -77,15 +77,13 @@ test('глава 2: после электрона — мюон (2 ⚡) и тау
   assert.equal(g.ev('G.stage.chapOf()'), 5.7);
 });
 
-test('«Барьер»: встаёт в кадре со стоп-кадром; лептон рядом летит в него; урон e 1 (по максимуму), μ 3, τ 6; зарастает', () => {
+test('«Барьер»: растёт в кадре после «Проверки»; лептон рядом летит в него; урон e 1 (по максимуму), μ 3, τ 6; зарастает', () => {
   const g = toWall(); g.ev(`Codex.see('ta')`);
   g.step(2); assert.equal(g.ev('G.stage.wall.st'), 0, 'лента главы ещё не прошла');
   g.ev('G.stage.chap = 5.7; Cine.clear(); Spot.clear()'); g.step(1);
   assert.equal(g.ev('G.stage.wall.st'), .5);
-  assert.equal(g.ev('Spot.on'), true); assert.equal(g.ev('Spot.txt'), 'Потенциальный барьер', 'новое понятие — стоп-кадр');
-  assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'барьер в кадре');
-  g.ev('Spot.clear()'); g.step(1); assert.equal(g.ev('G.stage.wall.st'), 1, 'история рассказана: барьер живой');
+  g.step(100); assert.equal(g.ev('G.stage.wall.st'), 1, 'вырос: барьер живой');
   g.ev('G.stage.wall.idle = 0');
   const hp0 = g.ev('G.stage.wall.hp');
   for (const [sp, dmg] of [['e', 1], ['mu', 3], ['ta', 6]]) {
@@ -198,48 +196,72 @@ const toEp = ep => {
 const startFin = (g, ch) => { g.ev(`G.stage.chap = ${ch}; Cine.clear(); Spot.clear()`); g.step(1); };
 // частица и античастица у детектора навстречу друг другу, √s = 2p (p = 45,6 — резонанс Z)
 const smashAt = (g, p) => g.ev(`(() => { const S = G.stage, a = S.mk('e', false, P.x, P.y, 0, ${p}), b = S.mk('e', true, P.x, P.y, Math.PI, ${p});
-  a.born = b.born = 1; a.frz = b.frz = true; const kn = S.kn; S.smash(a, b); return S.kn - kn; })()`);
+  a.born = b.born = 1; const kn = S.kn; S.smash(a, b); return S.kn - kn; })()`);
 
-test('«Фронт»: шаг после Z; после ленты — стоп-кадр; впереди фронта пары без массы, поле их не берёт; догнал — тяжелеют', () => {
+// всё свободное вещество: по какую сторону линии и что с ним
+const sides = g => JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => !o.dead && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && ['quark', 'lepton'].includes(SM[o.sp].kind)).map(o => ({ h: G.stage.frtAhead(o), frz: !!o.frz, fz: !!o.fzF, calm: !!o.calm, v: G.stage.speed(o) })))`));
+
+test('«Фронт»: шаг после Z; после проверки — стоп-кадр; правило сторон — для всего вещества, каждый кадр (урок 163)', () => {
   const g = toEp(1);
   assert.match(cur(g), /^Фронт: столкнуть как можно больше пар за 45 с/);
   assert.equal(g.ev('G.stage.chapOf()'), 7.5);
   assert.equal(g.ev('G.stage.frt.st'), 0, 'лента ещё не прошла');
   startFin(g, 7.5);
   assert.equal(g.ev('G.stage.frt.st'), 1);
-  assert.equal(g.ev('Spot.txt'), 'Фронт', 'новое понятие — стоп-кадр');
+  assert.equal(g.ev('Spot.txt'), 'Линия фронта', 'новое понятие — стоп-кадр');
   assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
   assert.doesNotMatch(g.ev('CHAPTERS[7.5].line + CHAPTERS[8.5].line'), /—|справа|внизу/);
   g.ev('Spot.clear()');
-  const fast = g.ev(`JSON.stringify(G.stage.p.filter(o => o.fzF != null).map(o => [o.calm, G.stage.speed(o) === C_LIGHT]))`);
-  assert.ok(JSON.parse(fast).length >= 2, 'пары впереди фронта');
-  assert.ok(JSON.parse(fast).every(([c, v]) => c && v), 'без массы: летят со скоростью света, поле не берёт (calm)');
-  g.ev(`(() => { const S = G.stage; globalThis.__fz = S.p.filter(o => o.fzF != null); })()`);
-  g.step(60 * 6);
-  assert.ok(g.ev('__fz.filter(o => !o.dead).every(o => o.fzF == null && !o.calm)'), 'фронт догнал всех: масса есть');
-  assert.ok(g.ev('__fz.filter(o => !o.dead).every(o => G.stage.speed(o) < C_LIGHT * .5)'), 'тяжелеют и плывут медленно');
-  assert.match(cur(g), /^Фронт: \+0 ✦, осталось (39|40) с/);
+  // обычное вещество поля — и по ту, и по другую сторону, не от финала
+  g.ev(`(() => { const S = G.stage, F = S.frt; for (const k of [-3, -1.5, 2.5, 4]) for (const an of [false, true]) { const o = S.mk('u', an, F.ox + F.nx * (F.s + k) + F.ny, F.oy + F.ny * (F.s + k) - F.nx, 1, 5); o.born = 1; } })()`);
+  let fr = 0, fz = 0;
+  for (let i = 0; i < 60; i++) {
+    g.step(10);
+    for (const o of sides(g)) {
+      if (Math.abs(o.h) < .3) continue; // у самой линии — до конца кадра
+      if (o.h > 0) { fz++; assert.ok(o.fz && o.calm && !o.frz && Math.abs(o.v - 1.2) < 1e-6, 'перед линией — без массы, не взять ' + JSON.stringify(o)); }
+      else { fr++; assert.ok(o.frz && !o.calm && o.v < .6, 'за линией — тяжёлое, можно взять ' + JSON.stringify(o)); }
+    }
+  }
+  assert.ok(fr > 50 && fz > 50, `видели обе стороны: ${fr}, ${fz}`);
+  assert.match(cur(g), /^Фронт: \+0 ✦, осталось (34|35) с/);
 });
 
-test('«Фронт»: ушёл вперёд или вбок — фронт не отстаёт дальше края кадра, линия не обрывается; у застывшей пары есть вторая (урок 152)', () => {
+test('«Фронт»: частица вернулась за линию — снова без массы; поле её не берёт и говорит почему', () => {
   const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; cam.x += F.nx * 40 - F.ny * 60; cam.y += F.ny * 40 + F.nx * 60; S.tickFrt(1 / 60);
-    const off = F.s - ((cam.x - F.ox) * F.nx + (cam.y - F.oy) * F.ny); return JSON.stringify([off, S.frtD(), S.p.filter(o => o.fzF != null).every(o => o.frM && o.frM.frM === o)]); })()`));
-  assert.ok(r[0] >= -r[1] - 1 && r[0] <= r[1], `фронт у кадра: ${r[0]} при ${r[1]}`);
-  assert.ok(r[2]);
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; S.p.length = 0; const o = S.mk('e', false, 0, 0, 0, 1); o.born = 1;
+    const at = k => { o.x = F.ox + F.nx * (F.s + k); o.y = F.oy + F.ny * (F.s + k); S.frtRule(); return [!!o.frz, !!o.fzF, !!o.calm]; };
+    const out = [at(-1), at(1), at(-1)]; at(1); P.x = o.x; P.y = o.y; const f = { cap: [], q: 0, E: 0, lv: 0, ang: 0, t: 0 };
+    out.push(S.pickNext(f) === null); S.focus = f; S.tickFocus(1 / 60); out.push(S.floats.some(x => /без массы: не взять/.test(x.txt)), f.cap.length);
+    at(-1); P.x = o.x; P.y = o.y; const q = S.mk('ph', false, P.x, P.y, 0, 1); q.born = 1; o.x += .05; out.push(S.pickNext(f) === o); return JSON.stringify(out); })()`));
+  assert.deepEqual(r, [[true, false, false], [false, true, true], [true, false, false], true, true, 0, true]);
+});
+
+test('«Фронт»: линия одна на весь финал, ползёт вперёд и не выходит из кадра; на телефоне тяжёлое снизу; у пары есть вторая', () => {
+  const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
+  const n0 = g.ev('[G.stage.frt.nx, G.stage.frt.ny].join()'), o0 = g.ev('G.stage.frtOff()');
+  g.step(120); assert.ok(g.ev('G.stage.frtOff()') > o0, 'ползёт вперёд');
+  for (const [a, b] of [[40, 60], [-80, 5]]) {
+    const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; cam.x += F.nx * ${a} - F.ny * ${b}; cam.y += F.ny * ${a} + F.nx * ${b}; S.tickFrt(1 / 60);
+      return JSON.stringify([S.frtOff(), S.frtIn(), S.p.filter(o => o.frM).every(o => o.frM.frM === o)]); })()`));
+    assert.ok(Math.abs(r[0]) <= r[1] + 1e-6, `линия в кадре: ${r[0]} при ${r[1]}`); assert.ok(r[2]);
+  }
+  g.step(60 * 10); assert.equal(g.ev('[G.stage.frt.nx, G.stage.frt.ny].join()'), n0, 'сторона не меняется');
+  assert.equal(g.ev(`(() => { const w = G.W; G.W = 375; G.H = 812; G.stage.frtLine(); const r = Math.round(G.stage.frt.ny); G.W = w; return r; })()`), -1);
 });
 
 test('«Фронт»: аннигиляция пары — 1 ✦, Z — FR_Z ✦; время вышло — итог, рекорд front, эпоха сделана; без удара — ждёт', () => {
   const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
   g.ev('G.stage.frt.t = FR_T'); g.step(2);
   assert.equal(g.ev('G.stage.frt.st'), 1, 'ни одного удара — финал не кончается');
-  assert.equal(cur(g), 'Фронт: столкнуть хотя бы одну пару за фронтом');
+  assert.equal(cur(g), 'Фронт: столкнуть хотя бы одну пару на тёплой стороне');
   assert.equal(smashAt(g, 45.6), g.ev('FR_Z'), 'Z в золотой полосе');
   assert.equal(smashAt(g, 3), 1, 'аннигиляция');
   assert.deepEqual(g.ev('[G.stage.frt.n, G.stage.frt.z, G.stage.frt.a].join()'), '4,1,1');
   g.step(2);
   assert.equal(g.ev('G.stage.frt.st'), 2);
   assert.equal(g.ev(`LB.best('front').s`), 4);
+  assert.ok(g.ev('G.stage.p.every(o => !o.fzF && !o.frz)'), 'после финала правила сторон нет');
   assert.ok(g.ev('G.stage.epDone'), 'эпоха 2 сделана: финал — последний шаг');
 });
 

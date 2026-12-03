@@ -386,12 +386,12 @@ const CHAPTERS = {
   4.5: { n: 'Ливень', line: 'Вселенная вспыхивает светом. 30 секунд: лови сколько успеешь, встань на пути кольца. Лови без перерывов: пауза не больше секунды держит комбо, и каждый фотон дороже', stop: true, exam: 'shower' }, // 30 — FC_T
   5: { n: 'Соединение', line: 'Из энергии вещество. Зажми у двух фотонов, отпусти, и они столкнутся. Удар тратит энергию ⚡', stop: true },
   5.5: { n: 'Зарядка', line: 'Держишь дольше, удар сильнее, каждая ступень берёт 1 ⚡. Мюону нужно 2 ⚡, тау 3 ⚡', stop: true },
-  5.7: { n: 'Барьер', line: 'Поле закрыло путь стеной, пробить её можно только частицами. Создавай лептоны рядом с барьером: они летят в него и бьют. Электрон, мюон или тау: выбирай удар', stop: true, exam: '' },
+  5.7: { n: 'Барьер', line: 'Поле сожмётся в стену, за ней всё, чего во Вселенной ещё нет. Пробей её частицами: создавай лептоны рядом, они полетят в неё и ударят. Электрон, мюон или тау: выбирай удар', stop: true, exam: '' },
   6: { n: 'Глюоны', line: 'Удар в 4 ⚡ рождает глюон, клей вещества. Из глюонов и света родятся кварки', stop: true },
   6.5: { n: 'Белое', line: 'Кварк бывает красный, зелёный или синий, три разных цвета дают белое. 60 секунд: в кадр летят кварки, собирай белые тройки', stop: true, exam: 'white' }, // 60 — WH_T
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Масса делает частицы медленными, поле их удержит. Частица с античастицей в золотой полосе дают Z' },
-  7.5: { n: 'Фронт', line: 'Поле Хиггса застывает: по кадру ползёт линия, за ней частицы тяжелеют. 45 секунд: сталкивай застывшие пары, Z дороже', stop: true, exam: 'front' }, // 45 — FR_T
+  7.5: { n: 'Фронт', line: 'Поле Хиггса застыло не везде: линия делит кадр надвое. 45 секунд: сталкивай пары там, где у них есть масса. Z дороже', stop: true, exam: 'front' }, // 45 — FR_T
   8: { n: 'Распады', line: 'Тяжёлое живёт миг и распадается цепочкой: t → b → c, τ → μ. Снимай золотую вершину распада' },
   8.5: { n: 'Каскад', line: 'Тяжёлое распадается цепочкой. 45 секунд: снимай вершины подряд, веди круг за осколком. Длиннее цепочка, больше ✦', stop: true, exam: 'cascade' }, // 45 — CS_T
   9: { n: 'Аннигиляция', line: 'Экзамен: Вселенная остывает. Зажми: щит отталкивает антикварки. Тройка R·G·B из трёх цветов переживёт' },
@@ -413,17 +413,18 @@ const FC_GAP = 1, FC_STEP = 5, FC_MUL = 5;
 // «Белое» (финал главы 3, уроки 98 и 151): длительность, ✦ за белую тройку, бездействие до подсказки; кварки рождает сама
 // Вселенная: раз в WH_CD с, живых до WH_MAX, летят через кадр со скоростью WH_V
 const WH_T = 60, WH_PAY = 3, WH_IDLE = 15, WH_CD = .7, WH_MAX = 12, WH_V = 1.3;
-const WALL_SPOT = 'Потенциальный барьер'; // стоп-кадр истории
 const FIN_CH = [4.5, 5.7, 6.5]; // части-финалы эпохи 1
-// перед «Барьером» — история (урок 143): через WALL_LEAD с после шага стена растёт в кадре WALL_UP с, стоп-кадр о ней, потом «Проверка»
-const WALL_LEAD = 2.5, WALL_UP = 1.6;
+// «Барьер»: сперва «Проверка», как у всех финалов, потом стена растёт в кадре WALL_UP с. Стена и стоп-кадр о ней до «Проверки»
+// (урок 143) рассказывали то же дважды: автор 03.12, урок 162
+const WALL_UP = 1.6;
 const WALL_HP = 48, WALL_R = 1.1, WALL_D = 3.4, WALL_PULL = 4.5, WALL_HEAL = .6, WALL_PAY = 15, WALL_C = [196, 150, 255];
 /** @type {Record<string, number>} */
 const WALL_DMG = { e: 1, mu: 3, ta: 6 };
-// финалы глав 4–5 (урок 99). «Фронт»: FR_T с по кадру идёт фронт застывания поля Хиггса (FR_V, быстрее света); впереди
-// пары без массы летят со скоростью света, догнал — тяжелеют и медленно плывут: бери пару, Z — FR_Z ✦, аннигиляция — 1 ✦.
+// финалы глав 4–5 (урок 99). «Фронт»: FR_T с линия застывания делит кадр надвое (урок 163): за ней всё вещество тяжёлое и
+// его можно взять, перед ней всё без массы и летит со скоростью света. Линия ползёт вперёд (FR_V), но из кадра не выходит
+// (FR_IN доли края). Z — FR_Z ✦, аннигиляция — 1 ✦
 // «Каскад»: CS_T с Вселенная рождает в кадре тяжёлое раз в CS_CD с; снимок вершины — звено, звено цепочки после снятого — ×k ✦
-const FR_T = 45, FR_V = 1.6, FR_CD = 1.1, FR_Z = 3, FR_IDLE = 18, FR_FIRST = 2.4;
+const FR_T = 45, FR_V = .7, FR_CD = 1.1, FR_Z = 3, FR_IDLE = 18, FR_IN = .4, FR_FIRST = 1.4;
 /** @type {RGB} */
 const FR_C = [255, 205, 120];
 const CS_T = 45, CS_CD = 4, CS_IDLE = 20, CS_HEADS = ['t', 'b', 'ta'];
@@ -1097,9 +1098,9 @@ const Particles = {
   tickChapter() {
     const go = !(this.epDone || this.advanced || (this.ep ? this.epT < 4.5 : !this.lit || this.litT < 4)), ch = go ? this.chapOf() : 0;
     // финал главы эпох 2–3 (7.5, 8.5) — тоже по сделанному шагу, через паузу; первая часть эпохи — после плашки, сразу
-    // финал — через EXAM_T («игрок понял, что задание выполнено», урок 143); «Барьер» — когда его история уже рассказана
-    const exam = this.examCh(ch), story = ch !== 5.7 || !!this.wall.told && (Spot.had(WALL_SPOT) && !Spot.on || this.wall.fx > WALL_UP + 12);
-    if (!Beat.held('chap', ch > this.chap && story, (this.ep ? ch > 6 + this.ep : ch > 2) ? exam && ch !== 5.7 ? EXAM_T : BEAT_T : 0)) return;
+    // финал — через EXAM_T («игрок понял, что задание выполнено», урок 143)
+    const exam = this.examCh(ch);
+    if (!Beat.held('chap', ch > this.chap, (this.ep ? ch > 6 + this.ep : ch > 2) ? exam ? EXAM_T : BEAT_T : 0)) return;
     this.chap = ch; const C = CHAPTERS[ch]; if (!C) return;
     const seen = Known.has('chap:' + ch) || Known.has(learntK('chap:' + ch)); Known.add('chap:' + ch); G.taught.push(learntK('chap:' + ch)); // знакомая глава — коротко, без паузы
     const n = chOf(ch), sub = C.n === CH_NAME[n] ? '' : ` · ${CH_NAME[n]}`; // часть главы — с именем главы: «Глава 1 из 6 · Свет» / «Закон»
@@ -1375,11 +1376,13 @@ const Particles = {
   /** @param {Focus | null} f @returns {Q | null} */
   pickNext(f) {
     const f0 = f && f.cap[0], R = this.fr(), cand = f && f.cand;
+    // «Фронт»: рядом есть тяжёлое вещество — поле берёт его, а не квант, что ближе
+    const mat = !f0 && this.frt.st === 1 && this.p.some(o => o.frz && !o.dead && !o.cap && o.born >= .5 && !(o.flung > 0) && Math.hypot(o.x - P.x, o.y - P.y) < R);
     /** @type {Q | null} */
     let best = null, bd = R, cd = Infinity;
     for (const o of this.p) {
       // первая пара e⁻ e⁺ (calm) полю не даётся: иначе следующее нажатие рядом сталкивало их в аннигиляцию (живая игра 29.11)
-      if (o.dead || o.cap || o.calm || !this.grabbable(o) || o.born < .5 || o.fade >= 0 || o.flung > 0) continue;
+      if (o.dead || o.cap || o.calm || !this.grabbable(o) || o.born < .5 || o.fade >= 0 || o.flung > 0 || mat && this.isQ(o)) continue;
       // к кванту — только квант; к частице — только её античастица
       if (f0 && (this.isQ(f0) ? !this.isQ(o) : !this.antiPair(f0, o))) continue;
       const d = Math.hypot(o.x - P.x, o.y - P.y), sc = d;
@@ -1401,6 +1404,11 @@ const Particles = {
       if (best && (!f.cap.length || !this.isQ(f.cap[0]) || f.candT >= PICK_T)) {
         best.cap = true; best.v = undefined; best.p0 = best.p; f.cap.push(best); f.cand = null; Sfx.play('grab'); if (!this.isQ(best)) { this.learn.heavy = true; if (best.trail) best.trail = []; }
       }
+    }
+    // «Фронт»: поле тянется к тому, у чего нет массы, — сказать, почему не берёт
+    if (this.frt.st === 1 && !f.noM && !f.cap.length) {
+      const o = this.p.find(o => o.fzF && !o.dead && Math.hypot(o.x - P.x, o.y - P.y) < this.hr());
+      if (o) { f.noM = true; this.float(o.x, o.y - .4, 'без массы: не взять', [190, 215, 255], 13); }
     }
     const two = f.cap.length === 2;
     if (two && this.isQ(f.cap[0])) { // пара квантов: ступени удара, каждая — 1 ⚡
@@ -1505,7 +1513,7 @@ const Particles = {
     a.mate = b.mate = null; a.thrown = b.thrown = false; a.flung = b.flung = 0; a.v = b.v = undefined;
     if (!this.antiPair(a, b)) return false;
     const made = this.annihilate(a, b); this.pairs++; this.st.pairs++; this.learn.ann = true;
-    if (this.frt.st === 1 && this.frtPast(a) && this.frtPast(b)) this.frtScore(made, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    if (this.frt.st === 1) this.frtScore(made, (a.x + b.x) / 2, (a.y + b.y) / 2);
     return true;
   },
   // Эпоха 4: щит. Тянет кварки вещества к детектору, отталкивает антикварки. Заряд щита ограничен:
@@ -2347,7 +2355,7 @@ const Particles = {
         if (t && !t.dead && (t.x - o.x) ** 2 + (t.y - o.y) ** 2 < HIT_R * HIT_R) { this.smash(o, t); continue; }
         if (!o.thrown) continue;
         for (const q of this.p) {
-          if (q === o || q === o.sib || q.dead || q.cap || q.thrown || q.cd > 0 || q.born < .5) continue;
+          if (q === o || q === o.sib || q.dead || q.cap || q.fzF || q.thrown || q.cd > 0 || q.born < .5) continue;
           if (this.isQ(o) ? !this.isQ(q) : !this.antiPair(o, q)) continue; // брошенная частица бьёт только свою античастицу
           if ((q.x - o.x) ** 2 + (q.y - o.y) ** 2 < THROW_R * THROW_R) {
             // бросок: каждый квант пары несёт заряд и бьёт сам — два удара за один заряд (лоб в лоб — один)
@@ -2888,16 +2896,14 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   tickWall(dt) {
     const W = this.wall; if (this.ep !== 0 || this.school) return;
     if (W.st === 2) { W.fx += dt; return; }
-    if (W.st < 1) { // история: стена растёт в кадре и объясняет себя до «Проверки» (урок 143)
-      const cur = this.steps().find(s => !s.d); if (!cur || cur.ch !== 5.7) return;
+    if (W.st < 1) { // «Проверка» закрыта — стена растёт в кадре (урок 162)
       if (W.st === 0) {
-        if (this.chap < 5.7 && (Cine.on || Spot.on || (W.lead = (W.lead || 0) + dt) < WALL_LEAD)) return;
-        this.placeWall(); W.st = .5; W.fx = this.chap < 5.7 ? 0 : WALL_UP; fxRing(W.x, W.y, WALL_R * 2.6, WALL_C, .2, WALL_UP); Sfx.play('segment');
+        if (!this.finOn(5.7)) return;
+        this.placeWall(); W.st = .5; W.fx = 0; fxRing(W.x, W.y, WALL_R * 2.6, WALL_C, .2, WALL_UP); Sfx.play('segment');
         this.float(W.x, W.y - WALL_R - .5, 'поле сжимается в стену', WALL_C, 15);
       }
       W.fx += dt;
-      if (!W.told && W.fx >= WALL_UP) { W.told = true; Spot.show(W, WALL_SPOT, 'поле сжалось в стену: частицам её не пройти.\nЗа ней всё, чего во Вселенной ещё нет.\nПреодолей барьер: создавай частицы!', WALL_R * 1.3); }
-      if (W.told && this.finOn(5.7)) { W.st = 1; W.idle = 0; Tel.ev('fin', { k: 'wall', st: 'go' }); }
+      if (W.fx >= WALL_UP) { W.st = 1; W.idle = 0; Tel.ev('fin', { k: 'wall', st: 'go' }); }
     } else { W.fx += dt; W.idle = (W.idle || 0) + dt; }
     const vis = onScreen(...W2S(W.x, W.y), 0);
     if (vis) W.off = 0; else if ((W.off = (W.off || 0) + dt) > 2.5) { this.placeWall(); fxRing(W.x, W.y, .2, WALL_C, WALL_R * 1.6, .8); } // улетел — барьер снова в кадре
@@ -3021,66 +3027,83 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (W.t < WH_T) arc(sx, sy, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - W.t / WH_T), WH_T - W.t < 5 ? [255, 170, 140] : [255, 255, 255], .7 * alpha, 3);
   },
   // ---------- финалы глав эпох 2–3 (урок 99) ----------
-  // «Фронт», финал главы 4: поле Хиггса застывает волной. Фронт идёт по кадру быстрее света; впереди него Вселенная
-  // рождает пары без массы (летят со скоростью света, поле их не берёт: calm). Фронт догнал — тяжелеют и плывут медленно:
-  // их можно взять полем и столкнуть. Аннигиляция 1 ✦, Z в золотой полосе FR_Z ✦ (smash → frtScore). Рекорд — 'front'.
-  // Время вышло без единого удара — финал ждёт первый, без часов (тупика нет)
+  // «Фронт», финал главы 4: линия застывания делит кадр надвое, и правило сторон — для всего вещества, каждый кадр (урок 163;
+  // было: правило знали только пары финала, застывшая пара оставалась застывшей и по другую сторону, а линия приходила заново
+  // с случайного края). За линией — масса: медленные, в кольцах, поле берёт (frz). Перед линией — без массы: летят со
+  // скоростью света, поле не берёт (fzF, calm). Взять можно только тяжёлое, поэтому в счёт — любой удар рукой: аннигиляция
+  // 1 ✦, Z в золотой полосе FR_Z ✦ (smash → frtScore). Рекорд — 'front'. Время вышло без единого удара — ждёт первый
   frtTitle() {
     const F = this.frt;
-    if (F.st === 1 && F.t >= FR_T) return 'Фронт: столкнуть хотя бы одну пару за фронтом';
+    if (F.st === 1 && F.t >= FR_T) return 'Фронт: столкнуть хотя бы одну пару на тёплой стороне';
     return F.st === 1 ? `Фронт: +${F.n} ✦, осталось ${Math.ceil(Math.max(0, FR_T - F.t))} с` : `Фронт: столкнуть как можно больше пар за ${FR_T} с`;
   },
   // где кончается кадр вдоль нормали фронта (от центра): за этим фронт уже не виден
   frtD() { const F = this.frt, [hw, hh] = halfView(refZ()); return hw * Math.abs(F.nx) + hh * Math.abs(F.ny) + 1; },
-  // новый проход фронта: направление случайное, из-за края кадра; первый — у самого детектора, чтобы его было видно
-  /** @param {boolean} [first] */
-  frtPass(first) {
-    const F = this.frt, a = Math.random() * TAU;
-    F.nx = Math.cos(a); F.ny = Math.sin(a); F.ox = cam.x; F.oy = cam.y; F.s = first ? -FR_FIRST : -this.frtD();
+  /** докуда линия доходит от центра кадра; на телефоне ближе: сверху карточка и шкала */
+  frtIn() { return this.frtD() * (Math.abs(this.frt.ny) > .5 ? FR_IN * .4 : FR_IN); },
+  /** сдвиг линии от центра кадра вдоль нормали */
+  frtOff() { const F = this.frt; return F.s - ((cam.x - F.ox) * F.nx + (cam.y - F.oy) * F.ny); },
+  /** @param {Q} o насколько частица впереди линии (меньше 0 — за ней) */
+  frtAhead(o) { const F = this.frt; return (o.x - F.ox) * F.nx + (o.y - F.oy) * F.ny - F.s; },
+  // линия одна на весь финал: поперёк длинной стороны экрана (на телефоне тяжёлое — снизу, под пальцем)
+  frtLine() {
+    const F = this.frt, a = G.W >= G.H ? (Math.random() < .5 ? 0 : Math.PI) + rnd(-.15, .15) : -Math.PI / 2;
+    F.nx = Math.cos(a); F.ny = Math.sin(a); F.ox = cam.x; F.oy = cam.y; F.s = Math.min(FR_FIRST, this.frtIn());
   },
-  // пара без массы впереди фронта, в кадре (на узком экране тоже): летит в его сторону, но вдоль нормали медленнее
-  // его — фронт её догонит
+  // пара без массы впереди линии, в кадре: летит к линии и за ней тяжелеет
   frtSpawn() {
     const F = this.frt, fl = ['e', 'u', 'd'].filter(sp => Codex.has(sp)); if (!fl.length) return;
     const [hw, hh] = halfView(refZ()); // от кадра-эталона: при ×2,2 / ×1 / ×0,55 пары были в 2,3 / 4,1 / 8,2 ед. от детектора (урок 134)
-    for (let i = 0; i < 12; i++) {
-      const x = cam.x + rnd(-.85, .85) * hw, y = cam.y + rnd(-.85, .85) * hh, ahead = (x - F.ox) * F.nx + (y - F.oy) * F.ny - F.s;
-      if (ahead < .8 || ahead > 4.5 || Math.hypot(x - P.x, y - P.y) < this.hr() * 1.2) continue;
-      const a0 = Math.atan2(F.ny, F.nx) + rnd(-1.1, 1.1), sp = pick(fl);
-      const [a, b] = [false, true].map(an => { const o = this.mk(sp, an, x, y, a0 + (an ? .05 : -.05), .05); o.fzF = this.t; o.calm = true; o.v = C_LIGHT; return o; });
+    for (let i = 0; i < 24; i++) {
+      const x = cam.x + rnd(-.85, .85) * hw, y = cam.y + rnd(-.85, .85) * hh;
+      if (this.frtAhead(/** @type {Q} */ ({ x, y })) < .8 || Math.hypot(x - P.x, y - P.y) < this.hr() * 1.2) continue;
+      const a0 = Math.atan2(-F.ny, -F.nx) + rnd(-.5, .5), sp = pick(fl);
+      const [a, b] = [false, true].map(an => { const o = this.mk(sp, an, x, y, a0 + (an ? .05 : -.05), .05); this.frtThaw(o); return o; });
       a.frM = b; b.frM = a; // вторая из пары: чтобы показать её кольцом и нитью
       return;
     }
   },
-  // фронт догнал: масса есть — частица тяжелеет и плывёт медленно, поле может её взять
+  // перед линией: массы нет — летит со скоростью света, поле не берёт
+  /** @param {Q} o */
+  frtThaw(o) { o.fzF = true; o.frz = false; o.calm = true; o.v = C_LIGHT; },
+  // за линией: масса есть — частица тяжелеет и плывёт медленно, поле может её взять
   /** @param {Q} o */
   frtFreeze(o) {
-    o.fzF = undefined; o.frz = true; o.calm = false; o.v = undefined; o.p = this.meff(o) * .3; o.cd = .6;
+    o.frz = true; if (o.fzF) { o.fzF = false; o.calm = false; }
+    o.v = undefined; o.p = this.meff(o) * .3; o.cd = .6;
     if (onScreen(...W2S(o.x, o.y), 0)) fxRing(o.x, o.y, .05, FR_C, .35, .4);
   },
+  // правило сторон — для всего свободного вещества (в руке и в полёте после броска — нет); чужое calm не трогаем
+  frtRule() {
+    for (const o of this.p) {
+      const k = SM[o.sp].kind;
+      if (o.dead || o.cap || o.flung > 0 || o.fade >= 0 || k !== 'quark' && k !== 'lepton' || o.calm && !o.fzF) continue;
+      const h = this.frtAhead(o);
+      if (h > 0 && !o.fzF) this.frtThaw(o); else if (h <= 0 && !o.frz) this.frtFreeze(o);
+    }
+  },
+  frtClear() { for (const o of this.p) { if (o.fzF && !o.dead) this.frtFreeze(o); o.frz = false; o.frM = null; } },
   /** @param {number} dt */
   tickFrt(dt) {
-    const F = this.frt; if (this.ep !== 1 || F.st === 2) return;
+    const F = this.frt;
+    if (this.ep !== 1) { if (F.st === 1) { F.st = 2; this.frtClear(); } return; }
+    if (F.st === 2) return;
     if (F.st === 0) {
       if (!this.finOn(7.5)) return;
-      F.st = 1; F.t = 0; F.n = 0; F.z = 0; F.a = 0; F.cd = FR_CD; F.idle = 0; this.frtPass(true); Tel.ev('fin', { k: 'front', st: 'go' });
-      for (let i = 0; i < 3; i++) this.frtSpawn();
-      Spot.show({ x: F.ox + F.nx * F.s, y: F.oy + F.ny * F.s }, 'Фронт', 'линия ползёт по кадру, за ней поле Хиггса застыло.\nПеред линией частицы без массы, их не взять.\nЗа линией они тяжелеют: вокруг пары загорится кольцо.\nНаведи круг на пару, зажми и отпусти', this.hr() * 1.4);
+      F.st = 1; F.t = 0; F.n = 0; F.z = 0; F.a = 0; F.cd = FR_CD; F.idle = 0; this.frtLine(); Tel.ev('fin', { k: 'front', st: 'go' });
+      for (let i = 0; i < 4; i++) this.frtSpawn();
+      this.frtRule();
+      Spot.show({ x: F.ox + F.nx * F.s, y: F.oy + F.ny * F.s }, 'Линия фронта', 'Тёплая сторона: у частиц есть масса,\nони медленные и в кольцах. Бери!\nТёмная сторона: массы нет,\nчастицы пролетают мимо, полю не за что взяться', this.hr() * 1.4);
       return;
     }
-    F.t += dt; F.idle += dt; F.s += FR_V * dt;
-    const off = F.s - ((cam.x - F.ox) * F.nx + (cam.y - F.oy) * F.ny), D = this.frtD();
-    if (off > D) this.frtPass(false); // прошёл весь кадр
-    else if (off < -D - .5) F.s += -D - .5 - off; // игрок ушёл вперёд: фронт держится сразу за краем кадра и догоняет (урок 152)
+    F.t += dt; F.idle += dt;
+    const off = this.frtOff(), D = this.frtIn(); // линия ползёт вперёд, но держится в кадре: ушёл игрок — идёт за ним
+    F.s += (off < D ? clamp(off + FR_V * dt, -D, D) : D) - off;
     if ((F.cd -= dt) <= 0) { F.cd = FR_CD; this.frtSpawn(); }
-    for (const o of this.p) if (o.fzF != null && !o.dead && ((o.x - F.ox) * F.nx + (o.y - F.oy) * F.ny < F.s || this.t - o.fzF > 7)) this.frtFreeze(o);
+    this.frtRule();
     if (F.t >= FR_T && F.n > 0) { this.endFrt(); return; }
-    if (F.idle > FR_IDLE && this.explain({ x: P.x, y: P.y, r: this.hr() * 1.4 }, 'Бери за фронтом', `застывшие пары в кольцах, между ними нить.\nНаведи круг на обе, ${isTouch() ? 'держи ◉' : 'зажми'} и отпусти: столкнутся, +1 ✦.\nДержи до золотой полосы: родится Z, +${FR_Z} ✦`)) F.idle = 0;
+    if (F.idle > FR_IDLE && this.explain({ x: P.x, y: P.y, r: this.hr() * 1.4 }, 'Бери на тёплой стороне', `частицы в кольцах, между парой нить.\nНаведи круг на обе, ${isTouch() ? 'держи ◉' : 'зажми'} и отпусти: столкнутся, +1 ✦.\nДержи до золотой полосы: родится Z, +${FR_Z} ✦`)) F.idle = 0;
   },
-  // в счёт «Фронта» — пара, которую застудил фронт, или тело за ним: столкнул до фронта — не «за фронтом» (REVIEW_NEON_6
-  // «Частицы» №7, урок 139; раньше считалась любая аннигиляция рукой)
-  /** @param {Q} o */
-  frtPast(o) { const F = this.frt; return !!o.frz || (o.x - F.ox) * F.nx + (o.y - F.oy) * F.ny < F.s; },
   /** @param {Q[]} made @param {number} x @param {number} y */
   frtScore(made, x, y) {
     const F = this.frt, z = !!made[0] && made[0].sp === 'Z', v = z ? FR_Z : 1;
@@ -3090,7 +3113,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   endFrt() {
     const F = this.frt, best = LB.best('front');
     F.st = 2;
-    for (const o of this.p) if (o.fzF != null && !o.dead) this.frtFreeze(o);
+    this.frtClear();
     const rec = !this.cheated && LB.add('front', { n: LB.name(), s: F.n, t: null, d: Date.now() }).place === 0;
     fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
     this.note(P.x, P.y - this.hr() - .7, `Фронт: Z ×${F.z}${F.a ? `, аннигиляций ×${F.a}` : ''} · +${F.n} ✦`, GOLD, 17);
@@ -3148,29 +3171,30 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const F = this.frt; if (F.st !== 1) return;
     // точка линии, ближайшая к центру кадра: линия идёт через весь экран, где бы ни был игрок (урок 152; было — отрезок от места
     // старта, его конец попадал в кадр)
-    const u = F.s - ((cam.x - F.ox) * F.nx + (cam.y - F.oy) * F.ny), [sx, sy] = W2S(cam.x + F.nx * u, cam.y + F.ny * u), M = G.W + G.H, tx = -F.ny, ty = F.nx;
+    const u = this.frtOff(), [sx, sy] = W2S(cam.x + F.nx * u, cam.y + F.ny * u), M = G.W + G.H, tx = -F.ny, ty = F.nx;
     const ax = sx + tx * M, ay = sy + ty * M, bx = sx - tx * M, by = sy - ty * M;
-    // за фронтом поле застыло: вся сторона тёплая, у самой линии ярче; перед фронтом — темно
+    // перед линией — холодная тёмная сторона, за ней — тёплая, у самой линии ярче
+    ctx.fillStyle = rgb([4, 8, 22], .6 * alpha); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx + F.nx * M, by + F.ny * M); ctx.lineTo(ax + F.nx * M, ay + F.ny * M); ctx.closePath(); ctx.fill();
     const g = ctx.createLinearGradient(sx, sy, sx - F.nx * M, sy - F.ny * M), w = 2 * cam.z / M;
     g.addColorStop(0, rgb(FR_C, .3 * alpha)); g.addColorStop(Math.min(.5, w), rgb(FR_C, .13 * alpha)); g.addColorStop(1, rgb(FR_C, .13 * alpha));
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx - F.nx * M, by - F.ny * M); ctx.lineTo(ax - F.nx * M, ay - F.ny * M); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = rgb(FR_C, .85 * alpha); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-    // подписи сторон и стрелка хода — у точки фронта, ближайшей к детектору
-    const t = (P.x - cam.x) * tx + (P.y - cam.y) * ty, qx = sx + tx * t * cam.z, qy = sy + ty * t * cam.z;
+    // подписи сторон — у точки линии, ближайшей к детектору
+    // в стороне от детектора и от карточки задания
+    const t = (P.x - cam.x) * tx + (P.y - cam.y) * ty + (Math.abs(F.nx) > .5 ? this.hr() * 1.7 * Math.sign(ty) : 0), qx = sx + tx * t * cam.z, qy = sy + ty * t * cam.z;
     if (onScreen(qx, qy, 0)) {
-      const k = 14; ctx.fillStyle = rgb(FR_C, .9 * alpha); ctx.beginPath();
-      ctx.moveTo(qx + F.nx * k, qy + F.ny * k); ctx.lineTo(qx + tx * k * .6, qy + ty * k * .6); ctx.lineTo(qx - tx * k * .6, qy - ty * k * .6); ctx.closePath(); ctx.fill();
-      const dx = 40 + 60 * Math.abs(F.nx);
-      label('застыло: бери пары', qx - F.nx * dx, qy - F.ny * dx, 13, FR_C, .95 * alpha, 700);
-      label('без массы: не взять', qx + F.nx * dx, qy + F.ny * dx, 13, [190, 215, 255], .8 * alpha, 600);
+      const dx = 30 + 80 * Math.abs(F.nx);
+      label('есть масса: бери', qx - F.nx * dx, qy - F.ny * dx, 15, FR_C, .95 * alpha, 700);
+      label('без массы: не взять', qx + F.nx * dx, qy + F.ny * dx, 15, [190, 215, 255], .9 * alpha, 700);
     }
-    // застывшие пары: кольцо у каждой и нить между ними; до ближайшей, если она за краем экрана, — стрелка
+    // тяжёлое — в кольце (можно взять), нить — к его паре; без массы — росчерк света за спиной. До ближайшей пары за краем экрана — стрелка
     let best = null, bd = 1e9, seen = false; const pu = .6 + .4 * Math.sin(G.T * 6);
     for (const o of this.p) {
-      if (o.dead || !o.frz || o.cap) continue;
+      if (o.dead || o.cap || !o.frz && !o.fzF) continue;
       const m = o.frM, [x, y] = W2S(o.x, o.y), on = onScreen(x, y, 0);
-      if (!m || m.dead || m.cap) continue;
-      ring(x, y, this.rad(o) * cam.z + 7, FR_C, .9 * pu * alpha, 2);
+      if (o.fzF) { if (on) line(x, y, x - o.dx * 34, y - o.dy * 34, [190, 215, 255], .5 * alpha, 2); continue; }
+      if (on && o.born >= .5) ring(x, y, this.rad(o) * cam.z + 7, FR_C, .9 * pu * alpha, 2);
+      if (!m || m.dead || m.cap || !m.frz) continue;
       if (!o.anti) { const [x2, y2] = W2S(m.x, m.y); line(x, y, x2, y2, FR_C, .45 * alpha, 1.4); }
       if (on) seen = true; else { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; best = o; } }
     }
@@ -3456,8 +3480,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
           hx: `столкнуть два фотона на 1 ⚡: родятся e⁻ и e⁺. Пока они рядом, ${hold} у обоих. До поля Хиггса нельзя: без массы они улетали со скоростью света`, d: !!this.learn.pair2 },
         { t: 'Столкнуть частицу с её античастицей: генерация Z', h: 'отпустить, когда шкала в золотой полосе, и сделать снимок', s: 'Z открыт',
           hx: `взять полем частицу и античастицу, например e⁻ и e⁺. Шкала вокруг круга растёт: отпустить в золотой полосе «?», родится Z, иначе аннигиляция. Затем ${tap} по Z: снимок`, d: has('Z'), rx: { l: [['e⁻', 'lepton'], ['e⁺', 'lepton']], r: [['Z', 'boson']], k: 0 } },
-        // финал главы 4 «Фронт» (урок 99): за фронтом застывания пары тяжелеют, их можно взять и столкнуть; Z дороже
-        { k: 'Фронт', wait: this.frt.st === 1 && this.frt.t < FR_T, t: this.frtTitle(), h: `за фронтом застывания пары тяжелеют: ${hold} у частицы и античастицы, отпустить. Аннигиляция 1 ✦, Z в золотой полосе ${FR_Z} ✦`,
+        // финал главы 4 «Фронт» (урок 99): на тёплой стороне линии у вещества есть масса: его можно взять и столкнуть; Z дороже
+        { k: 'Фронт', wait: this.frt.st === 1 && this.frt.t < FR_T, t: this.frtTitle(), h: `на тёплой стороне у частиц есть масса: ${hold} у частицы и античастицы в кольцах, отпустить. Аннигиляция 1 ✦, Z в золотой полосе ${FR_Z} ✦`,
           s: this.frt.st === 2 ? `фронт: Z ×${this.frt.z}, +${this.frt.n} ✦` : 'фронт пройден', d: this.frt.st === 2, ch: 7.5 },
       ];
       // Эпоха 3: золотой плашки «для задания» у законов нет (второе ревью №7c) — покупка здесь никогда не обязательна:
@@ -4424,6 +4448,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       [t, g] = onScreen(ux, uy, -20) ? [`новая частица ${sym}: навести на неё круг и ${tap}: снимок`, 'click'] : [`новая частица ${sym} за кадром: догнать по стрелке и снять`, 'move'];
       must = true; // новое не снято — строка не выгорает (просьба 28.11: «повторяет удары, но никто не показывает»)
     }
+    else if (this.frt.st === 1) { t = isTouch() ? 'пара в кольцах: держать ◉' : 'круг на пару в кольцах: зажать и отпустить'; g = 'holdrel'; }
     else if (this.smashN < SMASH_LEARN && this.wh.st !== 1 && this.fieldOn() && (this.t - this.missT < 5 || this.twoNear())) { t = isTouch() ? 'для столкновения: держать ◉ у двух квантов, затем отпустить' : 'для столкновения: зажать у двух квантов и отпустить'; g = 'holdrel'; must = true; }
     else if (this.ep === 0 && !Codex.has('g') && this.p.some(o => !o.dead && o.sp === 'g' && onScreen(...W2S(o.x, o.y), 0)))
       [t, g] = this.canShot() ? [`глюон: навести круг и ${isTouch() ? 'нажать ◉' : 'кликнуть'} для снимка`, 'click'] : ['глюон: для снимка нужна ⚡ из фотонов', 'move'];

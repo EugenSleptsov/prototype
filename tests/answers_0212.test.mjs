@@ -72,23 +72,20 @@ test('лептонный закон: удар рукой родит вдвое �
   g.ev(L.replace(/S\./g, 'G.stage.')); assert.ok(Math.abs(g.ev('G.stage.lepX2P()') - 3 * g.ev('LEP_X2')) < 1e-9);
 });
 
-test('«Барьер»: сперва стена растёт и стоп-кадр о ней, потом «Проверка»; лептон до неё не бьёт; история не застревает', () => {
+test('«Барьер»: сперва «Проверка» через EXAM_T, потом растёт стена; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
   const g = start(7); g.ev(PREP.light); g.ev(PREP.hit);
   g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
-  let up = -1, told = -1, exam = -1;
-  for (let k = 0; k < 60 * 20 && exam < 0; k++) {
+  let up = -1, exam = -1, live = -1, spot = false;
+  for (let k = 0; k < 60 * 20 && live < 0; k++) {
     g.step(1);
+    if (exam < 0 && g.ev('G.stage.chap') === 5.7) { exam = k / 60; assert.equal(g.ev('G.stage.wall.st'), 0, 'до «Проверки» стены нет'); assert.equal(g.ev('Cine.on'), true); }
     if (up < 0 && g.ev('G.stage.wall.st') === .5) up = k / 60;
-    if (told < 0 && g.ev('Spot.txt') === 'Потенциальный барьер') { told = k / 60; assert.match(g.ev('Spot.sub'), /Создавай частицы|создавай частицы/); }
-    if (told >= 0 || !/барьер/.test(g.ev('Spot.txt') || '')) g.ev('Spot.clear(); if (G.stage.chap < 5.7) Cine.clear()');
-    if (g.ev('G.stage.chap') === 5.7) exam = k / 60;
+    if (g.ev('G.stage.wall.st') === 1) live = k / 60;
+    if (up >= 0 && /арьер/.test(g.ev('Spot.txt') || '') && g.ev('Spot.on')) spot = true;
+    g.ev('Spot.clear(); Cine.clear()');
   }
-  assert.ok(up >= 2 && told > up + 1 && exam >= told + 3, `стена ${up}, рассказ ${told}, проверка ${exam}`);
-  // Spot не встал (стены нет в кадре) — через 12 с всё равно дальше
-  const h = start(7); h.ev(PREP.light); h.ev(PREP.hit);
-  h.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; Beat.clear(); Cine.clear(); Spot.clear(); Spot.show = () => {}; })()`);
-  for (let k = 0; k < 60 * 40 && h.ev('G.stage.chap') < 5.7; k++) { h.step(1); h.ev('Cine.clear()'); }
-  assert.equal(h.ev('G.stage.chap'), 5.7);
+  assert.ok(exam >= 6.5 && up >= exam && live >= up + 1.5, `проверка ${exam}, стена ${up}, живая ${live}`);
+  assert.equal(spot, false, 'стоп-кадра с тем же текстом нет');
 });
 
 test('цены после «Ливня» выше «Света»; вся лавка не покупается с одного «Ливня»', () => {

@@ -148,8 +148,8 @@ interface Q {
   /** летит в барьер (calm поставил барьер) */ wallC?: boolean;
   /** кварк «Белого»: бросила Вселенная */ whQ?: boolean;
   /** вторая частица пары «Фронта» */ frM?: any;
-  /** «Фронт»: без массы впереди фронта (время рождения) */ fzF?: number;
-  /** пара застужена фронтом «Фронта» (frtFreeze) */ frz?: boolean;
+  /** «Фронт»: без массы, перед линией (calm поставил фронт) */ fzF?: boolean;
+  /** «Фронт»: за линией, есть масса, можно взять (frtFreeze) */ frz?: boolean;
   /** «Каскад»: звено цепочки, рождённой финалом (осколки медленнее) */ csL?: boolean;
   /** след, в котором родился (звено цепочки распадов) */ trk?: Track;
   /** струя первого глюона, которую не исследовать: гаснет */
@@ -180,7 +180,7 @@ interface Cell { c: string; glu?: boolean }
 type Hit = (Cell & { k: number; why: string }) | { c: null; glu?: undefined; k: number; why: string };
 
 /** Поле детектора: захваченные, заряд q (0…1), энергия E, ступень lv */
-interface Focus { cap: Q[]; q: number; E: number; lv: number; ang: number; t: number; t2?: number; dry?: boolean; spent?: number; cand?: Q | null; candT?: number; off?: boolean; capT?: number; capSaid?: boolean }
+interface Focus { cap: Q[]; q: number; E: number; lv: number; ang: number; t: number; t2?: number; dry?: boolean; spent?: number; cand?: Q | null; candT?: number; off?: boolean; capT?: number; capSaid?: boolean; /** «Фронт»: сказали «без массы» */ noM?: boolean }
 
 type Prof = typeof PROF[number];
 /** Разогрев: зона PROF, температура k (T = k·1 ТэВ), сколько света (heat) */
@@ -296,7 +296,7 @@ interface ParticlesState {
   /** финал главы 3 «Белое»: ячейки цвета q, белых троек n */ wh: { st: number, t: number, n: number, q: { fl: string, col: number }[], idle: number, cd?: number, no?: number };
   /** финал главы 4 «Фронт»: фронт — точка (ox, oy), нормаль (nx, ny), сдвиг s; ✦ n, Z z, аннигиляций a */ frt: { st: number, t: number, n: number, z: number, a?: number, cd: number, s: number, ox: number, oy: number, nx: number, ny: number, idle: number };
   /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
-  /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, max?: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number, /** история до «Проверки» */ lead?: number, told?: boolean };
+  /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, max?: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number };
   spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;

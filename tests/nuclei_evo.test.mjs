@@ -32,6 +32,17 @@ test('выбор: долетел до нейтрона — стал нейтро
   }
 });
 
+test('выбор: середина кадра расчищена, остальное у краёв; тела выбора на месте; выбрал — расчистки нет (урок 165)', () => {
+  for (const [w, h] of [[1280, 720], [375, 812]]) {
+    const g = evo(); g.ev(`G.W = ${w}; G.H = ${h}; mouse.idle = true; for (let i = 0; i < 40; i++) S.mk(1, 0, P.x + rnd(-4, 4), P.y + rnd(-4, 4)).age = 2; globalThis.C0 = JSON.stringify(S.choice)`);
+    g.step(150);
+    const r = JSON.parse(g.ev(`(() => { const [hw, hh] = halfView(refZ()), rx = Math.max(6, hw * .85), ry = Math.max(6, hh * .95), [a, b] = S.choice, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      return JSON.stringify([S.o.filter(o => Math.hypot(torD(o.x - cx) / rx, torD(o.y - cy) / ry) < .85).length, !!S.choice && JSON.stringify(S.choice) === C0]); })()`));
+    assert.deepEqual(r, [0, true], `${w}×${h}`);
+  }
+  const g = evo(); g.ev("S.pick('1,0'); globalThis.q = put(1, 0, 3)"); const d0 = g.ev('q.x - P.x'); g.ev('S.clearing(1)'); assert.equal(g.ev('q.x - P.x'), d0);
+});
+
 test('схема встреч: касанием с нейтроном, рывком с зарядом, мягкий удар отскакивает', () => {
   let g = evo(); be(g); assert.equal(hit(g, 0, 1, 3), '1,1');
   g = evo(); be(g, '1, 1'); assert.equal(hit(g, 0, 1, 3), '1,2');

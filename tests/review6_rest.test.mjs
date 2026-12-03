@@ -22,12 +22,13 @@ const front = () => {
   return g;
 };
 
-test('«Фронт»: пара впереди фронта не в счёт, застуженная фронтом — в счёт', () => {
+test('«Фронт»: брошенное не бьёт то, у чего нет массы: в счёт идёт только тяжёлое', () => {
   const g = front();
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; F.nx = 1; F.ny = 0; F.ox = 0; F.oy = 0; F.s = -5; const out = [];
-    for (const [x, frz] of [[3, false], [3, true], [-8, false]]) { const a = S.mk('e', false, x, 0, 0, 3), b = S.mk('e', true, x, 0, Math.PI, 3); a.born = b.born = 1; a.frz = b.frz = frz; const n = F.n; S.smash(a, b); out.push(F.n - n); }
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; S.p.length = 0; const out = [];
+    for (const k of [2, -2]) { const x = F.ox + F.nx * (F.s + k), y = F.oy + F.ny * (F.s + k), a = S.mk('e', false, x, y, 0, 3), b = S.mk('e', true, x, y, 0, 3); a.born = b.born = 1; S.frtRule(); b.cd = 0;
+      a.flung = 2; a.thrown = true; a.v = 0; const n = F.n; S.update(1 / 60, true); out.push(F.n - n); S.p.length = 0; }
     return JSON.stringify(out); })()`));
-  assert.deepEqual(r, [0, 1, 1], 'впереди фронта — нет; застуженная — да; за фронтом — да');
+  assert.deepEqual(r, [0, 1], 'перед линией мимо; за линией — в счёт');
 });
 
 test('«Фронт»: его пары не гаснут сами и «Генерация e» их не сводит', () => {

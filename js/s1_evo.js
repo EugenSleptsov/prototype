@@ -415,7 +415,17 @@ const Evo = {
     P.x += (P.vx + wx) * dt; P.y += (P.vy + wy) * dt;
     const sp = Math.hypot(P.vx, P.vy); if (sp > .6) this.hd = [P.vx / sp, P.vy / sp];
     if (m) { m.x = P.x; m.y = P.y; m.vx = P.vx + wx; m.vy = P.vy + wy; }
-    else if (this.choice) { const c = this.choice.find(c => Math.hypot(c.x - P.x, c.y - P.y) < 1.1); if (c) this.pick(c.k); }
+    else if (this.choice) { this.clearing(dt); const c = this.choice.find(c => Math.hypot(c.x - P.x, c.y - P.y) < 1.1); if (c) this.pick(c.k); }
+  },
+  // выбор, кем быть: всё из «Адронов» и чужое отходит к краям кадра, в середине — только ты и два тела (автор 03.12, урок 165)
+  clearing(dt) {
+    if (G.prev || !this.choice) return;
+    const [hw, hh] = halfView(refZ()), [a, b] = this.choice, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, rx = Math.max(6, hw * .85), ry = Math.max(6, hh * .95), k = 1 - Math.exp(-dt * 2.5);
+    for (const o of [...this.o, ...this.es]) {
+      let dx = torD(o.x - cx), dy = torD(o.y - cy), r = Math.hypot(dx / rx, dy / ry); if (r >= 1) continue;
+      if (r < .05) { const t = Math.random() * TAU; dx = Math.cos(t); dy = Math.sin(t); r = Math.hypot(dx / rx, dy / ry); }
+      const m = (1 / r - 1) * k; o.x += dx * m; o.y += dy * m; // вдоль луча от середины к краю овала
+    }
   },
   moveE(dt) {
     const m = this.me, k = Math.exp(-dt * .8), j = .7 * Math.sqrt(dt);

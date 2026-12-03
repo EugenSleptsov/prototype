@@ -42,7 +42,11 @@ test('финалы «Адронов»: «Серия» — после трёх б
   go(g);
   assert.equal(g.ev('G.stage.sr.st'), 1);
   assert.equal(g.ev(`Known.has('spot:Серия')`), true, 'стоп-кадр «Серия»');
-  assert.equal(g.ev('G.stage.o.filter(o => o.m.some(q => q.w)).length'), 6, 'две волны по кварку каждого цвета');
+  assert.equal(g.ev('G.stage.o.filter(o => o.m.some(q => q.w)).length'), 6, 'волна: по два кварка каждого цвета');
+  assert.equal(g.ev('G.stage.o.filter(o => o.kind === "q" && !o.m[0].w).length'), 0, 'прежнее цветное отошло за край (урок 164)');
+  assert.ok(g.ev('G.stage.finBack.length') > 30 && g.ev('!!G.stage.waveFx'));
+  g.ev('G.stage.draw(1); G.stage.overlay(1)'); // рисуется: отход плазмы и вспышка края
+  assert.ok(g.ev('G.stage.o.filter(o => o.kind === "q").every(o => Math.hypot(o.x - G.stage.C.x, o.y - G.stage.C.y) > Q_R0 - .5 && (o.x - G.stage.C.x) * o.vx + (o.y - G.stage.C.y) * o.vy < 0 && o.tr)'), 'влетают с края, с треками');
   assert.match(g.ev('G.stage.steps()[1].t'), /^Серия: \+0 ✦, осталось 4[45] с$/);
   assert.equal(g.ev('G.stage.cool'), 0, 'плазма горячая: часы уровня стоят');
   for (const k of [10.5, 11.5]) assert.doesNotMatch(g.ev(`HCHAP[${k}].line`), /—|справа|внизу/);
@@ -74,22 +78,24 @@ test('финалы «Адронов»: «Серия» — белое без пр
   assert.equal(g.ev('G.stage.sr.miss'), 2); assert.equal(g.ev('G.stage.sr.k'), 0);
 });
 
-test('финалы «Адронов»: «Серия» — время вышло без белого: ждёт первое; конец — рекорд, плазма восполнилась, дальше «Аромат»', () => {
+test('финалы «Адронов»: «Серия» — время вышло без белого: ждёт первое; конец — рекорд, диск не заливает разом, дальше «Аромат»', () => {
   const g = toSeries(); go(g);
   g.ev('G.stage.sr.t = SR_T + 1'); g.step(10);
   assert.equal(g.ev('G.stage.sr.st'), 1, 'без единого белого финал ждёт');
   assert.equal(g.ev('G.stage.steps()[1].t'), 'Серия: сложить хотя бы одно белое');
   clear(g);
-  const q0 = g.ev('G.stage.o.length');
-  // белое из одного кварка плазмы (не из волны) и двух из волны: кварк плазмы вернётся в конце
-  g.ev(B('__w', [[1, 'd']], 3, 3)); // остаток волны — уйдёт
+  const all0 = g.ev('G.stage.finBack.length');
+  // белое из одного кварка плазмы (не из волны) и двух из волны: кварк плазмы — в запас
+  g.ev(B('__w', [[1, 'd']], 3, 3)); // остаток волны — останется вместо отошедшего
   g.ev(B('__a', [[0, 'u']], -2, 0, false)); g.ev(B('__b', [[1, 'u'], [2, 'd']])); hit(g, '__a');
   g.step(60 * 2);
   assert.equal(g.ev('G.stage.sr.st'), 2);
   assert.equal(g.ev(`LB.best('series').s`), 1, 'рекорд в браузере');
   assert.equal(g.ev('G.stage.o.filter(o => o.m.some(q => q.w)).length'), 0, 'волны ушли');
-  assert.equal(g.ev('G.stage.o.filter(o => o.kind === "q" && o.m[0].col === 0 && o.m[0].fl === "u").length'), 1, 'кварк плазмы вернулся');
-  assert.equal(g.ev('G.stage.o.length'), q0 + 1);
+  assert.equal(g.ev('__w.dead || !!__w.m[0].w'), false, 'остаток волны остался в плазме');
+  const col = JSON.parse(g.ev('JSON.stringify(G.stage.colN())'));
+  assert.ok(col.every(k => k >= 3 && k <= 5), `в диске немного: ${col}`);
+  assert.equal(g.ev('G.stage.finBack.length') + col[0] + col[1] + col[2], all0 + 1, 'материал тот же: ни больше, ни меньше');
   assert.equal(g.ev('G.stage.steps()[1].d'), true);
   g.ev('Cine.clear()'); g.step(2);
   assert.equal(g.ev('G.stage.chap'), 11, 'дальше «Аромат»');
@@ -132,4 +138,15 @@ test('финалы «Адронов»: пропуск глав (чит, тест
   g.ev('G.stage.skipChapters()');
   assert.equal(g.ev('G.stage.sr.st + G.stage.or.st'), 4);
   assert.equal(g.ev('G.stage.steps().slice(0, 4).filter(s => s.ch % 1).every(s => s.d)'), true);
+});
+
+test('финалы «Адронов»: отошедшая плазма — по нужде в «Аромате», волнами с «Холода»; пропуск глав возвращает всё; не тупик', () => {
+  const g = toSeries(); go(g); g.ev('G.stage.sr.n = 1; G.stage.endSr()');
+  g.ev('G.stage.chap = CH_FLAV; G.stage.flowCd = 0'); clear(g);
+  g.step(3); assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.colN())')), [4, 4, 4], 'пусто — пришло по четыре');
+  const n0 = g.ev('G.stage.finBack.length'); g.step(60 * 5); assert.equal(g.ev('G.stage.finBack.length'), n0, 'хватает — не приходит');
+  g.ev('G.stage.chap = CH_COLD; G.stage.flowCd = 0'); g.step(2);
+  assert.equal(g.ev('G.stage.finBack.length'), n0 - 6, 'с «Холода» — волнами по шесть');
+  g.ev('G.stage.o.filter(o => o.kind === "q").forEach(o => { o.dead = true; })'); assert.doesNotMatch(g.ev('G.stage.stuckWhy()'), /кварков/, 'отошедшее ещё придёт: не тупик');
+  g.ev('G.stage.skipChapters()'); assert.equal(g.ev('G.stage.finBack.length'), 0);
 });
