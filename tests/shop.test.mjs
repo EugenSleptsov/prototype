@@ -59,7 +59,8 @@ test('лавка: «Свет» — два уровня; II в эпохе 1 вп�
   buy(g, 'ph');
   assert.equal(g.ev('G.stage.rs.ph'), 2);
   assert.equal(g.ev('G.stage.hzN()'), g.ev('HZ_N'));
-  assert.equal(g.ev(`G.stage.hz.filter(z => G.stage.hzK(z) > .5 && onScreen(...W2S(z.x, z.y), 0)).length`), g.ev('HZ_N'), 'все источники уже кипят в кадре');
+  assert.equal(g.ev(`G.stage.hz.filter(z => G.stage.hzK(z) > .5 && onScreen(...W2S(z.x, z.y), 0)).length`), 1, 'один кипит в кадре, второй вспыхнет во Вселенной');
+  assert.ok(g.ev(`G.stage.hz.every(z => Math.hypot(z.x - P.x, z.y - P.y) > G.stage.hr() + HZ_R)`), 'не у круга');
   assert.equal(g.ev(`G.stage.shopItems().some(it => it.r && it.r.k === 'ph')`), false, '«Свет» III нет');
 });
 

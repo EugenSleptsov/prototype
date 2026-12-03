@@ -1900,7 +1900,7 @@ const Particles = {
     if (!this.lit) return [];
     if (this.ep === 3 && this.handTrios() >= HAND_CP) this.cpOpen = true; // появился — не пропадает, даже если антикварк съел тройку (REVIEW_DESIGN «Частицы»)
     if (this.ep === 3) return this.cpOpen || this.rs.cp ? [{ k: 'cp', ic: '⚖', name: 'Асимметрия', cost: RES_COST.cp, about: () => `сразу: первая тройка сбережена · отбитая волна: ещё ${SAVE_WAVE} · вещества станет чуть больше, чем антивещества` }] : [];
-    const ph = { k: 'ph', ic: 'γ', name: 'Свет', cost: RES_COST.ph, about: (/** @type {number} */ l) => l ? `сразу: ${HZ_N} горячих источника у детектора` : `свет генерируется сам: ~${this.phN(1)} γ в мире` };
+    const ph = { k: 'ph', ic: 'γ', name: 'Свет', cost: RES_COST.ph, about: (/** @type {number} */ l) => l ? 'загорятся горячие источники: в них свет рождается гуще' : `свет генерируется сам: ~${this.phN(1)} γ в мире` };
     const L = [];
     if (!this.rs.ph) L.push(ph);
     if (Codex.has('g')) L.push({ k: 'g', ic: 'g', name: 'Глюоны', cost: RES_COST.g, about: () => 'глюоны появятся по всему миру' });
@@ -1996,10 +1996,9 @@ const Particles = {
   lawNow(k, l) {
     const L = [];
     if (k === 'ph' && l >= 2 && this.hzOn()) { // горячие источники вспыхивают в кадре уже разогретыми: в эпохе 1 их до сих пор не было вовсе
-      const n = this.ep === 0 ? HZ_N : 1, a0 = (Math.random() < .5 ? 0 : Math.PI) + rnd(-.3, .3), d = this.hr() + HZ_R * 1.3; // по бокам: сверху карточка задания, снизу лавка
-      for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n; this.hz.push({ x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, r: HZ_R, t: HZ_IN, L: HZ_L * 1.5 }); }
-      this.hzCd = 0; this.hzSeen = true;
-      L.push(n > 1 ? `${n} горячих источника у детектора` : 'горячий источник у детектора');
+      // один источник в кадре, но не у круга: к нему надо доехать; остальные сами вспыхнут по Вселенной (автор 03.12, урок 178)
+      const [hw, hh] = halfView(), s = Math.random() < .5 ? -1 : 1, x = P.x + (hw > hh ? s * hw * .72 : rnd(-.2, .2) * hw), y = P.y + (hw > hh ? rnd(-.2, .2) * hh : s * hh * .46);
+      this.hz.push({ x, y, r: HZ_R, t: HZ_IN, L: HZ_L * 1.5 }); this.hzCd = 0; this.hzSeen = true;
     }
     if (k === 'cp') L.push('первая тройка сбережена');
     const sps = this.lawSps(k); if (!sps.length) return L.join(', ');
@@ -2121,7 +2120,7 @@ const Particles = {
     const now = this.lawNow(k, l);
     fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 1.8, .7);
     // сцена: что теперь происходит в мире и что случилось сразу (первый закон и закон глюонов — кадр-пауза)
-    const what = k === 'ph' ? (l >= 2 ? (this.ep === 0 ? `Горячие источники: ${HZ_N} пятна, в них свет рождается гуще и сильнее` : `Горячих источников вдвое больше: ${HZ_N} → ${HZ_N * 2}`)
+    const what = k === 'ph' ? (l >= 2 ? (this.ep === 0 ? 'Во Вселенной загорелись горячие источники: в них свет рождается гуще и сильнее. Найди оранжевое пятно' : `Горячих источников вдвое больше: ${HZ_N} → ${HZ_N * 2}`)
       : 'Теперь свет рождается сам по всей Вселенной: такой, какой ты создал раскачкой. Лови его кругом: он даёт ⚡ и ✦')
       : k === 'g' ? 'Мир наполняется глюонами. Сталкивай их со светом и друг с другом: родятся кварки'
       : k === 'cp' ? `Вещество больше не сгорает: первая тройка сбережена. Отбей волну антивещества щитом, и Вселенная сбережёт ещё ${SAVE_WAVE}` : this.lawNext(k);
@@ -3737,7 +3736,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const b = this.nudgeEl(); if (!b || Spot.on || Cine.stop) return;
     const r = b.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 90), a = .9 * smooth(NUDGE_T, NUDGE_T + 1, this.nudgeT), ki = this.keyOf('ph');
     ctx.font = '700 13px system-ui,sans-serif';
-    const t = `нажми «Свет II»: ${HZ_N} горячих источника${isTouch() || !ki ? '' : ` · клавиша ${ki}`}`, hw = ctx.measureText(t).width / 2 + 8;
+    const t = `нажми «Свет II»${isTouch() || !ki ? '' : ` · клавиша ${ki}`}`, hw = ctx.measureText(t).width / 2 + 8;
     label(t, clamp(x, hw, G.W - hw), r.top - 56, 13, SHOW_C, a, 700); // над стрелкой pointAt
   },
   // Призрачный курсор: подлетает от детектора к цели и проигрывает жест

@@ -155,7 +155,7 @@ test('«Свет» II — не больше света, а горячие ист
   g.ev('G.stage.hz = []; G.stage.hzCd = 0'); g.step(60 * 40);
   assert.ok(g.ev('G.stage.hz.length') >= 1, `источников ${g.ev('G.stage.hz.length')}`);
   g.ev('G.stage.rs.ph = 1');
-  assert.match(g.ev(`(() => { const r = G.stage.resList().find(r => r.k === 'ph'); return r ? r.about(1) : ''; })()`), /горячих источника у детектора/);
+  assert.match(g.ev(`(() => { const r = G.stage.resList().find(r => r.k === 'ph'); return r ? r.about(1) : ''; })()`), /горячие источники/);
   g.ev('G.stage.ep = 1; G.stage.rs.ph = 1');
   assert.equal(g.ev('G.stage.hzN()'), g.ev('HZ_N'));
   g.ev('G.stage.rs.ph = 2');

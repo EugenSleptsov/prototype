@@ -718,17 +718,21 @@ const SYM_N = /** @type {[string, string, string][]} */ ([['антимюон', '
 const SYM_K = /** @type {Record<string, string>} */ (Object.fromEntries(SYM_N.map(([, s, c]) => [s, c])));
 /** @param {string} t */
 function symText(t) { for (const [re, s] of SYM_N) t = t.replace(re, (_, a, w) => `${a}${w} [${s}]`); return t; }
+// цвет кварка назван словом — слово того же цвета (автор 03.12, урок 178)
+const COLW = /(?<![а-яё])((?:красн|зел[её]н|син)(?:ый|ий|ая|яя|ое|ее|ые|ие|ого|его|ому|ему|ую|юю|ой|ей|ых|их|ым|им))(?![а-яё])/i;
+/** @param {string} s @returns {RGB} */
+const colOf = s => QCOL['кзс'.indexOf(s[0].toLowerCase())];
 /** @param {string} t */
-const symHtml = t => symText(t).replace(/ \[([^\]]+)\]/g, (m, s) => SYM_K[s] ? `&nbsp;<span class="cs ${SYM_K[s]}">${s}</span>` : m);
+const symHtml = t => symText(t).replace(new RegExp(COLW, 'gi'), s => `<b style="color:${rgb(colOf(s))}">${s}</b>`).replace(/ \[([^\]]+)\]/g, (m, s) => SYM_K[s] ? `&nbsp;<span class="cs ${SYM_K[s]}">${s}</span>` : m);
 /** строка с метками [μ]: метка — плашкой @param {string} t @param {number} x @param {number} y @param {number} px @param {RGB} c @param {number} a @param {number | string} w @param {'left' | 'center'} [al] */
 function labelR(t, x, y, px, c, a, w, al = 'center') {
-  const P0 = t.split(/(\[[^\]\s]+\])/).filter(s => s); if (P0.length < 2) return al === 'left' ? labelL(t, x, y, px, c, a, Number(w)) : label(t, x, y, px, c, a, Number(w));
+  const P0 = t.split(/(\[[^\]\s]+\])/).flatMap(s => s.split(COLW)).filter(s => s); if (P0.length < 2) return al === 'left' ? labelL(t, x, y, px, c, a, Number(w)) : label(t, x, y, px, c, a, Number(w));
   ctx.font = `${w} ${px}px system-ui,sans-serif`;
-  const tk = P0.map(s => { const k = /^\[(.+)\]$/.exec(s), s1 = k && SYM_K[k[1]] ? k[1] : ''; return { s: s1 || s, k: s1 ? SYM_K[s1] : '', w: ctx.measureText(s1 || s).width + (s1 ? 10 : 0) }; });
+  const tk = P0.map(s => { const k = /^\[(.+)\]$/.exec(s), s1 = k && SYM_K[k[1]] ? k[1] : ''; return { s: s1 || s, k: s1 ? SYM_K[s1] : '', q: !s1 && COLW.test(s), w: ctx.measureText(s1 || s).width + (s1 ? 10 : 0) }; });
   let cx = al === 'left' ? x : x - tk.reduce((n, p) => n + p.w, 0) / 2;
   for (const p of tk) {
     if (p.k) { ctx.globalAlpha = 1; ctx.fillStyle = rgb(KIND_C[p.k], .95 * a); ctx.beginPath(); ctx.roundRect(cx + 1, y - px * .62, p.w - 2, px * 1.24, 5); ctx.fill(); label(p.s, cx + p.w / 2, y, px * .95, [255, 255, 255], a, 800); }
-    else labelL(p.s, cx, y, px, c, a, Number(w));
+    else labelL(p.s, cx, y, px, p.q ? colOf(p.s) : c, a, Number(w));
     cx += p.w; ctx.font = `${w} ${px}px system-ui,sans-serif`;
   }
 }
