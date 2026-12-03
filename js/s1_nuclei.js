@@ -14,6 +14,7 @@
      ⁴He + ²H → ⁶Li; ⁴He + ³H → ⁷Li; ⁴He + ³He → ⁷Be; ⁷Li + p → две альфы.
      Ядер с массой 5 нет; ⁸Be сразу разваливается; p + p и n + n не связаны.
    Живой мир:
+   - заряженные отталкиваются (сила Кулона): протоны сами не сходятся, нейтрон её не чувствует;
    - жёсткие γ разбивают хрупкие ядра, пока горячо («бутылочное горлышко» дейтерия); ядро в руке γ не трогают;
    - свободный нейтрон распадается (n → p + e⁻ + ν̄) — у него видна дуга оставшейся жизни;
    - нейтроны сами липнут к ядрам (барьера нет), когда ты уже сделал первую реакцию;
@@ -50,6 +51,9 @@ const N_BUD = 2, N_NT = 1.5;
 const N_OVER = 15;
 // стоп-кадр распада нейтрона: и до (дуга покраснела), и при распаде — один на игру (урок 127)
 const N_DEC = 'Нейтрон распадается', N_DEC_T = 'свободный нейтрон за полторы минуты становится протоном: дуга краснеет за 15 с до распада. В ядре он цел: успей пристроить';
+// сила Кулона (автор 03.12, урок 155): заряженные отталкиваются ~ Z₁·Z₂/d², тяжёлое разгоняется хуже. Плазма экранирует:
+// дальше CB_R силы нет. Нейтрон её не чувствует, брошенное летит по прямой (обещание прицела), ядро в руке отталкивает, само стоит
+const CB_K = 5, CB_R = 3, CB_SEE = 2.5, CB_T = 'Заряды отталкиваются';
 const NU_R = .42, N_WIN = 120, N_PAR = 75, N_VIEW = 9, N_DENS = .075, N_CAP = 60, N_FLY = 1.3, N_REACH = 11, N_SPD = 1.75, N_VMAX = 15 * N_SPD, SYN_COST = 30, Y_GOAL = .25;
 const NUC_NAME = {
   '1,0': ['p', 'протон'], '0,1': ['n', 'нейтрон'], '1,1': ['²H', 'дейтерий'], '1,2': ['³H', 'тритий'], '2,1': ['³He', 'гелий-3'],
@@ -83,7 +87,7 @@ const Nuclei = {
     this.o = []; this.g = []; this.el = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.overAt = null; this.stAt = null; this.endCd = -1;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.failed = false; this.stuckT = 0; this.rs = { syn: 0 }; this.banner = -1.5; this.learn = {}; this.autoCd = 1;
     this.advanced = false; this.cheated = false; this.gT = 0; this.spCd = 0; this.seen = new Set(); this.selfSeen = new Set(); this.tk = {}; this.cosCd = 1; this.failWhy = '';
-    this.st = { decayed: 0, broken: 0, bounce: 0, shat: 0 }; this.he = { hand: 0, auto: 0 };
+    this.cb = []; this.st = { decayed: 0, broken: 0, bounce: 0, shat: 0 }; this.he = { hand: 0, auto: 0 };
     this.hr = prev && prev.hr != null ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
     P.vx = P.vy = 0;
     if (!prev) P.x = P.y = 0;
@@ -175,6 +179,24 @@ const Nuclei = {
   },
   T() { return Math.exp(-this.t / 40); }, // температура в долях от начальной
   free(o) { return !o.dead && !o.held && !(o.fly > 0); },
+
+  // ---------- сила Кулона ----------
+  // свободные заряженные расходятся; пары ближе CB_SEE — в this.cb, рисуются щитками поля (draw)
+  coulomb(dt) {
+    this.cb = [];
+    const f = this.o.filter(o => !o.dead && o.Z > 0 && !(o.fly > 0) && o.age > 0).sort((a, b) => a.x - b.x); // по x: тор — сотни тел, пар вблизи мало
+    for (let i = 0; i < f.length; i++) {
+      const a = f[i];
+      for (let j = i + 1; j < f.length && f[j].x - a.x < CB_R; j++) {
+        const b = f[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 >= CB_R * CB_R || d2 < 1e-9) continue;
+        const d = Math.sqrt(d2), k = CB_K * a.Z * b.Z * (1 / Math.max(d2, .36) - 1 / (CB_R * CB_R)) * dt / d;
+        if (!a.held) { a.vx -= dx * k / (a.Z + a.N); a.vy -= dy * k / (a.Z + a.N); }
+        if (!b.held) { b.vx += dx * k / (b.Z + b.N); b.vy += dy * k / (b.Z + b.N); }
+        if (d < CB_SEE) this.cb.push([a, b, Math.min(1, (CB_SEE - d) / .5)]);
+      }
+    }
+  },
 
   // ---------- рогатка ----------
   bodies() { return G.prev || this.doneAt !== null ? [] : this.o.filter(o => this.free(o) && o.age > .3); },
@@ -412,7 +434,8 @@ const Nuclei = {
     }
     this.g = this.g.filter(g => !g.dead && g.t < 2.5);
     for (const e of this.el) { e.age += dt; e.x += e.vx * dt; e.y += e.vy * dt; const k = Math.exp(-dt * .5); e.vx *= k; e.vy *= k; }
-    // ядра: тепловое дрожание, мягкая стенка вокруг облака; брошенное летит по прямой
+    // ядра: сила Кулона и тепловое дрожание; брошенное летит по прямой
+    if (act && !trans) this.coulomb(dt); // пока гаснут кварки, нуклон стоит на месте бариона
     for (const o of this.o) {
       if (o.dead) continue;
       o.age += dt; o.nb -= dt; o.rot += dt * .6;
@@ -442,6 +465,7 @@ const Nuclei = {
     this.o = this.o.filter(o => !o.dead);
     if (!live) return;
     if (this.doneAt === null) this.tickStars(false);
+    if (this.doneAt === null && this.clock > 3 && !Spot.had(CB_T)) { const q = this.cb.find(([a, b]) => a.Z === 1 && b.Z === 1 && Math.hypot(a.x - cam.x, a.y - cam.y) < 5); if (q) this.spot({ x: (q[0].x + q[1].x) / 2, y: (q[0].y + q[1].y) / 2, rad: .75 }, CB_T, 'два протона заряжены одинаково: сами друг к другу не подойдут. У нейтрона заряда нет, ему ничто не мешает'); }
     // фоновый гелий и остывание — тоже понятия: стоп-кадр при первой встрече
     if (this.doneAt === null && this.rs.syn && !Spot.had('Фоновый гелий')) { const c = this.o.find(o => o.cos && !o.dead && inView(o.x, o.y, 0)); if (c) { this.spot(c, 'Фоновый гелий', 'полупрозрачный, с пунктиром: дальний гелий Вселенной. Он и его потомки не в счёте доли'); } }
     if (this.doneAt === null && this.clock >= N_PAR) Spot.show(REST_AT, 'Вселенная остывает', 'скоро синтез кончится: что не гелий, останется водородом. Строка считает, сколько осталось'); // срок не в тексте: кадр мог ждать в очереди (урок 127)
@@ -589,6 +613,12 @@ const Nuclei = {
       line(sx, sy, sx - g.vx * .1 * z, sy - g.vy * .1 * z, c, .6 * al, Math.max(1.5, z * .05));
     }
     for (const e of this.el) { const [sx, sy] = W2S(e.x, e.y); glow(sx, sy, 8, N_COL.e, .5 * al); ball(sx, sy, 2.5, [200, 235, 255], al); }
+    for (const [a, b, k] of this.cb || []) { // поле между двумя зарядами: щитки друг против друга, ближе — ярче
+      if (a.dead || b.dead) continue;
+      const [ax, ay] = W2S(a.x, a.y), [bx, by] = W2S(b.x, b.y), an = Math.atan2(by - ay, bx - ax);
+      arc(ax, ay, (a.rad + .16) * z, an - .6, an + .6, N_BAR, .6 * k * al, 2);
+      arc(bx, by, (b.rad + .16) * z, an + Math.PI - .6, an + Math.PI + .6, N_BAR, .6 * k * al, 2);
+    }
     for (const o of this.o) this.drawNuc(o, al);
     ctx.globalAlpha = 1;
   },
