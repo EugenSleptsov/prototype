@@ -14,14 +14,13 @@ function toStage(key, seed = 3) {
 // чем этап хранит свои тела и сколько их держать в кадре
 const WORLD = {
   quarks: ['o', null],
-  nuclei: ['o', 'popWant(N_DENS, N_CAP)'],
   stars: ['gas', 'popWant(ST_GAS_D, ST_GAS_CAP)'],
   atoms: ['ions', 'popWant(A_DENS, A_CAP)'],
   molecules: ['m', 'popWant(M_DENS, M_CAP)'],
 };
 
 // тор: мир конечен и замкнут — ушёл на полстороны, вокруг та же плотность; ушёл кругом — вернулся к своему
-const TORUS = ['nuclei', 'stars', 'atoms', 'molecules'];
+const TORUS = ['stars', 'atoms', 'molecules'];
 for (const key of TORUS) {
   test(`тор: ${key} — на полпути вокруг Вселенная, ушёл кругом — вернулся к своему, ничего не родилось в кадре`, () => {
     const g = toStage(key);

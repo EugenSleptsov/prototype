@@ -1,5 +1,4 @@
-// Телефон (REVIEW_NEON_6 §4 п. 10, тема Е; урок 133): у кнопок лавки на узком экране остаётся название и есть title;
-// «Нуклеосинтез» — обычная кнопка с описанием (не sec и не «для задания»); сводка законов #uni встаёт над строками уровня
+// Телефон (REVIEW_NEON_6 §4 п. 10, тема Е; урок 133): у кнопок лавки на узком экране остаётся название и есть title; сводка законов #uni встаёт над строками уровня
 // над лавкой; «Мир РНК» на сенсоре: коснулся матрицы — свойства видны O_PIN с, текст «Коснись», не «Наведи».
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,16 +17,7 @@ const toStage = (key, opt = {}) => {
 test('узкий экран: название у второстепенных кнопок лавки не прячется; у всех лавок title', () => {
   const html = src('index.html');
   assert.ok(!/#shop button\.sec b\{display:none\}/.test(html), 'sec b не display:none');
-  for (const f of ['s0_quarks', 's1_nuclei', 's3_molecules', 's4_organics', 's5_rna', 's_particles']) assert.match(src(`js/${f}.js`), /class="res [^`]*" title="\$\{/, f);
-});
-
-test('«Ядра»: «Нуклеосинтез» — обычная кнопка с ключом, описанием и title, без «для задания»', () => {
-  const g = toStage('nuclei');
-  const h = g.ev(`(() => { const S = G.stage; S.seen.add('2,2'); const el = { style: {}, _h: '', innerHTML: '' }; S.renderShop(el); return el.innerHTML; })()`);
-  assert.match(h, /data-k="syn"/);
-  assert.match(h, /title="Нуклеосинтез: ядра сливаются сами/);
-  assert.ok(!/class="res sec/.test(h) && !/class="res pri/.test(h), h.slice(0, 120));
-  assert.ok(!/для задания/.test(h));
+  for (const f of ['s0_quarks', 's1_nuclei', 's1_evo', 's3_molecules', 's4_organics', 's5_rna', 's_particles']) assert.match(src(`js/${f}.js`), /class="res [^`]*" title="\$\{/, f);
 });
 
 test('#uni — над строками уровня над лавкой (до двух рядов), а не впритык к лавке', () => {

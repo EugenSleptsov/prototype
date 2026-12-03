@@ -1,7 +1,5 @@
 "use strict";
-// ?evo=1 — прототип «Эволюция ядра» на месте «Ядер» (s1_evo.js, урок 156); без него уровень прежний
-const EVO = /[?&]evo=1(&|$)/.test(location.search || '');
-const STAGES = [Particles, Quarks, EVO ? Evo : Nuclei, Stars, Atoms, Mols, Orgs, Rna];
+const STAGES = [Particles, Quarks, Evo, Stars, Atoms, Mols, Orgs, Rna];
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
 const TRANS_DUR = 3, CTL_T = 15; // CTL_T — сколько секунд в первый визит видна строка управления
 // Управление — окном по кнопке (заставка: «Управление» сверху; игра: ☰ → «Управление», K), а не списком на заставке
@@ -28,7 +26,7 @@ const Ctl = {
     /** @type {HTMLElement} */ (document.getElementById('ctlb')).innerHTML =
       (rows ? `<h4>Сейчас: ${S.name}</h4><div class="lv">${rows}</div>` : '') +
       (det ? `<h4>Детектор (уровень «Частицы»)</h4><div class="mo gests">${GDESK}</div><ul class="to gl">${GTOUCH.map(l => `<li>${l}</li>`).join('')}</ul>` : '') +
-      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b>зажать, оттянуть, отпустить: рогатка; в «Адронах» кварк ведут на струне</div><div><b>по пустому</b>тянуть: карта</div></div>`) +
+      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b>зажать, оттянуть, отпустить: рогатка; в «Адронах» кварк ведут на струне, в «Ядрах» летишь сам</div><div><b>по пустому</b>тянуть: карта</div></div>`) +
       `<h4>Всегда</h4><ul class="gl">${keysL.filter(l => !det || t || !/^(M|Колесо|X или)/.test(l)).map(l => `<li>${l}</li>`).join('')}</ul>`; // у детектора M, колесо и X уже есть
     /** @type {HTMLElement} */ (document.getElementById('ctlm')).style.display = 'flex';
   },

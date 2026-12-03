@@ -50,9 +50,9 @@ const HOLD_CANCEL = `(() => { const S = G.stage, sl = S.sl;
 })()`;
 
 test('REVIEW_DESIGN 5.3: отмена броска — одна на игру: на уровнях 2–6 правая кнопка / X / Esc / ✕ отпускают взятое без броска', () => {
-  // «Атомы» без рогатки: лукошко идёт за курсором; «Адроны» (урок 115) цветное ведут на струне — прицела нет, отмену
+  // «Ядра» с v294 без рогатки (отмену рывка проверяет nuclei_evo); «Атомы» без рогатки: лукошко идёт за курсором; «Адроны» (урок 115) цветное ведут на струне — прицела нет, отмену
   // струны (разжать без стягивания) проверяет strings.test
-  for (const key of ['nuclei', 'molecules']) {
+  for (const key of ['molecules']) {
     const g = toStage(key, 4); // сид 4: рядом с телом никто не пролетает — его скорость после отмены видна чисто
     g.ev('if (G.stage.tide) G.stage.tide = () => {}');
     const r = g.ev(HOLD_CANCEL);
@@ -77,7 +77,7 @@ test('REVIEW_DESIGN 5.3: «Звёзды» — яма газа отменяетс
 test('REVIEW_DESIGN 5.3: сенсор — ✕ видна, пока что-то в руке, звук и ×4 тогда спрятаны; столбец кнопок снизу вверх', () => {
   const g = loadGame({ seed: 3, last: 'molecules', touch: true });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`jumpTo(STAGES.findIndex(s => s.key === 'nuclei'))`); g.step(120);
+  g.ev(`jumpTo(STAGES.findIndex(s => s.key === 'molecules'))`); g.step(120);
   g.ev('touchBar()');
   assert.equal(g.ev(`document.getElementById('t-drop').style.display`), 'none');
   assert.equal(g.ev(`document.getElementById('t-mute').style.display`), '');
@@ -85,16 +85,4 @@ test('REVIEW_DESIGN 5.3: сенсор — ✕ видна, пока что-то �
   assert.equal(g.ev(`document.getElementById('t-drop').style.display`), '', 'держишь — ✕ на виду');
   assert.equal(g.ev(`document.getElementById('t-mute').style.display`), 'none', 'звук не задеть');
   assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /#tbar\{display:flex;flex-direction:column-reverse/, '✕ (первая) — нижняя, у пальца');
-});
-
-test('REVIEW_DESIGN 5.4: «Ядра» — гелий считается на месте уровня: сдвиг карты долю не меняет; на финише доля застывает', () => {
-  const g = toStage('nuclei');
-  g.ev('G.stage.tide = () => {}; G.stage.autoFuse = () => {}; G.stage.spontaneous = () => {}');
-  // кучка ⁴He в стороне от места уровня
-  g.ev(`for (let i = 0; i < 8; i++) G.stage.mk(2, 2, P.x + 18 + i * .5, P.y, 0, 0)`);
-  const y0 = g.ev('G.stage.Y()');
-  g.ev('panBy(-18 * cam.z, 0); cam.x = P.x; cam.y = P.y');
-  assert.ok(Math.abs(g.ev('G.stage.Y()') - y0) < 1e-9, 'карта у кучки гелия — доля та же');
-  g.ev('G.stage.yEnd = G.stage.Y(); G.stage.mk(2, 2, P.x, P.y, 0, 0)');
-  assert.ok(Math.abs(g.ev('G.stage.Y()') - y0) < 1e-9, 'после финиша доля застыла (очки и «Звёзды» — по ней)');
 });

@@ -9,14 +9,14 @@ const stub = (p, n) => `({ key: 'quarks', hr: 1.4, groups: new Map([${[...Array(
 test('ядра: нейтронов в «Адронах» больше — их больше и во Вселенной (в пределах N_FRAC), без «Адронов» — 1 на 3', () => {
   const g = loadGame({ seed: 4 });
   g.ev(PREP.start);
-  const frac = (p, n) => g.ev(`Nuclei.enter(${stub(p, n)}); Nuclei.nFrac`);
+  const frac = (p, n) => g.ev(`Evo.enter(${stub(p, n)}); Evo.nFrac`);
   assert.equal(frac(3, 3), g.ev('N_FRAC[1]'), 'поровну — потолок');
   assert.ok(Math.abs(frac(5, 1) - 1 / 6) < 1e-9, '1 n на 5 p — шестая часть');
   assert.equal(frac(0, 0), g.ev('N_FRAC[0]'), 'не собрал нуклонов — нейтронов мало');
-  assert.equal(g.ev('Nuclei.enter(null); Nuclei.nFrac'), .25, 'забег не с «Адронов» — как было');
-  // и это видно в мире: приходящие нейтроны — по этой доле
-  const share = (p, n) => g.ev(`(() => { Nuclei.enter(${stub(p, n)}); let k = 0; for (let i = 0; i < 4000; i++) { const o = Nuclei.cosmic(0, 0, 0, 0); if (o.N) k++; } return k / 4000; })()`);
-  assert.ok(share(3, 3) > share(5, 1) + .15, 'больше нейтронов из «Адронов» — больше и во Вселенной');
-  g.ev(`Nuclei.enter(${stub(5, 1)})`);
-  assert.match(g.ev('Nuclei.npMsg'), /1 n⁰ на 5 p⁺/);
+  assert.equal(g.ev('Evo.enter(null); Evo.nFrac'), .25, 'забег не с «Адронов» — как было');
+  const n = (p, k) => g.ev(`(() => { Evo.enter(${stub(p, k)}); return Evo.o.filter(o => o.Z === 0 && !o.mine).length + Evo.o.filter(o => o.Z === 0 && o.mine).length; })()`);
+  assert.ok(n(3, 3) > n(5, 1) + 5, 'больше нейтронов из «Адронов» — больше и во Вселенной');
+  g.ev(`Evo.enter(${stub(5, 1)})`);
+  assert.match(g.ev('Evo.npMsg'), /нуклонов 18, по 3 за каждый барион. Нейтронов во Вселенной 17 %: искать их дольше/);
+  assert.equal(g.ev('Evo.o.filter(o => o.mine).length'), 18);
 });

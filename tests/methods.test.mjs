@@ -13,6 +13,7 @@ for (const src of scriptList()) {
   const code = fs.readFileSync(path.join(ROOT, src), 'utf8');
   const objs = [...code.matchAll(/^const (\w+) = \{/gm)].map(m => m[1]);
   if (!objs.length) continue;
+  if (src.includes('s1_nuclei')) { objs.push('Evo', 'Stars'); } // Nuclei — общие методы уровней 3 и 4: остальное у них
   test(`${src}: все this.метод() существуют`, () => {
     const called = [...new Set([...code.matchAll(/this\.([A-Za-z_]\w*)\(/g)].map(m => m[1]))];
     const missing = called.filter(name => !g.ev(`[${objs.join(', ')}].some(o => o && typeof o[${JSON.stringify(name)}] === 'function')`));

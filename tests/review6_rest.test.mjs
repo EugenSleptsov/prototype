@@ -87,14 +87,7 @@ test('«Адроны»: отпущенная струна рисуется, по
   assert.deepEqual(r, { tubes: 1, said: [[true, true]] });
 });
 
-// ---------- «Ядра», «Звёзды» (урок 140) ----------
-test('«Ядра»: показ рогатки — только у нейтрона на экране', () => {
-  const g = toStage('nuclei');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.sl.shots = 0; Pin.m = {}; S.o.length = 0; const n = S.mk(0, 1, cam.x + 400, cam.y), p = S.mk(1, 0, cam.x + 1, cam.y); n.age = p.age = 1;
-    const said = [], old = tipLine; tipLine = t => said.push(t); S.drawHint(1); const far = said.length; n.x = cam.x - 1; Pin.m = {}; S.drawHint(1); tipLine = old; return JSON.stringify([far, said.length]); })()`));
-  assert.deepEqual(r, [0, 1]);
-});
-
+// ---------- «Звёзды» (урок 140) ----------
 test('³¹P и ³²S не стена: плотнее ¹⁶O, но крупнее; лёгкие ядра прежние', () => {
   const g = toStage('stars');
   const r = JSON.parse(g.ev(`JSON.stringify([[2, 2], [8, 8], [15, 16], [16, 16]].map(([Z, N]) => +G.stage.mk(Z, N, 0, 0).rad.toFixed(2)))`));

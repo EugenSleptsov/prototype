@@ -14,21 +14,21 @@ function toStage(key, seed = 3) {
 
 test('законы: выключенный закон себе не пишет; научил заново — снова включён; журнал строки не растёт без предела', () => {
   const g = toStage('nuclei');
-  g.ev(`G.stage.rs.syn = 1; Uni.learn(G.stage, 'syn', '☀', 'Нуклеосинтез', UNI_LVL)`);
-  g.ev(`Uni.toggle(G.stage, 'syn')`);
+  g.ev(`Uni.learn(G.stage, 'tun', '⇝', 'Туннель', UNI_LVL)`);
+  g.ev(`Uni.toggle(G.stage, 'tun')`);
   const r0 = g.ev(`G.stage.uni[0].kn`), k0 = g.ev('G.stage.kn');
-  g.ev(`Uni.pay(G.stage, 'syn', 5)`);
+  g.ev(`Uni.pay(G.stage, 'tun', 5)`);
   assert.equal(g.ev(`G.stage.uni[0].kn`), r0, 'строка выключенного закона стоит');
   assert.equal(g.ev('G.stage.kn'), k0 + 5, 'но ✦ уровня — честно');
-  g.ev(`Uni.learn(G.stage, 'syn', '☀', 'Нуклеосинтез', UNI_LVL)`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'syn')`), false, 'научил заново — работает');
-  g.ev(`for (let i = 0; i < 2000; i++) Uni.pay(G.stage, 'syn', 1)`);
+  g.ev(`Uni.learn(G.stage, 'tun', '⇝', 'Туннель', UNI_LVL)`);
+  assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), false, 'научил заново — работает');
+  g.ev(`for (let i = 0; i < 2000; i++) Uni.pay(G.stage, 'tun', 1)`);
   assert.ok(g.ev(`G.stage.uni[0].log.length`) <= 400);
 });
 
 test('забег кончен — счёт стоит: ни ✦ уровня, ни доход законов в очки уже не идут', () => {
   const g = toStage('nuclei');
-  g.ev(`G.stage.rs.syn = 1; Uni.learn(G.stage, 'syn', '☀', 'Нуклеосинтез', 60)`);
+  g.ev(`Uni.learn(G.stage, 'tun', '⇝', 'Туннель', 60)`);
   g.step(2);
   g.ev('G.ended = true');
   const s = g.ev('G.score');
@@ -51,19 +51,6 @@ test('частицы: тройки кварков считаются точно 
   assert.equal(T([0, 1, 2, 0, 1, 2].map(col => ({ fl: 'd', col }))), 0, 'одни d — ни одного бариона');
   assert.equal(T([{ fl: 'u', col: 0 }, { fl: 'd', col: 0 }, { fl: 'u', col: 1 }, { fl: 'd', col: 1 }, { fl: 'd', col: 2 }, { fl: 'd', col: 2 }]), 2, 'два нейтрона');
   assert.equal(T([0, 1, 2].map(col => ({ fl: 'u', col }))), 0, 'uuu — Δ⁺⁺, не нуклон');
-});
-
-test('ядра: доля гелия не зависит ни от зума, ни от места карты — гелий на пробу Вселенной; фоновый гелий не в счёт', () => {
-  const g = toStage('nuclei');
-  g.ev(`(() => { const S = G.stage; for (const o of S.o) o.dead = true; S.o = []; })()`);
-  g.ev(`for (let i = 0; i < 2; i++) G.stage.mk(2, 2, cam.x + 40 + i, cam.y); for (let i = 0; i < 2; i++) G.stage.mk(2, 2, cam.x + i, cam.y + 1)`);
-  const y0 = g.ev('G.stage.Y()');
-  assert.ok(Math.abs(y0 - 16 / g.ev('Y_B')) < 1e-9, `и дальний гелий, и ближний: ${y0}`);
-  for (const z of [.5, 2]) { g.ev(`G.zoom = ${z}`); g.step(60 * 3); assert.ok(Math.abs(g.ev('G.stage.Y()') - y0) < 1e-9, `зум ×${z}`); }
-  g.ev('G.zoom = 1; panBy(-60 * cam.z, 0)'); g.step(60 * 3);
-  assert.ok(Math.abs(g.ev('G.stage.Y()') - y0) < 1e-9, 'карта уехала — гелий не растворился, доля та же');
-  g.ev(`G.stage.mk(2, 2, cam.x, cam.y).cos = true`);
-  assert.ok(Math.abs(g.ev('G.stage.Y()') - y0) < 1e-9, 'гелий из-за края (фон Вселенной) — не в счёт');
 });
 
 test('адроны: антибарионов нет — антикварк гасит только один кварк своего цвета', () => {

@@ -17,10 +17,6 @@ test('ядра: ⁴He + ⁴He — не реакция (без «нового» �
   const he = '{ Z: 2, N: 2 }';
   assert.equal(g.ev(`G.stage.judge(${he}, ${he}, 15, true).kind`), 'no');
   assert.equal(g.ev(`G.stage.outcome({ Z: 3, N: 4 }, { Z: 1, N: 0 }, true).out.length`), 2);
-  // автоматика больше не выбирает пару ⁴He + ⁴He
-  g.ev(`G.stage.rs.syn = 1; for (const o of G.stage.o) o.dead = true; G.stage.o = [];
-    const a = G.stage.mk(2, 2, P.x, P.y), b = G.stage.mk(2, 2, P.x + 2, P.y); a.age = b.age = 2; G.stage.autoCd = 0; G.stage.autoFuse(1 / 60)`);
-  assert.equal(g.ev(`G.stage.o.filter(o => o.thrown === 'auto').length`), 0);
 });
 
 test('молекулы: финал — итоги уровня и вехи последнего кадра в очках', () => {
@@ -48,20 +44,9 @@ test('молекулы: повернул Q / E при прицеливании �
 });
 
 test('рогатка: щипок без тела в руке не отменяет следующий бросок', () => {
-  const g = toStage('nuclei');
+  const g = toStage('molecules');
   g.ev('mouse.cancel = true; G.stage.sl.update()');
   assert.equal(g.ev('mouse.cancel'), false);
-});
-
-test('ядра: тупик (нет нейтронов) — конец через несколько секунд, без бонуса уровня и ★ «до конца»', () => {
-  const g = toStage('nuclei');
-  g.ev(`G.stage.t = 61; G.stage.stuck = () => true`); // тупик: в кадре ни нейтронов, ни «недостроенного»
-  g.step(60 * 3);
-  assert.equal(g.ev('G.stage.doneAt'), null, 'миг тупика — ещё не конец');
-  g.step(60 * 2);
-  assert.notEqual(g.ev('G.stage.doneAt'), null, 'уровень кончился');
-  assert.equal(g.ev('G.stage.failed'), true);
-  assert.ok(g.ev(`G.stage.stars.filter(s => s.atEnd).every(s => s.st !== 1)`), '«до конца без ошибок» не засчитан');
 });
 
 test('частицы: ⚡ кончилась на разгоне вещества — один «пшик», а не каждый кадр', () => {

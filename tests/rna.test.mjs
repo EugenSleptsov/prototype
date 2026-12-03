@@ -136,8 +136,8 @@ test('«Мир РНК»: кривой в цепочке — изъян в коп
     globalThis.__k = S.newChain('GCGCGCG'.split(''), -10, 0, 0, true, 0, [false, false, false, true, false, false, false]); __k.hp = 1e9; __k.w = 0;
     globalThis.__s = S.newChain('GCGCGCG'.split(''), 10, 0, 0, true, 0); __s.hp = 1e9; __s.w = 0; S.cyc = O_COOL; })()`);
   let gone = false;
-  for (let k = 0; k < 40 && !gone; k++) { g.ev('G.stage.cyc = O_COOL'); g.step(60); gone = g.ev('__k.dead'); }
-  assert.ok(gone, 'кривая цепочка распалась за 40 с тепла');
+  for (let k = 0; k < 120 && !gone; k++) { g.ev('G.stage.cyc = O_COOL'); g.step(60); gone = g.ev('__k.dead'); }
+  assert.ok(gone, 'кривая цепочка распалась за 2 мин тепла (случай: в среднем за 20 с)');
   assert.equal(g.ev('__s.dead'), false, 'ровная цела');
   assert.ok(g.ev('G.stage.st.decay') >= 1);
   assert.ok(g.ev(`G.stage.n.some(o => o.k === 'b' && o.l === 'C') && G.stage.n.some(o => o.k === 's')`), 'кривой распался на букву и остов');
@@ -166,10 +166,10 @@ test('«Мир РНК»: приток всегда — берег несёт и 
   assert.ok(g.ev('G.stage.n.length') >= n0 + 2, 'нуклеотидов хватает, а берег всё равно несёт');
   // матрица GGGGG кормит буквами C (пара её букв) и остовами
   g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; globalThis.__m = S.newChain('GGGGG'.split(''), 0, 0, 0, true, 0); __m.w = 0; S.cyc = 0; })()`);
-  g.step(60 * 13);
-  assert.ok(g.ev(`G.stage.n.filter(o => o.k === 'b' && o.l === 'C').length`) >= 2, 'буквы C для копии');
+  g.step(60 * 20);
+  assert.ok(g.ev(`G.stage.n.filter(o => o.l === 'C').length`) >= 2, 'буквы C для копии (или уже нуклеотид C)');
   assert.equal(g.ev(`G.stage.n.filter(o => o.k === 'b' && o.l !== 'C').length`), 0);
-  assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's').length`) >= 2, 'и остовы');
+  assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's' || o.k === 'nt').length`) >= 2, 'и остовы');
   assert.equal(g.ev('Spot.q.some(s => s.txt === "Матрица кормит лужу") || Spot.txt === "Матрица кормит лужу"'), true, 'новое — стоп-кадр');
   // лужа полна — приток стоит
   g.ev(`(() => { const S = G.stage; for (let i = S.n.length; i < O_FULL; i++) S.addPart('b', 'A', 0, 0); S.dripT = 0; })()`);

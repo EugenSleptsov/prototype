@@ -1,5 +1,5 @@
 // REVIEW_DESIGN §5 п. 7–9: ★ «Звёзд» честные (O > C — на миг сверхновой; «быстрее» — 1:30, а не даровые 2:30; лёгкая
-// звезда — своя ★, с тяжёлой в одной паре не выпадает); «Ядра» — финиш с окном
+// звезда — своя ★, с тяжёлой в одной паре не выпадает)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -34,11 +34,4 @@ test('«Звёзды»: лёгкая звезда своей рукой до с�
 test('испытания одной группы (тяжёлая и лёгкая звезда) в одну пару не выпадают', () => {
   const g = to('stars');
   for (let i = 0; i < 40; i++) assert.ok(g.ev(`pickStars(G.stage.starPool(), 6).filter(s => s.grp === 'mass').length`) <= 1);
-});
-
-test('«Ядра»: «быстрее» считает время до цели, окно после неё не в счёт', () => {
-  const g = to('nuclei');
-  star(g, 'быстрее');
-  g.ev('G.stage.overAt = N_PAR - 5; G.stage.clock = N_PAR + 10; G.stage.tickStars(false)');
-  assert.notEqual(g.ev('G.stage.stars[0].st'), -1);
 });

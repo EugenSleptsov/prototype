@@ -36,15 +36,3 @@ test('кадр без сделанного шага не усвоен: в нов
   g.ev(`Spot.clear(); G.taught = []; for (const k of [...Known.r]) Known.r.delete(k)`);
   assert.equal(g.ev(show), true, 'шаг не сделан — объяснение повторяется');
 });
-
-// REVIEW_FABLE_5, «Ядра» №9: фоновый гелий — живая картинка (ответ автора: не удалять, полупрозрачный), но не в счёте
-test('«Ядра»: при законе вдали появляется фоновый ⁴He, долю Y он не меняет', () => {
-  const g = toNuclei();
-  g.ev('G.stage.rs.syn = 1; for (let i = 0; i < 6; i++) G.stage.mk(2, 2, P.x + i * .8, P.y).age = 1');
-  for (let i = 0; i < 20; i++) { g.step(60); g.ev('Spot.clear(); Cine.clear()'); }
-  assert.ok(g.ev('G.stage.o.some(o => !o.dead && o.cos)'), 'фон появился');
-  g.ev('for (const o of G.stage.o) if (o.cos) o.dead = true');
-  const y1 = g.ev('G.stage.Y()');
-  g.ev('for (const o of G.stage.o) if (o.cos) o.dead = false');
-  assert.equal(g.ev('G.stage.Y()'), y1, 'фоновый ⁴He не в счёте доли');
-});

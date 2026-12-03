@@ -1,12 +1,11 @@
-// Прототип «Эволюция ядра» (?evo=1, автор 03.12, урок 156): своя частица, рывок, поле, сгустки, схема встреч, шаг назад.
-// Обычный уровень «Ядра» без ?evo=1 не тронут. Здесь же бот «к ближайшему нужному»: путь до ⁴He проходится мышью.
+// Уровень 3 «Эволюция ядра» (автор 03.12, уроки 156–160): своя частица, рывок, поле, сгустки, схема встреч, шаг назад.
+// Здесь же бот «к ближайшему нужному»: путь до ⁴He проходится мышью.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function evo(seed = 3, opt = {}) {
   const g = loadGame({ seed, ...opt });
-  g.ev('STAGES[2] = Evo');
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'nuclei') g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Spot.clear(); G.stage.banner = 99'); g.step(3);
@@ -17,10 +16,10 @@ const be = (g, k) => { g.ev(`S.chap = 3; S.tickChapter = () => {}; S.Tv = 1; S.p
 // встреча со скоростью v: тело q перед тобой
 const hit = (g, Z, N, v) => g.ev(`(() => { const q = put(${Z}, ${N}, 2); S.meet(q, ${v}); return S.kMe(); })()`);
 
-test('без ?evo=1 уровень обычный, прототип в таблицы рекордов не идёт', () => {
+test('уровень 3 — «Эволюция ядра»: без флагов, в таблицы рекордов идёт; прежнего цикла нет', () => {
   const g = loadGame({ seed: 1 });
-  assert.ok(g.ev('STAGES[2] === Nuclei && EVO === false'));
-  const e = evo(); assert.ok(e.ev('S === Evo && S.cheated'));
+  assert.ok(g.ev('STAGES[2] === Evo && typeof EVO === "undefined" && typeof Nuclei.update === "undefined"'));
+  const e = evo(); assert.ok(e.ev('S === Evo && !S.cheated')); e.ev('S.cheat()'); assert.ok(e.ev('S.cheated'));
 });
 
 test('выбор: долетел до нейтрона — стал нейтроном, до протона — протоном', () => {
@@ -329,4 +328,16 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
 for (const [pick, o] of [['1,0', {}], ['0,1', { dive: true, shop: 2 }], ['1,0', { br: true, dodge: true }], ['1,0', { idle: true }]]) test(`бот проходит уровень: ${o.idle ? 'протон, финалы стоит на месте: тупика нет' : o.br ? 'протон, ловит мюоны и гипероны' : pick === '1,0' ? 'протон, ямы обходит' : 'нейтрон, ныряет в ямы и покупает законы'}`, () => {
   const g = evo(7); open3(g); g.ev(BOT); const r = JSON.parse(g.ev(`bot('${pick}', ${JSON.stringify(o)}, 1200)`));
   assert.ok(r.done, JSON.stringify(r));
+});
+
+test('финал: рекорд в браузере и на экране «Проверка»; чит рекорда не пишет; «Из „Адронов“» — репликой, когда выбрал', () => {
+  const g = evo(); be(g, '1, 1');
+  g.ev(`S.chap = 1.5; S.fin = { k: 'meet', t: 0, n: 4, wn: 0, wt: 0, pass: 0, hits: 0 }; S.endFin()`);
+  assert.equal(g.ev(`LB.best('n.meet').s`), 4);
+  assert.match(g.ev(`examHtml('Глава 1 из 5', 'Встреча', 'x', 'n.meet')`), /твой рекорд: 4 пар/);
+  g.ev(`S.cheated = true; S.fin = { k: 'meet', t: 0, n: 9, wn: 0, wt: 0, pass: 0, hits: 0 }; S.endFin()`);
+  assert.equal(g.ev(`LB.best('n.meet').s`), 4, 'чит — без рекорда');
+  const h = evo(); assert.match(h.ev('S.npMsg'), /^Из «Адронов»/);
+  h.ev(`globalThis.said = []; msg = t => said.push(t); S.pick('1,0'); S.clock = 9`); h.step(2);
+  assert.equal(h.ev('said.length'), 1); assert.equal(h.ev('S.npMsg'), '');
 });

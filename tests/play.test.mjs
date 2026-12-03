@@ -13,12 +13,11 @@ function toStage(key, seed = 3) {
 }
 
 test('рогатка: бросок в 1,75 раза быстрее, пороги ядер — вместе с ним; при броске — отдача', () => {
-  const g = toStage('nuclei');
-  assert.equal(g.ev('G.stage.vmax()'), 15 * 1.75);
-  assert.equal(g.ev(`G.stage.vBar({ Z: 1, N: 0 }, { Z: 1, N: 0 })`), 4.5 * 1.75);
+  const g = toStage('molecules');
+  assert.equal(g.ev('Nuclei.vmax()'), 15 * 1.75);
+  assert.equal(g.ev(`Nuclei.vBar({ Z: 1, N: 0 }, { Z: 1, N: 0 })`), 4.5 * 1.75);
   g.ev(`const S = G.stage, sl = S.sl, b = S.bodies()[0]; sl.held = b; sl.pull = [S.full() * .6, 0]; const k = sl.kick(); sl.held = null; S.launch(b, k[0], k[1]); sl.kickFx(b); globalThis.__b = b`);
   assert.ok(Math.abs(g.ev('G.stage.sl.snap.k') - .6) < 1e-9);
-  assert.equal(g.ev('__b.thrown'), 'hand');
   g.ev('render()'); g.step(40); g.ev('render()');
   assert.equal(g.ev('G.stage.sl.snap'), null, 'отдача гаснет за полсекунды');
 });

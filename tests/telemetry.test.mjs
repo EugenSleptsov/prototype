@@ -34,7 +34,7 @@ test('шаг задания: i, текст, секунды на шаге; ★; �
   while (g.ev('G.stage.key') !== 'nuclei') g.ev('advance(); G.trans = 99');
   g.step(30);
   g.ev('Tel.q = []; Tel.stepAt = G.T - 12.5');
-  g.ev('G.stage.seen.add("2,2")'); g.step(2); // первый шаг «Ядер» — увидеть дейтерий
+  g.ev("G.stage.pick('1,0')"); g.step(2); // первый шаг «Ядер» — выбрать, кем быть
   const st = evs(g, 'step');
   assert.ok(st.length >= 1, JSON.stringify(g.ev('JSON.stringify(G.stage.steps().map(s => [s.t, !!s.d]))')));
   assert.equal(st[0].lvl, 'nuclei'); assert.equal(typeof st[0].d.t, 'string'); assert.ok(st[0].d.on >= 12.5, String(st[0].d.on));
@@ -44,7 +44,7 @@ test('шаг задания: i, текст, секунды на шаге; ★; �
   const d = le[0].d;
   assert.equal(le[0].lvl, 'nuclei'); assert.equal(typeof d.won, 'boolean'); assert.equal(d.throws, 2); assert.equal(d.cancels, 1);
   assert.ok(d.fps > 40 && d.fps < 60, String(d.fps)); assert.equal(d.slow, .1);
-  assert.ok(Array.isArray(d.steps) && d.steps[1] === 3, JSON.stringify(d.steps));
+  assert.ok(Array.isArray(d.steps) && d.steps[1] === 14, JSON.stringify(d.steps));
   const nx = evs(g, 'level'); assert.equal(nx.at(-1).lvl, 'stars'); assert.equal(nx.at(-1).d.how, 'next');
   assert.equal(g.ev('Tel.c.throw'), undefined, 'счётчики нового уровня — с нуля');
 });

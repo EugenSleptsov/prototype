@@ -32,12 +32,12 @@ test('«Частицы» → «Адроны»: сбережённые кварк
 
 test('«Адроны» → «Ядра»: нуклоны ×3 и доля нейтронов', () => {
   const prep = `for (const o of G.stage.o.slice(0, 4)) o.kind = 'p'; for (const o of G.stage.o.slice(4, 6)) o.kind = 'n'`;
-  const { seen, got } = pass(1, prep, `[Nuclei.o.filter(o => o.mine).length, Nuclei.nFrac, Nuclei.npMsg]`);
+  const { seen, got } = pass(1, prep, `[Evo.o.filter(o => o.mine).length, Evo.nFrac, Evo.npMsg]`);
   assert.equal(seen[0], 6 * 3); assert.deepEqual(got, seen);
 });
 
 test('«Ядра» → «Звёзды»: гелий Y и твои ядра ×2', () => {
-  const prep = `for (const o of G.stage.o.slice(0, 5)) { o.mine = true; o.cos = false; o.Z = 2; o.N = 2; }`;
+  const prep = `for (const o of G.stage.o.slice(0, 5)) { o.mine = true; o.Z = 2; o.N = 2; } G.stage.seen.add('2,2')`;
   const { seen, got } = pass(2, prep, `[Stars.Yin, Stars.ownGas, Stars.heP]`);
   assert.ok(seen[0] > 0 && seen[1] > 0); assert.deepEqual(got, seen);
 });

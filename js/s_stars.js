@@ -153,7 +153,7 @@ const Stars = {
   fragile(a, b) { return nkey(a) === '4,4' ? a : nkey(b) === '4,4' ? b : null; },
   collide(a, b, v, src) {
     const j = this.judge(a, b, v), hand = src === 'hand';
-    if (j.kind === 'bar') { this.bounce(a, b, hand ? 'барьер: нужно сильнее' : ''); if (hand) { this.st.bounce++; if (!this.learn.bar) { this.learn.bar = true; tipMsg('stars:bar', 'Заряд больше, барьер выше: бросай сильнее'); } } return false; }
+    if (j.kind === 'bar') { this.bounce(a, b, hand ? 'барьер: нужно сильнее' : ''); if (hand) { this.st.bounce++; if (!this.learn.bar) { this.learn.bar = true; this.spot(b, 'Кулоновский барьер', 'ядра заряжены и толкают друг друга.\nЧем больше заряд, тем выше барьер.\nОттяни сильнее: прицел покажет, хватит ли'); } } return false; }
     if (j.kind === 'no') { this.bounce(a, b, hand ? j.why : '', N_NO); return false; }
     if (j.kind === 'fast') { this.bounce(a, b, hand ? 'слишком сильно: разлетелись' : '', N_BAD); return false; }
     if (j.kind === 'shat') { const be = j.f; this.bounce(a, b, ''); this.beSplit(be, '⁸Be разбился: нужно мягче'); if (hand) this.st.shat++; return false; }

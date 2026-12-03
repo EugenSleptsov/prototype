@@ -1,6 +1,6 @@
 "use strict";
-/* Уровень 3, прототип новой концепции «Эволюция ядра» (автор 03.12, урок 156): включается адресом ?evo=1, обычный
-   уровень (s1_nuclei.js) не тронут. Спецификация и порядок работ: design/3_nuclei_evolution.md, здесь — шаг 1.
+/* Уровень 3. Ядра — «Эволюция ядра» (автор 03.12, уроки 156–160; спецификация — design/3_nuclei_evolution.md).
+   Прежний уровень с рогаткой заменён в v294; общее со «Звёздами» (ядро, барьер, хрупкость) — s1_nuclei.js.
    Ты одна частица: выбираешь протон или нейтрон, ведёшь её сам и растёшь по схеме p, n → ²H → ³H / ³He → ⁴He.
    С кем встретился, тем и стал. Жёсткий свет и слишком сильный удар — шаг назад (смерти нет).
    - вести: к курсору или пальцу; рывок: держать и отпустить (сенсор: ◉), тратит энергию;
@@ -13,7 +13,7 @@
      дейтерия держится с главы 3 (дейтериевое горлышко). Гелием ты проводник: берёшь ядро и ведёшь его по той же схеме. В конце
      остывает, и ты ловишь два электрона;
    - Вселенная повторяет твой путь: чем ты стал, то начинает попадаться.
-   Исходы ударов, барьер и хрупкость — те же, что у обычных «Ядер» (Nuclei.judge). */
+   Исходы ударов, барьер и хрупкость — Nuclei.judge (те же в недрах «Звёзд»). */
 // плотности на весь тор (сторона ≈ 87): частицы разрознены, в кадре 16:9 — около десятка
 const EV_P = 70, EV_N = 20, EV_E = 22, EV_CL = 60;
 // ямы: сколько, радиусы края, склона и дна; крупных сгустков в каждой, сколько дают, через сколько секунд вернутся
@@ -86,7 +86,7 @@ const EV_FORM = { '1,0': 'протон', '0,1': 'нейтрон', '1,1': 'дей
 const EV_SIDE = /** @type {Record<string, string>} */ ({ mu: 'μD', hy: 'Λ³H', at: 'He' }), evSym = k => EV_SIDE[k] || nsym(k);
 
 const Evo = {
-  key: 'nuclei', name: 'Ядра', bg: [22, 8, 40], act: 'держать: рывок', evo: true,
+  key: 'nuclei', name: 'Ядра', bg: [22, 8, 40], act: 'держать: рывок',
   controls: 'Вести частицу · зажать и отпустить: рывок',
   // «Туннель» — барьер ниже для тебя; с мюоном барьера нет
   vBar(a, b) { return this.mu && (a === this.me || b === this.me) ? 0 : Nuclei.vBar(a, b) * (this.has('tun') && (a === this.me || b === this.me) ? .75 : 1); },
@@ -96,7 +96,7 @@ const Evo = {
 
   enter(prev) {
     Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(),
-      failed: false, banner: -1.5, advanced: false, cheated: true /* прототип: в таблицы рекордов не идёт */, gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
+      failed: false, banner: -1.5, advanced: false, cheated: false, npMsg: '', gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
       me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, hyp: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE,
       st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, slHit: 0, laws: 0, mu: 0, muF: 0, hy: 0, hyF: 0, pi: 0, hv: 0, led: 0 } });
     this.unl = this.unlocked();
@@ -113,6 +113,11 @@ const Evo = {
     }
     this.nFrac = !prev || !prev.groups ? .25 : mp + mn >= 2 ? clamp(mn / (mp + mn), N_FRAC[0], N_FRAC[1]) : N_FRAC[0];
     this.nWant = Math.round(EV_N * this.nFrac / .25);
+    // чем «Адроны» отозвались здесь: скажем, когда игрок уже выбрал, кем быть
+    if (prev && prev.groups) {
+      const pc = Math.round(this.nFrac * 100), few = this.nFrac < .23 ? ': искать их дольше' : this.nFrac > .27 ? ': искать их легче' : '';
+      this.npMsg = mp + mn ? `Из «Адронов» твоих нуклонов ${CARRY_K.nuclei * (mp + mn)}, по ${CARRY_K.nuclei} за каждый барион. Нейтронов во Вселенной ${pc} %${few}` : `Из «Адронов» нуклонов нет, нейтронов мало (${pc} %): искать их дольше`;
+    }
     const far = (m = 6) => { let p = torPos(0, true); for (let i = 0; i < 20 && Math.hypot(torD(p[0] - P.x), torD(p[1] - P.y)) < m; i++) p = torPos(0, true); return p; };
     // ямы: не у старта и не впритык друг к другу
     for (let i = 0; i < 400 && this.wells.length < EV_W; i++) { const [x, y] = torPos(0, true), d = o => Math.hypot(torD(o.x - x), torD(o.y - y)); if (d(P) > 15 && this.wells.every(w => d(w) > 20)) this.wells.push({ x, y, a: rnd(0, TAU) }); }
@@ -371,6 +376,7 @@ const Evo = {
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.6);
     this.inv -= dt;
+    if (run && this.npMsg && this.me && this.clock > 8) { msg(this.npMsg); this.npMsg = ''; }
     if (run) { this.tickChapter(); this.Tv += (EV_TT[this.chap] - this.Tv) * (1 - Math.exp(-dt / 5)); }
     if (run) this.moveMe(dt); else if (live) P.vx = P.vy = 0;
     if (act && !trans) this.coulomb(dt);
@@ -588,7 +594,7 @@ const Evo = {
     this.chap = ch; this.ch = null;
     const C = EV_CH[ch], n = Math.floor(ch); if (!C) return;
     const seen = Known.has('chap:n' + ch) || Known.has(learntK('chap:n' + ch)); Known.add('chap:n' + ch); G.taught.push(learntK('chap:n' + ch));
-    if (C.fin) Cine.show(examHtml(`Глава ${n} из ${EV_CHN} · ${EV_CH[n].n}`, C.n, C.line, ''), CH_T + 2);
+    if (C.fin) Cine.show(examHtml(`Глава ${n} из ${EV_CHN} · ${EV_CH[n].n}`, C.n, C.line, C.fin === 'atom' ? '' : 'n.' + C.fin), CH_T + 2);
     else Cine.show(`<div class="ck">Глава ${n} из ${EV_CHN}</div><div class="cn">${C.n}</div><div class="cp">${C.line}</div>`, seen ? CH_T_KNOWN : CH_T, 0, true);
     if (ch === 3) { this.sling0 = this.st.sling; this.xT = 1; }
     if (ch === 5) this.cool();
@@ -600,13 +606,16 @@ const Evo = {
     if (k === 'bar' && this.me.Z + this.me.N < 2) { this.become(1, 1, 'протон и нейтрон сошлись'); }
     if (k === 'bar') this.E = EV_CAP;
     if (k === 'meet') for (const o of this.o) if (o !== this.me && o.Z === 0) o.life = Math.max(o.life, rnd(18, 50));
-    fxRing(P.x, P.y, 1, GOLD, viewRadius(), 1.2); Sfx.play('fresh');
+    fxRing(P.x, P.y, 1, GOLD, viewRadius(), 1.2); Sfx.play('fresh'); Tel.ev('fin', { k, st: 'go' });
   },
   endFin() {
     const F = this.fin, n = F.k === 'storm' ? F.pass : F.n; this.fin = null; this.fins[F.k] = n; this.waves = []; this.g = []; this.dropCargo(); this.inv = 2;
     for (const q of this.o) if (q !== this.me && Math.hypot(q.x - P.x, q.y - P.y) < 4) q.nb = 2;
     if (F.k !== 'atom') {
-      const p = n * 3; this.kn += p; if (p) this.float(P.x, P.y - 2, `+${p} ✦`, GOLD, 18);
+      const p = n * 3, best = LB.best('n.' + F.k), N = EV_CH[this.chap] ? EV_CH[this.chap].n : ''; this.kn += p; if (p) this.float(P.x, P.y - 2, `+${p} ✦`, GOLD, 18);
+      const rec = !this.cheated && n > 0 && LB.add('n.' + F.k, { n: LB.name(), s: n, t: null, d: Date.now() }).place === 0;
+      this.float(P.x, P.y - 1.3, rec ? (best ? `«${N}»: новый рекорд, было ${best.s}` : `«${N}»: твой первый рекорд`) : `«${N}»: рекорд ${best ? best.s : n}`, [255, 236, 170], 13);
+      Tel.ev('fin', { k: F.k, st: 'end', n, rec });
       if (this.offer.some(k => !this.laws.has(k) && (!EV_LAWS[k].req || this.unl[EV_LAWS[k].req]))) this.gift = true;
       Sfx.play('goal');
     }
@@ -641,7 +650,7 @@ const Evo = {
   },
   waveHit(g) {
     const m = this.me; g.wv.hit = true; g.dead = true; this.inv = .6; fxFlash(m.x, m.y, 1.4, EV_HARD, .4); Sfx.play('fizzle'); this.st.light++;
-    if (this.fin && this.fin.k === 'atom') { if (++this.fin.hits >= EV_UV) this.spot(m, 'Ультрафиолет погас', 'Вселенная остыла ещё: волн больше не будет. Лови электроны спокойно'); if (this.en) { this.en--; this.et = 0; this.eAdd(g.vx * .3, g.vy * .3); this.float(m.x, m.y - 1, 'ультрафиолет сорвал электрон', [225, 190, 255], 14); } return; }
+    if (this.fin && this.fin.k === 'atom') { if (++this.fin.hits >= EV_UV) this.spot(m, 'Ультрафиолет погас', 'Вокруг остыло ещё: волн больше не будет. Лови электроны спокойно'); if (this.en) { this.en--; this.et = 0; this.eAdd(g.vx * .3, g.vy * .3); this.float(m.x, m.y - 1, 'ультрафиолет сорвал электрон', [225, 190, 255], 14); } return; }
     this.E = Math.max(0, this.E - EV_HIT); this.float(m.x, m.y - 1, 'волна задела', [225, 190, 255], 14);
   },
   // ты — проводник: в финале «Встреча» и с гелия
@@ -757,24 +766,32 @@ const Evo = {
     if (this.mu) return k === '1,2' || k === '1,1' ? `мюон при тебе: барьера нет, коснись ${k === '1,1' ? 'протона или нейтрона' : 'протона'}` : H[k];
     return H[k] || 'лети к протону или к нейтрону и коснись';
   },
+  // «Как выполнить» крупно: та же строка и правило, которое за ней стоит
+  howX() {
+    const k = this.kMe(), n = this.me && this.need() ? ` Слияние просит запас энергии: собирай золотые сгустки, пока кольцо вокруг тебя не дойдёт до метки.` : '';
+    const R = /** @type {Record<string, string>} */ ({ '1,0': 'У нейтрона нет заряда, барьера между вами нет: хватит касания.', '0,1': 'Без заряда ты проходишь сквозь поле и сольёшься от касания. Один ты живёшь полторы минуты.',
+      '1,1': 'Нейтрон входит в ядро от касания, а протон отталкивается: его берут разгоном, но не в полную силу, иначе ядро разобьётся.', '1,2': 'Протон отталкивается: копи рывок и бей. Слишком сильный удар разобьёт ядро, цвет прицела скажет заранее.', '2,1': 'Нейтрон без заряда, рывок не нужен.', '2,2': 'Ты прочнее всех: свет тебя не разбивает.' });
+    if (this.hyp) return `${this.how()}. Жёсткий луч или сильный удар выбьет Λ, и ты снова станешь прежним ядром.`;
+    const a = this.how(); return `${a[0].toUpperCase() + a.slice(1)}. ${R[k] || ''}${/запас|сгустк/.test(a) ? '' : n}`.trim();
+  },
   finT(k, idle) { const F = this.fin; if (!F || F.k !== k) return idle; return k === 'storm' ? `Гроза · ${Math.min(EV_WAVES, Math.max(1, F.wn))}/${EV_WAVES} · мимо ${F.pass}` : k === 'atom' ? `Атом · электронов ${this.en}/2` : `${idle} · ${Math.max(0, Math.ceil(F.t))} с · ${evN(F.n, EV_FN[k])}`; },
   steps() {
-    const s = this.seen, h = this.how(), has3 = s.has('1,2') || s.has('2,1') || s.has('2,2'), f = this.fins, run = k => !!this.fin && this.fin.k === k, dash = isTouch() ? 'держи ◉ и отпусти' : 'зажми кнопку мыши и отпусти';
+    const s = this.seen, h = this.how(), hX = this.howX(), has3 = s.has('1,2') || s.has('2,1') || s.has('2,2'), f = this.fins, run = k => !!this.fin && this.fin.k === k, dash = isTouch() ? 'держи ◉ и отпусти' : 'зажми кнопку мыши и отпусти';
     return [
       { t: 'Выбрать, кем быть', h, hx: 'протон чувствует заряды и живёт вечно. Нейтрон летит сквозь поле прямо, но один живёт полторы минуты', s: 'выбор сделан', d: !!this.born, ch: 1 },
-      { t: 'Стать дейтерием ²H', h, hx: h, s: 'дейтерий', d: s.has('1,1') || has3, ch: 1 },
-      { k: 'Встреча', wait: run('meet'), t: this.finT('meet', 'Встреча'), h: this.cargo ? 'веди нейтрон к протону, красному шарику' : 'коснись нейтрона, серого шарика: он полетит с тобой', s: `«Встреча»: ${evN(f.meet || 0, EV_FN.meet)}`, d: f.meet !== undefined, ch: 1.5 },
-      { t: 'Переждать у ямы', h: 'дно ямы глотает лучи. Лети к тёмным кольцам и побудь у края: там тень', p: [Math.floor(this.shade), EV_SHADE], s: 'тень', d: this.shade >= EV_SHADE, ch: 2 },
-      { t: `Прожить дейтерием ${EV_HOLD} секунд`, h: this.kMe() === '1,1' ? 'уходи с пути фиолетовых лучей или проноси себя сквозь них рывком' : h, p: [Math.floor(Math.min(EV_HOLD, this.hold)), EV_HOLD], s: 'дейтерий выжил', d: this.hold >= EV_HOLD, ch: 2 },
-      { k: 'Гроза света', wait: run('storm'), t: this.finT('storm', 'Гроза света'), h: 'пунктир показывает путь лучей: встань там, где его нет', s: `«Гроза»: ${evN(f.storm || 0, EV_FN.storm)} мимо`, d: f.storm !== undefined, ch: 2.5 },
-      { t: 'Рывок с разгона', h: `покружи у края ямы чуть больше секунды, пока голубая дуга не замкнётся. Следующий рывок бесплатный: ${dash}`, s: 'разгон', d: this.chap >= 3 && this.st.sling > this.sling0, ch: 3 },
-      { t: 'Стать тритием ³H или гелием-3', h, hx: h, items: [['³H', s.has('1,2')], ['³He', s.has('2,1')]], s: 'почти гелий', d: has3, ch: 3 },
-      { k: 'Барьер', wait: run('bar'), t: this.finT('bar', 'Барьер'), h: `таранить протоны рывком: ${dash}. С разгона из ямы удар вдвое дороже`, s: `«Барьер»: ${evN(f.bar || 0, EV_FN.bar)}`, d: f.bar !== undefined, ch: 3.5 },
-      { t: 'Стать гелием ⁴He', h, hx: h, s: 'гелий-4', d: s.has('2,2'), ch: 4 },
-      { t: 'Провести другое ядро до гелия', h: this.cargo ? `с тобой ${nsym(nkey(this.cargo))}: коснись им того, на что указывают стрелки` : 'коснись нейтрона или ядра: оно полетит с тобой', s: 'проводник', d: this.fins.four !== undefined || this.st.led > this.led0(), ch: 4 },
-      { k: 'Четверть', wait: run('four'), t: this.finT('four', 'Четверть'), h: 'бери ядро и доводи его до гелия: стрелки покажут, кто ему нужен', s: `«Четверть»: ${evN(f.four || 0, EV_FN.four)}`, d: f.four !== undefined, ch: 4.5 },
-      { t: 'Поймать электрон', h: 'подлети медленно к голубому шарику и побудь рядом, пока не замкнётся дуга', s: 'He⁺', d: this.en > 0 || f.atom !== undefined || this.chap >= 5.5, ch: 5 },
-      { k: 'Атом', wait: run('atom'), t: this.finT('atom', 'Атом'), h: this.en ? 'поймай второй электрон. Пунктир показывает волну: встань в просвет' : 'волна сорвала электрон: поймай ещё раз', s: 'атом гелия', d: f.atom !== undefined, ch: 5.5 },
+      { t: 'Стать дейтерием ²H', h, hx: hX, s: 'дейтерий', d: s.has('1,1') || has3, ch: 1 },
+      { k: 'Встреча', wait: run('meet'), t: this.finT('meet', 'Встреча'), h: this.cargo ? 'веди нейтрон к протону, красному шарику' : 'коснись нейтрона, серого шарика: он полетит с тобой', hx: 'одинокий нейтрон распадается, а рядом с протоном в ядре живёт вечно. Коснись нейтрона, он полетит с тобой; веди его к ближайшему протону и коснись. Каждая пара даёт ✦', s: `«Встреча»: ${evN(f.meet || 0, EV_FN.meet)}`, d: f.meet !== undefined, ch: 1.5 },
+      { t: 'Переждать у ямы', h: 'дно ямы глотает лучи. Лети к тёмным кольцам и побудь у края: там тень', hx: 'лучи летят со всех сторон, но дно ямы их глотает. Подлети к тёмным кольцам и держись у внешнего кольца: там тень, лучей меньше. Второе кольцо не пересекай, со склона выходят только рывком', p: [Math.floor(this.shade), EV_SHADE], s: 'тень', d: this.shade >= EV_SHADE, ch: 2 },
+      { t: `Прожить дейтерием ${EV_HOLD} секунд`, h: this.kMe() === '1,1' ? 'уходи с пути фиолетовых лучей или проноси себя сквозь них рывком' : h, hx: this.kMe() === '1,1' ? 'дейтерий хрупкий: фиолетовый луч его разобьёт. Пунктир показывает, куда луч летит: отойди с него или пролети насквозь рывком. Время в тени у ямы тоже считается. Разбило: стань дейтерием снова, счёт продолжится' : hX, p: [Math.floor(Math.min(EV_HOLD, this.hold)), EV_HOLD], s: 'дейтерий выжил', d: this.hold >= EV_HOLD, ch: 2 },
+      { k: 'Гроза света', wait: run('storm'), t: this.finT('storm', 'Гроза света'), h: 'пунктир показывает путь лучей: встань там, где его нет', hx: 'перед каждой волной пунктир показывает пути лучей. В стене лучей один просвет: найди его и встань туда до удара. Попали: волна не засчитана, но игра идёт дальше', s: `«Гроза»: ${evN(f.storm || 0, EV_FN.storm)} мимо`, d: f.storm !== undefined, ch: 2.5 },
+      { t: 'Рывок с разгона', h: `покружи у края ямы чуть больше секунды, пока голубая дуга не замкнётся. Следующий рывок бесплатный: ${dash}`, hx: `край ямы тянет и разгоняет. Покружи между внешним и вторым кольцом, пока голубая дуга не замкнётся: следующий рывок выйдет даром и сильнее обычного. Он хранится пару секунд и после выхода. Рывок: ${dash}`, s: 'разгон', d: this.chap >= 3 && this.st.sling > this.sling0, ch: 3 },
+      { t: 'Стать тритием ³H или гелием-3', h, hx: hX, items: [['³H', s.has('1,2')], ['³He', s.has('2,1')]], s: 'почти гелий', d: has3, ch: 3 },
+      { k: 'Барьер', wait: run('bar'), t: this.finT('bar', 'Барьер'), h: `таранить протоны рывком: ${dash}. С разгона из ямы удар вдвое дороже`, hx: `протоны отталкивают тебя, пробить их можно только рывком: ${dash}. Целься в протон и бей сильнее обычного. Покружи у края ямы, и удар с разгона засчитается за два`, s: `«Барьер»: ${evN(f.bar || 0, EV_FN.bar)}`, d: f.bar !== undefined, ch: 3.5 },
+      { t: 'Стать гелием ⁴He', h, hx: hX, s: 'гелий-4', d: s.has('2,2'), ch: 4 },
+      { t: 'Провести другое ядро до гелия', h: this.cargo ? `с тобой ${nsym(nkey(this.cargo))}: коснись им того, на что указывают стрелки` : 'коснись нейтрона или ядра: оно полетит с тобой', hx: 'ты гелий, свет тебя не берёт, и барьер ты проходишь вместе с тем, кого ведёшь. Возьми касанием нейтрон или лёгкое ядро и веди к тому, на кого указывают стрелки: нейтрон к протону, потом ещё нейтрон и протон, пока не выйдет гелий', s: 'проводник', d: this.fins.four !== undefined || this.st.led > this.led0(), ch: 4 },
+      { k: 'Четверть', wait: run('four'), t: this.finT('four', 'Четверть'), h: 'бери ядро и доводи его до гелия: стрелки покажут, кто ему нужен', hx: 'каждое доведённое до гелия ядро идёт в счёт. Быстрее всего начать с готового: у ³He и ³H не хватает одной встречи, у ²H двух. Стрелки показывают, кто нужен твоему ядру сейчас', s: `«Четверть»: ${evN(f.four || 0, EV_FN.four)}`, d: f.four !== undefined, ch: 4.5 },
+      { t: 'Поймать электрон', h: 'подлети медленно к голубому шарику и побудь рядом, пока не замкнётся дуга', hx: 'вокруг холодно, электроны больше не отскакивают. Подлети к голубому шарику медленно и держись рядом: дуга вокруг него замкнётся, и он станет твоим. Пролетишь быстро: дуга растает', s: 'He⁺', d: this.en > 0 || f.atom !== undefined || this.chap >= 5.5, ch: 5 },
+      { k: 'Атом', wait: run('atom'), t: this.finT('atom', 'Атом'), h: this.en ? 'поймай второй электрон. Пунктир показывает волну: встань в просвет' : 'волна сорвала электрон: поймай ещё раз', hx: 'нужны два электрона сразу. Лови их медленно, дуга второго замыкается дольше. Волны ультрафиолета срывают пойманный: пунктир показывает их заранее, встань в просвет. Волн немного, потом станет тихо', s: 'атом гелия', d: f.atom !== undefined, ch: 5.5 },
     ];
   },
   led0() { return this.fins.meet || 0; },
@@ -794,14 +811,14 @@ const Evo = {
   },
   tally() {
     const st = this.st, p = this.path.map(evSym);
-    return { name: 'Ядра: эволюция', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['твой путь', p.length > 9 ? p.slice(0, 4).join(' → ') + ' → … → ' + p.slice(-4).join(' → ') : p.join(' → ')], ['твой портрет', this.portrait()], ['«Встреча» · «Гроза»', `${this.fins.meet || 0} · ${this.fins.storm || 0}/${EV_WAVES}`], ['«Барьер» · «Четверть»', `${this.fins.bar || 0} · ${this.fins.four || 0}`], ['шагов назад', st.back], ['рывков', st.dash], ['сгустков собрано', st.got], ['из них в ямах', st.rich], ['законов куплено', st.laws]], stars: this.stars };
+    return { name: 'Ядра', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['твой путь', p.length > 9 ? p.slice(0, 4).join(' → ') + ' → … → ' + p.slice(-4).join(' → ') : p.join(' → ')], ['твой портрет', this.portrait()], ['«Встреча» · «Гроза»', `${this.fins.meet || 0} · ${this.fins.storm || 0}/${EV_WAVES}`], ['«Барьер» · «Четверть»', `${this.fins.bar || 0} · ${this.fins.four || 0}`], ['шагов назад', st.back], ['рывков', st.dash], ['сгустков собрано', st.got], ['из них в ямах', st.rich], ['законов взято', st.laws], ['гелия во Вселенной', Math.round(this.Y() * 100) + ' %'], ['очки за гелий', Math.round(this.Y() * 2000)]], stars: this.stars };
   },
   // кем ты был на этом пути: самое заметное в забеге
   portrait() {
     const st = this.st;
     return st.muF + st.hyF > 1 ? 'обходил барьеры' : st.sling > 6 ? 'разгонялся у края' : st.back === 0 ? 'ни шагу назад' : st.back > 6 ? 'падал и вставал' : st.rich > 25 ? 'нырял за богатством' : st.laws > 3 ? 'собирал законы' : 'шёл ровно';
   },
-  cheat() { if (this.choice) this.pick('1,0'); if (this.doneAt === null) { this.become(2, 2); this.fins = { meet: 3, storm: 6, bar: 4, four: 4, atom: 0 }; this.fin = null; this.chap = 5.5; this.en = 2; this.finish(); } },
+  cheat() { this.cheated = true; if (this.choice) this.pick('1,0'); if (this.doneAt === null) { this.become(2, 2); this.fins = { meet: 3, storm: 6, bar: 4, four: 4, atom: 0 }; this.fin = null; this.chap = 5.5; this.en = 2; this.finish(); } },
 
   // ---------- рисование ----------
   draw(al) {

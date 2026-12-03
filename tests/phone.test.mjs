@@ -85,7 +85,7 @@ test('законы на телефоне: фишка «Законы · N», та
 });
 
 test('тексты: без оборота «Вселенная светит / генерирует / сберегает» — «Генерация света», «Остывание»', () => {
-  for (const f of ['js/s_particles.js', 'js/s0_quarks.js', 'js/s1_nuclei.js', 'js/s_stars.js', 'js/s2_atoms.js', 'js/s3_molecules.js']) {
+  for (const f of ['js/s_particles.js', 'js/s0_quarks.js', 'js/s1_evo.js', 'js/s_stars.js', 'js/s2_atoms.js', 'js/s3_molecules.js']) {
     const src = readFileSync(`${ROOT}/${f}`, 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
     for (const bad of ['Вселенная светит', 'Вселенная генерирует', 'Вселенная сберегает', 'Вселенная повторит', 'Вселенная сама', 'Вселенная остыла', 'Вселенная собирает', 'принесёт Вселенная'])
       assert.ok(!new RegExp(`['\`][^'\`\\n]*${bad}`).test(src), `${f}: «${bad}»`);

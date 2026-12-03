@@ -67,22 +67,17 @@ test('«?» возвращает кадры без своих флагов ур�
   assert.equal(g.ev(`Spot.had('Свойства матрицы')`), false, '«?» забыл кадр — уровень покажет его снова');
   // флаги, которых больше нет: «Ядра» (learn.bar / shat / gam, cosSpot, coolSpot), «Мир РНК» (poorShown, crookShown,
   // propsShown), «Органика» (crookShown), «Молекулы» (psSpot, cloudSpot)
-  const src = ['s1_nuclei', 's5_rna', 's4_organics', 's3_molecules'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const src = ['s1_evo', 's5_rna', 's4_organics', 's3_molecules'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const f of ['learn.bar', 'learn.shat', 'learn.gam', 'cosSpot', 'coolSpot', 'poorShown', 'crookShown', 'propsShown', 'psSpot', 'cloudSpot']) assert.ok(!src.includes(f), f);
 });
 
-test('тексты: барьер без «протон в протон», сроки не зашиты в кадры, что ждут очереди; клавиш в кадрах нет', () => {
-  const nu = readFileSync(new URL('../js/s1_nuclei.js', import.meta.url), 'utf8');
-  assert.ok(!/протон в протон/.test(nu), '«Кулоновский барьер»: p + p не связываются');
-  assert.match(nu, /'Вселенная остывает', 'скоро/);
-  assert.match(nu, /в руке γ не тронет/i);
+test('тексты: клавиш в кадрах нет', () => {
   const pa = readFileSync(new URL('../js/s_particles.js', import.meta.url), 'utf8');
   assert.ok(!/клавиша C\)/.test(pa), 'кадр «Кодекс» без клавиши: под стоп-кадром клавиши не работают');
 });
 
-test('недостающие кадры: распад нейтрона до первого распада, γ до удара, рывок, срыв сетью, улучшения, «не из каталога»', () => {
+test('недостающие кадры: рывок, срыв сетью, улучшения, «не из каталога»', () => {
   const src = f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8');
-  assert.match(src('s1_nuclei'), /o\.life < 15 && .*this\.spot\(o, N_DEC, N_DEC_T\)/);
   assert.match(src('s0_quarks'), /'Струна натянута'/);
   assert.match(src('s2_atoms'), /this\.spot\(io, 'Сеть срывает'/);
   assert.match(src('s2_atoms'), /'Улучшения'/);

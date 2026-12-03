@@ -114,19 +114,12 @@ test('лавка: покупка появляется через 3–5 с пос
   g.ev(`document.querySelector = () => ({ style: { display: 'none' } })`); assert.equal(g.ev('Shop.hid(0)'), true);
 });
 
-// ответы автора на вопросы REVIEW_NEON_6 §4 п. 14: «Ядра» (урок 144), «Звёзды» (144), «Атомы» (145)
+// ответы автора на вопросы REVIEW_NEON_6 §4 п. 14: «Звёзды» (урок 144), «Атомы» (145)
 const toStage = (key, seed = 3) => {
   const g = loadGame({ seed }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   for (let i = 0; i < 9 && g.ev('G.stage.key') !== key; i++) g.ev('advance(); G.trans = 99');
   g.step(60); g.ev('Cine.clear(); Spot.clear()'); return g;
 };
-
-test('«Ядра»: закон куёт 3 ⁴He из 5, два последних — рукой; нейтронов на двойной запас цели даже при бедных «Адронах»', () => {
-  const g = toStage('nuclei');
-  assert.equal(g.ev('SYN_END'), 15);
-  assert.ok(g.ev('Math.round((Y_GOAL * 100 - SYN_END) / HE_STEP)') >= 2, 'рукой — не меньше двух');
-  assert.ok(g.ev('Math.round(N_BUD * Y_B * N_FRAC[0])') >= 2 * g.ev('Y_GOAL * Y_B / 2'), 'запас нейтронов');
-});
 
 test('«Звёзды»: твои облачка ×2 входят в недра сверх гелия Вселенной; чужие — нет; потолок ST_HEMAX', () => {
   const he = own => {

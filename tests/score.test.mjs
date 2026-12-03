@@ -13,7 +13,7 @@ function toStage(key, seed = 3) {
 
 test('очки: ✦ уровня и доход законов в очки не идут', () => {
   const g = toStage('nuclei');
-  g.ev(`G.stage.rs.syn = 1; Uni.learn(G.stage, 'syn', '☀', 'Нуклеосинтез', 60)`);
+  g.ev(`Uni.learn(G.stage, 'tun', '⇝', 'Туннель', 60)`);
   g.step(2);
   const s = g.ev('G.score');
   g.ev('G.stage.steps = () => []; G.stage.stars = []; G.stage.kn += 500'); g.step(120);

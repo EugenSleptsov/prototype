@@ -20,19 +20,15 @@ const lit = (seed = 3) => {
 };
 const buy = (g, k) => g.ev(`(() => { const S = G.stage, it = S.shopItems(), i = it.findIndex(x => x.r && x.r.k === '${k}'); S.buy(i); Cine.clear(); Cine.tick(99); })()`);
 
-test('тумблер закона: «Нуклеосинтез» выключен — Вселенная гелий не несёт и ✦ строка не капает; финиш — снова включён', () => {
+test('тумблер закона: «Туннель» выключен — барьер прежний и ✦ строка не капает; финиш — снова включён', () => {
   const g = toStage('nuclei');
-  g.ev(`G.stage.rs.syn = 1; Uni.learn(G.stage, 'syn', '☀', 'Нуклеосинтез', UNI_LVL); G.stage.t = 0`);
-  g.ev(`G.stage.o.push(G.stage.mk(2, 2, P.x + 1, P.y)); G.stage.o.push(G.stage.mk(2, 2, P.x - 1, P.y))`); // гелий вокруг — доля Y > 0
-  // раньше тест звал cosmic(): в игре она рождает мир на старте, при живом законе гелий несёт прилив tide() (урок 137)
-  const he = () => g.ev(`(() => { const S = G.stage; for (let i = 0; i < 60; i++) S.o.push(S.mk(1, 0, P.x + 30 + Math.random() * 6, P.y + 30 + Math.random() * 6));
-    for (const o of S.o) if (o.cos) o.dead = true; S.o = S.o.filter(o => !o.dead);
-    let n = 0; for (let i = 0; i < 20; i++) { S.cosCd = 0; S.tide(1 / 60); n = Math.max(n, S.o.filter(o => o.cos && !o.dead).length); } return n; })()`);
-  assert.ok(he() > 0, 'закон работает — фоновый гелий приходит');
-  g.ev(`Uni.toggle(G.stage, 'syn')`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'syn')`), true);
-  assert.equal(he(), 0, 'выключен — фоновый гелий не рождается');
-  assert.equal(g.ev(`Uni.on(G.stage, 'syn')`), false);
+  g.ev(`G.stage.pick('1,0'); G.stage.laws.add('tun'); Uni.learn(G.stage, 'tun', '⇝', 'Туннель', UNI_LVL)`);
+  const bar = () => g.ev(`G.stage.vBar(G.stage.me, { Z: 1, N: 2 })`), full = g.ev(`Nuclei.vBar({ Z: 1, N: 0 }, { Z: 1, N: 2 })`);
+  assert.ok(bar() < full, 'закон работает — барьер ниже');
+  g.ev(`Uni.toggle(G.stage, 'tun')`);
+  assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), true);
+  assert.equal(bar(), full, 'выключен — барьер прежний');
+  assert.equal(g.ev(`Uni.on(G.stage, 'tun')`), false);
   const html = g.ev(`(() => { const el = document.getElementById('uni'); G.started = true; Uni.render(el); return el.innerHTML; })()`);
   assert.match(html, /class="ur[^"]* dis/, 'строка — выключенная');
   assert.match(html, /выключен \(щелчок включает\)/);
@@ -40,9 +36,9 @@ test('тумблер закона: «Нуклеосинтез» выключен
   g.ev(`for (let i = 0; i < 60 * 40; i++) Uni.tick(G.stage, 1 / 60)`);
   assert.equal(g.ev(`G.stage.uni[0].kn`), kn, 'ровный доход стоит');
   g.ev(`G.stage.doneAt = 1; Uni.tick(G.stage, 1 / 60)`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'syn')`), false, 'уровень завершён — закон снова включён');
-  g.ev(`Uni.toggle(G.stage, 'syn')`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'syn')`), false, 'на финише не выключить');
+  assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), false, 'уровень завершён — закон снова включён');
+  g.ev(`Uni.toggle(G.stage, 'tun')`);
+  assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), false, 'на финише не выключить');
 });
 
 test('тумблер закона: частицы — «Генерация e» выключена, Вселенная e не рождает; включил — снова', () => {
@@ -154,10 +150,10 @@ test('частицы: после закона «Глюоны» — цветны�
   assert.equal(g.ev('G.stage.cz.length'), 0, 'закон выключен — вихрей нет');
 });
 
-for (const key of ['nuclei', 'atoms']) test(`мир без края: ${key} — за краем кадра уже Вселенная: сдвинул карту — в кадре не пусто`, () => {
+for (const key of ['atoms']) test(`мир без края: ${key} — за краем кадра уже Вселенная: сдвинул карту — в кадре не пусто`, () => {
   const g = toStage(key);
   g.step(60 * 10);
-  const arr = key === 'nuclei' ? 'o' : 'ions', want = key === 'nuclei' ? 'popWant(N_DENS, N_CAP)' : 'popWant(A_DENS, A_CAP)';
+  const arr = 'ions', want = 'popWant(A_DENS, A_CAP)';
   // за краем — та же плотность, что в кадре
   const r = g.ev(`(() => { const [hw, hh] = halfView(), m = haloM(); let a = 0, b = 0;
     for (const o of G.stage.${arr}) { if (o.dead) continue; if (inView(o.x, o.y)) a++; else if (inView(o.x, o.y, m)) b++; }

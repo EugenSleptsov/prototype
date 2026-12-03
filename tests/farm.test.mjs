@@ -62,17 +62,6 @@ test('фермы: законы Вселенной платят, пока игр�
   assert.match(g.ev(`document.getElementById('uni').innerHTML`), /ждут тебя/);
 });
 
-test('автоматика: «Нуклеосинтез» сам — до SYN_TOP гелия, дальше ⁴He только руками', () => {
-  const g = toStage('nuclei');
-  const put = (Z, N, dx) => `Object.assign({}, __t, { Z: ${Z}, N: ${N}, x: P.x + ${dx}, y: P.y, vx: 0, vy: 0, age: 5, nb: 0, dead: false, held: false, fly: 0, thrown: null })`;
-  const run = y => g.ev(`(() => { const S = G.stage; globalThis.__t = S.o[0]; S.o = [${put(1, 2, 0)}, ${put(1, 0, 2)}];
-    S.rs.syn = 1; S.Y = () => ${y}; S.autoCd = 0; S.autoFuse(1 / 60); return S.o.filter(o => o.thrown === 'auto').length; })()`);
-  assert.equal(run(.1), 1, '³H + p → ⁴He — пока гелия мало, закон куёт');
-  assert.equal(run(.2), 0, 'свою долю набрал — гелий за тобой');
-  assert.ok(g.ev('SYN_TOP') < g.ev('Y_GOAL'));
-  assert.match(g.ev(`G.stage.steps().find(s => s.t === 'Набрать 25 % гелия').h`), /дальше ⁴He твоими бросками/);
-});
-
 test('Кодекс: неоткрытая молекула подсказывает элементы и число атомов (не формулу)', () => {
   const g = loadGame();
   assert.equal(g.ev(`molHow({ c: { H: 2, O: 1 } })`), 'Нужны H и O, всего 3 атома.');
