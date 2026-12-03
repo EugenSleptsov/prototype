@@ -4,7 +4,7 @@
 > решения, их причины и отвергнутые варианты. Как это сделано в коде — [TECH.md](TECH.md). Спецификация
 > для независимой реализации (🔒 / 🎯 / 💡) и журнал уроков плейтестов — [GDD.md](GDD.md). Внешние разборы —
 > [REVIEW_NEON.md](REVIEW_NEON.md), [REVIEW_NEON_2.md](REVIEW_NEON_2.md), [REVIEW_NEON_4.md](REVIEW_NEON_4.md),
-> [REVIEW_FABLE_5.md](REVIEW_FABLE_5.md), [REVIEW_NEON_6.md](REVIEW_NEON_6.md); грилл этих документов — [REVIEW_DESIGN.md](REVIEW_DESIGN.md).
+> [REVIEW_FABLE_5.md](REVIEW_FABLE_5.md), [REVIEW_NEON_6.md](REVIEW_NEON_6.md), [REVIEW_NEON_7.md](REVIEW_NEON_7.md) («Ядра»); грилл этих документов — [REVIEW_DESIGN.md](REVIEW_DESIGN.md).
 
 ## 1. Игра в одном абзаце
 
