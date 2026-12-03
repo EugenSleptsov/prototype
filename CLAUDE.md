@@ -8,7 +8,7 @@
 
 ## Файлы `js/`
 - `core.js` — общее состояние `G`, камера, ввод (`mouse`), эффекты, стоп-кадры `Spot`, подсказки `Hint`.
-- `s_particles.js` — 1 Частицы · `s0_quarks.js` — 2 Адроны · `s1_nuclei.js` — 3 Ядра · `s_stars.js` — 4 Звёзды ·
+- `s_particles.js` — 1 Частицы · `s0_quarks.js` — 2 Адроны · `s1_nuclei.js` — 3 Ядра (`s1_evo.js` — прототип «Эволюция ядра», `?evo=1`) · `s_stars.js` — 4 Звёзды ·
   `s2_atoms.js` — 5 Атомы · `s3_molecules.js` — 6 Молекулы · `s4_organics.js` — 7 Органика (мир РНК).
 - `sling.js` — рогатка, общий глагол уровней · `gestures.js` — значки жестов · `codex.js` — кодекс открытий и ленты `Cine` ·
   `universe.js` — параметры Вселенной · `util.js` — математика.

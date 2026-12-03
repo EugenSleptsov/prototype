@@ -1,5 +1,7 @@
 "use strict";
-const STAGES = [Particles, Quarks, Nuclei, Stars, Atoms, Mols, Orgs, Rna];
+// ?evo=1 — прототип «Эволюция ядра» на месте «Ядер» (s1_evo.js, урок 156); без него уровень прежний
+const EVO = /[?&]evo=1(&|$)/.test(location.search || '');
+const STAGES = [Particles, Quarks, EVO ? Evo : Nuclei, Stars, Atoms, Mols, Orgs, Rna];
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
 const TRANS_DUR = 3, CTL_T = 15; // CTL_T — сколько секунд в первый визит видна строка управления
 // Управление — окном по кнопке (заставка: «Управление» сверху; игра: ☰ → «Управление», K), а не списком на заставке
@@ -269,7 +271,7 @@ addEventListener('pointerup', e => ptrUp(e)); addEventListener('pointercancel', 
 // окно потеряло фокус (Alt+Tab, уведомление) — отпустить всё: иначе кнопка и клавиши «залипают» до следующего нажатия;
 // тело в рогатке — отмена, а не бросок в никуда
 addEventListener('blur', () => {
-  if (G.stage.sling && mouse.down) mouse.cancel = true;
+  if ((G.stage.sling || G.stage.act) && mouse.down) mouse.cancel = true;
   mouse.down = false; keys.clear(); ptrs.clear(); steerId = null; pinch0 = null; mpan = null; mouse.idle = true;
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -305,9 +307,9 @@ document.getElementById('tbar').addEventListener('pointerdown', e => {
 function touchBar() {
   if (!isTouch()) return;
   const s = G.stage, on = (id, v) => { const el = document.getElementById(id); if (el) el.style.display = v ? '' : 'none'; };
-  const hold = s.key === 'particles' || s.key === 'atoms';
+  const hold = s.key === 'particles' || s.key === 'atoms' || !!s.act;
   on('act', G.started && hold && !G.paused && !s.finger); // пролог — рогатка шарика пальцем, ◉ не нужна
-  actBtn.querySelector('small').textContent = s.key === 'atoms' ? 'тап: горсть · держать: сеть' : s.key === 'particles' ? (s.school ? 'тап: посмотреть · держать: свести' : !s.lit && !s.ep ? 'держать' : s.ep === 3 ? 'держать: щит' : 'тап: снимок · держать: поле') : '';
+  actBtn.querySelector('small').textContent = s.act ? s.act : s.key === 'atoms' ? 'тап: горсть · держать: сеть' : s.key === 'particles' ? (s.school ? 'тап: посмотреть · держать: свести' : !s.lit && !s.ep ? 'держать' : s.ep === 3 ? 'держать: щит' : 'тап: снимок · держать: поле') : '';
   on('t-ff', G.started && s.enterKey && !(G.started && !G.paused && stCanDrop())); on('t-dash', G.started && s.dash);
   // «✕ разжать» — пока держишь взятое (частицы): раньше это было касание вторым пальцем поверх ◉ — третий палец
   const busy = G.started && !G.paused && stCanDrop(); // что-то в руке: ✕ — внизу у пальца, звук и ×4 прячутся (не задеть)
