@@ -1,5 +1,7 @@
 "use strict";
-const STAGES = [Particles, Quarks, Evo, Stars, Atoms, Mols, Orgs, Rna];
+// ?had=1 — прототип «Нить» на месте «Адронов» (s0_thread.js, урок 169); без него уровень прежний
+const HAD = /[?&]had=1(&|$)/.test(location.search || '');
+const STAGES = [Particles, HAD ? Thread : Quarks, Evo, Stars, Atoms, Mols, Orgs, Rna];
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
 const TRANS_DUR = 3, CTL_T = 15; // CTL_T — сколько секунд в первый визит видна строка управления
 // Управление — окном по кнопке (заставка: «Управление» сверху; игра: ☰ → «Управление», K), а не списком на заставке
