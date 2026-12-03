@@ -89,8 +89,8 @@ test('«Атомы»: кадр «Улучшения» на кнопке лавк
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.step(240);
-  g.ev('Cine.clear(); Spot.clear(); mouse.down = true; const S = G.stage; S.st.throws = 1; S.kn += 500');
-  g.step(1);
+  g.ev('Cine.clear(); Spot.clear(); mouse.down = true; const S = G.stage; S.st.throws = 1; S.rs.rec = 1; S.offerT = 0; S.kn += 500');
+  g.step(2);
   const it = JSON.parse(g.ev(`JSON.stringify(Spot.q.find(s => s.txt === 'Улучшения') || null)`) || 'null');
   assert.ok(it, 'кадр встал в очередь');
   assert.match(it.o.sel, /data-k="(cap|net|cold|sense)"/, 'цель — кнопка по ключу, не по номеру');

@@ -24,7 +24,7 @@ const EV_SL = 1.1, EV_SLT = 2.5, EV_DRAIN = 5; // праща: сколько к�
 const EV_LAWS = /** @type {Record<string, { ic: string, name: string, about: string, c: number, req?: string }>} */ ({
   pull: { ic: '◎', name: 'Притяжение', about: 'сгустки рядом летят к тебе', c: 30 },
   sling: { ic: '↻', name: 'Праща', about: 'в яме разгон вдвое быстрее', c: 25 },
-  scr: { ic: '▦', name: 'Экран', about: 'чужие заряды толкают слабее', c: 25 },
+  scr: { ic: '▦', name: 'Экран', about: 'чужие заряды толкают слабее и ближе', c: 25 },
   tun: { ic: '⇝', name: 'Туннель', about: 'барьер ниже на четверть', c: 35 },
   bond: { ic: '⛨', name: 'Связь', about: 'один луч в 25 с не страшен', c: 45 },
   cat: { ic: 'μ', name: 'Мюонный катализ', about: 'мюон остаётся на три слияния', c: 30, req: 'mu' },
@@ -53,6 +53,8 @@ const EV_HT = 12, EV_HL = .5, EV_HK = .75, EV_HV = 25, EV_PIE = 3.2; // гипе
 const EV_V = 6.5, EV_NLIFE = 90; // скорость ведения; жизнь нейтрона
 // поле: сила на единицу заряда, дальность (плазма экранирует); электрон — тот же закон со знаком минус
 const EV_K = 13, EV_R = 4.5;
+// рядом с чужим плюсом энергия уходит на отталкивание (урок 166): в секунду за заряд вплотную, дальность, потолок
+const EV_QD = 1.8, EV_QR = 2, EV_QM = 5;
 const EV_CAP = 100, EV_E0 = 10, EV_GET = 2, EV_GETE = 4; // энергия: потолок, запас на старте, сгусток и сгусток у электрона
 // сколько энергии нужно для шага вверх (по числу нуклонов): меньше — отскок. Без порога схема проходилась за 7 секунд
 // (проба ботом 03.12): встреч вокруг много. Упрощение: в природе слияние энергию отдаёт, здесь запас — это твой разгон
@@ -97,7 +99,7 @@ const Evo = {
   enter(prev) {
     Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(),
       failed: false, banner: -1.5, advanced: false, cheated: false, npMsg: '', gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
-      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, hyp: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE,
+      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, hyp: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE,
       st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, slHit: 0, laws: 0, mu: 0, muF: 0, hy: 0, hyF: 0, pi: 0, hv: 0, led: 0 } });
     this.unl = this.unlocked();
     this.offer = Object.keys(EV_LAWS); for (let i = this.offer.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.offer[i], this.offer[j]] = [this.offer[j], this.offer[i]]; }
@@ -368,6 +370,20 @@ const Evo = {
     return [fx, fy];
   },
 
+  // заряженный рядом с протонами и ядрами теряет энергию на отталкивание: чем ближе и чем больше зарядов, тем быстрее.
+  // Нейтрон не теряет; на рывке, после удара (inv) и в яме (там правит она) — нет; ведомое ядро не в счёт; «Экран» вдвое ближе
+  /** @param {(o: any, k: number) => void} f каждый чужой заряд рядом и сила 0…1 */
+  eachQ(f) {
+    const m = this.me, R = EV_QR * (this.has('scr') ? .55 : 1); if (!m || !m.Z) return;
+    for (const o of this.o) { if (o === m || o === this.cargo || o.dead || !o.Z) continue; const d = Math.hypot(o.x - m.x, o.y - m.y) - m.rad - o.rad; if (d < R) f(o, clamp(1 - d / R, 0, 1)); }
+  },
+  tickQ(dt) {
+    let s = 0; if (P.dashT <= 0 && this.inv <= 0 && !this.at && this.doneAt === null) this.eachQ((o, k) => { s += o.Z * k; });
+    this.qd = Math.min(EV_QM, EV_QD * s); if (!(this.qd > 0)) { this.qT = Math.max(0, this.qT - dt); return; }
+    const was = this.E; this.E = Math.max(0, this.E - this.qd * dt); this.qT += dt;
+    if (this.qT > .6 && was > 0) this.spot(this.me, 'Отталкивание ест энергию', 'рядом с другими протонами запас уходит на борьбу зарядов. Держись от них поодаль, подлетай только для рывка. Нейтрон этого не чувствует');
+  },
+
   // ---------- шаг ----------
   update(dt, act) {
     const live = act && G.started, trans = G.prev && G.prev.key === 'quarks', run = live && !G.prev, Tn = this.T();
@@ -408,7 +424,7 @@ const Evo = {
   // ты: ведение, рывок, поле (на рывке поле молчит: прицел обещает то, что выйдет)
   moveMe(dt) {
     const m = this.me, A = m ? m.Z + m.N : 1;
-    this.tickDash(dt); this.tickWell(dt);
+    this.tickDash(dt); this.tickWell(dt); this.tickQ(dt);
     steer(P, EV_V / A ** .12 * (this.ch ? this.at ? .85 : .55 : 1), 5, dt);
     this.f = P.dashT > 0 ? [0, 0] : this.field(); P.vx += this.f[0] * dt; P.vy += this.f[1] * dt;
     const [wx, wy] = m ? this.pull(P.x, P.y) : [0, 0]; // яма сносит и на рывке
@@ -886,7 +902,7 @@ const Evo = {
       const [cx, cy] = W2S(c.x, c.y), isP = c.k === '1,0';
       glow(cx, cy, 1.8 * z, isP ? NUC_C.p : NUC_C.n, .3 * al); drawNucleon(cx, cy, .75 * z, isP ? 'p' : 'n', G.T); ring(cx, cy, (1 + .06 * Math.sin(G.T * 4)) * z, GOLD, .6 * al, 2);
       label(isP ? 'протон' : 'нейтрон', cx, cy + 1.35 * z, 17, [255, 255, 255], al, 800);
-      label(isP ? 'чувствует заряды, вечен' : 'летит прямо, живёт 90 с', cx, cy + 1.35 * z + 19, 13, [215, 220, 240], .9 * al, 600);
+      label(isP ? 'вечен, чужие протоны пьют энергию' : 'летит прямо, живёт 90 с', cx, cy + 1.35 * z + 19, 13, [215, 220, 240], .9 * al, 600);
     }
     if (m) this.drawMe(al, x, y, z, m);
     else if (G.started && !G.prev) { glow(x, y, .8 * z, [255, 255, 255], .5 * al); ball(x, y, .18 * z, [255, 255, 255], al); if (this.clock > 1 && Tips.ok('evo:pick')) tipLine('лети к протону или к нейтрону: кем быть, решаешь ты', al); }
@@ -940,6 +956,8 @@ const Evo = {
     if (this.sl > 0) arc(x, y, r + 5, up, up + TAU * this.sl, [150, 225, 255], (this.sl >= 1 ? .7 + .3 * Math.sin(G.T * 9) : .55) * al, 2.5); // разгон из ямы
     if (this.has('bond') && this.sh <= 0) ring(x, y, R + .25 * z, [150, 225, 255], .7 * al, 1.5, [3, 4]);
     if (this.ch) arc(x, y, r, up + TAU * Math.max(0, this.E - this.cost(q)) / EV_CAP, up + TAU * this.E / EV_CAP, [255, 255, 255], .95 * al, 4); // сколько уйдёт на рывок
+    // чужие плюсы рядом: нити отталкивания и красное мигание запаса
+    if (this.qd > 0) { this.eachQ((o, k) => { const [ox, oy] = W2S(o.x, o.y); line(x, y, ox, oy, [255, 110, 95], (.35 + .5 * k) * al, 1.5 + 3 * k); }); ring(x, y, r, [255, 110, 95], (.25 + .5 * Math.abs(Math.sin(G.T * 7))) * Math.min(1, this.qd / 3) * al, 4); }
     const fl = Math.hypot(...this.f); // куда тянет поле
     if (fl > .6) { const a = Math.atan2(this.f[1], this.f[0]); arc(x, y, r + 7, a - .35, a + .35, [140, 205, 255], (.3 + .6 * Math.min(1, fl / 5)) * al, 3); }
     const A = this.aim(); if (!A) return;

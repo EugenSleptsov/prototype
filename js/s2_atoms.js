@@ -74,6 +74,7 @@ const A_VIEW = 14.5, A_DENS = .025, A_CAP = 40, A_ECAP = 45, A_COST = 30;
 const NET_R0 = 1, NET_GROW = 1.3, NET_SAFE = 3.2, NET_KNOCK = .5;
 const NET_R = [2, 3, 4, 5, 6], NET_LV0 = 3, TAP_T = .25, BK_SPD = 12; // TAP_T — короче этого нажатие — клик (горсть); BK_SPD — скорость лукошка за курсором
 const UPS = ['cap', 'net', 'cold', 'sense']; // улучшения в лавке (не законы)
+const SHOP_N = 2, SHOP_CD = 20; // лавка постепенно (урок 167): до «Рекомбинации» только она, потом столько сразу и новое не чаще, с
 // улучшения за ✦ (петля: собрал → одел → ✦ → лукошко больше, сеть шире): цена ступени
 const UP_COST = [15, 30, 50], UP_CAP = 10;
 // стратегия лукошка (автор 30.11: «собрал/отдал, никакой стратегии»): недоодетый C, N, O теряет внешний e⁻ раз в PART_T с
@@ -157,7 +158,7 @@ const Atoms = {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
-    this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0, sense: 0 };
+    this.offer = []; this.offerT = SHOP_CD; this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0, sense: 0 };
     this.fe = []; this.recT = 0; // электроны горсти, что летят к своему иону; накопитель закона
     // scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
     this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, ups: 0, knocked: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set();
@@ -532,6 +533,7 @@ const Atoms = {
     if (live && this.eForge && this.clock > (this.origin ? 6.5 : 1.5)) this.once('forge', `Кузница частиц: +${this.eForge} холодных e⁻ из распадов μ и τ`);
     // улучшения за ✦ — понятие: первое по карману — стоп-кадр на его кнопке, пока не купил (урок 127)
     if (live && this.doneAt === null && !this.st.ups && !Spot.had('Улучшения')) { const L = this.shopItems(), i = L.findIndex(it => UPS.includes(it.k) && this.bal() >= it.c); if (i >= 0) this.spot({ x: 0, y: 0, sel: `#shop button[data-k="${L[i].k}"]` }, 'Улучшения', 'за ✦ можно купить не только закон: лукошко больше, сеть шире, лукошко холоднее. Улучшение помогает руке, правил Вселенной не меняет', 0, () => !this.st.ups); }
+    if (live && this.doneAt === null && !G.prev) this.tickOffer(dt);
     if (live && this.doneAt === null) { this.dustTick(); if (this.huntList().length) this.once('hunt', 'Отмечены ионы, нужные молекулам. За краем к ним ведут стрелки'); }
     if (live && this.doneAt === null && this.caps.hand > 0 && !Known.has('spot:Жёсткий УФ') && this.ph) { const u = this.ph.find(p => p.hard && !p.dead && inView(p.x, p.y, -.15)); if (u) { this.spot(u, 'Жёсткий УФ', 'луч с хвостом выбивает электроны.\nПоймай его сетью:\nон рассеется в безвредный свет', 1, () => !u.dead && this.ph.includes(u)); } } // луч ушёл, пока кадр ждал, — придёт со следующим («Атомы» №4)
     for (const f of this.floats) f.t += dt;
@@ -742,7 +744,17 @@ const Atoms = {
 
   // ---------- исследование ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  shopItems() {
+  // в лавке: закон задания и не больше SHOP_N предложений; купил — на место приходит следующее, не сразу
+  shopItems() { return this.shopAll().filter(it => it.k === 'rec' || this.offer.includes(it.k)); },
+  /** @param {number} dt */
+  tickOffer(dt) {
+    const L = this.shopAll().map(it => it.k); this.offer = this.offer.filter(k => L.includes(k));
+    if (!this.rs.rec || this.offer.length >= SHOP_N || (this.offerT -= dt) > 0) return;
+    const k = ['red', ...UPS].find(k => L.includes(k) && !this.offer.includes(k)); if (!k) return;
+    this.offer.push(k); this.offerT = SHOP_CD;
+  },
+  // всё, что по ходу игры открылось (понадобится — попадёт в лавку)
+  shopAll() {
     if (this.doneAt !== null) return [];
     const L = [];
     // с первой горсти: шаг 3 зовёт «клавиша 1», а до второго элемента первым в лавке стояло «Лукошко больше» (урок 141)

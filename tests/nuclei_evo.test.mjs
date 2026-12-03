@@ -75,6 +75,19 @@ test('поле: протон тянет к электрону и отталки�
   const n = evo(); n.ev(`S.pick('0,1'); quiet(); put(1, 0, 2)`); assert.deepEqual(n.ev('JSON.stringify(S.field())'), '[0,0]');
 });
 
+test('рядом с протонами энергия уходит: чем ближе, тем быстрее; нейтрон, рывок, яма и ведомое ядро — нет; стоп-кадр (урок 166)', () => {
+  const lost = (g, dx, pre = '') => g.ev(`(() => { quiet(); S.E = 50; S.inv = 0; S.at = null; P.dashT = -1; put(1, 0, ${dx}); ${pre} S.tickQ(1); return 50 - S.E; })()`);
+  const g = evo(); be(g); g.ev('S.qT = 0');
+  const far = lost(g, 6), mid = lost(g, 2.4), near = lost(g, 1.1);
+  assert.equal(far, 0); assert.ok(mid > 0 && near > mid, `${mid} < ${near}`);
+  assert.ok(lost(g, 1.1, 'for (let i = 0; i < 9; i++) put(1, 0, 1.1);') <= g.ev('EV_QM') + 1e-9, 'потолок');
+  assert.equal(lost(g, 1.1, 'P.dashT = 1;'), 0, 'рывок'); assert.equal(lost(g, 1.1, 'S.at = {};'), 0, 'яма'); assert.equal(lost(g, 1.1, 'S.cargo = S.o[S.o.length - 1];'), 0, 'ведомое');
+  assert.equal(lost(g, 1.1, 'S.cargo = null; S.laws.add("scr");') < near, true, '«Экран» слабит'); g.ev('S.laws.clear()');
+  assert.ok(g.ev("Spot.had('Отталкивание ест энергию') || Spot.q.some(s => s.txt === 'Отталкивание ест энергию') || Spot.txt === 'Отталкивание ест энергию'"));
+  g.ev('S.draw(1); S.drawPlayer(1)');
+  const n = evo(); be(n, '0, 1'); assert.equal(lost(n, 1.1), 0, 'нейтрон не чувствует');
+});
+
 test('нейтрон через полторы минуты — протон, в ядре не распадается', () => {
   const g = evo(); g.ev(`S.pick('0,1'); quiet(); Spot.clear(); S.me.life = .05; mouse.idle = true`); g.step(10);
   assert.equal(g.ev('S.kMe()'), '1,0'); assert.equal(g.ev('S.born'), '1,0');

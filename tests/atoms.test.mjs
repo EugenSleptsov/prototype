@@ -43,7 +43,7 @@ test('атомы: туман — по доле нейтральных, а не �
 test('атомы: «Разлёт туманности» — после первого перечёркнутого луча, необязательный; часть УФ уходит мимо атомов (✦ — Вселенной)', () => {
   const g = atoms();
   assert.equal(g.ev(`G.stage.shopItems().some(it => it.k === 'red')`), false, 'пока не перечёркивал — нет');
-  g.ev('G.stage.st.cut = 1; G.stage.kn += 100');
+  g.ev('G.stage.st.cut = 1; G.stage.kn += 100; G.stage.rs.rec = 1; G.stage.offerT = 0; G.stage.tickOffer(1)');
   assert.equal(g.ev(`G.stage.shopItems().find(it => it.k === 'red').opt`), true);
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'red'))`);
   assert.equal(g.ev('G.stage.rs.red'), 1);
@@ -131,7 +131,15 @@ test('лукошко: слишком широкая сеть срывает эл
 
 test('лукошко: улучшения за ✦ — лукошко вмещает больше, сеть и круг горсти шире', () => {
   const g = atoms();
-  g.ev('G.stage.st.scoop = 1; G.stage.st.throws = 1; G.stage.kn += 200');
+  g.ev('G.stage.st.scoop = 1; G.stage.st.throws = 1; G.stage.seenN.add(1); G.stage.seenN.add(2); G.stage.kn += 200');
+  // лавка постепенно (урок 167): до «Рекомбинации» только она; потом не больше двух предложений, новое не чаще SHOP_CD
+  const shop = () => g.ev('G.stage.shopItems().map(it => it.k).join()');
+  g.ev('for (let i = 0; i < 9; i++) G.stage.tickOffer(99)'); assert.equal(shop(), 'rec', 'до закона — только закон');
+  g.ev('G.stage.rs.rec = 1; G.stage.offerT = SHOP_CD'); assert.equal(shop(), '');
+  g.ev('G.stage.tickOffer(SHOP_CD)'); assert.equal(shop(), 'cap', 'первое — не сразу');
+  g.ev('G.stage.tickOffer(1)'); assert.equal(shop(), 'cap', 'второе — через паузу');
+  g.ev('for (let i = 0; i < 9; i++) G.stage.tickOffer(99)'); assert.equal(g.ev('G.stage.shopItems().length'), 2, 'больше двух не бывает');
+  assert.equal(g.ev('G.stage.shopAll().length') > 2, true, 'остальное открыто и ждёт места');
   const cap = g.ev('G.stage.cap()'), lv = g.ev('G.stage.netLv()'), r = g.ev('G.stage.pourR()');
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'cap'))`);
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'net'))`);
