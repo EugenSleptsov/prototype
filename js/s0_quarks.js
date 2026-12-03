@@ -1102,7 +1102,7 @@ const Quarks = {
   shopItems() {
     if (this.doneAt !== null) return [];
     const it = [];
-    if (!this.rs.conf && this.chap >= CH_LAW) it.push({ k: 'conf', ic: '◬', name: 'Конфайнмент', about: 'сборка белого: соседние цвета сливаются в бесцветное', c: CONF_COST });
+    if (!this.rs.conf && this.chap >= CH_LAW) it.push({ k: 'conf', ic: '◬', name: 'Конфайнмент', about: 'сборка белого: соседние цвета сливаются в бесцветное', c: CONF_COST, pm: UNI_LVL });
     if (this.rs.conf) it.push({ k: 'gen', ic: '≋', name: 'Приток плазмы', about: `+${GEN_PER} кварков каждого цвета`, c: this.genCost(), opt: true });
     return it;
   },
@@ -1145,7 +1145,7 @@ const Quarks = {
     const items = this.shopItems();
     if (!G.started || this.advanced || !items.length) { el.style.display = 'none'; return; }
     const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : 'pri'} ${b >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about}">${r.opt ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : 'pri'} ${b >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about}">${pmTag(r.pm)}${r.opt ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
       `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };

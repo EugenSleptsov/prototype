@@ -28,7 +28,9 @@ test('законы Вселенной: каждый закон — строка 
 test('законы Вселенной: лавка говорит, сколько ✦/мин принесёт закон; цена от покупок не растёт, тяжелее поколение — дороже', () => {
   const g = lit();
   g.ev('G.stage.renderShop(document.getElementById("shop"))');
-  assert.match(g.ev('document.getElementById("shop").innerHTML'), /\+\d+ ✦\/мин/);
+  const sh = g.ev('document.getElementById("shop").innerHTML');
+  assert.match(sh, /<s class="pm">\+\d+ ✦\/мин<\/s>/, 'метка в углу кнопки (урок 161)');
+  assert.doesNotMatch(sh, /понемногу/, 'фразы о доходе нет');
   const e = buy(g, 'e'), q1 = buy(g, 'q1');
   assert.equal(e, 50); assert.equal(q1, 60, 'кварки — один закон на поколение: «Кварки I» вместо u и d; цена не выросла от покупки «Лептонов I»');
   assert.equal(buy(g, 'coll'), null, '«Столкновения» в лавке не продаются: пришли с первым законом вещества');

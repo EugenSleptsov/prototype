@@ -349,7 +349,7 @@ const Evo = {
   renderShop(el) {
     const L = this.shopItems(); if (!G.started || this.advanced || G.prev || !L.length) { el.style.display = 'none'; return; }
     const e = Math.floor(this.E);
-    const html = L.map((r, i) => `<button data-i="${i}" data-k="${r.k}" class="res ${e >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about}"><span class="k">${i + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c === 0 ? 'даром' : `${e >= r.c ? r.c : `${e}/${r.c}`} ⚡`}</em></button>`).join('');
+    const html = L.map((r, i) => `<button data-i="${i}" data-k="${r.k}" class="res ${e >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about}">${pmTag(UNI_LVL)}<span class="k">${i + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c === 0 ? 'даром' : `${e >= r.c ? r.c : `${e}/${r.c}`} ⚡`}</em></button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = ev => { const b = ev.target.closest('button'); if (b && G.stage.buy) G.stage.buy(+b.dataset.i); };
     el.style.display = 'flex';

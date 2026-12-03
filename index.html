@@ -28,7 +28,7 @@
   #tbar button{width:56px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#0b0f1ccc;color:#dde3f0;font:inherit;font-size:17px;touch-action:none;padding:0}
   body.touch #shop{left:max(12px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - max(12px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)) - 108px);justify-content:flex-start}
   /* узкий сенсорный экран: лавка — одна строка с прокруткой, а не 2–3 ряда поверх поля */
-  @media (max-width:700px){body.touch #shop{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:auto}body.touch #shop::-webkit-scrollbar{display:none}body.touch #shop button{flex:0 0 auto}body.touch #shop i{max-width:118px}body.touch #shop em{max-width:84px}body.touch #shop button:not(.sec) b{grid-column:2/4;grid-row:1}body.touch #shop button:not(.sec) i{grid-column:2/4;grid-row:2}} /* название над описанием: цена не уезжает за край (урок 133) */
+  @media (max-width:700px){body.touch #shop{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:auto;padding-top:10px}body.touch #shop::-webkit-scrollbar{display:none}body.touch #shop button{flex:0 0 auto}body.touch #shop i{max-width:118px}body.touch #shop em{max-width:84px}body.touch #shop button:not(.sec) b{grid-column:2/4;grid-row:1}body.touch #shop button:not(.sec) i{grid-column:2/4;grid-row:2}} /* название над описанием: цена не уезжает за край (урок 133) */
   #t-drop{border-color:#ff9a8a88!important;color:#ffb4a8!important}
   #t-drop.hot{background:#ff9a8a55!important;border-color:#ffb4a8!important;transform:scale(1.12)}
   body.touch .mo{display:none}
@@ -419,6 +419,11 @@
   #shop button.ok.g1,#shop button.ok.g2,#shop button.ok.g3,#shop button.pri.g1,#shop button.pri.g2,#shop button.pri.g3{border-color:var(--gc);box-shadow:0 0 12px color-mix(in srgb,var(--gc) 30%,transparent)}
   #shop button.ok.g1{background:#10241add}#shop button.ok.g3{background:#2a1210dd}
   #shop u{position:absolute;top:-9px;left:14px;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.04em;background:#ffd27a;color:#1a1208;border-radius:6px;padding:1px 7px}
+  /* доход закона: метка в углу кнопки лавки и сцены «Закон сформирован» (урок 161) */
+  s.pm{text-decoration:none;white-space:nowrap;font-size:12px;font-weight:800;color:#8fe8b0;background:#0f2419;border:1px solid #8fe8b055;border-radius:6px;padding:0 6px;line-height:16px;letter-spacing:0}
+  #shop s.pm{position:absolute;top:-9px;right:12px}
+  #card s.pm,#cine s.pm{position:absolute;top:12px;left:14px;font-size:14px;line-height:20px;padding:0 8px}
+  #cine s.pm{left:max(14px,7%)}
   /* призрачный курсор подсказки нажимает кнопку лавки (s_particles: drawCoach) */
   @keyframes shopIn{from{opacity:0;transform:translateY(14px) scale(.94)}}
   #shop button.coach{box-shadow:0 0 0 2px #ffffffaa,0 0 22px #ffffff55}
@@ -648,24 +653,24 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=294"></script>
-<script src="js/gestures.js?v=294"></script>
-<script src="js/audio.js?v=294"></script>
-<script src="js/core.js?v=294"></script>
-<script src="js/universe.js?v=294"></script>
-<script src="js/codex.js?v=294"></script>
-<script src="js/sling.js?v=294"></script>
-<script src="js/s0_quarks.js?v=294"></script>
-<script src="js/s_particles.js?v=294"></script>
-<script src="js/s1_nuclei.js?v=294"></script>
-<script src="js/s1_evo.js?v=294"></script>
-<script src="js/s_stars.js?v=294"></script>
-<script src="js/s2_atoms.js?v=294"></script>
-<script src="js/s3_molecules.js?v=294"></script>
-<script src="js/s4_organics.js?v=294"></script>
-<script src="js/s5_rna.js?v=294"></script>
-<script src="js/online.js?v=294"></script>
-<script src="js/telemetry.js?v=294"></script>
-<script src="js/main.js?v=294"></script>
+<script src="js/util.js?v=295"></script>
+<script src="js/gestures.js?v=295"></script>
+<script src="js/audio.js?v=295"></script>
+<script src="js/core.js?v=295"></script>
+<script src="js/universe.js?v=295"></script>
+<script src="js/codex.js?v=295"></script>
+<script src="js/sling.js?v=295"></script>
+<script src="js/s0_quarks.js?v=295"></script>
+<script src="js/s_particles.js?v=295"></script>
+<script src="js/s1_nuclei.js?v=295"></script>
+<script src="js/s1_evo.js?v=295"></script>
+<script src="js/s_stars.js?v=295"></script>
+<script src="js/s2_atoms.js?v=295"></script>
+<script src="js/s3_molecules.js?v=295"></script>
+<script src="js/s4_organics.js?v=295"></script>
+<script src="js/s5_rna.js?v=295"></script>
+<script src="js/online.js?v=295"></script>
+<script src="js/telemetry.js?v=295"></script>
+<script src="js/main.js?v=295"></script>
 </body>
 </html>

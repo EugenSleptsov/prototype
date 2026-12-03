@@ -2081,17 +2081,16 @@ const Particles = {
       : k === 'g' ? 'Мир наполняется глюонами: клей, что свяжет кварки'
       : k === 'cp' ? `Вещество больше не сгорает: первая тройка сбережена. Отбей волну антивещества щитом, и Вселенная сбережёт ещё ${SAVE_WAVE}` : this.lawNext(k);
     const first = !this.learn.taught; this.learn.taught = true;
-    const html = `<div class="ck">Закон сформирован</div><div class="rx">${this.lawSpr(k)}<span class="cs res">${r.ic}</span></div><div class="cn">${r.name}</div>` +
+    const html = `${pmTag(pm)}<div class="ck">Закон сформирован</div><div class="rx">${this.lawSpr(k)}<span class="cs res">${r.ic}</span></div><div class="cn">${r.name}</div>` +
       `<div class="cp">${what}${coll ? '. Кванты сталкиваются и сами, рождая вещество' : ''}</div>` + (now ? `<div class="cg">Сразу: ${now}</div>` : '');
-    const pay = `<div class="cg"><small>и понемногу ✦: +${fmtPm(pm)} в минуту</small></div>`;
     // первый закон — важное знание (так устроена вся игра): кадр-пауза; дальше — сцена над лавкой
     if (LGEN[k] && !this.lepDone && this.lepAll()) { this.lepBranch(); return; } // третий лептонный закон — ветка завершена: своя сцена
     // первый закон: сначала мир живёт BEAT_T с — свет уже рождается сам, игрок видит это, потом пауза (урок 96)
     if (first && k === 'ph' && this.ep === 0) this.lawWait = LAW_WAIT; // задание на новый свет — после показа закона (урок 143)
-    if (first) Beat.after(() => { Cine.show(html + `<div class="cg">Закон работает сам всю игру и приносит ✦: +${fmtPm(pm)} в минуту</div>`, 6, .8);
-      Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'здесь твои законы и сколько ✦ в минуту они приносят. Щелчок по строке выключает закон'); }); // где они — показываем, а не пишем «справа» (урок 66)
-    else if (k === 'g' && l === 1 && this.ep === 0) Cine.show(html + this.gluPairs() + pay, 8, .8, true); // лента без паузы
-    else showScene(html + pay, 3.4);
+    if (first) Beat.after(() => { Cine.show(html, 6, .8);
+      Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'здесь твои законы. Зелёная метка «/мин»: сколько ✦ закон даёт сам. Щелчок по строке выключает его'); }); // где они — показываем, а не пишем «справа» (урок 66)
+    else if (k === 'g' && l === 1 && this.ep === 0) Cine.show(html + this.gluPairs(), 8, .8, true); // лента без паузы
+    else showScene(html, 3.4);
     if (!first) Beat.after(() => {}, 3.4); // сцена закона видна целиком: стоп-кадр понятия (горячий источник после «Свет II») ждёт её (урок 96)
   },
   // Ветка лептонов завершена: золотая вспышка, кадр-пауза и бонус «Лептонная универсальность»
@@ -2179,9 +2178,9 @@ const Particles = {
     const b = this.bal(), anyPri = items.some(x => x.pri);
     // иерархия: «для задания» — крупно; прочие исследования — компактно (если есть главное или их много)
     const html = items.map((x, k) => {
-      const { r, c } = x, sec = !x.pri && (anyPri || k > 0 && items.length > 2), ab = r.about(this.rLvl(r.k)), tip = `${ab}${LAW_TXT[r.k] ? '. И' : ' · и'} понемногу +${fmtPm(this.uniGain(r.k))} ✦/мин`;
+      const { r, c } = x, sec = !x.pri && (anyPri || k > 0 && items.length > 2), ab = r.about(this.rLvl(r.k));
       const gn = QGEN[r.k] ? ` g${r.k[1]}` : SM[r.k] && SM[r.k].kind !== 'boson' ? ` g${SM[r.k].gen}` : ''; // поколение: I — зелёный, II — жёлтый, III — красный
-      return `<button data-i="${k}" data-k="${r.k}" class="res ${b >= c ? 'ok' : 'no'}${x.pri ? ' pri' : sec ? ' sec' : ''}${gn}" title="${r.name}: ${tip}">${x.pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
+      return `<button data-i="${k}" data-k="${r.k}" class="res ${b >= c ? 'ok' : 'no'}${x.pri ? ' pri' : sec ? ' sec' : ''}${gn}" title="${r.name}: ${ab}">${pmTag(this.uniGain(r.k))}${x.pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
         `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${ab}</i><em>${x.pri ? 'Сформировать закон · ' : ''}${c} ✦</em></button>`;
     }).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }

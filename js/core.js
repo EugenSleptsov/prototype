@@ -870,7 +870,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   y += 20;
   // текущий — раскрыт
   const iw = W - pad * 2 - 30, tx = x0 + pad + 30;
-  // задание сделано, «Проверка» ещё не встала: карточка говорит это, а не зовёт в финал раньше времени (урок 143)
+  // задание сделано, «Проверка» ещё не встала: карточка говорит это и молчит о проверке: её экран сам всё скажет (уроки 143, 161)
   const SX = /** @type {any} */ (G.stage), soon = !!(cur && cur.ch && SX.examCh && SX.examCh(cur.ch) && SX.chap < cur.ch);
   const title = wrapText(soon ? 'Задание выполнено' : cur ? cur.t : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
   // строка «как» — пока этот шаг ни разу не сделан: потом игрок знает сам (подсказок — к нулю)
@@ -878,7 +878,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const stuck = soon ? 0 : taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть
   if (cur && stuck >= t2) taskHelp(tk, cur);
   if (cur && open && tk.h1 !== tk.hk) { tk.h1 = tk.hk; Tel.ev('help1', { t: cur.t, stuck: telR(stuck) }); }
-  let hint = soon && cur ? [`скоро проверка «${cur.k}»`] : cur && cur.h && (open || !Known.has(stepKey(cur))) ? wrapText(cur.h, 15, 500, iw) : [];
+  let hint = !soon && cur && cur.h && (open || !Known.has(stepKey(cur))) ? wrapText(cur.h, 15, 500, iw) : [];
   if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
   const items = cur && cur.items && !soon ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];
@@ -889,8 +889,8 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const fl = open ? 1 - smooth(0, 2.5, stuck - t1) : 0; // раскрылась строка «как» — рамка вспыхивает
   ctx.strokeStyle = rgb(cur ? GOLD : GREEN, (.35 + .55 * fl) * a); ctx.lineWidth = 1 + 1.5 * fl; ctx.stroke();
   // номер шага в кружке
-  ctx.fillStyle = rgb(cur ? GOLD : [77, 232, 155], .95 * a); ctx.beginPath(); ctx.arc(x0 + pad + 11, y + 12 + 10.5, 11, 0, TAU); ctx.fill();
-  label(cur ? String(i + 1) : '✓', x0 + pad + 11, y + 12 + 11, 13, [20, 16, 30], a, 800);
+  ctx.fillStyle = rgb(cur && !soon ? GOLD : [77, 232, 155], .95 * a); ctx.beginPath(); ctx.arc(x0 + pad + 11, y + 12 + 10.5, 11, 0, TAU); ctx.fill();
+  label(cur && !soon ? String(i + 1) : '✓', x0 + pad + 11, y + 12 + 11, 13, [20, 16, 30], a, 800);
   let cy = y + 12 + 10.5;
   title.forEach(l => { labelL(l, tx, cy, 18, [255, 255, 255], a, 800); cy += 23; });
   cy -= 10.5;
@@ -1064,6 +1064,9 @@ const UNI_WIN = 60, UNI_LVL = 3; // UNI_LVL — ✦/мин от закона н�
 // Вселенная платит, пока ты играешь: UNI_AFK секунд без касания, клавиши, колеса — законы работают, но ✦ не приносят
 // (раньше пока эпоха не закрыта, можно было уйти от игры на ×4 и вернуться к бесконечной копилке — а ÷10 из неё — в следующий уровень)
 const UNI_AFK = 30;
+// доход закона — меткой в углу (кнопки лавки, сцены «Закон сформирован»), а не фразой в каждом тексте (автор 03.12, урок 161)
+/** @param {number} [n] */
+const pmTag = n => n && n > 0 ? `<s class="pm">+${fmtPm(n)} ✦/мин</s>` : '';
 const afk = () => G.inT != null && G.T - G.inT > UNI_AFK;
 /** @type {RGB} */
 const UNI_C = [140, 235, 170];
