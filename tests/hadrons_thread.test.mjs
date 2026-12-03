@@ -93,7 +93,7 @@ test('нить: лавки нет — новое приходит само по 
   const g = thr(); g.ev(`S.made.p = 2; S.inf = true; S.swapOn = true; Object.assign(S.st, { meson: 1, clean: 1, big: 1, glu: 1, swaps: 1, sw3: 1 }); S.fins.white = 2; S.mk = { p: 0, n: 0 }; S.made.n = 2; S.chap = 2; board('0u1d2u'); S.tickGive = Thread.tickGive`);
   assert.equal(g.ev('S.steps()[S.curStep()].s'), 'вторая нить'); g.ev('Talk.clear()'); g.step(3); g.ev('S.teach = () => {}'); g.play(90);
   assert.ok(g.ev(`S.has('row2') && S.bd.rows.length === 2`), 'нить встала сама'); assert.equal(g.ev('Spot.txt'), 'Вторая нить');
-  g.ev('S.tearOn = true; S.lock = 0'); assert.equal(g.ev(`S.shopItems().map(x => x.k).join()`), 'tear');
+  g.ev('S.lock = 0; S.rp = 1'); assert.equal(g.ev(`S.shopItems().map(x => x.k).join()`), 'tear');
 });
 
 test('нить: антикварк рвёт тройку, пион его снимает; глюон даёт пион с главы 2; на нити их не больше двух (урок 176)', () => {
@@ -156,7 +156,7 @@ test('нить: «Последняя нить» — без новых, счёт 
   assert.equal(g.ev('S.left()'), 48); g.ev(`S.lock = 0; globalThis.m = S.moves(S.bd.rows).find(m => m.length === 3 && S.kind(m.map(c => c.q)) !== 'anti'); drag(m.map(c => [c.k, c.i]))`);
   assert.equal(g.ev('S.fin.n'), 3); assert.equal(g.ev('S.left()'), 45); assert.equal(g.ev('S.warmT'), 0); assert.equal(g.ev('S.bd.rows.flatMap(r => r.q).filter(q => q.ice).length'), 0);
   g.ev('S.turn()'); assert.equal(g.ev('S.bd.rows.flatMap(r => r.q).filter(q => q.ice).length'), 2);
-  g.ev('S.tearOn = true; S.mrg = []; S.buy(S.shopItems().findIndex(x => x.k === "tear"))'); assert.equal(g.ev('S.fins.last'), 3); assert.equal(g.ev('S.fin'), null);
+  g.ev('S.mrg = []; S.buy(S.shopItems().findIndex(x => x.k === "tear"))'); assert.equal(g.ev('S.fins.last'), 3); assert.equal(g.ev('S.fin'), null);
 });
 
 test('нить: кварки из «Частиц» приходят своими ×2, в белом +1 ✦; тяжёлый ждёт закона (урок 173)', () => {
@@ -175,7 +175,7 @@ export const BOT = `(() => { const S = G.stage; let n = 0, w = 0, lines = new Se
     if (Cine.stop) { lines.add(Cine.k); Cine.t = 9; Cine.skip(); } if (Spot.on) { lines.add(Spot.txt); Spot.t = 9; Spot.skip(); }
     tick(1 / 60); if (n % 30 === 0) { render(); hud(); }
     if (Cine.stop || Spot.on || !S.bd || S.lock > 0 || S.mrg.length || S.doneAt !== null || n % 40) continue;
-    const it = S.shopItems();
+    const it = S.shopItems(), up = it.findIndex(x => x.k !== 'tear' && S.bal() >= x.c); if (up >= 0) { S.buy(it.length > 2 ? Math.random() * 3 | 0 : up); continue; }
     if (S.sh > 0 && !S.shOld && S.steps()[S.curStep()]?.s === 'сдвиг') { const b = S.bestKnob(), k = b && S.knobs().find(k => k[0] === b[0] && k[1] === b[1]); if (k) { at(k[2], k[3]); mouse.down = mouse.clicked = true; tick(1 / 60); mouse.down = false; tick(1 / 60); continue; } }
     const rows = S.bd.rows, mv = S.moves(rows), wm = S.wantMove(mv), m = wm || S.has('exo') && (SMART || S.lastOn() || !mv.length) && S.exoPath() || (SMART && S.best(rows)) || mv[Math.random() * mv.length | 0];
     globalThis.opt = globalThis.opt || {}; { const K = S.fin ? S.fin.k : 'ch' + Math.floor(S.chap); (opt[K] = opt[K] || []).push(mv.length); }
