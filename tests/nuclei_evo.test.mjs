@@ -169,6 +169,53 @@ test('законы работают: Туннель снижает барьер,
   ray(); assert.equal(g.ev('S.kMe()'), '1,1'); ray(); assert.equal(g.ev('S.kMe()'), '1,0');
 });
 
+// частицы прошлых уровней (шаг 3, урок 158): laws — что прокачано в «Частицах»
+const open3 = (g, laws = 'null') => g.ev(`G.laws = { 0: ${laws} }; if (!${laws}) G.laws = {}; S.unl = S.unlocked()`);
+const ex = (g, sp) => g.ev(`(() => { const e = S.addX('${sp}', P.x + .3, P.y, 0, 0); e.age = 1; S.xT = 99; return 1; })()`);
+
+test('залетает только прокачанное в «Частицах»; забег не с них — открыто всё', () => {
+  const g = evo(); const u = l => { open3(g, l); return g.ev('Object.keys(S.unl).filter(k => S.unl[k]).join(" ")'); };
+  assert.equal(u('[]'), ''); assert.equal(u('[{ k: "q1" }]'), 'pi- pi+ pi0'); assert.equal(u('[{ k: "mu" }]'), 'mu');
+  assert.match(u('[{ k: "q1" }, { k: "q2" }]'), /la si\+ si-$/); assert.equal(u('null').split(' ').length, 12);
+  be(g); open3(g, '[]'); g.ev('S.become(1, 1); S.xT = 0'); g.step(600); assert.equal(g.ev('S.ex.length'), 0);
+  open3(g); g.ev('S.xT = 0; globalThis.XS = new Set(); for (let i = 0; i < 300; i++) { S.ex = []; S.spawnX(); XS.add(S.ex[0].sp); }'); assert.equal(g.ev('XS.size'), 11);
+  const p = evo(); be(p); open3(p); p.ev('for (let i = 0; i < 50; i++) { S.ex = []; S.spawnX(); }'); assert.deepEqual(JSON.parse(p.ev('JSON.stringify([...S.xSeen].sort())')), ['pi+', 'pi-'], 'до дейтерия — только пионы');
+});
+
+test('мюон: у дейтерия пропадает барьер, хватает половины энергии; после слияния вылетает, с законом остаётся; сам распадается', () => {
+  const g = evo(); be(g, '1, 1'); open3(g); ex(g, 'mu'); g.step(1);
+  assert.ok(g.ev('S.mu && S.seen.has("mu") && S.need() === EV_NEED[2] / 2')); g.ev('S.E = 34'); assert.equal(hit(g, 1, 0, 2), '2,1', 'касанием');
+  assert.ok(g.ev('!S.mu && S.ex.some(e => e.sp === "mu")')); assert.equal(g.ev('S.st.muF'), 1);
+  const c = evo(); be(c, '1, 1'); open3(c); c.ev('S.laws.add("cat")'); ex(c, 'mu'); c.step(1); hit(c, 0, 1, 2); assert.equal(c.ev('S.kMe()'), '1,2'); assert.ok(c.ev('!!S.mu')); c.ev('S.E = 100'); assert.equal(hit(c, 1, 0, 2), '2,2');
+  const d = evo(); be(d, '1, 1'); open3(d); ex(d, 'mu'); d.step(1); d.ev('S.mu.t = .05; mouse.idle = true'); d.step(10); assert.ok(d.ev('!S.mu')); assert.equal(hit(d, 1, 0, 2), '1,1', 'барьер вернулся');
+  const p = evo(); be(p); open3(p); ex(p, 'mu'); p.step(1); assert.ok(p.ev('!S.mu'), 'протону мюон не поможет');
+});
+
+test('гиперядро: ждёт 12 с и само становится ³He; луч выбивает Λ, шага назад нет; встреч пока нет', () => {
+  const g = evo(); be(g, '1, 1'); open3(g); ex(g, 'la'); g.step(1); g.ev('Spot.clear(); mouse.idle = true; S.laws.add("hyp"); S.E = 10');
+  assert.ok(g.ev('!!S.hyp')); assert.equal(hit(g, 0, 1, 2), '1,1'); g.ev('quiet(); S.ex = []'); g.step(750);
+  assert.equal(g.ev('S.kMe()'), '2,1'); assert.ok(g.ev('S.E >= 10 && S.st.hyF === 1 && S.ex.some(e => e.sp === "pi-")'));
+  const l = evo(); l.ev('globalThis.LIGHT = Evo.light'); be(l, '1, 1'); open3(l); ex(l, 'la'); l.step(1);
+  l.ev('S.inv = 0; S.light = LIGHT; S.gT = -1e9; S.g.push({ x: P.x, y: P.y, vx: 1, vy: 0, E: .7, t: 0 })'); l.step(1);
+  assert.ok(l.ev('!S.hyp && S.kMe() === "1,1" && S.st.back === 0 && S.ex.some(e => e.sp === "la")'));
+});
+
+test('пион меняет p и n; π⁰ вспыхивает двумя лучами; тау становится мюоном; каскад доходит до нуклона', () => {
+  const g = evo(); be(g); open3(g); ex(g, 'pi-'); g.step(1); assert.equal(g.ev('S.kMe()'), '0,1'); assert.equal(g.ev('S.born'), '0,1'); assert.ok(g.ev('S.ex.some(e => e.sp === "pi0")'));
+  g.ev('S.ex = []; Spot.clear()'); ex(g, 'pi+'); g.step(1); assert.equal(g.ev('S.kMe()'), '1,0');
+  g.ev('S.ex = []; S.g = []; const e = S.addX("pi0", P.x + 5, P.y, 0, 0, .01)'); g.step(2); assert.equal(g.ev('S.g.length'), 2);
+  g.ev('S.ex = []; S.addX("ta", P.x + 5, P.y, 0, 0, .01)'); g.step(2); assert.equal(g.ev('S.ex.map(e => e.sp).join()'), 'mu');
+  g.ev('S.g = []; S.ex = []; S.o = S.o.filter(o => o === S.me); S.addX("lb", P.x + 6, P.y, 0, 0, .01); mouse.idle = true; S.xT = 999');
+  for (let i = 0; i < 60; i++) { g.ev('S.ex.forEach(e => e.life = Math.min(e.life, .01)); S.inv = 9; S.g = []'); g.step(1); }
+  assert.ok(g.ev('S.o.some(o => o !== S.me && o.Z + o.N === 1)'));
+});
+
+test('тяжёлый гиперон — энергия; законы веток продаются только прокачанным; заряд залётной тянет', () => {
+  const g = evo(); be(g, '1, 1'); open3(g); g.ev('S.E = 20'); ex(g, 'xi'); g.step(1); assert.ok(g.ev('S.E') > 40);
+  open3(g, '[]'); g.ev('S.offer = ["cat", "hyp", "bond"]'); assert.equal(g.ev('S.shopItems().map(r => r.k).join()'), 'bond'); open3(g); assert.equal(g.ev('S.shopItems().length'), 3);
+  g.ev('S.ex = []; S.es = []; S.o = [S.me]; S.addX("mu", P.x + 2, P.y, 0, 0)'); assert.ok(g.ev('S.field()[0]') > 0);
+});
+
 // бот: к ближайшему нужному, ямы обходит; o.dodge — уклоняется от света, o.dive — ныряет в ямы с запасом на выход,
 // o.shop — покупает законы. Ведёт мышью, копит рывок, отпускает, когда вердикт «слияние»
 export const BOT = `globalThis.bot = (pick, o, max) => {
@@ -183,6 +230,7 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
   mouse.has = true; mouse.idle = false; let buyT = 0, out = null;
   while (S.doneAt === null && n++ < max * 60) {
     if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); }
+    if (!o.br) S.ex = [];
     if (S.choice) { const c = S.choice.find(c => c.k === pick); to(c.x, c.y); tick(1 / 60); continue; }
     const w = inW(P, EV_W2), t = S.o.filter(q => q !== S.me && !q.dead && S.use(q) && !inW(q, EV_W2 + .5)).sort((a, b) => D(a) + (S.use(a) === 2 ? 4 : 0) - D(b) - (S.use(b) === 2 ? 4 : 0))[0];
     const need = S.need() + (t && S.use(t) === 2 ? 14 : 0);
@@ -203,13 +251,14 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
         else if (mouse.down) { to(t.x, t.y); const A = S.aim(); if (A && A.q && A.j.kind === 'fuse') mouse.down = false; else if (S.ch && S.ch.t > 2) { S.drop(); mouse.down = false; } else if (!S.ch) mouse.down = false; }
       } else if (mouse.down) { S.drop(); mouse.down = false; }
     }
+    if (o.br && !w && !mouse.down) { const e = S.ex.filter(e => S.useX(e) && D(e) < 14 && e.life > D(e) / 4).sort((a, b) => D(a) - D(b))[0]; if (e) go(e.x, e.y); else if (S.hyp) go(P.x + P.vx + .1, P.y + P.vy); }
     if (o.dodge && !mouse.down && !w) { const g = S.g.find(g => { if (!S.hard(g)) return false; const rx = P.x - g.x, ry = P.y - g.y, s = (rx * g.vx + ry * g.vy) / EV_GV; return s > 0 && s < 9 && Math.abs(rx * g.vy - ry * g.vx) / EV_GV < 1.6; });
       if (g) { const s = (P.x - g.x) * g.vy - (P.y - g.y) * g.vx > 0 ? 1 : -1; to(P.x + g.vy / EV_GV * 5 * s, P.y - g.vx / EV_GV * 5 * s); } }
     tick(1 / 60);
   }
   return JSON.stringify({ t: Math.round(S.clock), done: S.doneAt !== null, ...S.st, path: S.path.join(' ') });
 };`;
-for (const [pick, o] of [['1,0', {}], ['0,1', { dive: true, shop: 2 }]]) test(`бот проходит уровень: ${pick === '1,0' ? 'протон, ямы обходит' : 'нейтрон, ныряет в ямы и покупает законы'}`, () => {
-  const g = evo(7); g.ev(BOT); const r = JSON.parse(g.ev(`bot('${pick}', ${JSON.stringify(o)}, 900)`));
+for (const [pick, o] of [['1,0', {}], ['0,1', { dive: true, shop: 2 }], ['1,0', { br: true, dodge: true }]]) test(`бот проходит уровень: ${o.br ? 'протон, ловит мюоны и гипероны' : pick === '1,0' ? 'протон, ямы обходит' : 'нейтрон, ныряет в ямы и покупает законы'}`, () => {
+  const g = evo(7); open3(g); g.ev(BOT); const r = JSON.parse(g.ev(`bot('${pick}', ${JSON.stringify(o)}, 900)`));
   assert.ok(r.done, JSON.stringify(r));
 });
