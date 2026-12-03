@@ -6,10 +6,25 @@
    - вести: к курсору или пальцу; рывок: держать и отпустить (сенсор: ◉), тратит энергию;
    - протон и ядра чувствуют поле: к минусу тянет, от плюса отталкивает; нейтрон не чувствует, но живёт EV_NLIFE;
    - сгустки энергии — запас и на рывок, и на слияние (EV_NEED): потратить сейчас или расти. Крупные кружат у электронов;
+   - ямы (шаг 2, урок 157): край тянет и разгоняет, со склона выход только рывком, на дне без энергии затягивает; в ямах
+     крупные сгустки, за ними тень от лучей. Лавка: законы за ту же энергию;
    - Вселенная повторяет твой путь: чем ты стал, то начинает попадаться.
    Исходы ударов, барьер и хрупкость — те же, что у обычных «Ядер» (Nuclei.judge). */
 // плотности на весь тор (сторона ≈ 87): частицы разрознены, в кадре 16:9 — около десятка
 const EV_P = 70, EV_N = 20, EV_E = 22, EV_CL = 60;
+// ямы: сколько, радиусы края, склона и дна; крупных сгустков в каждой, сколько дают, через сколько секунд вернутся
+const EV_W = 6, EV_WR = 6, EV_W2 = 3.4, EV_W1 = 1.1, EV_WC = 5, EV_GETW = 12, EV_WOFF = 25;
+const EV_WE = 5, EV_WS = 6.9, EV_WM = 10; // скорость, с которой тянет: у внутреннего края, в начале склона, потолок у дна
+const EV_SL = 1.1, EV_SLT = 2.5, EV_DRAIN = 5; // праща: сколько кружить в крае, сколько хранится; дно пьёт энергии в секунду
+// законы лавки: цена в энергии. В забеге предлагаются по три, в случайном порядке
+const EV_LAWS = /** @type {Record<string, { ic: string, name: string, about: string, c: number }>} */ ({
+  pull: { ic: '◎', name: 'Притяжение', about: 'сгустки рядом летят к тебе', c: 30 },
+  sling: { ic: '↻', name: 'Праща', about: 'в яме разгон вдвое быстрее', c: 25 },
+  scr: { ic: '▦', name: 'Экран', about: 'чужие заряды толкают слабее', c: 25 },
+  tun: { ic: '⇝', name: 'Туннель', about: 'барьер ниже на четверть', c: 35 },
+  bond: { ic: '⛨', name: 'Связь', about: 'один луч в 25 с не страшен', c: 45 },
+});
+const EV_BOND = 25;
 const EV_V = 6.5, EV_NLIFE = 90, EV_TAU = 150; // скорость ведения; жизнь нейтрона; остывание света
 // поле: сила на единицу заряда, дальность (плазма экранирует); электрон — тот же закон со знаком минус
 const EV_K = 13, EV_R = 4.5;
@@ -28,14 +43,18 @@ const EV_FORM = { '1,0': 'протон', '0,1': 'нейтрон', '1,1': 'дей
 const Evo = {
   key: 'nuclei', name: 'Ядра', bg: [22, 8, 40], act: 'держать: рывок', evo: true,
   controls: 'Вести частицу · зажать и отпустить: рывок',
+  // «Туннель» — барьер ниже для тебя
+  vBar(a, b) { return Nuclei.vBar(a, b) * (this.has('tun') && (a === this.me || b === this.me) ? .75 : 1); },
+  has(k) { return this.laws.has(k) && !Uni.off(this, k); },
   gest() { return { obj: 'лететь в частицу: встреча', empty: isTouch() ? 'палец ведёт, ◉ держать и отпустить: рывок' : 'курсор ведёт, зажать и отпустить: рывок' }; },
-  mk: Nuclei.mk, float: Nuclei.float, drawNuc: Nuclei.drawNuc, coulomb: Nuclei.coulomb, split: Nuclei.split, vBar: Nuclei.vBar, vMax: Nuclei.vMax, fragile: Nuclei.fragile,
+  mk: Nuclei.mk, float: Nuclei.float, drawNuc: Nuclei.drawNuc, coulomb: Nuclei.coulomb, split: Nuclei.split, vMax: Nuclei.vMax, fragile: Nuclei.fragile,
 
   enter(prev) {
     Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(),
       failed: false, banner: -1.5, advanced: false, cheated: true /* прототип: в таблицы рекордов не идёт */, gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
-      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, he: null, yEnd: null, nLife: EV_NLIFE,
-      st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0 } });
+      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], he: null, yEnd: null, nLife: EV_NLIFE,
+      st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, slHit: 0, laws: 0 } });
+    this.offer = Object.keys(EV_LAWS); for (let i = this.offer.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.offer[i], this.offer[j]] = [this.offer[j], this.offer[i]]; }
     this.hr = prev && prev.hr != null ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
     P.vx = P.vy = 0; P.dashT = 0; if (!prev) P.x = P.y = 0;
     // твои нуклоны из «Адронов» — на своих местах, ×CARRY_K рядом; доля нейтронов среди них — и для Вселенной
@@ -49,12 +68,15 @@ const Evo = {
     this.nFrac = !prev || !prev.groups ? .25 : mp + mn >= 2 ? clamp(mn / (mp + mn), N_FRAC[0], N_FRAC[1]) : N_FRAC[0];
     this.nWant = Math.round(EV_N * this.nFrac / .25);
     const far = (m = 6) => { let p = torPos(0, true); for (let i = 0; i < 20 && Math.hypot(torD(p[0] - P.x), torD(p[1] - P.y)) < m; i++) p = torPos(0, true); return p; };
+    // ямы: не у старта и не впритык друг к другу
+    for (let i = 0; i < 400 && this.wells.length < EV_W; i++) { const [x, y] = torPos(0, true), d = o => Math.hypot(torD(o.x - x), torD(o.y - y)); if (d(P) > 15 && this.wells.every(w => d(w) > 20)) this.wells.push({ x, y, a: rnd(0, TAU) }); }
     const cnt = Z => this.o.filter(o => o.Z === Z).length;
     for (let i = cnt(1); i < EV_P; i++) { const [x, y] = far(); this.mk(1, 0, x, y).age = prev ? 1 : -Math.random(); }
     for (let i = cnt(0); i < this.nWant; i++) { const [x, y] = far(); this.mk(0, 1, x, y).age = prev ? 1 : -Math.random(); }
     for (const o of this.o) if (o.N) o.life = rnd(80, 220);
     for (let i = 0; i < EV_E; i++) { const [x, y] = far(); this.es.push({ x, y, vx: 0, vy: 0 }); }
     for (let i = 0; i < EV_CL; i++) { const [x, y] = far(3); this.clump(x, y, i % 2 === 0); }
+    for (const w of this.wells) for (let i = 0; i < EV_WC; i++) this.cl.push({ x: w.x, y: w.y, t: rnd(0, 9), w, e: null, a: i * TAU / EV_WC, r: 1.5 + .38 * i, off: 0 });
     // выбор, кем быть: два тела рядом, лети к одному (на узком экране — одно над другим, иначе подписи налезают)
     const tall = G.W < G.H, d = 3.4;
     this.choice = [['1,0', -1], ['0,1', 1]].map(([k, s]) => ({ k, x: P.x + (tall ? 0 : s * d), y: P.y + (tall ? s * d : 0) }));
@@ -62,7 +84,7 @@ const Evo = {
   },
   // сгусток энергии: свободный или на орбите электрона (половина)
   clump(x, y, orb) { this.cl.push({ x, y, t: rnd(0, 9), e: orb && this.es.length ? this.es[Math.random() * this.es.length | 0] : null, a: rnd(0, TAU), r: rnd(.9, 1.6) }); },
-  wrap(L) { for (const l of [this.o, this.g, this.es, this.cl, this.floats]) torWrap(l, L); this.el = this.el.filter(e => !farOff(e)); if (this.choice) torWrap(this.choice, L); },
+  wrap(L) { for (const l of [this.o, this.g, this.es, this.cl, this.floats, this.wells]) torWrap(l, L); this.el = this.el.filter(e => !farOff(e)); if (this.choice) torWrap(this.choice, L); },
   T() { return Math.exp(-this.t / EV_TAU); },
   free(o) { return !o.dead && o !== this.me; },
   spot(o, t, sub, r = 0) { if (this.doneAt !== null) return; if (!Spot.had(t)) this.sawT = this.clock; Spot.show(o, t, sub, r || Math.max(o.rad || 0, NU_R) * 2.4); },
@@ -119,6 +141,7 @@ const Evo = {
     // слились: ты — самое тяжёлое из того, что вышло, остальное вылетает
     const out = [...j.r.out].sort((a, b) => b[0] + b[1] - a[0] - a[1]), a0 = Math.random() * TAU;
     if (m.Z === 0) this.nLife = m.life;
+    if (this.sd && this.vBar(m, q) > 0) this.st.slHit++;
     this.E -= this.need(); this.burst();
     q.dead = true; const [Z, N] = out.shift(); P.vx *= .4; P.vy *= .4; P.dashT = 0;
     const me = this.become(Z, N); q.into = me; this.inv = Math.max(this.inv, .8);
@@ -139,9 +162,10 @@ const Evo = {
     P.vx = dx / d * 4.5; P.vy = dy / d * 4.5; q.vx -= dx / d * 3; q.vy -= dy / d * 3;
     Sfx.play('bounce');
   },
+  lower() { return this.kMe() === '1,1' ? this.born : '1,1'; },
   // шаг назад: остаётся больший осколок, второй улетает
   back(why, an, by) {
-    const m = this.me, k = nkey(m), to = k === '1,1' ? this.born : '1,1'; if (!N_BIND[k]) return;
+    const m = this.me, k = nkey(m), to = this.lower(); if (!N_BIND[k]) return;
     const [Z, N] = to.split(',').map(Number), z = m.Z - Z, n = m.N - N;
     this.st.back++; if (by === 'light') this.st.light++;
     const lost = this.mk(z, n, P.x + Math.cos(an), P.y + Math.sin(an), Math.cos(an) * 4.5, Math.sin(an) * 4.5); lost.age = 1; lost.nb = 1.5; if (!z) lost.life = rnd(60, 90);
@@ -162,7 +186,10 @@ const Evo = {
   Y() { return this.yEnd ?? (this.seen.has('2,2') ? clamp(.3 - .015 * this.st.back, .2, .3) : 0); },
 
   // ---------- рывок ----------
-  qMax() { return clamp((this.E - EV_DC0) / (EV_DC1 - EV_DC0), 0, 1); }, // на сколько хватит энергии
+  // разгон из ямы: рывок бесплатный
+  free1() { return this.sl >= 1; },
+  cost(q) { return this.free1() ? 0 : lerp(EV_DC0, EV_DC1, q); },
+  qMax() { return this.free1() ? 1 : clamp((this.E - EV_DC0) / (EV_DC1 - EV_DC0), 0, 1); }, // на сколько хватит энергии
   // сколько силы набрано (0…1): по времени и по запасу
   q() { return this.ch ? Math.min(clamp(this.ch.t / EV_CHG, 0, 1), this.qMax()) : 0; },
   dashV(q) { return lerp(EV_D0, EV_D1, q); },
@@ -174,7 +201,7 @@ const Evo = {
     if (mouse.cancel) { mouse.cancel = false; this.ch = null; this.held0 = down; }
     if (!down) this.held0 = false;
     if (down && !this.was && !this.held0) {
-      if (this.E >= EV_DC0) this.ch = { t: 0 };
+      if (this.E >= EV_DC0 || this.free1()) this.ch = { t: 0 };
       else { // кадр встанет, когда кнопка отпущена
         this.held0 = true; this.float(P.x, P.y - 1, 'нет энергии: собери сгустки', [255, 150, 130], 14); Sfx.play('fizzle');
         this.spot(this.me, 'Энергия кончилась', 'рывок тратит энергию. Собери золотые сгустки, и кольцо вокруг тебя снова наполнится');
@@ -185,28 +212,86 @@ const Evo = {
     if (down) { C.t += dt; return; }
     const q = this.q(); this.ch = null; if (C.t < EV_TAP) return;
     const [x, y] = this.dir(), v = this.dashV(q);
-    this.E = Math.max(0, this.E - lerp(EV_DC0, EV_DC1, q)); P.vx = x * v; P.vy = y * v; P.dashT = EV_DT; this.st.dash++; Tips.did('evo:dash');
+    this.E = Math.max(0, this.E - this.cost(q)); this.sd = this.free1(); if (this.sd) { this.st.sling++; this.sl = 0; } P.vx = x * v; P.vy = y * v; P.dashT = EV_DT; this.st.dash++; Tips.did('evo:dash');
     fxRing(P.x, P.y, .2, [255, 255, 255], 1.6, .4); Sfx.play('throw');
   },
-  // что впереди на линии рывка: ближайшее тело и вердикт
+  // что впереди на пути рывка (яма его гнёт): точки пути, ближайшее тело и вердикт
   aim() {
-    if (!this.ch || !this.me || this.ch.t < EV_TAP) return null;
-    const [dx, dy] = this.dir(), v = this.dashV(this.q()); let best = null, bl = v * EV_DT;
-    for (const q of this.o) {
-      if (!this.free(q) || q.age < .3) continue;
-      const rx = q.x - P.x, ry = q.y - P.y, s = rx * dx + ry * dy, R = (q.rad + this.me.rad) * .85;
-      if (s <= 0 || s - R > bl || Math.abs(rx * dy - ry * dx) > R) continue;
-      best = q; bl = Math.min(bl, s);
+    const m = this.me; if (!this.ch || !m || this.ch.t < EV_TAP) return null;
+    const [dx, dy] = this.dir(), v = this.dashV(this.q()), dt = 1 / 60, pts = []; let x = P.x, y = P.y;
+    const L = this.o.filter(q => this.free(q) && q.age >= .3 && Math.hypot(q.x - x, q.y - y) < v * EV_DT + 3);
+    for (let t = 0; t < EV_DT; t += dt) {
+      const [wx, wy] = this.pull(x, y), vx = dx * v + wx, vy = dy * v + wy; x += vx * dt; y += vy * dt; pts.push([x, y]);
+      const q = L.find(q => Math.hypot(q.x - x, q.y - y) < (q.rad + m.rad) * .85); // вердикт — по той же скорости, что увидит удар
+      if (q) return { dx, dy, pts, q, j: this.judge(m, q, Math.hypot(vx - q.vx, vy - q.vy), .1) };
     }
-    return { dx, dy, L: bl, q: best, j: best && this.judge(this.me, best, Math.hypot(dx * v - best.vx, dy * v - best.vy), .1) };
+    return { dx, dy, pts, q: null, j: null };
   },
 
-  // поле: ускорение от зарядов рядом
+  // ---------- ямы ----------
+  // яма, в которой точка (край и глубже), и снос к её дну — не ускорение: руль и рывок складываются с ним
+  wellAt(x, y) { return this.wells.find(w => Math.abs(w.x - x) < EV_WR && Math.abs(w.y - y) < EV_WR && Math.hypot(w.x - x, w.y - y) < EV_WR) || null; },
+  pull(x, y) {
+    const w = this.wellAt(x, y); if (!w) return [0, 0];
+    const dx = w.x - x, dy = w.y - y, r = Math.hypot(dx, dy); if (r < 1e-6) return [0, 0];
+    const u = r > EV_W2 ? EV_WE * ((EV_WR - r) / (EV_WR - EV_W2)) ** 1.3 : Math.min(EV_WM, EV_WS * (EV_W2 / r) ** .6) * Math.min(1, r / .4);
+    return [dx / r * u, dy / r * u];
+  },
+  tickWell(dt) {
+    const m = this.me, w = m ? this.wellAt(P.x, P.y) : null, r = w ? Math.hypot(w.x - P.x, w.y - P.y) : 99; this.at = w; this.sh -= dt;
+    if (P.dashT <= 0) this.sd = false;
+    if (!m) return;
+    // край: кружишь — копится разгон, потом рывок бесплатный
+    if (w && r > EV_W2 && P.dashT <= 0 && Math.hypot(P.vx, P.vy) > 2) {
+      const was = this.sl; this.sl = Math.min(1, this.sl + dt / EV_SL * (this.has('sling') ? 2 : 1)); this.slT = EV_SLT;
+      if (was < 1 && this.sl >= 1) { fxRing(P.x, P.y, .4, [150, 225, 255], 2, .5); Sfx.play('fresh'); this.spot(m, 'Разгон', 'край ямы разогнал тебя: следующий рывок ничего не стоит. Хватит и на барьер, и на выход'); }
+    } else if (!w && !this.ch && (this.slT -= dt) <= 0) this.sl = 0;
+    if (!w || r > EV_W1 * 1.6) { this.suck = 0; return; }
+    // дно: пьёт энергию; кончилась — затягивает
+    if (P.dashT <= 0) this.E = Math.max(0, this.E - EV_DRAIN * dt);
+    if (this.E < EV_DC0 && !this.free1() && !this.ch && P.dashT <= 0 && (this.suck += dt) > .7) this.swallow();
+  },
+  swallow() {
+    this.st.pit++; this.suck = 0; this.ch = null; fxFlash(P.x, P.y, 2.2, [90, 120, 255], .6); Sfx.play('overheat');
+    let best = torPos(6); for (let i = 0; i < 40 && this.wells.some(w => Math.hypot(torD(w.x - best[0]), torD(w.y - best[1])) < EV_WR + 4); i++) best = torPos(6);
+    [P.x, P.y] = best; cam.x = P.x; cam.y = P.y; P.vx = P.vy = 0; P.dashT = 0; this.sl = 0; this.g = [];
+    const m = this.me; m.x = P.x; m.y = P.y; this.E = EV_E0;
+    if (m.Z + m.N > 1) { const to = this.lower(), [Z, N] = to.split(',').map(Number); this.st.back++; this.become(Z, N, `яма отняла шаг: ты снова ${nsym(to)}`); }
+    this.inv = EV_INV; fxRing(P.x, P.y, .3, [150, 190, 255], 3, .8);
+    for (const q of this.o) if (q !== this.me && Math.hypot(q.x - P.x, q.y - P.y) < 5) q.nb = 2;
+    this.spot(this.me, 'Затянуло', 'на дне без энергии не выбраться: яма отняла шаг и выбросила в другом месте. Ныряй с запасом на рывок');
+  },
+  // чужое в яме кружит и падает; упавшее — снова где-то во Вселенной
+  orbit(o, dt) {
+    const w = this.wellAt(o.x, o.y); if (!w) return;
+    const dx = w.x - o.x, dy = w.y - o.y, r = Math.hypot(dx, dy) || 1e-6, [ux, uy] = this.pull(o.x, o.y), u = Math.hypot(ux, uy);
+    o.x += (ux * .12 - dy / r * u * .35) * dt; o.y += (uy * .12 + dx / r * u * .35) * dt;
+    if (r < EV_W1) { [o.x, o.y] = torPos(2); o.vx = o.vy = 0; if (o.age !== undefined) o.age = 0; }
+  },
+
+  // ---------- лавка: законы за энергию ----------
+  shopItems() { return this.seen.has('1,1') && this.doneAt === null ? this.offer.filter(k => !this.laws.has(k)).slice(0, 3).map(k => ({ k, ...EV_LAWS[k] })) : []; },
+  buy(i) {
+    const it = this.shopItems()[i]; if (!it || !G.started || G.paused || G.prev || this.ch) return;
+    if (this.E < it.c) { this.float(P.x, P.y - 1.5, `нужно ${it.c} энергии`, [255, 150, 130], 14); Sfx.play('fizzle'); return; }
+    this.E -= it.c; this.laws.add(it.k); this.st.laws++; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
+    fxRing(P.x, P.y, 1, GOLD, viewRadius() * .6, 1.2); this.float(P.x, P.y - 1.5, `${it.ic} ${it.name}`, GOLD, 16);
+  },
+  renderShop(el) {
+    const L = this.shopItems(); if (!G.started || this.advanced || G.prev || !L.length) { el.style.display = 'none'; return; }
+    const e = Math.floor(this.E);
+    const html = L.map((r, i) => `<button data-i="${i}" data-k="${r.k}" class="res ${e >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about}"><span class="k">${i + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${e >= r.c ? r.c : `${e}/${r.c}`} ⚡</em></button>`).join('');
+    if (el._h !== html) { el._h = html; el.innerHTML = html; }
+    if (!el.onclick) el.onclick = ev => { const b = ev.target.closest('button'); if (b && G.stage.buy) G.stage.buy(+b.dataset.i); };
+    el.style.display = 'flex';
+  },
+
+  // поле: ускорение от зарядов рядом («Экран» — слабее и с меньшего расстояния)
   field() {
-    const m = this.me; let fx = 0, fy = 0; if (!m || !m.Z) return [0, 0];
+    const m = this.me, sc = this.has('scr') ? .55 : 1, R = EV_R * sc, K = EV_K * sc; let fx = 0, fy = 0; if (!m || !m.Z) return [0, 0];
     const add = (o, Z) => {
-      const dx = m.x - o.x, dy = m.y - o.y, d2 = dx * dx + dy * dy; if (d2 > EV_R * EV_R || d2 < 1e-6) return;
-      const k = EV_K * Z * m.Z * (1 / Math.max(d2, .7) - 1 / (EV_R * EV_R)) / (m.Z + m.N) / Math.sqrt(d2); fx += dx * k; fy += dy * k;
+      const dx = m.x - o.x, dy = m.y - o.y, d2 = dx * dx + dy * dy; if (d2 > R * R || d2 < 1e-6) return;
+      const k = K * Z * m.Z * (1 / Math.max(d2, .7) - 1 / (R * R)) / (m.Z + m.N) / Math.sqrt(d2); fx += dx * k; fy += dy * k;
     };
     for (const o of this.o) if (o !== m && !o.dead && o.Z) add(o, o.Z);
     for (const e of this.es) add(e, -1);
@@ -230,6 +315,7 @@ const Evo = {
       if (o !== this.me) {
         const j = (o.Z ? .25 + .45 * Tn : 1.1) * Math.sqrt(dt), k = Math.exp(-dt * .9);
         o.vx = (o.vx + randn() * j) * k; o.vy = (o.vy + randn() * j) * k; o.x += o.vx * dt; o.y += o.vy * dt;
+        if (run) this.orbit(o, dt);
       }
       if (run && o.Z === 0 && o.N === 1 && (o.life -= dt) <= 0) this.decay(o);
     }
@@ -249,18 +335,19 @@ const Evo = {
   // ты: ведение, рывок, поле (на рывке поле молчит: прицел обещает то, что выйдет)
   moveMe(dt) {
     const m = this.me, A = m ? m.Z + m.N : 1;
-    this.tickDash(dt);
-    steer(P, EV_V / A ** .12 * (this.ch ? .55 : 1), 5, dt);
+    this.tickDash(dt); this.tickWell(dt);
+    steer(P, EV_V / A ** .12 * (this.ch ? this.at ? .85 : .55 : 1), 5, dt);
     this.f = P.dashT > 0 ? [0, 0] : this.field(); P.vx += this.f[0] * dt; P.vy += this.f[1] * dt;
-    P.x += P.vx * dt; P.y += P.vy * dt;
+    const [wx, wy] = m ? this.pull(P.x, P.y) : [0, 0]; // яма сносит и на рывке
+    P.x += (P.vx + wx) * dt; P.y += (P.vy + wy) * dt;
     const sp = Math.hypot(P.vx, P.vy); if (sp > .6) this.hd = [P.vx / sp, P.vy / sp];
-    if (m) { m.x = P.x; m.y = P.y; m.vx = P.vx; m.vy = P.vy; }
+    if (m) { m.x = P.x; m.y = P.y; m.vx = P.vx + wx; m.vy = P.vy + wy; }
     else if (this.choice) { const c = this.choice.find(c => Math.hypot(c.x - P.x, c.y - P.y) < 1.1); if (c) this.pick(c.k); }
   },
   moveE(dt) {
     const m = this.me, k = Math.exp(-dt * .8), j = .7 * Math.sqrt(dt);
     for (const e of this.es) {
-      e.vx = (e.vx + randn() * j) * k; e.vy = (e.vy + randn() * j) * k; e.x += e.vx * dt; e.y += e.vy * dt;
+      e.vx = (e.vx + randn() * j) * k; e.vy = (e.vy + randn() * j) * k; e.x += e.vx * dt; e.y += e.vy * dt; if (G.started && !G.prev) this.orbit(e, dt);
       if (!m) continue;
       const dx = e.x - m.x, dy = e.y - m.y, d = Math.hypot(dx, dy), R = m.rad + .25; // горячо: не держится, отскакивает
       if (d < R && d > 1e-6) { e.vx += dx / d * 4; e.vy += dy / d * 4; e.x = m.x + dx / d * R; e.y = m.y + dy / d * R; }
@@ -284,9 +371,11 @@ const Evo = {
     }
     for (const g of this.g) {
       g.x += g.vx * dt; g.y += g.vy * dt; g.t += dt;
-      const m = this.me;
+      const m = this.me, gw = this.wellAt(g.x, g.y);
+      if (gw && Math.hypot(gw.x - g.x, gw.y - g.y) < EV_W1 + .9) { g.dead = true; continue; } // дно ямы глотает свет: за ней тень
       if (m && this.inv <= 0 && P.dashT <= 0 && this.hard(g) && Math.hypot(g.x - m.x, g.y - m.y) < m.rad + .1) { // рывок проносит сквозь луч
         g.dead = true;
+        if (this.has('bond') && this.sh <= 0) { this.sh = EV_BOND; this.inv = .6; fxRing(m.x, m.y, m.rad, [150, 225, 255], 2, .5); this.float(m.x, m.y - 1, 'связь выдержала', [150, 225, 255], 14); Sfx.play('snap'); continue; }
         if (m.Z + m.N === 1) { this.E = Math.max(0, this.E - EV_HIT); this.st.light++; this.inv = .6; P.vx += g.vx * .4; P.vy += g.vy * .4; fxFlash(m.x, m.y, 1.2, EV_HARD, .4); this.float(m.x, m.y - 1, 'луч отнял энергию', [225, 190, 255], 13); Sfx.play('fizzle'); continue; }
         this.back('свет разбил', Math.atan2(g.vy, g.vx) + Math.PI / 2, 'light'); continue;
       }
@@ -298,11 +387,16 @@ const Evo = {
   energy(dt) {
     const m = this.me;
     for (const c of this.cl) {
-      c.t += dt; if (c.e) { c.a += dt * 1.1; c.x = c.e.x + Math.cos(c.a) * c.r; c.y = c.e.y + Math.sin(c.a) * c.r; }
+      c.t += dt;
+      if (c.w) { c.a += dt * 2.2 / c.r; c.x = c.w.x + Math.cos(c.a) * c.r; c.y = c.w.y + Math.sin(c.a) * c.r; if ((c.off -= dt) > 0) continue; }
+      else if (m && this.has('pull') && this.E < EV_CAP) { const dx = m.x - c.x, dy = m.y - c.y, d = Math.hypot(dx, dy); if (d < 4.5 && d > 1e-6) { if (c.e) { c.val = EV_GETE; c.e = null; } c.x += dx / d * 5 * dt; c.y += dy / d * 5 * dt; } }
+      if (c.e) { c.a += dt * 1.1; c.x = c.e.x + Math.cos(c.a) * c.r; c.y = c.e.y + Math.sin(c.a) * c.r; }
       if (!m || this.E >= EV_CAP || Math.hypot(c.x - m.x, c.y - m.y) > m.rad + .45) continue;
-      const was = this.ready(); this.E = Math.min(EV_CAP, this.E + (c.e ? EV_GETE : EV_GET)); this.st.got++;
+      const was = this.ready(); this.E = Math.min(EV_CAP, this.E + (c.w ? EV_GETW : c.e ? EV_GETE : c.val || EV_GET)); this.st.got++; if (c.w) this.st.rich++;
       if (!was && this.ready()) { fxRing(m.x, m.y, .4, EV_C, 2.2, .6); Sfx.play('fresh'); this.float(m.x, m.y - 1, 'готов к слиянию', EV_C, 15); this.spot(m, 'Готов к слиянию', 'запас дошёл до метки на кольце. Теперь встреча меняет тебя. Рывок тратит тот же запас: не растрать'); }
-      if (c.once) { c.dead = true; continue; } fxRing(c.x, c.y, .15, EV_C, 1, .35); Sfx.play('pop');
+      if (c.once) { c.dead = true; continue; }
+      if (c.w) { c.off = EV_WOFF; continue; }
+      c.val = 0; fxRing(c.x, c.y, .15, EV_C, 1, .35); Sfx.play('pop');
       // снова появится за кадром: у другого электрона или в другом месте
       if (c.e) { const far = this.es.filter(e => !inView(e.x, e.y, 2)); c.e = far.length ? far[Math.random() * far.length | 0] : null; }
       [c.x, c.y] = torPos(1.5);
@@ -333,6 +427,8 @@ const Evo = {
     const clear = q => { const [, y] = W2S(q.x, q.y); return inView(q.x, q.y, -1) && y > (G.taskY || 0) + 20 && y < G.H - 150; }; // не под заданием и не на схеме
     const near = (l, d, f) => l.find(q => q !== m && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < d && clear(q) && (!f || f(q)));
     if (m.Z && Math.hypot(...this.f) > 1.2 && !Spot.had('Поле')) { const e = near(this.es, 3), q = e || near(this.o, 3, o => o.Z > 0); if (q) this.spot({ x: q.x, y: q.y }, 'Поле', e ? 'электрон: минус. Твой заряд плюс, и тебя к нему тянет. От протонов отталкивает' : 'у протона заряд плюс, у тебя тоже: вы отталкиваетесь. К электрону, минусу, тебя тянет', .9); }
+    if (!Spot.had('Яма')) { const w = this.wells.find(w => clear(w) && Math.hypot(w.x - m.x, w.y - m.y) < EV_WR + 4); if (w) { this.spot(w, 'Яма', 'внутри крупные сгустки. Край только тянет, а со склона, за вторым кольцом, выйти можно лишь рывком. Ныряй, если запаса хватит на выход', EV_W2); return; } }
+    if (!Spot.had('Лавка') && this.shopItems().some(it => this.E >= it.c)) { const i = this.shopItems().findIndex(it => this.E >= it.c), it = this.shopItems()[i]; this.spot({ x: 0, y: 0, sel: `#shop button[data-k="${it.k}"]` }, 'Лавка', 'законы стоят той же энергии, что слияние и рывок. Купишь: станешь сильнее, но запас копить снова'); return; }
     if (!m.Z && !Spot.had('Нейтрон не чувствует поля') && near(this.o, 4, o => o.Z > 0)) this.spot(m, 'Нейтрон не чувствует поля', 'заряды тебя не тянут и не толкают: лети прямо. Но один ты живёшь полторы минуты, дуга показывает сколько');
     if (!Spot.had('Жёсткий свет')) { const g = this.g.find(g => this.hard(g) && clear(g) && Math.hypot(g.x - m.x, g.y - m.y) < 8); if (g) this.spot(g, 'Жёсткий свет', (m.Z + m.N > 1 ? 'фиолетовый луч разобьёт твоё ядро, остальные' : 'фиолетовый луч отнимает энергию, остальные') + ' тебе не страшны. Пунктир показывает, куда он летит: уйди с пути или пройди насквозь рывком', .9); }
     if (!Spot.had('Вселенная повторяет тебя')) { const q = near(this.o, 8, o => N_BIND[nkey(o)] && !o.mine && o.nb <= 0); if (q && this.seen.has(nkey(q))) this.spot(q, 'Вселенная повторяет тебя', 'чем ты стал, то начинает попадаться вокруг. С готовым ядром можно слиться сразу'); }
@@ -361,19 +457,22 @@ const Evo = {
       { t: 'не больше одного шага назад', bad: () => this.st.back > 1, atEnd: true },
       { t: 'ни одного слишком сильного удара', bad: () => this.st.shat > 0, atEnd: true },
       { t: 'побывать и ³H, и ³He', ok: () => this.seen.has('1,2') && this.seen.has('2,1') },
+      { t: 'ни разу не затянуло в яму', bad: () => this.st.pit > 0, atEnd: true },
+      { t: 'пробить барьер разгоном из ямы', ok: () => this.st.slHit > 0 },
       { t: 'не больше пяти рывков', bad: () => this.st.dash > 5, atEnd: true },
     ];
   },
   tally() {
     const st = this.st, p = this.path.map(nsym);
-    return { name: 'Ядра: эволюция', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['твой путь', p.length > 9 ? p.slice(0, 4).join(' → ') + ' → … → ' + p.slice(-4).join(' → ') : p.join(' → ')], ['шагов назад', st.back], ['рывков', st.dash], ['сгустков собрано', st.got]], stars: this.stars };
+    return { name: 'Ядра: эволюция', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['твой путь', p.length > 9 ? p.slice(0, 4).join(' → ') + ' → … → ' + p.slice(-4).join(' → ') : p.join(' → ')], ['шагов назад', st.back], ['рывков', st.dash], ['сгустков собрано', st.got], ['из них в ямах', st.rich], ['законов куплено', st.laws]], stars: this.stars };
   },
   cheat() { if (this.choice) this.pick('1,0'); if (this.doneAt === null) { this.become(2, 2); this.finish(); } },
 
   // ---------- рисование ----------
   draw(al) {
     const z = cam.z;
-    for (const c of this.cl) { const [x, y] = W2S(c.x, c.y); if (!onScreen(x, y, 30)) continue; const r = ((c.e ? .22 : .14) + .03 * Math.sin(c.t * 3)) * z; glow(x, y, r * 4, EV_C, .4 * al); ball(x, y, Math.max(2, r), [255, 236, 180], al); }
+    for (const w of this.wells) this.drawWell(w, z, al);
+    for (const c of this.cl) { const [x, y] = W2S(c.x, c.y); if (c.off > 0 || !onScreen(x, y, 30)) continue; const r = ((c.w ? .3 : c.e ? .22 : .14) + .03 * Math.sin(c.t * 3)) * z; glow(x, y, r * 4, EV_C, .4 * al); ball(x, y, Math.max(2, r), [255, 236, 180], al); }
     for (const g of this.g) {
       const [x, y] = W2S(g.x, g.y), hard = this.doneAt === null && this.hard(g); if (!onScreen(x, y, 120)) continue;
       const c = hard ? EV_HARD : [255, 235, 200], k = z / EV_GV;
@@ -389,6 +488,17 @@ const Evo = {
     }
     for (const o of this.o) if (o !== this.me) this.drawNuc(o, al);
     ctx.globalAlpha = 1;
+  },
+  // яма: чем глубже, тем толще кольца и темнее
+  drawWell(w, z, al) {
+    const [x, y] = W2S(w.x, w.y); if (!onScreen(x, y, EV_WR * z + 10)) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, EV_WR * z);
+    g.addColorStop(0, rgb([0, 0, 4], .97 * al)); g.addColorStop(.2, rgb([6, 8, 40], .85 * al)); g.addColorStop(.57, rgb([40, 50, 130], .34 * al)); g.addColorStop(1, rgb([60, 80, 170], 0));
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, EV_WR * z, 0, TAU); ctx.fill();
+    ring(x, y, EV_WR * z, [130, 150, 255], .3 * al, 1, [4, 8]);
+    ring(x, y, EV_W2 * z, [150, 165, 255], .75 * al, 2.5);
+    ring(x, y, EV_W1 * z, [200, 160, 255], .9 * al, 4);
+    for (let i = 0; i < 3; i++) { const k = ((G.T * .25 + i / 3) % 1), r = lerp(EV_WR, EV_W1, k); ring(x, y, r * z, [130, 150, 255], .22 * Math.sin(k * Math.PI) * al, 1.5); } // кольца бегут внутрь: туда и тянет
   },
   drawPlayer(al) {
     const z = cam.z, m = this.me, [x, y] = W2S(P.x, P.y); ctx.globalAlpha = al;
@@ -407,6 +517,10 @@ const Evo = {
   // куда лететь: стрелки у края к тому, с чем можно слиться, кольцо на ближайшем
   drawGuide(al, z) {
     const L1 = this.o.filter(q => this.free(q) && this.use(q) === 1), L = L1.length ? L1 : this.o.filter(q => this.free(q) && this.use(q) === 2);
+    if (!this.ready() && Spot.had('Яма')) {
+      const w = [...this.wells].sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
+      if (w && !onScreen(...W2S(w.x, w.y), -EDGE_M)) { edgeArrows([[w.x, w.y, [160, 175, 255]]], 1); const [ax, ay, an] = edgeAt(w.x, w.y); label('яма', ax - Math.cos(an) * 30, ay - Math.sin(an) * 22, 12, [180, 192, 255], .95 * al, 800); }
+    }
     if (!this.ready()) return; // пока копишь — ищешь сгустки, а не пару
     edgeArrows(L.map(o => [o.x, o.y, o.Z ? nsym(nkey(o)) : N_COL.n]), 2);
     const vis = q => inView(q.x, q.y, -.5), dP = q => Math.hypot(q.x - P.x, q.y - P.y);
@@ -423,12 +537,14 @@ const Evo = {
     // запас энергии — кольцо вокруг тебя, без цифр
     ring(x, y, r, [255, 255, 255], .14 * al, 4); arc(x, y, r, up, up + TAU * Math.max(.001, this.E / EV_CAP), this.E < EV_DC0 ? [255, 120, 110] : EV_C, .9 * al, 4);
     const nd = this.need(); if (nd) { const a = up + TAU * nd / EV_CAP, c = Math.cos(a), s = Math.sin(a), rd = this.ready(); line(x + c * (r - 6), y + s * (r - 6), x + c * (r + 7), y + s * (r + 7), rd ? N_OK : [255, 255, 255], .95 * al, 3); if (rd) ring(x, y, r + 4, N_OK, (.45 + .25 * Math.sin(G.T * 5)) * al, 1.5); } // метка слияния
-    if (this.ch) arc(x, y, r, up + TAU * Math.max(0, this.E - lerp(EV_DC0, EV_DC1, q)) / EV_CAP, up + TAU * this.E / EV_CAP, [255, 255, 255], .95 * al, 4); // сколько уйдёт на рывок
+    if (this.sl > 0) arc(x, y, r + 5, up, up + TAU * this.sl, [150, 225, 255], (this.sl >= 1 ? .7 + .3 * Math.sin(G.T * 9) : .55) * al, 2.5); // разгон из ямы
+    if (this.has('bond') && this.sh <= 0) ring(x, y, R + .25 * z, [150, 225, 255], .7 * al, 1.5, [3, 4]);
+    if (this.ch) arc(x, y, r, up + TAU * Math.max(0, this.E - this.cost(q)) / EV_CAP, up + TAU * this.E / EV_CAP, [255, 255, 255], .95 * al, 4); // сколько уйдёт на рывок
     const fl = Math.hypot(...this.f); // куда тянет поле
     if (fl > .6) { const a = Math.atan2(this.f[1], this.f[0]); arc(x, y, r + 7, a - .35, a + .35, [140, 205, 255], (.3 + .6 * Math.min(1, fl / 5)) * al, 3); }
     const A = this.aim(); if (!A) return;
-    const ex = x + A.dx * A.L * z, ey = y + A.dy * A.L * z, c = A.j ? A.j.c : [255, 255, 255];
-    line2(x + A.dx * (r + 4), y + A.dy * (r + 4), ex, ey, c, .85 * al);
+    const c = A.j ? A.j.c : [255, 255, 255], S2 = A.pts.map(p => W2S(p[0], p[1])).filter(p => Math.hypot(p[0] - x, p[1] - y) > r + 4), [ex, ey] = S2[S2.length - 1] || [x, y];
+    ctx.strokeStyle = rgb(c, .85 * al); ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); S2.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.setLineDash([]);
     if (A.q) { const [tx, ty] = W2S(A.q.x, A.q.y); ring(tx, ty, A.q.rad * z + 6, c, .9 * al, 2); labelIn(A.j.label, tx, ty - A.q.rad * z - 20, 14, c, .95 * al, 700); } else ball(ex, ey, 3, c, .8 * al);
   },
   // схема пути (рисунок автора): где ты сейчас
@@ -455,6 +571,7 @@ const Evo = {
     hudBanner(this.banner, 'УРОВЕНЬ 3 · первые минуты', 'Ядра', 'ты одна частица: каждая встреча меняет тебя', al, 'протон или нейтрон → ядра → гелий → из него зажгутся звёзды');
     ctx.globalAlpha = 1;
   },
+  restH() { return 84; }, // над лавкой — схема пути
   showCodex() { return false; },
   viewR() { return N_VIEW; },
   hud() { return { title: '', sub: `T ≈ ${(this.T() * 1.2).toFixed(1).replace('.', ',')}·10⁹ K`, lines: [], goal: '', laws: [] }; },
