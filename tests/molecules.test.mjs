@@ -33,7 +33,7 @@ test('молекулы: энергия активации — заметная �
 test('молекулы: слабый бросок — отскок, сильный — связь; пунктир говорит заранее', () => {
   const g = toMols(); g.ev(quiet);
   let r = g.ev(duel('H', 'H', 12, 0));
-  assert.match(r.label, /слабо: барьер/);
+  assert.match(r.label, /слабо: оттяни/);
   assert.ok(r.need > 12 && r.need < 40, `нужно ${r.need}`);
   assert.equal(fly(g), false, 'слабый удар не связал');
   r = g.ev(duel('H', 'H', 30, 0));
@@ -82,7 +82,7 @@ test('молекулы: водород клеится любой стороно�
     assert.ok(g.ev(`(() => { const M = G.stage.m.find(m => !m.dead && m.bonds.length), [i, j, si, sj] = M.bonds[0], S = G.stage, p = M.wp[i], q = M.wp[j], d = Math.atan2(q[1] - p[1], q[0] - p[0]);
       return Math.abs(angDiff(S.slotAng(M, i, si), d)) < .05 && Math.abs(angDiff(S.slotAng(M, j, sj), d + Math.PI)) < .05; })()`), 'связь по углам');
   }
-  assert.match(back(0, 12).label, /слабо: барьер/, 'барьер у водорода прежний');
+  assert.match(back(0, 12).label, /слабо: оттяни/, 'барьер у водорода прежний');
   assert.equal(fly(g), false);
   // тяжёлый, брошенный в водород, повёрнутый спиной: угол H не важен
   g.ev(`(() => { const S = G.stage; for (const m of S.m) m.dead = true; S.m = [];
@@ -107,7 +107,7 @@ test('молекулы: последний водород Вселенная н�
 
 test('молекулы: в задании — органика с каркасом (C–C, C–O или C–N)', () => {
   const g = toMols();
-  const step = () => g.ev(`G.stage.steps().find(s => /органик/.test(s.t))`);
+  const step = () => g.ev(`G.stage.steps().find(s => /углерод/.test(s.t))`);
   assert.ok(step(), 'шаг есть'); assert.equal(step().d, false);
   g.ev(`G.stage.found.push('CH₄', 'NH₃', 'H₂O', 'H₂O₂')`);
   assert.equal(step().d, false, 'метан — не каркас');

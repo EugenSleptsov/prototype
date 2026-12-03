@@ -184,7 +184,7 @@
   #codex{position:fixed;right:16px;top:190px;font-size:14px;display:none;cursor:pointer;z-index:5;background:#0b0f1c99;border:1px solid #ffffff1a;border-radius:10px;padding:6px 7px}
   #codex:hover{border-color:#ffd27a88}
   /* «Законы Вселенной»: что научено и сколько ✦ это приносит */
-  body.spotting :is(#uni,#shop,#codex,#tally,#upg,#act,#tbar > *,#controls,#help,#menu):not(.spot-tgt){opacity:.12;transition:opacity .25s}
+  body.spotting :is(#law,#uni,#shop,#codex,#tally,#upg,#act,#tbar > *,#controls,#help,#menu):not(.spot-tgt){opacity:.12;transition:opacity .25s}
   /* цель стоп-кадра — кнопка лавки: лавка видна, гаснут прочие кнопки (раньше гасла вместе с целью, урок 127) */
   body.spotting #shop:has(.spot-tgt){opacity:1}body.spotting #shop:has(.spot-tgt) > :not(.spot-tgt){opacity:.12;transition:opacity .25s}
   /* кнопки сенсора гаснут по одной: цель стоп-кадра (⚛ кодекса) среди них остаётся яркой */
@@ -345,6 +345,11 @@
   #cine .pth span.was{color:#cfd6e6;background:#ffffff1a}
   #cine .pth span.on{color:#0b0f1c;background:#ffd27a;font-weight:800;box-shadow:0 0 14px #ffd27a88}
   #cine .pth i{font-style:normal;color:#ffffff40;font-size:13px}
+  #cine .chok{font:800 22px/1.2 system-ui,sans-serif;color:#8cebaa;margin:0 0 8px;padding:0 44px;text-shadow:0 0 18px #8cebaa66}
+  #cine .chn{display:flex;justify-content:center;gap:7px;margin:0 0 8px}
+  #cine .chn i{font:800 13px/24px system-ui,sans-serif;width:24px;height:24px;border-radius:50%;background:#ffffff14;color:#8a93a8}
+  #cine .chn i.was{background:#4de89b33;color:#8cebaa}
+  #cine .chn i.on{background:#ffd27a;color:#0b0f1c;box-shadow:0 0 14px #ffd27a88}
   #cine .cp{font-size:20px;max-width:640px;margin:6px auto 0;line-height:1.45;opacity:.92}
   #cine .cg{margin-top:8px;color:#ffd27a;font-weight:700;font-size:17px}
   #cine .hw{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:8px 0 2px;font-size:16px;color:#dfe4f2}
@@ -362,29 +367,39 @@
   #cine .cx.go:hover{background:#fff1c4;border-color:#fff1c4}
   #cine .go{margin:14px auto 0;width:min(240px,60vw);display:flex;flex-direction:column;gap:6px;align-items:center;font-size:14px;opacity:.55}
   @media (max-width:700px),(max-height:600px){#cine .bar{height:7vh}#cine .band{padding:12px 12px 10px}#cine .rx{font-size:20px;gap:5px}#cine .rx .cs{min-width:30px}#cine .cn{font-size:22px}#cine .cn.lvl{font-size:32px}#cine .pth{font-size:13px}#cine .cn .cs{font-size:20px}#cine .cp{font-size:17px}#cine .cg{font-size:15px}}
-  #card .ck{font-size:13px;opacity:.6;text-transform:uppercase;letter-spacing:.08em}
-  #card .cn{font-size:19px;font-weight:600;margin:3px 0}
-  #card .cf{font-size:15px;opacity:.85;line-height:1.4}
-  #card .cg{margin-top:6px;font-size:15px;font-weight:700;color:#ffd27a}
+  :is(#card,#law) .ck{font-size:13px;opacity:.6;text-transform:uppercase;letter-spacing:.08em}
+  :is(#card,#law) .cn{font-size:19px;font-weight:600;margin:3px 0}
+  :is(#card,#law) .cf{font-size:15px;opacity:.85;line-height:1.4}
+  :is(#card,#law) .cg{margin-top:6px;font-size:15px;font-weight:700;color:#ffd27a}
   #card.side{left:auto;right:16px;transform:none;width:230px;max-width:230px;padding:8px 12px}
   /* сцена открытия: крупно в нижней трети — схема реакции и строка простыми словами */
   #card.big{box-sizing:border-box;top:auto;bottom:150px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(460px,calc(100vw - 24px));text-align:center;background:#0b0f1cee;border-color:#ffd27a88;padding:12px 18px;box-shadow:0 0 30px #ffd27a22}
+  #law{position:fixed;z-index:8;left:16px;bottom:150px;box-sizing:border-box;width:max-content;max-width:min(360px,38vw);text-align:center;background:#0b0f1cf2;border:1px solid #ffd27a;border-radius:12px;padding:14px 46px 14px 18px;box-shadow:0 0 34px #ffd27a33;pointer-events:none}
+  #law.in{animation:lawIn .45s cubic-bezier(.2,1.3,.5,1)}
+  @keyframes lawIn{from{opacity:0;transform:translateY(24px) scale(.94)}}
+  #law .lx{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:2px solid #ffd27a;background:#04060ce6;color:#ffd27a;font:800 16px/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto;padding:0}
+  #law .lx::after{content:'';position:absolute;inset:-8px}
+  #law .lx:hover{background:#ffd27a;color:#04060c}
+  #law s.pm{position:static;display:inline-block;margin-bottom:6px;font-size:14px;line-height:20px;padding:0 8px}
+  @media (max-width:700px){#law{left:50%;translate:-50% 0;max-width:calc(100vw - 24px)}}
+  @media (max-width:700px){body:has(#law.in) #controls{display:none!important}} /* на узком экране окно закона стоит на месте памятки */
+  body.touch #law{bottom:178px}
   body.touch #card.big{bottom:178px}
   @media (max-width:700px){body.touch #card.big{left:10px;right:78px;transform:none;width:auto;max-width:none}}
-  #card.big .ck{color:#ffd27a;opacity:.9}
-  #card.big .cn{font-size:17px;opacity:.9}
-  #card .cp{font-size:17px;line-height:1.4;margin-top:4px}
-  #card .rx{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-size:22px;font-weight:700;margin:8px 0 6px}
-  #card .rx .cs{min-width:34px;padding:2px 6px;border-radius:8px}
-  #card .rx .cs.me{box-shadow:0 0 0 2px #ffd27a,0 0 14px #ffd27a88}
-  #card .rx i{font-style:normal;opacity:.6;font-weight:400}
-  #card .lv{display:inline-flex;align-items:center;gap:3px;margin-left:4px}
-  #card .lv b{width:7px;height:16px;border-radius:2px;background:#ffffff26}
-  #card .lv b.on{background:#ffd27a}
-  #card .lv small{font-size:14px;color:#ffd27a;margin-left:3px}
+  :is(#card.big,#law) .ck{color:#ffd27a;opacity:.9}
+  :is(#card.big,#law) .cn{font-size:17px;opacity:.9}
+  :is(#card,#law) .cp{font-size:17px;line-height:1.4;margin-top:4px}
+  :is(#card,#law) .rx{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-size:22px;font-weight:700;margin:8px 0 6px}
+  :is(#card,#law) .rx .cs{min-width:34px;padding:2px 6px;border-radius:8px}
+  :is(#card,#law) .rx .cs.me{box-shadow:0 0 0 2px #ffd27a,0 0 14px #ffd27a88}
+  :is(#card,#law) .rx i{font-style:normal;opacity:.6;font-weight:400}
+  :is(#card,#law) .lv{display:inline-flex;align-items:center;gap:3px;margin-left:4px}
+  :is(#card,#law) .lv b{width:7px;height:16px;border-radius:2px;background:#ffffff26}
+  :is(#card,#law) .lv b.on{background:#ffd27a}
+  :is(#card,#law) .lv small{font-size:14px;color:#ffd27a;margin-left:3px}
   .cs.fld{background:#2e4a9a}
-  @media (max-height:720px){#card.big{bottom:110px;padding:8px 14px}#card .rx{font-size:19px;margin:4px 0}#card .rx .cs{min-width:28px}#card .cp{font-size:15px}#card.big .cn{font-size:16px}}
-  @media (max-width:700px){#card.big{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 24px)}#card .rx{font-size:20px}#card .cp{font-size:16px}}
+  @media (max-height:720px){#card.big{bottom:110px;padding:8px 14px}:is(#card,#law) .rx{font-size:19px;margin:4px 0}:is(#card,#law) .rx .cs{min-width:28px}:is(#card,#law) .cp{font-size:15px}#card.big .cn{font-size:16px}}
+  @media (max-width:700px){#card.big{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 24px)}:is(#card,#law) .rx{font-size:20px}:is(#card,#law) .cp{font-size:16px}}
   #card.side .cn{font-size:17px}
   #card.side .cf{font-size:14px}
   .cxg .gh{font-size:12px;font-weight:800;text-align:center;opacity:.45;letter-spacing:.06em;padding-bottom:1px;border-bottom:2px solid transparent}
@@ -591,6 +606,7 @@
   <div class="cxb"><div id="cxgrid"></div><div id="cxi"></div></div>
 </div></div>
 <div id="card" class="shadow"></div>
+<div id="law" style="display:none"></div>
 <div id="cine" aria-live="polite"><div class="bar t"></div><div class="band"><div class="in" id="cinein"></div></div><div class="bar b"></div></div>
 <div id="upg" class="shadow"></div>
 <div id="shop"></div>
@@ -648,30 +664,30 @@
   <div id="endrun"></div>
   <div id="endtl" class="endtl"></div>
   <div id="endlb" class="endlb"></div>
-  <p>Следующий уровень, протоклетки (мембраны), ещё в разработке.</p>
+  <p>Следующий уровень, «Протоклетки», ещё в разработке.</p>
   <p class="mo" style="opacity:.75"><kbd>R</kbd>: начать заново</p>
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=300"></script>
-<script src="js/gestures.js?v=300"></script>
-<script src="js/audio.js?v=300"></script>
-<script src="js/core.js?v=300"></script>
-<script src="js/universe.js?v=300"></script>
-<script src="js/codex.js?v=300"></script>
-<script src="js/sling.js?v=300"></script>
-<script src="js/s0_quarks.js?v=300"></script>
-<script src="js/s0_thread.js?v=300"></script>
-<script src="js/s_particles.js?v=300"></script>
-<script src="js/s1_nuclei.js?v=300"></script>
-<script src="js/s1_evo.js?v=300"></script>
-<script src="js/s_stars.js?v=300"></script>
-<script src="js/s2_atoms.js?v=300"></script>
-<script src="js/s3_molecules.js?v=300"></script>
-<script src="js/s4_organics.js?v=300"></script>
-<script src="js/s5_rna.js?v=300"></script>
-<script src="js/online.js?v=300"></script>
-<script src="js/telemetry.js?v=300"></script>
-<script src="js/main.js?v=300"></script>
+<script src="js/util.js?v=301"></script>
+<script src="js/gestures.js?v=301"></script>
+<script src="js/audio.js?v=301"></script>
+<script src="js/core.js?v=301"></script>
+<script src="js/universe.js?v=301"></script>
+<script src="js/codex.js?v=301"></script>
+<script src="js/sling.js?v=301"></script>
+<script src="js/s0_quarks.js?v=301"></script>
+<script src="js/s0_thread.js?v=301"></script>
+<script src="js/s_particles.js?v=301"></script>
+<script src="js/s1_nuclei.js?v=301"></script>
+<script src="js/s1_evo.js?v=301"></script>
+<script src="js/s_stars.js?v=301"></script>
+<script src="js/s2_atoms.js?v=301"></script>
+<script src="js/s3_molecules.js?v=301"></script>
+<script src="js/s4_organics.js?v=301"></script>
+<script src="js/s5_rna.js?v=301"></script>
+<script src="js/online.js?v=301"></script>
+<script src="js/telemetry.js?v=301"></script>
+<script src="js/main.js?v=301"></script>
 </body>
 </html>

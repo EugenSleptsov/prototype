@@ -8,6 +8,7 @@ test('школа жестов пройдена — дальше раскачка
   const g = loadGame({ seed: 1 });
   g.ev(`document.getElementById('go').onclick(); __step(110); mouse.clicked = true; mouse.down = true; __step(1); mouse.down = false;`);
   assert.equal(g.ev('!!G.stage.school'), true, 'новичок — в школе жестов');
+  g.step(1); g.ev('Cine.t = 1; Cine.skip()'); // экран «Зачем она» (урок 174)
   g.ev(`(() => { const S = G.stage; S.school.i = SCH_I('fin'); S.schoolSpawn(); })()`); // последняя сцена — «Обучение пройдено»
   g.play(60); g.ev('mouse.clicked = true'); g.play(240); // клик — дальше
   assert.equal(g.ev('!!G.stage.school'), false, 'школа кончилась');

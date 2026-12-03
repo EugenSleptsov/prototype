@@ -133,7 +133,7 @@ test('асимметрия: в эпохе 4 лестница «Генераци�
   assert.equal(g.ev('G.stage.resList().map(r => r.k).join()'), 'cp', 'ни одной «Генерации» не куплено — всё равно сразу асимметрия');
   assert.equal(g.ev('G.stage.steps()[1].res'), 'cp');
   assert.doesNotMatch(g.ev('G.stage.steps()[1].h'), /[Нн]ауч|учи/);
-  assert.match(g.ev(`G.stage.resList()[0].about(0)`), /три поколения/);
+  assert.match(g.ev(`G.stage.resList()[0].about(0)`), /чуть больше, чем антивещества/);
 });
 
 test('эпоха 3: цепочка b — в задании всегда', () => {

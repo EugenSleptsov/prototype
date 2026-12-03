@@ -15,28 +15,28 @@ const toEpoch = (i, storage, pre = '') => {
   return g;
 };
 // кадр-пауза знания (впервые в жизни) идёт раньше — лента главы ждёт в очереди; паузу закрываем кликом
-const ribbon = g => { for (let k = 0; k < 60 * 8; k++) { g.step(1); g.ev('if (Cine.stop) { Cine.t = 1; Cine.skip(); }'); if (g.ev('Cine.on && Cine.free && /Глава/.test(document.getElementById("cinein").innerHTML)')) return html(g); } return ''; };
+const ribbon = g => { for (let k = 0; k < 60 * 8; k++) { g.step(1); if (g.ev('Cine.on && /Глава/.test(document.getElementById("cinein").innerHTML)')) return html(g); g.ev('if (Cine.stop) { Cine.t = 1; Cine.skip(); }'); } return ''; };
 
 // урок 97: на экране шесть глав — эпоха 1 это главы 1–3 (Свет, Лептоны, Глюоны), эпохи 2–4 — главы 4–6; в коде части 7–9
 for (const [i, ch, name, n] of [[1, 7, 'Масса', 4], [2, 8, 'Распады', 5], [3, 9, 'Аннигиляция', 6]]) {
-  test(`глава ${n} «${name}»: эпоха ${i + 1} — лента после плашки эпохи, без паузы; шапка «УРОВЕНЬ 1 · ГЛАВА ${n} ИЗ 6»; в новом забеге снова полная, в том же — короткая`, () => {
+  test(`глава ${n} «${name}»: эпоха ${i + 1} — лента после плашки эпохи, с паузой, всегда (автор 03.12, урок 175); точки глав; шапка «УРОВЕНЬ 1 · ГЛАВА ${n} ИЗ 6»`, () => {
     const g = toEpoch(i);
     assert.equal(g.ev('G.stage.chapOf()'), ch);
     g.step(60 * 2);
     assert.equal(g.ev('G.stage.chap') < ch, true, 'пока идёт плашка эпохи — ленты главы нет');
     const h = ribbon(g);
     assert.match(h, new RegExp(`Глава ${n} из 6`)); assert.match(h, new RegExp(name));
-    assert.equal(g.ev('Cine.stop'), false, 'лента не останавливает игру');
-    assert.equal(g.ev('Cine.dur'), 6.5, 'впервые — дольше');
+    assert.equal(g.ev('Cine.stop'), true, 'лента главы держит паузу');
+    assert.match(h, /class="chn"/, 'точки глав'); assert.match(h, /✓/, 'прошлая глава пройдена');
     assert.equal(g.ev(`Known.has('chap:${ch}')`), true);
     // новый забег (то же хранилище): обучение на забег — лента снова полная (урок 66)
     const g2 = toEpoch(i, Object.fromEntries(g.store));
     assert.match(ribbon(g2), new RegExp(`Глава ${n} из 6`));
-    assert.equal(g2.ev('Cine.dur'), 6.5, 'новый забег — снова полная');
+    assert.equal(g2.ev('Cine.stop'), true, 'новый забег — снова пауза');
     // в этом забеге глава уже была — коротко
     const g3 = toEpoch(i, undefined, `Known.add('chap:${ch}')`);
     assert.match(ribbon(g3), new RegExp(`Глава ${n} из 6`));
-    assert.equal(g3.ev('Cine.dur'), 3, 'знакомая в забеге глава — коротко');
+    assert.equal(g3.ev('Cine.stop'), true, 'и знакомая — с паузой');
   });
 }
 

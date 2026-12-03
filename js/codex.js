@@ -236,7 +236,7 @@ function smRecipe(k, full) {
   if (k === 'ph') return 'раскачать поле рогаткой: трение становится светом';
   if (k === 'g') return 'γ + γ · 4 ⚡: третья струя';
   if (k === 'W') return 'γ + γ · 4 ⚡, после поля Хиггса';
-  if (k === 'Z') return 'частица + античастица в поле, отпустить в золотой полосе';
+  if (k === 'Z') return 'частица + античастица: держать и отпустить, когда шкала в золотой полосе';
   if (SM[k].kind === 'nu') return 'ударом не создать: только в распадах';
   for (const kd in MATRIX) { const i = MATRIX[kd].indexOf(k); if (i >= 0) return `${PAIR_N[kd]} · ${full || (SM[k].gen ?? 0) < 2 ? `${i + 1} ⚡` : 'силу удара подбери'}${k === 'H' ? ', после поля Хиггса' : ''}`; }
   return '';
@@ -435,10 +435,25 @@ function showScene(html, dur = SCENE_T, slow = 0) {
   el.style.top = ''; el.innerHTML = html; el.style.opacity = 1; cardT = dur; sceneAbove(el);
   if (slow) G.slowT = Math.max(G.slowT || 0, slow);
 }
+// Закон сформирован: сцена стоит, пока игрок не закроет крестиком, игра идёт (игрок 03.12, урок 174: «либо продлить, либо
+// показывать, пока не нажат крестик, но игру не паузируем»). Новый закон сменяет прежнюю сцену, новый уровень её снимает
+const LawPop = {
+  on: false, /** @type {Stage | null} */ of: null,
+  /** @param {string} html */
+  show(html) {
+    const el = byId('law'); this.on = true; this.of = G.stage;
+    el.innerHTML = html + '<button class="lx" aria-label="Закрыть" title="Закрыть">✕</button>'; el.style.display = 'block'; sceneAbove(el);
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    el.onclick = e => { if (/** @type {HTMLElement} */ (e.target).closest('.lx')) this.close(); };
+  },
+  close() { if (!this.on) return; this.on = false; byId('law').style.display = 'none'; },
+  tick() { if (!this.on) return; if (this.of !== G.stage || G.ended) this.close(); else sceneAbove(byId('law')); },
+};
 // сцена — сразу над лавкой (её высота разная: ПК, телефон, свёрнута), чтобы не закрывать детектор
 function sceneAbove(el) {
   const r = document.getElementById('shop').getBoundingClientRect();
-  el.style.bottom = r.height > 0 && r.top > G.H * .5 ? Math.round(G.H - r.top + 10) + 'px' : '';
+  const lw = byId('law'), h = el !== lw && LawPop.on && G.W <= 700 ? lw.offsetHeight + 8 : 0; // на узком экране сцена открытия — над сценой закона
+  el.style.bottom = r.height > 0 && r.top > G.H * .5 ? Math.round(G.H - r.top + 10 + h) + 'px' : h ? 150 + h + 'px' : '';
 }
 // Кадр-пауза для важного знания (как в кино): время стоит, сверху и снизу наезжают чёрные полосы,
 // поперёк экрана — тёмная лента с открытием, вокруг детектора — светлое пятно (на него и смотреть).
@@ -458,8 +473,17 @@ const EXAM_U = { shower: 'γ', white: 'троек', front: '✦', cascade: '✦'
 function examHtml(head, name, line, key) {
   const b = key ? LB.best(key) : null;
   const rec = key ? (b ? `твой рекорд: ${b.s} ${EXAM_U[key] || ''}` : 'первая попытка: рекорда ещё нет') : '';
-  return `<div class="exam"><div class="exk">Проверка</div><div class="ck">${head}</div><div class="cn">${name}</div><div class="cp">${line}</div>` +
+  return `<div class="exam"><div class="exk">Проверка</div><div class="ck">${head}</div><div class="cn">${name}</div><div class="cp">${symHtml(line)}</div>` +
     (rec ? `<div class="exr">${rec.trim()}</div>` : '') + '</div>';
+}
+// Лента главы — всегда пауза, и в знакомом забеге (автор 03.12, урок 174: «вот такие есть ГЛАВА, надо обязательно паузу
+// показывать»). Сверху — сколько глав пройдено; новая глава называет пройденную (игрок: «между главами нет отклика»).
+// exam — ключ рекорда финала ('' — без рекорда), null — обычная глава; was — имя пройденной главы ('' — та же глава)
+/** @param {number} n @param {number} N @param {string} sub @param {{ n: string, line: string }} C @param {string | null} exam @param {string} [was] */
+function chapCine(n, N, sub, C, exam, was = '') {
+  const dots = `<div class="chn">${Array.from({ length: N }, (_, i) => `<i class="${i + 1 < n ? 'was' : i + 1 === n ? 'on' : ''}">${i + 1 < n ? '✓' : i + 1}</i>`).join('')}</div>`;
+  const ok = was ? `<div class="chok">✓ ${was}</div>` : '', head = `Глава ${n} из ${N}${sub}`;
+  Cine.show(ok + dots + (exam !== null ? examHtml(head, C.n, C.line, exam) : `<div class="ck">${head}</div><div class="cn">${C.n}</div><div class="cp">${symHtml(C.line)}</div>`), CH_T + 2);
 }
 const Cine = {
   on: false, free: false, t: 0, dur: 0, slow: 0, k: '', /** @type {{html: string, dur: number, slow: number, free: boolean, of: Stage}[]} */ q: [],
@@ -514,13 +538,13 @@ function showCard(k, first, extra, rx) {
   // впервые в жизни: первый свет и поле Хиггса — кадр-пауза на весь экран; остальное — сцена без остановки (с замедлением)
   if (first && !CINE_K.has(k)) {
     showScene(`<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
+      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${symHtml(SM_PLAIN[k] || SM_FACT[k])}</div>` +
       (extra ? `<div class="cg">${extra}</div>` : ''), 6, SCENE_SLOW);
     return;
   }
   if (first) { // снял — сначала мир живёт BEAT_T с (игрок видит снимок), потом пауза (урок 96)
     const html = `<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
+      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${symHtml(SM_PLAIN[k] || SM_FACT[k])}</div>` +
       (extra ? `<div class="cg">${extra}</div>` : '');
     Beat.after(() => Cine.show(html, 6.5, SCENE_SLOW));
     return;
@@ -528,7 +552,7 @@ function showCard(k, first, extra, rx) {
   // открытие в забеге — сцена: «это с тем столкнулось — появилось вот это» и одна строка простыми словами
   if (rx) {
     showScene(`<div class="ck">${first ? 'Новое открытие' : 'Открыто в этом забеге'}</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${SM_PLAIN[k] || SM_FACT[k]}</div>` +
+      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${symHtml(SM_PLAIN[k] || SM_FACT[k])}</div>` +
       (extra ? `<div class="cg">${extra}</div>` : ''), extra ? SCENE_T : 3.2);
     return;
   }

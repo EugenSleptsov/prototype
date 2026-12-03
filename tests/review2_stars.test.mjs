@@ -153,19 +153,19 @@ test('ревью-2 №8а: тяжёлая — горячо, но цейтнот 
   assert.equal(g.ev('G.stage.phase'), 'gas'); assert.equal(g.ev('G.stage.starN'), 1);
 });
 
-test('ревью-2 №8а: время видно — весы показывают срок жизни массы, внизу — «сверхновая через …», за 20 с — предупреждение', () => {
+test('ревью-2 №8а: время видно — весы показывают срок жизни массы, внизу — «взрыв через …», за 20 с — предупреждение', () => {
   const g = toStars();
   g.ev(`globalThis.__lbl = []; const L0 = label; label = (t, ...a) => { __lbl.push(String(t)); return L0(t, ...a); }`);
   // весы: комок у верха полосы — тяжёлая, «живёт 1:15»
   g.ev(`(() => { const S = G.stage; S.well = { x: P.x, y: P.y }; S.near = S.hi; S.drawGauge(1); })()`);
   assert.ok(g.ev(`__lbl.some(t => t === 'тяжёлая: горячо, но живёт ' + fmtClock(ST_LIFE[1]))`), g.ev('__lbl.join(" | ")'));
   g.ev(`__lbl.length = 0; (() => { const S = G.stage; S.near = S.lo; S.drawGauge(1); })()`);
-  assert.ok(g.ev(`__lbl.some(t => t === 'лёгкая: живёт ' + fmtClock(ST_LIFE[0]) + ', но кислород трудно')`));
+  assert.ok(g.ev(`__lbl.some(t => t === 'лёгкая: живёт ' + fmtClock(ST_LIFE[0]) + ', но кислород сделать трудно')`));
   g.ev(`G.stage.well = null; ${IGN(1, .25)}; __lbl.length = 0; G.stage.overlay(1)`);
-  assert.ok(g.ev(`__lbl.some(t => t === 'звезда 100 M☉ · сверхновая через ' + fmtClock(ST_LIFE[1]))`), g.ev('__lbl.join(" | ")'));
+  assert.ok(g.ev(`__lbl.some(t => t === 'звезда массой 100 · взрыв через ' + fmtClock(ST_LIFE[1]))`), g.ev('__lbl.join(" | ")'));
   g.ev('G.stage.clock = G.stage.ignAt + ST_LIFE[1] - 19.5'); g.step(1);
   assert.ok(g.ev(`G.stage.floats.some(f => /звезде осталось 20 с/.test(f.txt))`), 'предупреждение');
   g.ev('__lbl.length = 0; G.stage.overlay(1)');
-  assert.ok(g.ev(`__lbl.some(t => t === 'звезда 100 M☉ · сверхновая через 0:19')`));
+  assert.ok(g.ev(`__lbl.some(t => t === 'звезда массой 100 · взрыв через 0:19')`));
   g.step(30, true); // отрисовка с полоской горючего — без ошибок
 });

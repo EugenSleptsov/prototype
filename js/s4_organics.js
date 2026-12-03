@@ -44,7 +44,7 @@ const ruN = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; re
 
 const Orgs = {
   key: 'organics', name: 'Органика', bg: [6, 30, 30], sling: true,
-  controls: 'Букву в остов со светлой дуги: нуклеотид · мимо дуги: кривой · тянуть: карта',
+  controls: 'Букву в остов в светлую дугу: нуклеотид · мимо дуги: кривой · тянуть: карта',
   gest() { return { obj: 'буква или остов: оттянуть, отпустить', empty: 'тянуть: карта' }; },
 
   enter(prev) {
@@ -104,11 +104,11 @@ const Orgs = {
     a.dead = o.dead = true; const n = this.addNt(l, x, y); a.into = o.into = n; // кадр о части — на нуклеотиде (урок 127)
     n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
-    if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: бей со светлой дуги`, [255, 170, 110], 13); } else this.st.crookAuto++; }
+    if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: целься в светлую дугу`, [255, 170, 110], 13); } else this.st.crookAuto++; }
     else if (me) {
       const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += S_KN; Tips.did('organics:nt:' + l); Tips.did('organics:nt');
       this.float(x, y - 1.5, fresh ? `нуклеотид ${l}: новая буква` : `нуклеотид ${l} · +${S_KN} ✦`, NT[l], 13);
-      this.spot(n, 'Нуклеотид', 'основание, сахар и фосфат вместе. Из нуклеотидов потом сложатся цепочки РНК');
+      this.spot(n, 'Нуклеотид', 'буква, севшая на остов. Набери их побольше, пока лужа не застыла: дальше из них вырастут цепочки');
     } else this.st.ntAuto++;
     return n;
   },
@@ -207,8 +207,8 @@ const Orgs = {
     const live = act && G.started;
     this.t += dt;
     if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; }
-    if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot(this.near(), 'Основания и остовы', 'основания A, U, G, C сами не сцепляются. Брось букву в остов, сахар с фосфатом, со светлой дуги: выйдет нуклеотид'); }
-    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой тоже нуклеотид, но в цепочке РНК он даст слабое звено. Итог бульона считает ровные и кривые отдельно'); } }
+    if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot(this.near(), 'Основания и остовы', 'буквы A, U, G, C сами не сцепляются, им нужен остов. Брось букву прямо в светлую дугу остова: выйдет нуклеотид'); }
+    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'буква села мимо светлой дуги. Кривой тоже в счёт, но он слабее. В итоге ровные и кривые посчитают отдельно'); } }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (this.doneAt !== null) { // застыл: ничего не движется, итог на экране; клик — дальше
@@ -279,7 +279,7 @@ const Orgs = {
   shopItems() {
     if (this.doneAt !== null) return [];
     const L = [];
-    if (!this.res.has('self') && this.made.size > 0) L.push({ k: 'self', ic: '♻', name: 'Самосборка', about: 'лужа соединяет буквы с остовами сама: те буквы, что собрал ты, вслепую, половина кривые', c: S_COST[0] });
+    if (!this.res.has('self') && this.made.size > 0) L.push({ k: 'self', ic: '♻', name: 'Самосборка', about: 'лужа сама собирает те буквы, что уже собрал ты, но вслепую: половина кривые', c: S_COST[0] });
     // «Сахар» — когда букв без остовов много; появился — не пропадает
     if (!this.res.has('sugar') && this.made.size > 0 && (this.sugarSeen || (this.sugarSeen = this.sugarGap() >= O_SUGAR_GAP))) L.push({ k: 'sugar', ic: '⬠', name: 'Сахар', about: 'Вселенная варит недостающие остовы, дугой к букве: с ними всё выходит ровно', c: S_COST[1] });
     return L;
@@ -307,10 +307,10 @@ const Orgs = {
   steps() {
     const c = this.count();
     return [
-      { t: 'Собрать нуклеотид: букву в остов', h: 'оттяни букву, отпусти в остов со светлой дуги', s: 'первый нуклеотид', d: this.st.ntHand + this.st.crook > 0 },
-      { t: 'Все четыре буквы: A, U, G, C', h: 'каждую букву собери сам, ровно: со светлой дуги', p: [this.made.size, 4], s: 'четыре буквы', d: this.made.size >= 4 },
+      { t: 'Собрать нуклеотид: букву в остов', h: 'оттяни букву и отпусти в светлую дугу остова', s: 'первый нуклеотид', d: this.st.ntHand + this.st.crook > 0 },
+      { t: 'Все четыре буквы: A, U, G, C', h: 'каждую букву собери сам и ровно: прямо в светлую дугу', p: [this.made.size, 4], s: 'четыре буквы', d: this.made.size >= 4 },
       { t: 'Сформировать закон «Самосборка»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'}: «Самосборка»`, s: 'закон самосборки', d: this.res.has('self') },
-      { t: `Ровных рогаткой: ${S_HAND}`, h: 'бей со светлой дуги: ровные нужны матрицам', p: [Math.min(this.st.ntHand, S_HAND), S_HAND], s: 'ровная рука', d: this.st.ntHand >= S_HAND },
+      { t: `Ровных рогаткой: ${S_HAND}`, h: 'целься в светлую дугу: ровные крепче кривых', p: [Math.min(this.st.ntHand, S_HAND), S_HAND], s: 'ровная рука', d: this.st.ntHand >= S_HAND },
       { t: `Нуклеотидов в бульоне: ${S_POOL_N}`, h: 'рогатка, «Самосборка» и «Сахар»: пока бульон не застыл', p: [Math.min(c.done, S_POOL_N), S_POOL_N], s: 'полный бульон', d: c.done >= S_POOL_N },
     ];
   },
@@ -320,7 +320,7 @@ const Orgs = {
       { t: `${2 * S_HAND} ровных рогаткой`, ok: () => this.st.ntHand >= 2 * S_HAND },
       { t: 'кривых не больше четверти', ok: () => { const f = end(); return !!f && f.done >= 20 && f.crn * 4 <= f.done; } },
       { t: 'каждой буквы по 10 ровных', ok: () => { const c = this.count(); return NT_L.every(l => c.nt[l] >= 10); } },
-      { t: 'остаток бульона меньше половины', ok: () => { const f = end(); return !!f && f.done >= 20 && f.rest < .5; } },
+      { t: 'лишних частей вдвое меньше, чем нуклеотидов', ok: () => { const f = end(); return !!f && f.done >= 20 && f.rest < .5; } },
     ];
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 4, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
@@ -387,7 +387,7 @@ const Orgs = {
     if (!o || !Tips.ok(this.made.size < 4 ? 'organics:nt:' + o.l : 'organics:nt')) return; // своя на каждую букву: две первые не гасят остальные (урок 142)
     const to = Pin.get('org:s', q => this.n.includes(q) && this.idle(q), () => near(this.n.filter(q => this.idle(q) && q.k === 's' && !(q.res && q.res.fly)), o.x, o.y));
     const [sx, sy] = W2S(o.x, o.y); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * al, 2);
-    tipLine(this.made.size < 4 ? `собери ${NT_L.filter(l => !this.made.has(l)).join(', ')}: букву в кольце брось в остов со светлой дуги` : 'букву в кольце брось в остов со светлой дуги', al);
+    tipLine(this.made.size < 4 ? `собери ${NT_L.filter(l => !this.made.has(l)).join(', ')}: букву в кольце брось в светлую дугу остова` : 'букву в кольце брось в светлую дугу остова', al);
     if (to) { const [tx, ty] = W2S(to.x, to.y); if (onScreen(tx, ty, 0)) ghostSling(sx, sy, tx, ty, al); }
   },
   // «Во Вселенной»: ровные нуклеотиды по буквам и кривые
@@ -415,7 +415,7 @@ const Orgs = {
       ctx.fillStyle = rgb([150, 205, 255], .85 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * clamp(r / this.life, 0, 1), 4);
     }
     if (this.doneAt !== null && !G.prev) this.drawFrozen(al);
-    hudBanner(this.banner, 'УРОВЕНЬ 7 · 4 миллиарда лет назад', 'Органика', 'собрать нуклеотиды, пока бульон не застыл', al, 'молекулы → нуклеотиды → мир РНК');
+    hudBanner(this.banner, 'УРОВЕНЬ 7 · лужа на молодой планете у новой звезды', 'Органика', 'собрать нуклеотиды, пока бульон не застыл', al, 'молекулы → буквы → нуклеотиды');
     ctx.globalAlpha = 1;
   },
   // итог застывшего бульона посреди экрана: сколько нуклеотидов, ровные и кривые по буквам, остаток
@@ -440,7 +440,7 @@ const Orgs = {
       const tw = ctx.measureText(String(f.nt[l])).width; ctx.fillStyle = rgb([255, 170, 110], a); ctx.fillText(f.cr[l] ? `+${f.cr[l]} ${ruN(f.cr[l], 'кривой', 'кривых', 'кривых')}` : '', bx + bw + 12 + tw, y);
     });
     label(`остаток: ${f.left} ${ruN(f.left, 'часть', 'части', 'частей')}, ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`, G.W / 2, y0 + 194, 12, [200, 210, 220], .9 * a, 700);
-    label(this.failed ? `нет букв: ${NT_L.filter(l => !f.nt[l] && !f.cr[l]).join(', ')}. Матрицам нужны все четыре` : 'это сырьё для мира РНК', G.W / 2, y0 + 216, 12, this.failed ? [255, 180, 140] : [140, 235, 170], .9 * a, 700);
+    label(this.failed ? `нет букв: ${NT_L.filter(l => !f.nt[l] && !f.cr[l]).join(', ')}. Дальше нужны все четыре` : 'из них дальше вырастут цепочки', G.W / 2, y0 + 216, 12, this.failed ? [255, 180, 140] : [140, 235, 170], .9 * a, 700);
     if (this.iceT > 1.5) label(isTouch() ? 'коснись: дальше' : 'клик: дальше', G.W / 2, y0 + 238, 11, [170, 185, 200], .7 * a, 600);
   },
   showCodex() { return false; },

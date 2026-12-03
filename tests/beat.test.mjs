@@ -50,7 +50,7 @@ test('пауза после успеха: первый закон — кадр �
 
 test('пауза после успеха: под паузой мир стоит — и отсчёт тоже; сменился уровень — отложенное снимается', () => {
   const g = loadGame();
-  g.ev(PREP.start);
+  g.ev(PREP.start); g.ev('Spot.clear()'); // «Зачем качать поле» (урок 174) держит мир
   g.ev(`globalThis.__n = 0; Beat.after(() => __n++)`);
   g.ev('G.paused = true'); g.play(60 * 5); g.ev('G.paused = false');
   assert.equal(g.ev('__n'), 0, 'на паузе не сработало');

@@ -54,13 +54,13 @@ test('№9: после лупа закон не платит в облаке, в
   assert.match(g.ev('G.stage.hud().sub'), /с пеплом/);
 });
 
-test('№7: в недрах — стоп-кадры «Звезда горит», «Тройная альфа», «Цикл CNO»', () => {
+test('№7: в недрах — стоп-кадры «Звезда горит», «Три гелия», «Путь к азоту»', () => {
   const g = toStars();
   g.ev(IGN(.5));
   g.ev(`(() => { const S = G.stage; const a = S.mk(2, 2, P.x, P.y), b = S.mk(2, 2, P.x + 1, P.y); a.age = b.age = 9; S.collide(a, b, (S.vBar(a, b) + S.vMax(a, b)) / 2, 'hand');
     const c = S.mk(6, 6, P.x + 3, P.y), p = S.mk(1, 0, P.x + 4, P.y); c.age = p.age = 9; S.collide(p, c, (S.vBar(p, c) + S.vMax(p, c)) / 2, 'hand'); })()`);
   const q = g.ev('Spot.q.map(s => s.txt).concat(Spot.on ? [Spot.txt] : [])');
-  for (const t of ['Звезда горит', 'Тройная альфа', 'Цикл CNO']) assert.ok(q.includes(t), `${t}: ${q.join()}`);
+  for (const t of ['Звезда горит', 'Три гелия', 'Путь к азоту']) assert.ok(q.includes(t), `${t}: ${q.join()}`);
 });
 
 test('№11: «?» возвращает показ броска в недрах (он — до первого броска)', () => {

@@ -18,6 +18,7 @@ test('страница, забег, уровень, шаг и стоп-кадр:
   const lv = evs(g, 'level'); assert.equal(lv.length, 1); assert.equal(lv[0].lvl, 'particles'); assert.equal(lv[0].d.how, 'start');
   // школа жестов: первое нажатие — поле проявилось; пропуск — на каком жесте
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1);
+  g.step(1); g.ev('Cine.t = 1; Cine.skip()'); // экран «Зачем она»
   g.play(150); // стоп-кадр «Круг: это ты»
   assert.ok(g.ev('Spot.on'));
   g.ev('Spot.t = 2.4; Spot.skip()');

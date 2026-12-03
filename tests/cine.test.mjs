@@ -64,23 +64,24 @@ test('кадр-пауза: начало нового уровня — один �
   assert.equal(g.ev('Cine.stop'), false, 'лента без паузы: игра идёт');
   assert.equal(g.ev('Cine.tick(.1)'), false);
   assert.match(html(g), /class="on">Адроны/, 'на пути подсвечен текущий уровень');
-  assert.match(html(g), /без них не будет ядер/);
+  assert.match(html(g), /поодиночке кварки не уцелеют/);
   g.ev('Cine.tick(99)');
   g.step(30, true);
   assert.ok(!g.ev('Cine.on') || !/class="on">Адроны/.test(html(g)), 'заголовок уровня не повторяется');
   if (g.ev('Cine.on')) assert.match(html(g), /Глава 1 из 6/, 'за ним — лента первой главы «Адронов» (нумерация — своя у уровня)');
 });
 
-test('кадр-пауза: закон глюонов — пауза с тем, что теперь сталкивать: g + γ и g + g', () => {
+test('закон глюонов: окно до крестика с тем, что теперь сталкивать: g + γ и g + g', () => {
   const g = lit({ protoCodex: JSON.stringify(['ph', 'g']) });
   g.ev(`Codex.see('ph'); G.stage.kn += 500; G.stage.buy(G.stage.shopItems().findIndex(it => it.r && it.r.k === 'ph')); Cine.clear(); Cine.tick(99)`);
   g.ev(`Codex.see('g'); Cine.clear(); Cine.tick(99); document.getElementById('card').style.opacity = 0`);
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.r && it.r.k === 'g'))`);
-  assert.equal(g.ev('Cine.on'), true, 'закон глюонов — важное знание');
-  assert.equal(g.ev('Cine.stop'), false, '…но лентой без паузы');
-  const h = html(g);
+  assert.equal(g.ev('LawPop.on'), true, 'закон глюонов — окно до крестика (урок 174)');
+  assert.equal(g.ev('Cine.stop'), false, '…игра идёт');
+  const h = g.ev(`document.getElementById('law').innerHTML`);
   assert.match(h, /Закон сформирован/);
   assert.match(h, /Их можно сталкивать с фотонами и друг с другом/);
+  g.step(60 * 30); assert.equal(g.ev('LawPop.on'), true, 'само не уходит');
   assert.equal((h.match(/class="rx"/g) || []).length, 3, 'значок закона и две схемы');
   assert.match(h, />γ<\/span><i>\+<\/i><span class="cs boson">g</, 'g + γ');
   assert.match(h, />g<\/span><i>\+<\/i><span class="cs boson">g</, 'g + g');

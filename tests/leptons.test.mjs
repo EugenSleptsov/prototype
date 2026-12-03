@@ -12,8 +12,8 @@ const lit = () => {
 };
 // купить закон k; вернуть html сцены, если она встала в очередь
 const buy = (g, k) => g.ev(`(() => { const S = G.stage, it = S.shopItems(), i = it.findIndex(x => x.r && x.r.k === '${k}'); if (i < 0) return null;
-  let html = ''; const sh = Cine.show; Cine.show = function (h, ...r) { html += h; return sh.call(this, h, ...r); };
-  S.buy(i); Cine.show = sh; Cine.clear(); Cine.tick(99); return html; })()`);
+  let html = ''; const sh = LawPop.show; LawPop.show = function (h, ...r) { html += h; return sh.call(this, h, ...r); };
+  S.buy(i); LawPop.show = sh; Cine.clear(); Cine.tick(99); return html; })()`);
 const names = g => g.ev(`G.stage.resList().map(r => r.name).join(' | ')`);
 
 test('лептоны: в лавке — «Лептоны I, II, III» по лестнице, как кварки', () => {

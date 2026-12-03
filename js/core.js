@@ -325,12 +325,12 @@ function ghostSweep(cx, cy, al = 1) {
 }
 // значки жеста над строкой подсказки: hold, release, click, move; holdrel — «зажми → отпусти» по очереди
 // (на телефоне — без значков: мышь там не к месту; показывает курсор-палец)
-/** @param {string} kind @param {number} x @param {number} y — центр строки @param {boolean} [hot] для holdrel: сейчас «зажми» */
-function hintIcons(kind, x, y, hot) {
+/** @param {string} kind @param {number} x @param {number} y — центр строки @param {boolean} [hot] для holdrel: сейчас «зажми» @param {number} [h] высота значка */
+function hintIcons(kind, x, y, hot, h = 30) {
   if (!kind || kind === 'shop' || isTouch()) return;
-  const yy = y - 30, pul = .8 + .2 * Math.sin(G.T * 6);
-  if (kind === 'holdrel') { const on = hot ?? (G.T % 1.6) < .9; gestDraw('hold', x - 22, yy, 30, on ? 1 : .35); gestDraw('release', x + 22, yy, 30, on ? .35 : 1); }
-  else gestDraw(/** @type {'hold' | 'release' | 'click' | 'move'} */ (kind), x, yy, 30, pul);
+  const yy = y - h / 2 - 15, dx = h * .74, pul = .8 + .2 * Math.sin(G.T * 6);
+  if (kind === 'holdrel') { const on = hot ?? (G.T % 1.6) < .9; gestDraw('hold', x - dx, yy, h, on ? 1 : .35); gestDraw('release', x + dx, yy, h, on ? .35 : 1); }
+  else gestDraw(/** @type {'hold' | 'release' | 'click' | 'move'} */ (kind), x, yy, h, pul);
 }
 // ---------- лавка: покупка появляется через LATE с после того, как её условия сложились, и проступает (автор 02.12, урок 143) ----------
 // Общий слой над renderShop всех уровней: сама лавка (shopItems, buy) не знает о задержке, прячется только кнопка.
@@ -399,7 +399,7 @@ function pointAt(el, fromX, fromY) {
 // не сделал шаг, на котором их показали; потом — «усвоено» на всю жизнь имени (`learnt:<уровень>:…`). «?» забывает усвоенное уровня
 /** @param {string} k */
 const learntK = k => 'learnt:' + (G.stage ? G.stage.key : '') + ':' + k;
-const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - 88, 24, 30] });
+const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - Math.min(176, G.W / 2 - 4) * .73, 26, 30] });
 // строка остатка над лавкой («сверхновая через», «облако сожмётся через», «остынет через»): часы сверху идут вперёд,
 // поэтому стоп-кадр про остаток показывает сюда (REVIEW_FABLE_5, «Звёзды» №2, «Молекулы» №3, «Ядра» №3)
 const REST_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2, aboveShop() - 2, Math.min(140, G.W * .3)] });
@@ -485,7 +485,7 @@ const Spot = {
     const [x, y, Re] = pt, a = smooth(0, .25, this.t), R = Math.max(34, Re || Math.min(this.r * cam.z, Math.min(G.W, G.H) * .32)); // мировое пятно — не больше трети экрана (³¹P было 468 px на 800×600, урок 127)
     // объяснение — с переносом по ширине экрана (на телефоне длинная строка уходила за край, REVIEW_NEON_4 «Атомы» №9);
     // строк больше одной — блок текста выше
-    const wrap = (/** @type {number} */ w) => this.sub.split('\n').flatMap(s => s ? wrapText(s, 15, 700, w) : ['']);
+    const wrap = (/** @type {number} */ w) => symText(this.sub).split('\n').flatMap(s => s ? wrapText(s, 15, 700, w) : ['']);
     let L = wrap(Math.min(G.W - 24, 620)), ex = 19 * (L.length - 1);
     // темнота вокруг, светлое пятно на цели
     ctx.save(); ctx.globalAlpha = .55 * a; ctx.fillStyle = '#04060d';
@@ -519,7 +519,7 @@ const Spot = {
       ctx.lineTo(ax1 - Math.cos(an - .45) * 16, ay1 - Math.sin(an - .45) * 16); ctx.lineTo(ax1 - Math.cos(an + .45) * 16, ay1 - Math.sin(an + .45) * 16); ctx.fill();
     }
     label(this.txt, tx, ty - 9, 22, [255, 255, 255], a, 800);
-    L.forEach((s, i) => label(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
+    L.forEach((s, i) => labelR(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
     // ждёт игрока: закрыть — только кнопкой ✕ у заголовка (появляется, когда снять уже можно)
     const xr = 18, xx = clamp(tx + hw + 6, xr + 6, G.W - xr - 6), xy = clamp(ty - 14, xr + 6, G.H - xr - 6), xa = smooth(.4, .7, this.t);
     this.xb = xa > .5 ? [xx, xy, xr] : null;
@@ -582,7 +582,7 @@ const FLY_C = /** @type {RGB} */ ([255, 215, 110]);
 const Fly = {
   /** @type {Spark[]} */ q: [],
   /** @type {Stage | null} */ of: null,
-  tx: 0, ty: 0, seen: -9, pulse: -9, lag: 0,
+  tx: 0, ty: 0, seen: -9, pulse: -9, lag: 0, got: 0, gotT: -9, // got — сколько прилетело подряд: «+N» у счётчика
   /** надпись в мире: «+N ✦» в тексте — искры от неё @param {number} wx @param {number} wy @param {string} txt */
   from(wx, wy, txt) { const m = /\+(\d+(?:[.,]\d+)?) ✦/.exec(txt); if (m) this.atW(wx, wy, +m[1].replace(',', '.')); },
   /** без надписи: рутинный доход (пойманный свет, вспышка, закон) — только искры @param {number} wx @param {number} wy @param {number} v */
@@ -592,21 +592,26 @@ const Fly = {
   /** @param {number} sx @param {number} sy @param {number} v */
   add(sx, sy, v) {
     if (!(v > 0) || G.T - this.seen > .5 || this.of !== G.stage || this.q.length > 60) return;
-    const n = Math.min(5, Math.max(1, Math.round(Math.sqrt(v * 1.5))));
+    const n = Math.min(6, Math.max(1, Math.round(Math.sqrt(v * 1.5))));
     const dx = this.tx - sx, dy = this.ty - sy, L = Math.hypot(dx, dy) || 1, bend = (Math.random() < .5 ? -1 : 1);
     for (let i = 0; i < n; i++) {
       const s = bend * (.18 + Math.random() * .22) * L; // дуга вбок, у каждой искры своя
       this.q.push({ x: sx + (Math.random() - .5) * 12, y: sy + (Math.random() - .5) * 8,
-        cx: (sx + this.tx) / 2 - dy / L * s, cy: (sy + this.ty) / 2 + dx / L * s, t: -i * .07, d: .7 + Math.random() * .2 + Math.min(.3, L / 3000), v: v / n });
+        cx: (sx + this.tx) / 2 - dy / L * s, cy: (sy + this.ty) / 2 + dx / L * s, t: -i * .07, d: .95 + Math.random() * .2 + Math.min(.35, L / 3000), v: v / n });
     }
     this.lag += v;
   },
   /** @param {number} dt */
   tick(dt) {
     if (this.of !== G.stage) { this.q = []; this.lag = 0; this.of = G.stage; }
-    for (const f of this.q) if ((f.t += dt) >= f.d) { this.lag -= f.v; this.pulse = G.T; }
+    for (const f of this.q) if ((f.t += dt) >= f.d) { this.lag -= f.v; if (G.T - this.gotT > 1.1) this.got = 0; this.got += f.v; this.pulse = this.gotT = G.T; this.first(); }
     this.q = this.q.filter(f => f.t < f.d);
     if (!this.q.length || this.lag < 0) this.lag = 0; // всё долетело — без накопленной погрешности
+  },
+  // первое знание в жизни долетело — стоп-кадр на счётчике: что это и почему важно (игрок 03.12, урок 174)
+  first() {
+    const S = /** @type {any} */ (G.stage); if (S.key !== 'particles' || Spot.had('Знания ✦')) return;
+    Spot.show({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'Знания ✦', 'это самое важное, что у тебя есть:\nвсё, что ты узнал о Вселенной.\nФотоны и открытия приносят знания,\nа за них ты дашь Вселенной законы');
   },
   /** что показать на счётчике: баланс без того, что ещё летит @param {number} b */
   shown(b) { return Math.max(0, Math.round(b - this.lag)); },
@@ -616,9 +621,11 @@ const Fly = {
     for (const f of this.q) {
       if (f.t < 0) continue;
       const k = smooth(0, 1, f.t / f.d), u = 1 - k, x = u * u * f.x + 2 * u * k * f.cx + k * k * this.tx, y = u * u * f.y + 2 * u * k * f.cy + k * k * this.ty;
-      const a = .8 * smooth(0, .12, f.t / f.d) * (1 - .4 * k);
-      glow(x, y, 7, FLY_C, .25 * a);
-      label('✦', x, y, 12 - 3 * k, FLY_C, a, 700);
+      const a = smooth(0, .12, f.t / f.d), k0 = smooth(0, 1, Math.max(0, f.t / f.d - .07)), u0 = 1 - k0;
+      const x0 = u0 * u0 * f.x + 2 * u0 * k0 * f.cx + k0 * k0 * this.tx, y0 = u0 * u0 * f.y + 2 * u0 * k0 * f.cy + k0 * k0 * this.ty;
+      line(x0, y0, x, y, FLY_C, .55 * a, 4); // крупнее и со следом (игрок 03.12, урок 174: «чтобы прямо заметил, что собирает»)
+      glow(x, y, 20, FLY_C, .45 * a);
+      label('✦', x, y, 26 - 6 * k, FLY_C, a, 800);
     }
   }
 };
@@ -629,23 +636,28 @@ const Fly = {
 function hudClock(alpha, left, leftCol, pts, chips) {
   const x = G.W / 2, y = 24;
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = 'rgba(10,9,18,.55)'; ctx.beginPath(); ctx.roundRect(x - 140, y - 17, 280, 34, 10); ctx.fill();
-  label(left, x - 88, y, 20, leftCol, 1, 700);
+  const hw = Math.min(176, G.W / 2 - 4), sx = hw * .73;
+  ctx.fillStyle = 'rgba(10,9,18,.55)'; ctx.beginPath(); ctx.roundRect(x - hw, y - 18, hw * 2, 40, 10); ctx.fill();
+  label(left, x - sx, y + 2, 20, leftCol, 1, 700);
   // ✦ в полёте ещё не на счётчике; долетела — счётчик чуть вспыхивает
   const shown = typeof pts === 'number' ? Fly.shown(pts) : pts, pl = 1 - smooth(0, .35, G.T - Fly.pulse), kt = `${shown} ✦`;
-  ctx.font = '700 18px system-ui,sans-serif'; Fly.at(x - 4 + ctx.measureText(kt).width / 2 - 7, y - 3);
-  if (pl > 0) glow(Fly.tx, Fly.ty, 16, FLY_C, .35 * pl);
-  label(kt, x - 4, y - 3, 18 + 1.5 * pl, [255, 215, 110], 1, 700);
-  label('знания', x - 4, y + 11, 9, [255, 215, 110], .75, 600); // ✦ — знания (их тратят), ⚡ — энергия детектора
-  label(fmtScore(G.score), x + 86, y - 3, 17, [235, 238, 250], 1, 800);
-  label('очки', x + 86, y + 11, 9, [190, 195, 215], .75, 600);
+  // знания — главное: золотая плашка, число крупно; прилетело — вспышка и «+N» (игрок 03.12, урок 174)
+  Fly.at(x, y - 1);
+  if (pl > 0) glow(x, y + 2, 60, FLY_C, .4 * pl);
+  ctx.fillStyle = rgb(FLY_C, .15 + .25 * pl); ctx.strokeStyle = rgb(FLY_C, .75 + .25 * pl); ctx.lineWidth = 1.5 + 1.5 * pl; ctx.beginPath(); ctx.roundRect(x - 54, y - 18, 108, 40, 10); ctx.fill(); ctx.stroke();
+  let kp = 24 * (1 + .25 * pl); ctx.font = `800 ${kp}px system-ui,sans-serif`; kp = Math.min(kp, kp * 96 / ctx.measureText(kt).width);
+  label(kt, x, y - 3, kp, [255, 225, 130], 1, 800);
+  label('ЗНАНИЯ', x, y + 15, 10, [255, 215, 110], .9, 800); // ✦ — знания (их тратят), ⚡ — энергия детектора
+  const gk = (G.T - Fly.gotT) / 1.1; if (Fly.got >= 1 && gk < 1) label(`+${Math.round(Fly.got)}`, x + 76, y - 2 - 8 * gk, 17, FLY_C, 1 - smooth(.5, 1, gk), 800);
+  label(fmtScore(G.score), x + sx, y - 3, 17, [235, 238, 250], 1, 800);
+  label('очки', x + sx, y + 13, 9, [190, 195, 215], .75, 600);
   ctx.font = '700 12px system-ui,sans-serif';
   const ws = chips.map(([t, d]) => ctx.measureText((d ? '✓ ' : '') + t).width + 18), gap = 6;
   let gx = x - (ws.reduce((s, w) => s + w, 0) + gap * (chips.length - 1)) / 2;
   chips.forEach(([t, d], i) => {
     ctx.fillStyle = d ? 'rgba(77,232,155,.25)' : 'rgba(255,255,255,.08)';
-    ctx.beginPath(); ctx.roundRect(gx, y + 24, ws[i], 22, 11); ctx.fill();
-    label((d ? '✓ ' : '') + t, gx + ws[i] / 2, y + 35.5, 12, d ? [160, 245, 200] : [235, 235, 245], d ? .95 : .85, 700);
+    ctx.beginPath(); ctx.roundRect(gx, y + 27, ws[i], 22, 11); ctx.fill();
+    label((d ? '✓ ' : '') + t, gx + ws[i] / 2, y + 38.5, 12, d ? [160, 245, 200] : [235, 235, 245], d ? .95 : .85, 700);
     gx += ws[i] + gap;
   });
   ctx.globalAlpha = 1;
@@ -699,6 +711,27 @@ function edgeArrows(pts, n, sc = 1) {
 }
 
 // ---------- задание и испытания ★ ----------
+// Значок частицы рядом с её именем (игрок 03.12, урок 174: «показывать [μ] рядом с названием мюон»): первое упоминание имени
+// в тексте получает метку [μ]; на холсте её рисует labelR плашкой, в разметке — symHtml тем же значком, что в кодексе
+const SYM_N = /** @type {[string, string, string][]} */ ([['антимюон', 'μ⁺', 'lepton'], ['антитау', 'τ⁺', 'lepton'], ['мюон', 'μ', 'lepton'], ['тау(?:-лептон)?', 'τ', 'lepton'], ['электрон', 'e⁻', 'lepton'], ['позитрон', 'e⁺', 'lepton'],
+  ['фотон', 'γ', 'boson'], ['глюон', 'g', 'boson'], ['бозон[а-я]* Хиггса', 'H', 'boson']]).map(([n, s, c]) => /** @type {[RegExp, string, string]} */ ([new RegExp(`(^|[^а-яёА-ЯЁ])(${n}(?:ами|ами|ов|ом|ам|ах|ы|а|у|е)?)(?![а-яёА-ЯЁ-])( ${s.charAt(0)}[⁻⁺]?(?![a-zA-Zа-яё]))?`, 'i'), s, c]));
+const SYM_K = /** @type {Record<string, string>} */ (Object.fromEntries(SYM_N.map(([, s, c]) => [s, c])));
+/** @param {string} t */
+function symText(t) { for (const [re, s] of SYM_N) t = t.replace(re, (_, a, w) => `${a}${w} [${s}]`); return t; }
+/** @param {string} t */
+const symHtml = t => symText(t).replace(/ \[([^\]]+)\]/g, (m, s) => SYM_K[s] ? `&nbsp;<span class="cs ${SYM_K[s]}">${s}</span>` : m);
+/** строка с метками [μ]: метка — плашкой @param {string} t @param {number} x @param {number} y @param {number} px @param {RGB} c @param {number} a @param {number | string} w @param {'left' | 'center'} [al] */
+function labelR(t, x, y, px, c, a, w, al = 'center') {
+  const P0 = t.split(/(\[[^\]\s]+\])/).filter(s => s); if (P0.length < 2) return al === 'left' ? labelL(t, x, y, px, c, a, Number(w)) : label(t, x, y, px, c, a, Number(w));
+  ctx.font = `${w} ${px}px system-ui,sans-serif`;
+  const tk = P0.map(s => { const k = /^\[(.+)\]$/.exec(s), s1 = k && SYM_K[k[1]] ? k[1] : ''; return { s: s1 || s, k: s1 ? SYM_K[s1] : '', w: ctx.measureText(s1 || s).width + (s1 ? 10 : 0) }; });
+  let cx = al === 'left' ? x : x - tk.reduce((n, p) => n + p.w, 0) / 2;
+  for (const p of tk) {
+    if (p.k) { ctx.globalAlpha = 1; ctx.fillStyle = rgb(KIND_C[p.k], .95 * a); ctx.beginPath(); ctx.roundRect(cx + 1, y - px * .62, p.w - 2, px * 1.24, 5); ctx.fill(); label(p.s, cx + p.w / 2, y, px * .95, [255, 255, 255], a, 800); }
+    else labelL(p.s, cx, y, px, c, a, Number(w));
+    cx += p.w; ctx.font = `${w} ${px}px system-ui,sans-serif`;
+  }
+}
 /** @param {string} t @param {number} px @param {number | string} weight @param {number} maxW @returns {string[]} */
 function wrapText(t, px, weight, maxW) {
   ctx.font = `${weight} ${px}px system-ui,sans-serif`;
@@ -869,33 +902,35 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   }
   y += 20;
   // текущий — раскрыт
-  const iw = W - pad * 2 - 30, tx = x0 + pad + 30;
+  const gs = cur && cur.g && !isTouch() ? cur.g.split(' ') : [], gw = gs.length * 44; // что нажать — мышью, а не только словами (игрок 03.12, урок 174)
+  const iw = W - pad * 2 - 30 - gw, tx = x0 + pad + 30;
   // задание сделано, «Проверка» ещё не встала: карточка говорит это и молчит о проверке: её экран сам всё скажет (уроки 143, 161)
   const SX = /** @type {any} */ (G.stage), soon = !!(cur && cur.ch && SX.examCh && SX.examCh(cur.ch) && SX.chap < cur.ch);
-  const title = wrapText(soon ? 'Задание выполнено' : cur ? cur.t : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
+  const title = wrapText(soon ? 'Задание выполнено' : cur ? symText(cur.t) : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
   // строка «как» — пока этот шаг ни разу не сделан: потом игрок знает сам (подсказок — к нулю)
   const [t1, t2] = cur && cur.ht || [HELP_T1, HELP_T2]; // шаг под часами — свои пороги
   const stuck = soon ? 0 : taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть
   if (cur && stuck >= t2) taskHelp(tk, cur);
   if (cur && open && tk.h1 !== tk.hk) { tk.h1 = tk.hk; Tel.ev('help1', { t: cur.t, stuck: telR(stuck) }); }
-  let hint = !soon && cur && cur.h && (open || !Known.has(stepKey(cur))) ? wrapText(cur.h, 15, 500, iw) : [];
+  let hint = !soon && cur && cur.h && (open || !Known.has(stepKey(cur))) ? wrapText(symText(cur.h), 15, 500, iw) : [];
   if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
   const items = cur && cur.items && !soon ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];
   const ih = chipRows(items, tx, 0, iw, 13, false, a);
   const hasP = !soon && cur && cur.p, rx = !soon && cur && cur.rx;
-  const h = 12 + title.length * 23 + (rx ? 28 : 0) + (hint.length ? 3 + hint.length * 19 : 0) + (ih ? 8 + ih : 0) + (hasP ? 16 : 0) + 10;
+  const h = Math.max(gw ? 62 : 0, 12 + title.length * 23 + (rx ? 28 : 0) + (hint.length ? 3 + hint.length * 19 : 0) + (ih ? 8 + ih : 0) + (hasP ? 16 : 0) + 10);
   ctx.fillStyle = rgb([14, 12, 26], .84 * a); ctx.beginPath(); ctx.roundRect(x0, y, W, h, 12); ctx.fill();
   const fl = open ? 1 - smooth(0, 2.5, stuck - t1) : 0; // раскрылась строка «как» — рамка вспыхивает
   ctx.strokeStyle = rgb(cur ? GOLD : GREEN, (.35 + .55 * fl) * a); ctx.lineWidth = 1 + 1.5 * fl; ctx.stroke();
   // номер шага в кружке
   ctx.fillStyle = rgb(cur && !soon ? GOLD : [77, 232, 155], .95 * a); ctx.beginPath(); ctx.arc(x0 + pad + 11, y + 12 + 10.5, 11, 0, TAU); ctx.fill();
   label(cur && !soon ? String(i + 1) : '✓', x0 + pad + 11, y + 12 + 11, 13, [20, 16, 30], a, 800);
+  gs.forEach((g, j) => gestDraw(g, x0 + W - pad - gw + 24 + 44 * j, y + 30, 40, a * (.8 + .2 * Math.sin(G.T * 6 + j))));
   let cy = y + 12 + 10.5;
-  title.forEach(l => { labelL(l, tx, cy, 18, [255, 255, 255], a, 800); cy += 23; });
+  title.forEach(l => { labelR(l, tx, cy, 18, [255, 255, 255], a, 800, 'left'); cy += 23; });
   cy -= 10.5;
   if (rx) { drawRecipe(rx, tx, cy + 4, a, true); cy += 28; }
-  if (hint.length) { cy += 3; hint.forEach(l => { labelL(l, tx, cy + 9.5, 15, [200, 206, 228], .88 * a, 500); cy += 19; }); }
+  if (hint.length) { cy += 3; hint.forEach(l => { labelR(l, tx, cy + 9.5, 15, [200, 206, 228], .88 * a, 500, 'left'); cy += 19; }); }
   if (ih) { cy += 8; chipRows(items, tx, cy, iw, 13, true, a); cy += ih; }
   if (hasP) {
     const [v, of] = hasP, k = of > 0 ? Math.min(1, v / of) : 0, bw = iw - 46;
@@ -1269,6 +1304,12 @@ function msg(t, dur = MSG_T) {
   if (dur < 3) { if (Talk.cur) Talk.q.unshift(Talk.cur); Talk.q.unshift(it); Talk.cur = null; Talk.gap = 0; Talk.next(); return; } // отклик на клавишу — сразу, прерванная реплика договорит после
   Talk.say(it);
 }
+// Отклик на пройденную часть: зовётся каждый кадр, пока новая часть ch ждёт своей ленты; срабатывает раз
+/** @param {any} S уровень @param {number} ch @param {string} was имя главы, если она пройдена целиком ('' — та же глава) */
+function chapPraise(S, ch, was) {
+  if (!S.chap || S.praised === ch) return; S.praised = ch;
+  Talk.praise(was ? `${was} пройдена!` : 'Молодец!', !!was);
+}
 /** полоса сообщения на экране @param {string} t */
 function showMsg(t) {
   const el = byId('msg');
@@ -1282,12 +1323,24 @@ function showMsg(t) {
 // пока они на экране, текущая реплика спрятана и стоит, потом договаривает. Строки подсказок (Tips) и «зачем это» (Hint)
 // под ними молчат. Ждут несколько — каждая короче (MSG_Q), чтобы очередь не копилась.
 const MSG_Q = 3.5, TALK_GAP = .3, FLASH_T = 1.8;
-/** @typedef {{ k: 'msg' | 'flash', t: string, d: number, s: number, c?: RGB }} TalkItem */
+// Похвала за главу или её часть (игрок 03.12, урок 174): крупно, с лучами; строка «✓ шаг» встаёт под неё, а не в очередь
+const PRAISE_T = 2.8;
+/** @typedef {{ k: 'msg' | 'flash' | 'praise', t: string, d: number, s: number, c?: RGB, sub?: string, big?: boolean }} TalkItem */
 const Talk = {
   q: /** @type {TalkItem[]} */ ([]), cur: /** @type {TalkItem | null} */ (null), gap: 0,
   blocked() { return Spot.on || Cine.on; },
   /** @param {TalkItem} it */
-  say(it) { if ((this.cur && this.cur.t === it.t) || this.q.some(x => x.t === it.t)) return; this.q.push(it); if (!this.cur && this.gap <= 0) this.next(); },
+  say(it) {
+    if (it.k === 'flash' && this.cur && this.cur.k === 'praise' && !this.cur.sub) { this.cur.sub = it.t; return; }
+    if ((this.cur && this.cur.t === it.t) || this.q.some(x => x.t === it.t)) return; this.q.push(it); if (!this.cur && this.gap <= 0) this.next();
+  },
+  /** похвала — сразу: прежняя вспышка шага становится её второй строкой @param {string} t @param {boolean} big глава пройдена */
+  praise(t, big) {
+    if (this.blocked()) return;
+    const c = this.cur, sub = c && c.k === 'flash' ? c.t : '';
+    if (c && c.k === 'msg') { this.q.unshift(c); byId('msg').style.opacity = '0'; }
+    this.cur = { k: 'praise', t, d: PRAISE_T, s: 0, sub, big }; if (big) Sfx.play('segment');
+  },
   next() {
     if (this.blocked() || this.cur) return;
     const it = this.cur = this.q.shift() || null; if (!it) return;
@@ -1296,7 +1349,7 @@ const Talk = {
   /** зовётся каждый кадр, и когда время стоит (иначе реплика не спряталась бы под стоп-кадр) @param {number} dt */
   tick(dt) {
     const el = byId('msg'), it = this.cur;
-    if (this.blocked()) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; }
+    if (this.blocked()) { if (el.style.opacity !== '0') el.style.opacity = '0'; if (it && it.k === 'praise') this.cur = null; return; } // похвала не догоняет после паузы
     if (!it) { if ((this.gap -= dt) <= 0) this.next(); return; }
     if (it.k === 'msg' && el.style.opacity !== '1') showMsg(it.t); // стоп-кадр снят — договаривает
     const lim = this.q.length ? Math.min(it.d, Math.max(MSG_Q, it.s)) : it.d;
@@ -1305,9 +1358,26 @@ const Talk = {
   },
   // вспышка шага: крупно посреди экрана, всплывает и гаснет
   draw() {
-    const it = this.cur; if (!it || it.k !== 'flash' || this.blocked() || !G.started) return;
+    const it = this.cur; if (!it || it.k === 'msg' || this.blocked() || !G.started) return;
     const k = it.s / it.d;
+    if (it.k === 'praise') { this.drawPraise(it, k); return; }
     label(it.t, G.W / 2, G.H * .4 - 20 * k, 26, it.c || [255, 255, 255], (1 - smooth(.6, 1, k)) * smooth(0, .08, k), 800);
+    ctx.globalAlpha = 1;
+  },
+  /** @param {TalkItem} it @param {number} k */
+  drawPraise(it, k) {
+    const x = G.W / 2, y = G.H * .4, a = smooth(0, .08, k) * (1 - smooth(.8, 1, k)), R = Math.min(G.W, G.H) * (it.big ? .34 : .22), w = smooth(0, .5, k);
+    glow(x, y, R * 1.3, FLY_C, .22 * a);
+    for (let i = 0; i < (it.big ? 28 : 16); i++) { // лучи и искры от центра
+      const an = i * 2.399963 + .2, r1 = R * w * (.55 + .45 * ((i * 37) % 10) / 10), q = 1 - smooth(.35, .75, k);
+      line(x + Math.cos(an) * r1 * .7, y + Math.sin(an) * r1 * .7, x + Math.cos(an) * r1, y + Math.sin(an) * r1, FLY_C, .8 * q, 2.5);
+      if (it.big && i % 4 === 0) label('★', x + Math.cos(an) * r1 * 1.12, y + Math.sin(an) * r1 * 1.12, 16, FLY_C, q, 800);
+    }
+    ring(x, y, R * w, FLY_C, .6 * (1 - w), 3);
+    let px = (it.big ? 40 : 34) * (1 + .25 * (1 - smooth(0, .12, k))); ctx.font = `800 ${px}px system-ui,sans-serif`;
+    px = Math.min(px, px * (G.W - 32) / ctx.measureText(it.t).width);
+    label(it.t, x, y - 6, px, FLY_C, a, 800);
+    if (it.sub) label(fitText(it.sub, 20, 700, G.W - 32), x, y + 32, 20, [140, 235, 170], a, 700);
     ctx.globalAlpha = 1;
   },
   clear() { this.q = []; this.cur = null; this.gap = 0; msgT = 0; byId('msg').style.opacity = '0'; },
@@ -1327,7 +1397,7 @@ const Hint = {
     if (this.cur && (this.cur.t += dt) > HINT_T) this.cur = null;
   },
   draw() {
-    const h = this.cur; if (!h || !G.started || G.paused || Talk.blocked()) return;
+    const h = this.cur; if (!h || !G.started || G.paused || Talk.blocked() || (Talk.cur && Talk.cur.k === 'praise')) return; // похвала важнее
     const p = h.at(); if (!p) return;
     const [x, y, side] = p, a = smooth(0, .3, h.t) * (1 - smooth(HINT_T - .6, HINT_T, h.t)), px = 13;
     const txt = fitText(h.text, px, 700, G.W - 40), w = ctx.measureText(txt).width + 22, hh = 26;

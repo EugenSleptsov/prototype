@@ -24,7 +24,7 @@ const heavyFree = `G.stage.m.filter(m => !m.dead && m.atoms.length === 1 && ['C'
 
 test('второе ревью № 7: диметиловый эфир CH₃–O–CH₃ — соединение каталога и органика; этанол — отдельно', () => {
   const g = toMols(); g.ev('G.stage.tide = () => {}; G.stage.autoChem = () => {}'); g.ev(BUILD);
-  const step = () => g.ev(`G.stage.steps().find(s => /органик/.test(s.t)).d`);
+  const step = () => g.ev(`G.stage.steps().find(s => /углерод/.test(s.t)).d`);
   assert.equal(step(), false);
   // O в середине, оба углерода на нём: две связи C–O, связи C–C нет
   const e = J(g, `__build(['O', [0, 'C'], [0, 'C']])`);

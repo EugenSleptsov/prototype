@@ -7,10 +7,11 @@ import { loadGame } from './harness.mjs';
 
 const sch = (g, e) => JSON.parse(g.ev(`JSON.stringify(${e})`));
 // начать забег и войти в школу (первое нажатие проявляет поле)
-const toSchool = (opts = {}) => {
+const toSchool = (opts = {}, why = true) => {
   const g = loadGame(opts);
   g.ev(`document.getElementById('go').onclick()`); g.step(110);
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1);
+  if (why) { g.step(1); g.ev('Cine.t = 1; Cine.skip()'); g.play(1); } // экран «Зачем она» (урок 174) закрыт крестиком
   return g;
 };
 const scene = g => g.ev('G.stage.school && SCHOOL[G.stage.school.i]');
@@ -29,11 +30,21 @@ test('школа: каждый жест начинается стоп-кадро
   assert.doesNotMatch(g.ev('Spot.sub'), /—/, 'без длинного тире');
   skip(g);
   for (const [k, t] of [['look', 'Посмотреть'], ['join', 'Свести два'], ['drop', 'Разжать без удара'], ['sling', 'Рогатка']]) {
-    to(g, k); g.play(150);
+    to(g, k); g.play(150); if (k === 'sling') { assert.equal(spot(g), 'Зачем качать поле'); skip(g); g.play(150); }
     assert.equal(spot(g), t, `сцена ${k}`);
     g.ev('render()');
     skip(g);
   }
+});
+
+test('школа: первый экран говорит, зачем она, и держит паузу; перед рогаткой — зачем качать поле; значки кнопок мыши у сценки', () => {
+  const g = toSchool({}, false); g.step(1);
+  assert.equal(g.ev('Cine.stop'), true);
+  assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /Зачем она/);
+  g.ev('Cine.t = 1; Cine.skip()'); g.play(150);
+  assert.equal(spot(g), 'Круг: это ты'); skip(g);
+  to(g, 'sling'); g.play(150);
+  assert.equal(spot(g), 'Зачем качать поле'); assert.match(g.ev('Spot.sub'), /фотон|свет/);
 });
 
 test('школа: картинки «Ты научился» перед рогаткой и «Обучение пройдено» после; панели приглушены; клик — дальше', () => {
@@ -44,7 +55,7 @@ test('школа: картинки «Ты научился» перед рога
   g.ev('render()');
   g.step(60); g.ev('mouse.clicked = true'); g.step(1);
   assert.equal(scene(g), 'sling');
-  g.play(150); assert.equal(spot(g), 'Рогатка'); skip(g);
+  g.play(150); skip(g); g.play(150); assert.equal(spot(g), 'Рогатка'); skip(g);
   assert.ok(!g.ev(`document.body.classList.contains('spotting')`), 'картинки ушли — панели снова видны');
   to(g, 'fin'); g.ev('render()');
   g.step(60); g.ev('mouse.clicked = true'); g.step(1);
@@ -92,7 +103,7 @@ test('школа «Разжать»: отпустил вместо правой 
 
 test('школа «Рогатка»: резинка тугая только в школе; вывалился дважды — стоп-кадр; четыре слабых броска — «Сильнее»', () => {
   const g = toSchool();
-  to(g, 'sling'); g.play(150); skip(g);
+  to(g, 'sling'); g.play(150); skip(g); g.play(150); skip(g);
   assert.equal(g.ev('G.stage.school.bw.stiff'), true);
   assert.ok(!g.ev('G.stage.inf.stiff'), 'в прологе резинка обычная');
   // слабые броски

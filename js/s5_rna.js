@@ -59,7 +59,7 @@ const LINK = /** @type {Record<string, { hp: number, sp: number, mt: number, rot
 const FX = /** @type {Record<string, [string, string, string]>} */ ({
   mag: ['◎', 'Магнит', 'звено G–A притягивает нужную букву к паре'],
   fix: ['✚', 'Ремонт', 'звено A–C в прохладе чинит цепочку'],
-  wob: ['≈', 'Шатание', 'звено G–U принимает пару G·U: копия легче, но другая'],
+  wob: ['≈', 'Шатание', 'звено G–U разрешает G встать напротив U: копию собрать легче, но она выйдет другой'],
   grip: ['⚓', 'Цепкость', 'звено C–U держит недостроенную копию в тепле'],
 });
 const linkK = (/** @type {string} */ a, /** @type {string} */ b) => [a, b].sort().join('');
@@ -129,11 +129,11 @@ const Rna = {
     a.dead = o.dead = true; const n = this.addNt(l, x, y); a.into = o.into = n; // кадр о части — на нуклеотиде (урок 127)
     n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
-    if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: бей со светлой дуги`, [255, 170, 110], 13); } else this.st.crookAuto++; }
+    if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: целься в светлую дугу`, [255, 170, 110], 13); } else this.st.crookAuto++; }
     else if (me) {
       const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += 1;
       this.float(x, y - 1.5, fresh ? `нуклеотид ${l}: дальше лужа соберёт сама` : `нуклеотид ${l}`, NT[l], 13);
-      this.spot(n, 'Нуклеотид', 'основание, сахар и фосфат. Фосфат цепляет сахар соседа: так растёт цепочка');
+      this.spot(n, 'Нуклеотид', 'буква на остове. Остовы цепляются друг за друга: так растёт цепочка');
     } else this.st.ntAuto++;
     return n;
   },
@@ -353,7 +353,7 @@ const Rna = {
       const was = c.pr.hp; c.pr = this.props(c); c.hp += c.pr.hp - was; this.linkNote(c, c.s.length - 1);
       this.st.ext++; if (me) { this.kn += 1; c.mine = true; Tips.did('rna:grow'); } else Uni.pay(this, 'clay', 1); this.st.long = Math.max(this.st.long, c.s.length);
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
-      if (me && !Spot.had('Букв мало') && this.poor.includes(b.l)) { const sk = this.stock().n; this.spot(c, 'Букв мало', `в луже мало букв ${this.poor.join(' и ')} (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}) и много ${this.rich.join(' и ')}. Каждая копия забирает из лужи те же буквы, что в матрице. Матрица из ${this.poor.join(' и ')} ${this.poor.includes('G') ? 'крепче' : 'копируется быстрее, но хрупче'}, только на восемь копий букв может не хватить. Сколько осталось, написано над лавкой`); }
+      if (me && !Spot.had('Букв мало') && this.poor.includes(b.l)) { const sk = this.stock().n; this.spot(c, 'Букв мало', `в луже мало букв ${this.poor.join(' и ')} (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}) и много ${this.rich.join(' и ')}. Каждая копия забирает из лужи те же буквы, что в матрице. Матрица из ${this.poor.join(' и ')} ${this.poor.includes('G') ? 'крепче' : 'копируется быстрее, но хрупче'}, но букв может не хватить на все копии. Остаток написан над лавкой`); }
       if (c.s.length === O_TPL) {
         this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); if (me) this.kn += 5;
         this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом. К её буквам встают пары: A к U, G к C`);
@@ -395,7 +395,7 @@ const Rna = {
       d.vx = nx * 2.4; d.vy = ny * 2.4; c.vx -= nx * 1.2; c.vy -= ny * 1.2; c.cp = null; c.cpk = null; c.cph = 0; c.bad = 0; c.heat = 0;
       this.st.split++; if (kin) this.kn += 5; fxRing(sx, sy, 2, [255, 190, 120], 9, .5); this.st.best = Math.max(this.st.best, d.pr.hp, c.pr.hp);
       if (kin || !c.mine) this.float(sx, sy - 3, 'нити разошлись: две матрицы', [255, 210, 150], 14);
-      else { this.st.alien = (this.st.alien || 0) + 1; this.float(sx, sy - 3, 'копия без твоей пары: не твоего рода', [255, 190, 150], 14);
+      else { this.st.alien = (this.st.alien || 0) + 1; this.float(sx, sy - 3, 'в этой копии нет твоих пар: она чужая', [255, 190, 150], 14);
         this.spot(d, 'Твой род', 'копию целиком собрал закон: она не твоего рода. Брось в копию хоть одну пару сам, закон достроит остальное'); }
       this.spot(d, 'Самокопирование', 'одна цепочка даёт две, две дают четыре: каждая копия тоже матрица');
     }
@@ -433,10 +433,10 @@ const Rna = {
       const dx = P.x - this.C.x, dy = P.y - this.C.y, d = Math.hypot(dx, dy), lim = O_POOL * O_CAM;
       if (d > lim) { P.x = this.C.x + dx / d * lim; P.y = this.C.y + dy / d * lim; P.vx = P.vy = 0; }
     }
-    if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot({ x: P.x, y: P.y, R: 6 }, 'Мир РНК', 'нуклеотиды из твоего бульона. Брось нуклеотид в другой: выйдет цепочка, из пяти букв матрица, по ней копия'); }
+    if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot({ x: P.x, y: P.y, R: 6 }, 'Мир РНК', 'здесь нуклеотиды из твоего бульона. Брось один в другой: выйдет цепочка, это и есть РНК. Цепочка из пяти букв станет образцом, по нему собирают копии'); }
     // свойства матрицы — после первой копии, в прохладе (не стопкой со «Матрицей»)
-    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'основание село мимо светлой дуги. Кривой встаёт в цепочку и в пару, но звено с ним слабое, изъян переходит в копию, а в тепле кривой может распасться и порвать цепочку'); } }
-    if (live && !Spot.had('Свойства матрицы') && this.st.split > 0 && !this.warm && !Spot.on) { const c = this.ch.find(c => !c.dead && this.isTpl(c)); if (c) this.spot(c, 'Свойства матрицы', `соседние пары букв дают: ♥ прочность, ⚡ скорость копии, ♨ порог тепла, ↻ вращение. ${isTouch() ? 'Коснись матрицы' : 'Наведи на матрицу'}, увидишь`); }
+    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'буква села мимо светлой дуги. Кривой встаёт в цепочку и в пару, но звено с ним слабое, изъян переходит в копию, а в тепле кривой может распасться и порвать цепочку'); } }
+    if (live && !Spot.had('Свойства матрицы') && this.st.split > 0 && !this.warm && !Spot.on) { const c = this.ch.find(c => !c.dead && this.isTpl(c)); if (c) this.spot(c, 'Свойства матрицы', `от соседних букв зависит: ♥ прочность, ⚡ скорость копии, ♨ сколько нить терпит тепло, ↻ вращение. ${isTouch() ? 'Коснись матрицы' : 'Наведи на матрицу'}, увидишь`); }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (live && this.doneAt === null) this.sl.update();
@@ -585,10 +585,10 @@ const Rna = {
     return [
       { t: 'Сцепить два нуклеотида', h: 'оттянуть нуклеотид, отпустить в другой', s: 'первая цепочка', d: this.st.bonds > 0 },
       { t: `Нарастить цепочку до ${O_TPL}`, h: 'бросай нуклеотиды в кольцо на конце', p: [Math.min(this.st.long || 2 * +(this.st.bonds > 0), O_TPL), O_TPL], s: 'матрица', d: this.st.long >= O_TPL },
-      { pr: this.st.hand, t: 'Достроить копию: A к U, G к C', h: 'пару бросай в свет напротив матрицы, по порядку', s: 'двойная нить', d: this.st.dup > 0 },
+      { pr: this.st.hand, t: 'Достроить копию: A к U, G к C', h: 'бросай нужную букву в светлое место напротив матрицы, по порядку', s: 'двойная нить', d: this.st.dup > 0 },
       { wait: true, t: 'Дождаться тепла: нити расходятся', h: 'в тепле нить делится на две матрицы', s: 'самокопирование', d: this.st.split > 0 },
       { t: 'Сформировать закон «Спаривание»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'}: «Спаривание»`, s: 'закон спаривания', d: this.res.has('pair') },
-      { t: `Мир РНК: ${O_GOAL} матриц твоего рода`, h: 'в каждую копию хоть одну пару сам: закон достроит. 1 → 2 → 4 → 8', p: [Math.min(kin, O_GOAL), O_GOAL], s: 'мир РНК', d: kin >= O_GOAL },
+      { t: `Мир РНК: ${O_GOAL} матриц твоего рода`, h: 'поставь в каждую копию хоть одну пару сам, остальное достроит закон. 1 → 2 → 4 → 8', p: [Math.min(kin, O_GOAL), O_GOAL], s: 'мир РНК', d: kin >= O_GOAL },
     ];
   },
   starPool() {
@@ -738,7 +738,7 @@ const Rna = {
       ctx.fillStyle = rgb(hot ? [255, 140, 110] : [150, 205, 255], .85 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * clamp(r / this.life, 0, 1), 4);
     }
     if (this.doneAt === null && !G.prev) edgeArrows(this.ch.filter(c => !c.dead && c.mine && this.isTpl(c)).map(c => [c.x, c.y, '', /** @type {RGB} */ ([140, 235, 170])]), 3);
-    hudBanner(this.banner, 'УРОВЕНЬ 8 · 4 миллиарда лет назад', 'Мир РНК', 'сцепить буквы в цепочку, которая копирует себя', al, 'нуклеотиды → цепочки → самокопирование');
+    hudBanner(this.banner, 'УРОВЕНЬ 8 · та же лужа, много лет спустя', 'Мир РНК', 'сцепить буквы в цепочку, которая копирует себя', al, 'нуклеотиды → цепочки → самокопирование');
     ctx.globalAlpha = 1;
   },
   showCodex() { return false; },

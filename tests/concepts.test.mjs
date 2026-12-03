@@ -54,7 +54,7 @@ test('закон вещества впервые в лавке: сетка по�
   assert.deepEqual(s.slice(0, 2), ['Три поколения вещества', 'Кварки I: что это']);
   if (g.ev('Spot.on')) { g.ev('render()'); }
   const sub = JSON.parse(g.ev('JSON.stringify([Spot.on ? Spot.sub : "", ...Spot.q.map(s => s.sub)])')).join('\n');
-  assert.match(sub, /Лептоны II: мюон μ/); assert.match(sub, /u и d/);
+  assert.match(sub, /Лептоны II: мюон/); assert.match(sub, /u и d/);
   // лептоны — тот же разбор, своя кнопка; сетка — один раз
   g.ev(`G.stage.teachLaw('e', 'Лептоны I')`);
   assert.equal(spots(g).filter(t => t === 'Три поколения вещества').length, 1);
@@ -90,7 +90,7 @@ test('новая частица от удара: стоп-кадр говори�
   const g = lit();
   g.ev('Spot.clear(); Cine.clear(); Cine.tick(99); globalThis.__o = G.stage.mk("g", false, P.x + 1, P.y, 0, G.stage.T); G.stage.spotNew([__o], 2)');
   const sub = g.ev('[Spot.on ? Spot.sub : "", ...Spot.q.map(s => s.sub)].join(" ")');
-  assert.match(sub, /держит кварки/);
+  assert.match(sub, /Клей, который/);
   // «Соединение»: стоп-кадр на двух фотонах говорит, кто такие кванты (слово дальше в подсказках шагов)
   const src = readFileSync(new URL('../js/s_particles.js', import.meta.url), 'utf8');
   const join = src.split('\n').find(l => /this\.explain\(.*'Соединение'/.test(l));
