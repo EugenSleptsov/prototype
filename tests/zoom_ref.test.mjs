@@ -74,7 +74,7 @@ test('«Звёзды»: облако схлопывается само там, �
   const g = to('stars');
   // далеко за кадром — большое облако чужого газа: центр всего газа мира уехал к нему
   g.ev(`(() => { const S = G.stage; for (let i = 0; i < 300; i++) S.gas.push(S.puff(cam.x + 200 + Math.random(), cam.y + Math.random(), 0, 0, 0)); })()`);
-  g.ev(`globalThis.__ig = null; G.stage.ignite = (x, y) => { __ig = [x, y]; }; G.stage.gasAt = 0; G.stage.clock = ST_AUTO + 1; G.stage.tickGas(1 / 60, true)`);
+  g.ev(`globalThis.__ig = null; G.stage.ignite = (x, y) => { __ig = [x, y]; }; G.stage.chap = 2; G.stage.gasAt = 0; G.stage.clock = ST_AUTO + 1; G.stage.tickGas(1 / 60, true)`);
   const at = g.ev('__ig');
   assert.ok(at, 'схлопнулось');
   assert.ok(g.ev(`Math.hypot(${at[0]} - cam.x, ${at[1]} - cam.y) < refRadius()`), `звезда в ${JSON.stringify(at)} — далеко от камеры`);

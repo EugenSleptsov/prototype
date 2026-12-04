@@ -25,18 +25,18 @@ test('звёзды: цель сверхновой — ¹²C 5 · ¹⁶O 5 · ¹�
   const g = toStage('stars'); g.step(240);
   assert.deepEqual(J(g, 'ST_NEED'), { '6,6': 5, '8,8': 5, '7,7': 3, '15,16': 1 });
   g.ev(IGN(.5));
-  const row = () => J(g, 'G.stage.steps()[6].items');
+  const row = () => J(g, 'G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").items');
   assert.deepEqual(row(), [['¹²C 0/5', false], ['¹⁶O 0/5', false], ['¹⁴N 0/3', false], ['³¹P 0/1', false]]);
   g.ev(give('6,6', 6)); g.ev(give('7,7', 3));
   assert.deepEqual(row().slice(0, 3), [['¹²C 5/5', true], ['¹⁶O 0/5', false], ['¹⁴N 3/3', true]], 'сверх цели — не больше цели');
   g.ev("ST_NEED['7,7'] = 4");
   assert.deepEqual(row()[2], ['¹⁴N 3/4', false], 'числа — из ST_NEED, а не вписаны');
   g.ev("ST_NEED['7,7'] = 3");
-  assert.equal(g.ev('G.stage.steps()[6].d'), false);
+  assert.equal(g.ev('G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").d'), false);
   g.ev(give('8,8', 5));
-  assert.equal(g.ev('G.stage.steps()[6].d'), false, 'без фосфора — нет');
+  assert.equal(g.ev('G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").d'), false, 'без фосфора — нет');
   g.ev(give('15,16', 1));
-  assert.equal(g.ev('G.stage.steps()[6].d'), true, 'сера — не цель, а ★');
+  assert.equal(g.ev('G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").d'), true, 'сера — не цель, а ★');
 });
 
 test('звёзды: горение кислорода — ¹⁶O + ¹⁶O → ³¹P и протон, ³¹P + p → ³²S; сильный бросок, но в окне рогатки и у лёгкой звезды', () => {

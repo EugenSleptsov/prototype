@@ -35,6 +35,7 @@ const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
     return null;
   };
   for (let i = 0; i < secs * 60 && S.doneAt === null && !(stopC && heT !== null); i++) {
+    if (S.ready()) { S.blast(); break; } // цель взята — звезду взрывает игрок (З2): бот взрывает сразу
     if (heT === null && S.o.some(o => nkey(o) === '6,6')) heT = S.clock - S.ignAt;
     if ((cd -= dt) <= 0) {
       cd = gap * (.7 + Math.random() * .6);

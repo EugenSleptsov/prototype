@@ -24,8 +24,9 @@
 const ST_GAS_D = .09, ST_GAS_CAP = 230, ST_GR = 16, ST_IGN = .5, ST_CLUMP = 3.2, ST_CORE = 7.5, ST_CORE_D = .05, ST_CORE_CAP = 45;
 // рядом с пеплом прошлой звезды в недрах не меньше стольких облачков H и He
 const ST_FREE = 12;
-// ST_PAR — норматив «быстрее»: с фосфором бот обычного игрока на тяжёлой — 62–77 с недр и фаза газа (урок 128; было 90)
-const ST_LIGHT = 15, ST_VIEW = 10.5, ST_PAR = 100, ST_COST = 35, BE_LIFE = 2.6, ST_BOOM = 2.6;
+// ST_PAR — норматив ★ «быстрее»: от зажигания своей звезды до цели, без часов проверок (с главами облако стало главой 1 с проверкой,
+// и время уровня больше не про скорость); бот обычного игрока на тяжёлой — 62–77 с недр, на лёгкой ~108 с (урок 128)
+const ST_LIGHT = 15, ST_VIEW = 10.5, ST_PAR = 80, ST_COST = 35, BE_LIFE = 2.6, ST_BOOM = 2.6;
 // не накопил C, N, O к сверхновой — уровень не кончается: пепел звезды — облако следующей (луп, просьба игрока);
 // успел с первой звезды — ST_FIRST очков сверху (обычный бонус уровня — 500).
 // Звёзд — не больше ST_TRIES (REVIEW_NEON_4 §4 п. 9, решение автора: у уровня есть конец, урок 50): последняя догорела
@@ -56,6 +57,36 @@ const ST_NEED = { '6,6': 5, '8,8': 5, '7,7': 3, '15,16': 1 };
 // (REVIEW_NEON_6 тема Г, урок 128: сера в пепле становилась облачком гелия, итог и счёт расходились)
 const ST_NUC = ['6,6', '6,7', '7,7', '8,8', '15,16', '16,16'];
 const ST_GOAL = 'C, N, O, P'; // цель уровня словами: сера — ★, её к атомам несёт и пыль
+// Главы (автор 04.12: «Звёзды… заметно проседают по наполнению и разнообразию механик по сравнению с Частицы, Адроны, Ядра»):
+// глава — новая реакция, .5 — проверка главы тем же умением на счёт (экран «Проверка», рекорд LB по ключу exam, поток core.js Exam)
+/** @type {Record<number, { n: string, line: string, k?: string, exam?: string }>} */
+const ST_CH = {
+  1: { n: 'Облако', line: 'Газ облака тянет сам себя, а жар его расталкивает. Зажми и веди: гравитация сгребёт газ в комок. Отпусти в золотой полосе, и комок вспыхнет звездой' },
+  1.5: { n: 'Коллапс', line: 'Облако дробится на много звёзд. 30 секунд газ встаёт кучками: сгребай их и зажигай звёзды. Звезда из середины золотой полосы идёт за две', k: 'col', exam: 's.col' },
+  2: { n: 'Тройная альфа', line: 'Теперь своя звезда, в её недра ты нырнёшь. Где в полосе отпустишь, такой она и будет: лёгкая живёт долго, тяжёлая горячее. В недрах два гелия дают бериллий, третий гелий даёт углерод' },
+  2.5: { n: 'Бериллий', line: '40 секунд бериллий рождается часто. Бросай в него гелий, пока не распался: углерод подряд идёт с комбо. Разбил бериллий, и комбо с начала', k: 'be', exam: 's.be' },
+  3: { n: 'Азот и фосфор', line: 'Давай добавим азот и фосфор: протоны в углерод, кислород в кислород. И у звезды своя беда: у тяжёлой ветер, у лёгкой вспышки гелия' },
+  3.5: { n: 'Сверхновая', line: 'Цель взята, звезда горит дальше. Каждое ядро сверх цели уйдёт в «Атомы». Взорви звезду, когда решишь: чем раньше, тем больше очков. Срок кончится, и она взорвётся сама', k: 'nova', exam: 's.nova' },
+};
+const ST_CHN = 3;
+// понятие «по случаю» ждёт спокойного момента: между главами или ST_CALM с после ленты главы (урок 192)
+const ST_CALM = 4;
+// «Коллапс», проверка главы 1: ST_COL_T с облако встаёт кучками — раз в ST_COL_CD с кучка из ST_COL_K × нижней границы полосы
+// облачков; звезда из середины полосы (|mu − 0,5| ≤ ST_MID) — 2 очка, остальные в полосе — 1; ✦ = счёт × ST_COL_PAY
+const ST_COL_T = 30, ST_COL_CD = 2.2, ST_COL_K = .55, ST_MID = .2, ST_COL_PAY = 2;
+// «Бериллий», проверка главы 2: ST_BEX_T с ⁸Be рождается в кадре раз в ST_BEX_CD с (живых до ST_BEX_MAX); ¹²C рукой из ⁸Be — счёт
+// с комбо: следующий не позже ST_BEX_GAP с — цепочка, каждые ST_BEX_STEP подряд множитель +1 до ST_BEX_MUL; разбил ⁸Be — с начала;
+// ✦ = счёт. Гелия для бросков в кадре не меньше ST_BEX_HE (подвоз с края)
+const ST_BEX_T = 40, ST_BEX_CD = 1.3, ST_BEX_MAX = 3, ST_BEX_GAP = 5, ST_BEX_STEP = 2, ST_BEX_MUL = 4, ST_BEX_HE = 6;
+// «Сверхновая», проверка главы 3: цель взята — звезда горит дальше, взрывает игрок (ответ на §13 «игрок не решает, когда
+// взорвать»); взорвал сам — ST_NOVA_PTS очков за каждую целую секунду до срока; запас сверх цели уходит в «Атомы»
+const ST_NOVA_PTS = 5;
+// Угроза по массе, с главы 3 (у каждой массы своя беда, а не только срок: «тяжёлая всегда лучше», §13). Тяжелее середины —
+// звёздный ветер раз в ST_WIND_T с (середина → тяжёлый край): ядра дальше ST_WIND_R края кадра от его середины сдувает наружу
+// (у края — со скоростью ST_WIND_V), вылетевшее из кадра пропало. Легче середины — гелиевая вспышка раз в ST_FLASH_T с
+// (середина → лёгкий край): волна со скоростью ST_FLASH_V рвёт ⁸Be, потом ST_FLASH_W с тройная альфа в ST_FLASH_K раза чаще.
+// Предупреждение — за ST_PRE с
+const ST_WIND_T = [16, 10], ST_WIND_R = .8, ST_WIND_V = 4, ST_FLASH_T = [24, 16], ST_FLASH_V = 8, ST_FLASH_W = 5, ST_FLASH_K = 2, ST_PRE = 1.6;
 Object.assign(NUC_NAME, { '4,4': ['⁸Be', 'бериллий-8'], '6,6': ['¹²C', 'углерод-12'], '6,7': ['¹³C', 'углерод-13'], '7,7': ['¹⁴N', 'азот-14'], '8,8': ['¹⁶O', 'кислород-16'], '15,16': ['³¹P', 'фосфор-31'], '16,16': ['³²S', 'сера-32'] });
 Object.assign(NUC_HALO, { 15: [255, 160, 60], 16: [250, 230, 70] }); // фосфор оранжевый, сера жёлтая — как атомы «Атомов»
 
@@ -77,6 +108,10 @@ const Stars = {
     this.st.blow = 0; this.overT = 0; this.blowT = 0; this.near = 0; this.mu = .5; this.Ms = null; this.life = lerp(ST_LIFE[0], ST_LIFE[1], .5); this.bf = lerp(ST_BF[0], ST_BF[1], .5);
     this.hTau = lerp(ST_HTAU[0], ST_HTAU[1], .5); this.warned = false; this.he0 = null;
     this.starN = 0; this.first = false; this.gasAt = 0; // сколько звёзд догорело зря; успел с первой; когда начался сбор облака
+    // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; отсчёт, идущая проверка, итоги
+    this.chap = 0; this.chPend = false; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exT = 0; this.exRun = null; this.exRes = {}; this.exShow = null;
+    this.cl = []; this.lit1 = false; this.ownAt = null; this.frz = 0; this.readyAt = null; this.early = 0; // звёзды облака (глава 1), своя звезда с, часы стоят, цель взята, взорвана за N с до срока
+    this.thT = 0; this.thPre = 0; this.wave = null; this.hefT = 0; this.windFx = 0; this.lostW = 0; // угроза по массе: до следующей, предупреждение, волна вспышки, окно, ветер
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y }; this.ignT = null;
     // доля гелия в облаке — твоя Y с «Ядер» (с нуля — как в нашей Вселенной, 25 %); показ — в первый живой кадр
@@ -156,7 +191,7 @@ const Stars = {
     if (j.kind === 'bar') { this.bounce(a, b, hand ? 'барьер: нужно сильнее' : ''); if (hand) { this.st.bounce++; if (!this.learn.bar) { this.learn.bar = true; this.spot(b, 'Кулоновский барьер', 'ядра заряжены и толкают друг друга.\nЧем больше заряд, тем выше барьер.\nОттяни сильнее: прицел покажет, хватит ли'); } } return false; }
     if (j.kind === 'no') { this.bounce(a, b, hand ? j.why : '', N_NO); return false; }
     if (j.kind === 'fast') { this.bounce(a, b, hand ? 'слишком сильно: разлетелись' : '', N_BAD); return false; }
-    if (j.kind === 'shat') { const be = j.f; this.bounce(a, b, ''); this.beSplit(be, '⁸Be разбился: нужно мягче'); if (hand) this.st.shat++; return false; }
+    if (j.kind === 'shat') { const be = j.f; this.bounce(a, b, ''); this.beSplit(be, '⁸Be разбился: нужно мягче'); if (hand) { this.st.shat++; this.exMiss(be); } return false; }
     const [[Z, N]] = j.r.out, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
     a.dead = b.dead = true;
     const o = this.mk(Z, N, x, y, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4); o.age = 1; o.nb = .8; o.mine = true;
@@ -166,6 +201,7 @@ const Stars = {
     if (Z === 15) this.spot(o, 'Горение кислорода', 'два ¹⁶O дали ³¹P, фосфор, и протон.\nФосфор достаётся трудно: один сбереги.\nПротон в лишний ³¹P даст ³²S, серу');
     const k = nkey(o);
     if (ST_NUC.includes(k)) { if (hand) this.made.hand++; else this.made.auto++; }
+    if (hand && k === '6,6' && (a.Z === 4 || b.Z === 4)) this.exHit(o); // «Бериллий»: углерод рукой из ⁸Be — в счёт
     this.gain(o, src);
     fxFlash(x, y, 1.3, [255, 240, 200], .45); fxRing(x, y, .3, [255, 210, 140], 2.4, .6);
     if (j.r.why2) this.float(x, y + .7, j.r.why2, [255, 210, 160], 12);
@@ -234,7 +270,11 @@ const Stars = {
     this.gas = this.gas.filter(g => !g.dead);
     // перебор: держишь комок тяжелее полосы — протозвезда засветилась, и её свет сдувает газ
     if (w && near > this.hi) { if ((this.overT += dt) > ST_OVER) this.blow(w); } else this.overT = 0;
-    if (live && this.clock - (this.gasAt || 0) > ST_AUTO && this.phase === 'gas') this.ignite(c.x, c.y, 0, true); // не зажёг — облако схлопнулось само: звезда лёгкая
+    // не зажёг — облако схлопнулось само: звезда лёгкая. В главе 1 это звезда облака (шаг сделан, застрять нельзя), с главы 2 — своя
+    if (live && this.phase === 'gas' && this.clock - (this.gasAt || 0) > ST_AUTO) {
+      if (this.chap >= 2) this.ignite(c.x, c.y, 0, true);
+      else if (!this.lit1) { this.flare({ x: c.x, y: c.y }, 0, true); this.gasAt = this.clock; }
+    }
   },
   // тепловое давление: облачка ближе ST_PH расталкивают друг друга — густой комок без ямы расплывается (сетка ячеек ST_PH)
   pressure(dt) {
@@ -258,6 +298,7 @@ const Stars = {
     if (this.blown) { this.blown = false; return false; }
     const n = this.near || 0;
     if (n > this.hi) { this.blow(w); return false; }
+    if (n >= this.lo && this.chap < 2) { this.flare(w, this.muOf(n)); return false; } // глава 1 и «Коллапс»: звезда облака
     if (n >= this.lo) { this.ignite(w.x, w.y, this.muOf(n)); return true; }
     if (n >= this.lo * .4) {
       fxRing(w.x, w.y, ST_NEAR, [170, 200, 255], ST_NEAR * 2.2, .6); this.float(w.x, w.y - ST_NEAR, 'мало массы: давление разносит комок', [190, 210, 255], 13);
@@ -280,6 +321,40 @@ const Stars = {
     this.float(w.x, w.y - ST_NEAR - 1, lost ? `перебор: свет сдул газ и пепел ×${lost}` : 'перебор: яркий свет сдул газ', [255, 140, 110], 15);
     this.spot({ x: w.x, y: w.y }, 'Перебор', 'слишком тяжёлая звезда так ярка,\nчто сдувает свой газ.\nОтпускай, пока дуга в золоте', ST_NEAR * 1.5);
   },
+  // Глава 1 и «Коллапс»: звезда облака. Комок вспыхивает звездой там же и уходит из газа; нырять в недра — со своей звездой
+  // в главе 2. Облако дробится на много звёзд (так рождаются скопления): первое зажигание учит полосе без цены, а масса
+  // над звездой показывает, что выбор в полосе значит (§13 «первый выбор вслепую»)
+  /** @param {{ x: number, y: number }} w @param {number} mu @param {boolean} [auto] */
+  flare(w, mu, auto = false) {
+    const lump = this.gas.filter(g => !g.dead && Math.hypot(g.x - w.x, g.y - w.y) < ST_CLUMP), Ms = this.massOf(mu), c = this.col(1, mu);
+    for (const g of lump) g.dead = true;
+    const st = { x: w.x, y: w.y, mu, Ms, t: 0 }; this.cl.push(st); this.lit1 = true;
+    fxFlash(w.x, w.y, 2.5, [255, 235, 190], .8); fxRing(w.x, w.y, .4, c, ST_CLUMP * 2.2, .9); Sfx.play('ignite');
+    const R = this.exRun && this.exRun.k === 'col' ? this.exRun : null, mid = Math.abs(mu - .5) <= ST_MID, pts = R && !auto ? (mid ? 2 : 1) : 0;
+    if (R && pts) { R.n++; R.s += pts; if (mid) R.m++; }
+    this.float(w.x, w.y - 1.4, auto ? `облако схлопнулось само: звезда массой ${Ms}` : `звезда массой ${Ms}${pts ? ` · +${pts}${mid ? ': середина' : ''}` : ''}`, c, pts > 1 ? 18 : 16);
+    if (!R) this.refill(w, lump.length); // вне проверки облако подтягивает газ: собирать снова есть из чего
+    this.spot(st, 'Звезда зажглась', 'газ сжался, и в комке загорелось.\nОтпустил раньше: звезда легче, позже: тяжелее.\nИз одного облака рождается много звёзд', ST_CLUMP);
+  },
+  // газ взамен ушедшего в звезду облака: в кадре-эталоне, не ближе 4 к ней, проявляется
+  /** @param {{ x: number, y: number }} w @param {number} n */
+  refill(w, n) {
+    const [rw, rh] = halfView(refZ());
+    for (let i = 0; i < n; i++) {
+      let x = cam.x, y = cam.y; for (let k = 0; k < 12; k++) { x = cam.x + rnd(-rw, rw); y = cam.y + rnd(-rh, rh); if (Math.hypot(x - w.x, y - w.y) > 4) break; }
+      this.gas.push(this.puff(x, y, randn() * .4, randn() * .4, -Math.random() * 1.5));
+    }
+  },
+  // «Коллапс»: кучка газа встаёт в кадре (ST_COL_K нижней границы полосы — две кучки на звезду), не у ямы; газа в кадре не больше ST_GAS_CAP
+  clump() {
+    const [rw, rh] = halfView(refZ()), n = Math.round(this.lo * ST_COL_K);
+    if (this.gas.filter(g => inRef(g.x, g.y)).length > ST_GAS_CAP) return null;
+    let x = cam.x, y = cam.y;
+    for (let k = 0; k < 12; k++) { x = cam.x + rnd(-rw * .75, rw * .75); y = cam.y + rnd(-rh * .75, rh * .75); if (!this.well || Math.hypot(x - this.well.x, y - this.well.y) > 5) break; }
+    for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.3; this.gas.push(this.puff(x + Math.cos(a) * d, y + Math.sin(a) * d, randn() * .2, randn() * .2, -Math.random() * .5)); }
+    fxRing(x, y, .3, [170, 200, 255], 2.4, .6);
+    return { x, y };
+  },
   // Звезда зажглась: камера ныряет в комок. Мир вокруг него растягивается в U раз (на экране — без скачка),
   // газ комка становится ядрами недр на тех же местах (твой — первым), остальной газ комка растворяется в свечении.
   // mu — масса звезды на полосе (0 — лёгкая, 1 — тяжёлая): сколько живёт, насколько горячи недра, сколько в них ядер
@@ -287,7 +362,8 @@ const Stars = {
     const ashIn = this.gas.filter(g => g.m && inRef(g.x, g.y)); // кадр-эталон — ещё облака: у недр он втрое уже, и пепел с краёв не падал в комок (урок 140)
     this.phase = 'core'; this.ignAt = this.clock; this.ignT = this.t; this.well = null;
     this.autoIgn = auto; this.mu = mu; this.Ms = this.massOf(mu); this.life = lerp(ST_LIFE[0], ST_LIFE[1], mu); this.bf = lerp(ST_BF[0], ST_BF[1], mu); this.hBurn = lerp(ST_HBURN[0], ST_HBURN[1], mu);
-    this.hTau = lerp(ST_HTAU[0], ST_HTAU[1], mu); this.warned = false;
+    this.hTau = lerp(ST_HTAU[0], ST_HTAU[1], mu); this.warned = false; this.frz = 0; this.readyAt = null; this.cl = [];
+    this.thPre = 0; this.thT = 6; this.wave = null; this.hefT = 0; this.calmAt = G.T; // беда новой звезды — не сразу
     // пепел прошлой звезды в кадре-эталоне падает в комок: новое облако начинается с твоих C, N, O, P («Звёзды» №3)
     for (const g of ashIn) if (Math.hypot(g.x - x, g.y - y) >= ST_CLUMP) {
       const a = Math.random() * TAU, d = ST_CLUMP * Math.sqrt(Math.random()) * .8; g.x = x + Math.cos(a) * d; g.y = y + Math.sin(a) * d; g.vx = g.vy = 0;
@@ -380,14 +456,15 @@ const Stars = {
         const c = centroid(four); four.forEach(p => p.dead = true);
         const he = this.mk(2, 2, c.x, c.y); he.age = .6;
         fxRing(c.x, c.y, .3, [255, 240, 180], 1.8, .6); this.float(c.x, c.y, '4p → ⁴He', [255, 230, 170], 12);
-        if (onScreen(...W2S(c.x, c.y), 0) && this.sl.shots > 0) this.spot(he, 'Звезда жжёт водород', 'четыре протона стали ⁴He.\nГелия больше, протонов меньше,\nа без них не сделать азот');
+        if (onScreen(...W2S(c.x, c.y), 0) && this.sl.shots > 0) this.spot(Object.assign(he, { calm: true }), 'Звезда жжёт водород', 'четыре протона стали ⁴He.\nГелия больше, протонов меньше,\nа без них не сделать азот');
       }
     }
     // гелий изредка слипается в ⁸Be сам — лови его (после того как первый ⁸Be ты слепил сам: первый раз — руками)
-    if (this.seen.has('4,4') && (this.beT -= dt) <= 0) {
+    const hot = this.hefT > 0 ? ST_FLASH_K : 1; // после гелиевой вспышки тройная альфа чаще
+    if (this.seen.has('4,4') && (this.beT -= dt * hot) <= 0) {
       this.beT = lerp(ST_BE[0], ST_BE[1], this.mu ?? .5);
       const al = this.o.filter(o => nkey(o) === '2,2' && this.free(o) && o.age > 1 && inRef(o.x, o.y));
-      if (al.length >= 4 && this.cnt('4,4') < 2) {
+      if (al.length >= 4 && this.cnt('4,4') < 2 + +(hot > 1)) {
         let best = null, bd = 3.2;
         for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const d = Math.hypot(al[i].x - al[j].x, al[i].y - al[j].y); if (d < bd) { bd = d; best = [al[i], al[j]]; } }
         // скорость — внутри окна слияния (барьер растёт вместе с N_SPD); сообщение — только если ⁸Be правда родился
@@ -398,7 +475,7 @@ const Stars = {
   },
   // «Звёздный синтез»: звезда бросает сама — туда, чего не хватает к сверхновой
   autoFuse(dt) {
-    if (!this.rs.syn || Uni.off(this, 'syn') || (this.autoCd -= dt) > 0) return;
+    if (!this.rs.syn || Uni.off(this, 'syn') || (this.autoCd -= dt * (this.hefT > 0 ? ST_FLASH_K : 1)) > 0) return;
     this.autoCd = lerp(ST_3A[0], ST_3A[1], this.mu ?? .5); // в прохладных недрах тройная альфа идёт реже
     // туда, чего не хватает: углерода хватает на цель и на недостающие O и N — закон ждёт. Иначе при цели 5, 5, 3 он
     // засыпал недра углеродом (до 20 ¹²C), кадр недр полон, и конвекция не подносила протонов азоту
@@ -447,7 +524,10 @@ const Stars = {
   update(dt, act) {
     const live = act && G.started;
     this.t += dt;
-    if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; P.vx = P.vy = 0; }
+    if (live) {
+      this.banner += dt; P.vx = P.vy = 0;
+      if (this.doneAt === null && !G.prev) { this.clock += dt; if (this.ignAt !== null && this.frozen()) this.frz += dt; } // на проверке часы звезды стоят
+    }
     if (live && !this.yShown && !G.prev) { // итог «Ядер» — в облаке: сколько в нём гелия (подольше обычного всплывающего)
       const y = Math.round(/** @type {number} */ (this.Yin) * 100), cut = y > Math.round(this.heP * 100);
       this.yShown = true; this.float(P.x, P.y + 2.5, `${this.ownGas ? `твои ядра ×${CARRY_K.stars} · ` : ''}гелий из «Ядер»: ${y} %${cut ? `, в облаке ${Math.round(this.heP * 100)} %: без водорода не сделать азот` : ''}`, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;
@@ -459,6 +539,7 @@ const Stars = {
     }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.6);
+    for (const c of this.cl) c.t += dt;
     if (this.phase === 'gas') { if (act) this.tickGas(dt, live); }
     else {
       if (live && this.doneAt === null) this.sl.update();
@@ -469,17 +550,27 @@ const Stars = {
       this.gas = this.gas.filter(g => !g.dead);
       this.tickCore(dt, act);
     }
+    if (live && this.phase === 'core') this.tickThreat(dt);
     this.o = this.o.filter(o => !o.dead);
     if (!live) return;
+    if (!G.prev) { this.tickChapter(); this.tickExam(dt); }
+    if (this.readyAt === null && this.ready()) this.readyAt = this.age();
     if (this.doneAt === null) this.tickStars(false);
-    if (this.doneAt === null && (this.steps().every(s => s.d) || this.rest() <= 0)) { this.failed = !this.steps().every(s => s.d); this.supernova(); } // звезда догорела — без бонуса уровня
+    // цель взята — звезда горит дальше, взрывает игрок («Сверхновая», blast); срок вышел — взрыв сам: без цели — без бонуса уровня
+    if (this.doneAt === null && this.rest() <= 0) { this.failed = !this.ready(); this.supernova(); }
     if (this.boom > 0) this.boom -= dt;
-    if (this.endCd > 0 && (this.endCd -= dt) <= 0 && !this.advanced) { if (this.failed && !this.lastStar()) this.reborn(); else { this.advanced = true; advance(); } } // атомам — эти же ядра, там, куда их вынесло; не успел — новая звезда
+    if (this.endCd > 0 && (this.endCd -= dt) <= 0 && !this.advanced) {
+      if (this.exShow) { const f = this.exShow; this.exShow = null; f(); this.endCd = .3; return; } // итог «Сверхновой» — когда выброс разлетелся, до перехода
+      if (this.failed && !this.lastStar()) this.reborn(); else { this.advanced = true; advance(); } // атомам — эти же ядра, там, куда их вынесло; не успел — новая звезда
+    }
   },
   // Сверхновая: недра разлетаются от тебя — дальнее быстрее (как растёт шар), выброс тормозит и остывает;
   // камера отъезжает вместе с ним к масштабу атомов
-  supernova() {
+  /** @param {boolean} [hand] взорвал игрок («Взорвать звезду») */
+  supernova(hand = false) {
     this.st.oc = this.cnt('8,8') > this.cnt('6,6'); // ★ «кислорода больше» — на миг сверхновой, не посреди уровня
+    const NR = this.exRun && this.exRun.k === 'nova' ? this.exRun : null, extra = this.extra(), early = this.early = hand ? Math.max(0, Math.floor(this.rest())) : 0;
+    if (NR && this.failed) { this.exRun = null; this.exCh = 0; } // цель не держится — проверка не засчитана, у новой звезды снова
     this.doneAt = this.clock; this.endCd = ST_BOOM; this.boom = ST_BOOM; this.sl.held = null;
     const cx = P.x, cy = P.y, R = viewRadius();
     this.C = { x: cx, y: cy };
@@ -501,7 +592,20 @@ const Stars = {
     }
     this.tickStars(true);
     if (!this.starN && !this.cheated) { this.first = true; addScore(ST_FIRST); this.float(P.x, P.y + 2.6, `с первой звезды: +${ST_FIRST} очков`, GOLD, 18); }
-    msg('Миллионы лет спустя звезда догорела и взорвалась: это сверхновая! Выкованные ядра летят по Вселенной');
+    if (early > 0) { addScore(early * ST_NOVA_PTS); this.float(P.x, P.y - 2.6, `взорвана за ${early} с до срока: +${early * ST_NOVA_PTS} очков`, GOLD, 17); }
+    if (NR) { NR.s = extra; NR.n = early; Exam.end(this, this.exSpec('nova')); }
+    msg(hand ? 'Ты взорвал звезду: это сверхновая! Выкованные ядра летят по Вселенной' : 'Миллионы лет спустя звезда догорела и взорвалась: это сверхновая! Выкованные ядра летят по Вселенной');
+  },
+  // «Взорвать звезду» (проверка «Сверхновая», З2): цель держится — взрыв сейчас; за каждую секунду до срока ST_NOVA_PTS очков
+  blast() {
+    if (this.phase !== 'core' || this.doneAt !== null || !this.ready()) return false;
+    this.failed = false; this.supernova(true); return true;
+  },
+  // ядер цели сверх ST_NEED и серы — запас, который уйдёт в «Атомы»
+  extra() { return Object.entries(ST_NEED).reduce((a, [k, m]) => a + Math.max(0, this.cnt(k) - m), 0) + this.cnt('16,16'); },
+  // цель звезды взята: всё, что раньше зажигало сверхновую само (C, O, N, закон, P, запас) — теперь взрывает игрок
+  ready() {
+    const s = this.seen; return this.phase === 'core' && s.has('6,6') && s.has('8,8') && s.has('7,7') && this.rs.syn > 0 && s.has('15,16') && Object.keys(ST_NEED).every(k => this.cnt(k) >= ST_NEED[k]);
   },
   // Не успел: выброс сверхновой — облако следующей звезды. Мир сжимается обратно к масштабу облака (на экране — без скачка),
   // ядра выброса — облачка газа там же: ⁴He — гелием, водород — водородом, ¹²C, ¹³C, ¹⁴N, ¹⁶O — пеплом (зелёные: во второй
@@ -521,6 +625,7 @@ const Stars = {
     this.o = []; this.phase = 'gas'; this.doneAt = null; this.endCd = -1; this.boom = 0; this.failed = false;
     this.ignAt = null; this.ignT = null; this.he0 = null; this.warned = false; this.well = null; this.blown = false; this.near = 0; this.overT = 0; this.blowT = 0;
     this.Ms = null; this.mu = .5; this.hT = 0; this.beT = 2; this.deepT = 0; this.autoCd = 1; this.heP = he; this.gasAt = this.clock; this.starN++;
+    this.frz = 0; this.readyAt = null; this.thPre = 0; this.wave = null; this.hefT = 0; this.windFx = 0;
     this.C = { x: P.x, y: P.y }; Sfx.play('segment');
     this.gasFill(cam.z); // облако новой звезды — снова весь тор (выброс и газ вокруг), за кадром
     if (this.offKeep) { this.uniOff = this.offKeep; this.offKeep = null; } // выключенный закон — выключен и у новой звезды («Звёзды» №9)
@@ -541,17 +646,173 @@ const Stars = {
     return h0 >= ST_HEMAX ? h0 : ST_HEMAX - (ST_HEMAX - h0) * Math.exp(-t / (this.hTau || ST_HTAU[0]));
   },
   // сколько звезде осталось до сверхновой (тяжёлая сгорает быстрее)
-  rest() { return this.ignAt === null ? Infinity : this.ignAt + this.life - this.clock; },
+  rest() { return this.ignAt === null ? Infinity : this.ignAt + this.life + this.frz - this.clock; },
+  // сколько звезда горит, без часов проверок (★ «быстрее»)
+  age() { return this.ignAt === null ? 0 : this.clock - this.ignAt - this.frz; },
+  // часы звезды стоят: глава сделана и впереди её проверка (свободная игра, экран, отсчёт, сама проверка) — кроме «Сверхновой»,
+  // где срок звезды и есть время проверки
+  frozen() {
+    const cur = this.steps0().find(s => !s.d);
+    return !!cur && !!cur.ch && this.examCh(cur.ch) && !(this.exRun && this.exRun.k === 'nova') && !(cur.ch === 3.5 && !this.ready());
+  },
   // цвет звезды по массе: лёгкая — оранжевая, тяжёлая — голубовато-белая (k: 0 — свечение недр, 1 — яркое)
-  col(k = 0) { const m = this.mu ?? .5; return k ? mixc([255, 205, 130], [200, 220, 255], m) : mixc([255, 150, 70], [140, 170, 255], m); },
+  /** @param {number} [k] @param {number} [mu] */
+  col(k = 0, mu) { const m = mu ?? this.mu ?? .5; return k ? mixc([255, 205, 130], [200, 220, 255], m) : mixc([255, 150, 70], [140, 170, 255], m); },
+
+  // ---------- главы и проверки (как у уровней 1–3: общие chapCine, chapPraise, поток проверки core.js Exam) ----------
+  // глава — первого несделанного шага; всё сделано — последняя
+  chapOf() { const cur = this.steps0().find(s => !s.d); return cur && cur.ch || ST_CHN + .5; },
+  /** глава-проверка: перед ней свободная игра и экран «Проверка» @param {number} ch */
+  examCh(ch) { return !!ST_CH[ch] && !!ST_CH[ch].exam; },
+  // Глава приходит по сделанному шагу: похвала, мир живёт BEAT_T с (перед проверкой — EX_FREE с свободной игры), потом лента-пауза
+  tickChapter() {
+    if (this.doneAt !== null || this.advanced || this.exRun || this.banner < .5) return;
+    const ch = this.chapOf(), n0 = Math.floor(this.chap), was = this.chap && Math.floor(ch) > n0 ? `Глава ${n0} «${ST_CH[n0].n}»` : '';
+    if (ch > this.chap) chapPraise(this, ch, was);
+    this.chPend = ch > this.chap; // между главами: сделанное видно, следующая ещё не началась — время для понятий (урок 192)
+    if (!Beat.held('chap', ch > this.chap, this.chap === 0 ? 0 : Exam.wait(this, ch))) return;
+    this.chap = ch; this.chapAt = G.T; this.chPend = false;
+    const C = ST_CH[ch], n = Math.floor(ch); if (!C) return;
+    Known.add('chap:s' + ch); G.taught.push(learntK('chap:s' + ch));
+    chapCine(n, ST_CHN, C.exam ? ` · ${ST_CH[n].n}` : '', C, C.exam ?? null, was);
+    if (ch === 2) { this.ownAt = this.clock; this.gasAt = this.clock; } // своя звезда: часы облака и ★ «за 0:15» — с ленты главы 2
+    if (ch === 3) this.thT = 3; // беда звезды — вскоре после ленты, пока игрок ещё не занят делом главы
+  },
+  // спокойный момент для понятий «по случаю» (Spot с calm): между главами, ST_CALM с после ленты главы или зажигания (урок 192)
+  calm() { return this.chPend || G.T - this.chapAt < ST_CALM || G.T - (this.calmAt ?? -99) < ST_CALM; },
+  // проверка главы сейчас: её лента показана, её шаг текущий и фаза та (облако — «Коллапс», недра — остальные); иначе 0
+  exNow() {
+    const C = ST_CH[this.chap]; if (!C || !C.k || this.exRes[C.k] !== undefined) return 0;
+    const cur = this.steps0().find(s => !s.d); if (!cur || cur.ch !== this.chap) return 0;
+    return (C.k === 'col' ? this.phase === 'gas' : this.phase === 'core' && this.doneAt === null) ? this.chap : 0;
+  },
+  /** @param {number} dt */
+  tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = ST_CH[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null); },
+  // что считается и как идёт проверка — всё остальное (отсчёт, плашка, рекорд, экран итога) у core.js Exam
+  /** @param {string} k @returns {ExamSpec} */
+  exSpec(k) {
+    if (k === 'col') return { k, n: 'Коллапс', lb: 's.col', T: ST_COL_T,
+      start: R => { R.cd = ST_COL_CD; const at = this.clump(); if (at) this.spot(at, 'Кучки газа', 'кучка газа: половина комка.\nСгреби две в одну и отпусти в золотой полосе.\nИз середины полосы звезда идёт за две', 2.2); },
+      tick: (dt, R) => { if ((R.cd -= dt) <= 0 && R.t < ST_COL_T - 2) { R.cd = ST_COL_CD; this.clump(); } },
+      hud: R => [`звёзд ${R.n}`, `счёт ${R.s}`], pay: R => R.s * ST_COL_PAY,
+      sum: (R, pay) => `звёзд ${R.n}, из середины полосы ${R.m}: счёт ${R.s}, +${pay} ✦` };
+    if (k === 'be') return { k, n: 'Бериллий', lb: 's.be', T: ST_BEX_T,
+      start: R => { R.cd = 0; this.beFeed(0, R); Spot.show({ x: P.x, y: P.y }, 'Комбо', `углерод подряд, не дольше ${ST_BEX_GAP} с между ними,\nидёт дороже: за два, потом за три, до ${ST_BEX_MUL}.\nРазбил бериллий: комбо с начала`, 2.5, () => !!this.exRun); },
+      tick: (dt, R) => this.beFeed(dt, R),
+      hud: R => [`¹²C ${R.n}`, `комбо ×${Exam.mul(R, ST_BEX_GAP, ST_BEX_STEP, ST_BEX_MUL)}`, `счёт ${R.s}`], pay: R => R.s,
+      sum: (R, pay) => `углерод из бериллия ${R.n}, подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
+    return { k, n: 'Сверхновая', lb: 's.nova', T: null, hold: true, left: () => Math.max(0, this.rest()),
+      start: () => Spot.show({ x: 0, y: 0, sel: '#shop button[data-k="boom"]' }, 'Взорвать звезду', `цель взята, звезда горит дальше.\nЯдра сверх цели уйдут в «Атомы».\nВзорвёшь раньше срока: ${ST_NOVA_PTS} очков за секунду`, 0, () => !!this.exRun && this.doneAt === null),
+      over: () => this.doneAt !== null,
+      hud: () => [`сверх цели ${this.extra()}`, this.ready() ? 'можно взрывать' : 'цель не держится'],
+      sum: R => `сверх цели ${R.s} ${R.s % 10 === 1 && R.s % 100 !== 11 ? 'ядро ушло' : 'ядер ушли'} в «Атомы»` + (R.n > 0 ? `. Взорвана за ${R.n} с до срока: +${R.n * ST_NOVA_PTS} очков` : '. Срок кончился, звезда взорвалась сама') };
+  },
+  // «Бериллий»: ⁸Be рождается в кадре часто (из двух ⁴He кадра, нет их — из глубины), гелия для бросков не меньше ST_BEX_HE
+  /** @param {number} dt @param {ExamRun} R */
+  beFeed(dt, R) {
+    if ((R.cd -= dt) > 0) return; R.cd = ST_BEX_CD;
+    const inF = (/** @type {any} */ o) => !o.dead && this.free(o) && inRef(o.x, o.y, -1);
+    if (this.o.filter(o => inF(o) && o.Z === 4).length < ST_BEX_MAX) {
+      const al = this.o.filter(o => inF(o) && nkey(o) === '2,2' && o.age > .5);
+      let best = null, bd = 4;
+      for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const d = Math.hypot(al[i].x - al[j].x, al[i].y - al[j].y); if (d < bd) { bd = d; best = [al[i], al[j]]; } }
+      const use = !!best && al.length > ST_BEX_HE, [rw, rh] = halfView(refZ()); // гелия мало — бериллий из глубины, гелий кадра цел для бросков
+      const at = use && best ? { x: (best[0].x + best[1].x) / 2, y: (best[0].y + best[1].y) / 2 } : { x: cam.x + rnd(-rw, rw) * .7, y: cam.y + rnd(-rh, rh) * .7 };
+      if (use && best) for (const q of best) q.dead = true;
+      const be = this.mk(4, 4, at.x, at.y, randn() * .3, randn() * .3); be.age = .6; be.nb = .8; be.life = BE_LIFE;
+      fxRing(at.x, at.y, .2, [255, 200, 150], 1.4, .5);
+    }
+    if (this.o.filter(o => inF(o) && nkey(o) === '2,2').length < ST_BEX_HE) {
+      const o = torFeed(this.o, q => nkey(q) === '2,2' && this.free(q), 1, rnd(1.2, 2.2), refZ());
+      if (o) o.age = 0; else { const r = rimPos(1, refZ()), q = this.mk(2, 2, r.x, r.y, r.nx * 1.8, r.ny * 1.8); q.age = 0; }
+    }
+  },
+  /** углерод рукой из ⁸Be на «Бериллии»: комбо @param {{ x: number, y: number }} o */
+  exHit(o) {
+    const R = this.exRun; if (!R || R.k !== 'be') return;
+    const m = Exam.hit(R, ST_BEX_GAP, ST_BEX_STEP, ST_BEX_MUL);
+    this.float(o.x, o.y - 1, m > 1 ? `+${m} · комбо ×${m}` : '+1', m > 1 ? GOLD : [255, 236, 170], 14 + 2 * m);
+    if (m > 1) { fxRing(o.x, o.y, .4, GOLD, 2.2, .5); Sfx.play('star'); }
+  },
+  /** рука разбила ⁸Be на «Бериллии»: комбо с начала @param {{ x: number, y: number }} o */
+  exMiss(o) { const R = this.exRun; if (!R || R.k !== 'be' || !R.c) return; Exam.miss(R); this.float(o.x, o.y - 1.2, 'комбо с начала', [255, 150, 120], 14); },
+
+  // ---------- угроза по массе (с главы 3, З3) ----------
+  // тяжелее середины — звёздный ветер, легче — гелиевая вспышка; не на проверке и не на её отсчёте (кроме «Сверхновой»:
+  // ожидание и должно стоить риска)
+  windy() { return (this.mu ?? .5) >= .5; },
+  threatOn() { return this.phase === 'core' && this.doneAt === null && this.chap >= 3 && !(this.exRun && this.exRun.k !== 'nova') && !Exam.counting(this); },
+  thInt() { const m = this.mu ?? .5; return this.windy() ? lerp(ST_WIND_T[0], ST_WIND_T[1], (m - .5) * 2) : lerp(ST_FLASH_T[0], ST_FLASH_T[1], (.5 - m) * 2); },
+  /** @param {number} dt */
+  tickThreat(dt) {
+    if (this.hefT > 0) this.hefT -= dt;
+    if (this.windFx > 0) this.windFx -= dt;
+    this.tickWave(dt);
+    // сдутое ветром вылетело из кадра — пропало (тяжёлые ядра — с подписью)
+    let left = false;
+    for (const o of this.o) if (o.wind > 0) {
+      o.wind -= dt; left = true;
+      if (!o.dead && !o.held && !inRef(o.x, o.y, .5)) { o.dead = true; if (o.Z >= 6) (this.lostL ||= []).push(NUC_NAME[nkey(o)] ? NUC_NAME[nkey(o)][0] : nsym(nkey(o))); }
+    }
+    if (!left && this.lostL && this.lostL.length) {
+      const L = this.lostL; this.lostL = []; this.lostW += L.length;
+      const by = [...new Set(L)].map(t => { const n = L.filter(x => x === t).length; return n > 1 ? `${t} ×${n}` : t; }).join(' · ');
+      this.float(P.x, P.y - 2.2, `ветер унёс: ${by}`, [255, 150, 120], 16); Sfx.play('fizzle');
+    }
+    if (!this.threatOn()) { if (this.thPre > 0 && this.doneAt !== null) this.thPre = 0; return; }
+    const wind = this.windy(), name = wind ? 'Звёздный ветер' : 'Гелиевая вспышка';
+    if (this.thPre > 0) {
+      if (!Spot.had(name)) { this.thSpot(wind, name); return; } // понятие — пауза: до стоп-кадра беда ждёт
+      if ((this.thPre -= dt) <= 0) { this.thPre = 0; this.thT = this.thInt(); if (wind) this.gust(); else this.flash(); }
+      return;
+    }
+    if ((this.thT -= dt) <= 0) { this.thPre = ST_PRE; Sfx.play('fizzle'); }
+  },
+  /** первая беда — стоп-кадр с объяснением @param {boolean} wind @param {string} name */
+  thSpot(wind, name) {
+    const [rw, rh] = halfView(refZ()), r = Math.min(rw, rh);
+    if (wind) this.spot({ x: cam.x, y: cam.y }, name, `тяжёлая звезда дует ветром: раз в ${Math.round(this.thInt())} с\nон сдувает ядра с края кадра наружу.\nЧто вылетит из кадра, пропало: нужное бросай раньше`, r);
+    else this.spot({ x: cam.x, y: cam.y }, name, `в лёгкой звезде гелий вспыхивает разом.\nВолна разбивает бериллий ⁸Be,\nзато ${ST_FLASH_W} с после неё углерод идёт вдвое чаще`, r * .6);
+  },
+  // звёздный ветер: ядра дальше ST_WIND_R края кадра-эталона от его середины получают толчок наружу (у края — ST_WIND_V)
+  gust() {
+    const [rw, rh] = halfView(refZ());
+    for (const o of this.o) {
+      if (o.dead || o.held) continue;
+      const dx = o.x - cam.x, dy = o.y - cam.y, q = Math.max(Math.abs(dx) / rw, Math.abs(dy) / rh);
+      if (q < ST_WIND_R || q > 1.2) continue;
+      const d = Math.hypot(dx, dy) || 1, v = ST_WIND_V * (q - ST_WIND_R) / (1 - ST_WIND_R) + .4;
+      o.vx += dx / d * v; o.vy += dy / d * v; o.wind = 1.8;
+    }
+    this.windFx = 1; Sfx.play('fizzle');
+    fxRing(cam.x, cam.y, Math.min(rw, rh) * ST_WIND_R, [170, 220, 255], Math.max(rw, rh) * 1.3, .9);
+  },
+  // гелиевая вспышка: волна от середины кадра рвёт ⁸Be, прошла — окно ST_FLASH_W с, тройная альфа ×ST_FLASH_K
+  flash() { this.wave = { x: cam.x, y: cam.y, r: 0 }; Sfx.play('ignite'); fxFlash(cam.x, cam.y, 4, [255, 225, 150], .7); },
+  /** @param {number} dt */
+  tickWave(dt) {
+    const W = this.wave; if (!W) return;
+    const r0 = W.r; W.r += ST_FLASH_V * dt;
+    for (const o of this.o) if (!o.dead && !o.held && o.Z === 4) { const d = Math.hypot(o.x - W.x, o.y - W.y); if (d >= r0 - .4 && d < W.r + .4) this.beSplit(o, 'вспышка разбила ⁸Be'); }
+    const [rw, rh] = halfView(refZ());
+    if (W.r > Math.hypot(rw, rh)) { this.wave = null; this.hefT = ST_FLASH_W; this.float(P.x, P.y - 2, `после вспышки: тройная альфа ×${ST_FLASH_K}, ${ST_FLASH_W} с`, [255, 225, 150], 16); }
+  },
 
   // ---------- исследование ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  shopItems() { return this.phase === 'core' && this.seen.has('6,6') && !this.rs.syn && this.doneAt === null ? [{ ic: '✺', name: 'Звёздный синтез', about: 'звезда куёт углерод', c: ST_COST, pm: UNI_LVL }] : []; },
+  // закон — после первого своего ¹²C; «Взорвать звезду» — на проверке «Сверхновая», пока цель держится (З2)
+  shopItems() {
+    if (this.phase !== 'core' || this.doneAt !== null) return [];
+    const L = [];
+    if (this.seen.has('6,6') && !this.rs.syn) L.push({ k: 'syn', ic: '✺', name: 'Звёздный синтез', about: 'звезда куёт углерод', c: ST_COST, pm: UNI_LVL });
+    if (this.exRun && this.exRun.k === 'nova' && this.ready()) L.push({ k: 'boom', ic: '✸', name: 'Взорвать звезду', about: 'сверхновая сейчас', c: 0 });
+    return L;
+  },
   keyOf() { return this.shopItems().length ? 1 : null; },
   buy(i) {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
+    if (it.k === 'boom') { this.blast(); return; }
     if (this.bal() < it.c) { this.float(P.x, P.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
     this.spent += it.c; this.rs.syn = 1; this.autoCd = .4; Sfx.play('upgrade'); Uni.learn(this, 'syn', '✺', 'Звёздный синтез', UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1.5, '✺ Звёздный синтез', GOLD, 16);
@@ -560,23 +821,32 @@ const Stars = {
   renderShop: Nuclei.renderShop,
 
   // ---------- задание ----------
-  steps() {
-    const s = this.seen, gasP = this.phase === 'gas' ? Math.min(100, Math.round((this.near || 0) / this.lo * 100)) : 100;
-    const n = k => this.cnt(k);
+  // глава сделана, впереди проверка, а её экран ещё не показан: шаг «Свободный полёт» (core.js Exam.free, урок 193)
+  steps() { return Exam.free(this, this.steps0(), ch => ST_CH[ch].n); },
+  // Шаги по главам (ch): 1 облако, 1.5 «Коллапс», 2 своя звезда и тройная альфа, 2.5 «Бериллий», 3 азот, закон, фосфор и запас,
+  // 3.5 «Сверхновая» — взрывает игрок
+  steps0() {
+    const s = this.seen, X = this.exRes, core = this.phase === 'core', gasP = core ? 100 : Math.min(100, Math.round((this.near || 0) / this.lo * 100));
+    const n = (/** @type {string} */ k) => this.cnt(k), bi = this.shopItems().findIndex(it => it.k === 'boom');
     return [
-      { t: 'Зажечь звезду', h: 'зажми и веди: газ соберётся в комок. Отпусти в золотой полосе', p: [gasP, 100], s: 'звезда горит', d: this.phase === 'core' },
-      { t: 'Сделать углерод', h: `брось гелий ⁴He в гелий, выйдет бериллий ⁸Be. Сразу брось в него ещё гелий${this.phase === 'core' && this.heCore() < .2 ? '. Гелия мало: подожди, водород выгорает в гелий' : ''}`, items: [['⁸Be', s.has('4,4')], ['¹²C', s.has('6,6')]], s: 'углерод', d: s.has('6,6') },
-      { t: 'Сделать кислород', h: 'брось гелий ⁴He в углерод ¹²C', s: 'кислород', d: s.has('8,8') },
-      { t: 'Сделать азот', h: 'брось протон в углерод ¹²C, потом ещё один', items: [['¹³C', s.has('6,7')], ['¹⁴N', s.has('7,7')]], s: 'азот', d: s.has('7,7') },
+      { t: 'Зажечь звезду', h: 'зажми и веди: газ соберётся в комок. Отпусти в золотой полосе', p: [this.lit1 ? 100 : gasP, 100], s: 'звезда зажглась', d: this.lit1, ch: 1 },
+      { t: `Коллапс: зажечь как можно больше звёзд за ${ST_COL_T} с`, h: 'сгребай кучки газа в комок и отпускай в золотой полосе. Из середины полосы звезда идёт за две', s: `«Коллапс»: счёт ${X.col ?? 0}`, d: X.col !== undefined, ch: 1.5, wait: true },
+      { t: 'Зажечь свою звезду', h: 'выбери массу: лёгкая живёт долго, тяжёлая горячее. Отпусти в золотой полосе, и ты нырнёшь в её недра', p: [gasP, 100], s: 'звезда горит', d: core, ch: 2 },
+      { t: 'Сделать углерод', h: `брось гелий ⁴He в гелий, выйдет бериллий ⁸Be. Сразу брось в него ещё гелий${core && this.heCore() < .2 ? '. Гелия мало: подожди, водород выгорает в гелий' : ''}`, items: [['⁸Be', s.has('4,4')], ['¹²C', s.has('6,6')]], s: 'углерод', d: s.has('6,6'), ch: 2 },
+      { t: 'Сделать кислород', h: 'брось гелий ⁴He в углерод ¹²C', s: 'кислород', d: s.has('8,8'), ch: 2 },
+      { t: `Бериллий: углерод из бериллия за ${ST_BEX_T} с`, h: `брось гелий в бериллий ⁸Be, пока не распался. Не дольше ${ST_BEX_GAP} с между ними: комбо`, s: `«Бериллий»: счёт ${X.be ?? 0}`, d: X.be !== undefined, ch: 2.5, wait: true },
+      { t: 'Сделать азот', h: 'брось протон в углерод ¹²C, потом ещё один', items: [['¹³C', s.has('6,7')], ['¹⁴N', s.has('7,7')]], s: 'азот', d: s.has('7,7'), ch: 3 },
       // закон до фосфора (design/4_stars.md §5: закон освобождает руки к O, N и P; REVIEW_NEON_6 «Звёзды» №6, урок 128)
-      { t: 'Сформировать закон «Звёздный синтез»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'} за ${ST_COST} ✦`, s: 'звёздный синтез', d: this.rs.syn > 0, res: 'syn' },
-      { t: 'Сделать фосфор', h: 'сильно брось кислород в кислород: выйдут фосфор и протон. Один фосфор береги, лишний с протоном даст серу', s: 'фосфор', d: s.has('15,16') },
-      { t: 'Накопить ядра до взрыва звезды', h: `${ST_GOAL}: накопи, пока звезда горит${this.rs.syn ? ' (углерод куёт закон, кислород и азот ты)' : ''}. Потом звезда взорвётся и разнесёт их по Вселенной`, items: Object.entries(ST_NEED).map(([k, m]) => [`${NUC_NAME[k][0]} ${Math.min(n(k), m)}/${m}`, n(k) >= m]), pr: Object.entries(ST_NEED).reduce((a, [k, m]) => a + Math.min(n(k), m), 0), s: 'сверхновая', d: Object.keys(ST_NEED).every(k => n(k) >= ST_NEED[k]) },
+      { t: 'Сформировать закон «Звёздный синтез»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'} за ${ST_COST} ✦`, s: 'звёздный синтез', d: this.rs.syn > 0, res: 'syn', ch: 3 },
+      { t: 'Сделать фосфор', h: 'сильно брось кислород в кислород: выйдут фосфор и протон. Один фосфор береги, лишний с протоном даст серу', s: 'фосфор', d: s.has('15,16'), ch: 3 },
+      { t: 'Накопить ядра до взрыва звезды', h: `${ST_GOAL}: накопи, пока звезда горит${this.rs.syn ? ' (углерод куёт закон, кислород и азот ты)' : ''}. Потом звезду взорвёшь ты`, items: Object.entries(ST_NEED).map(([k, m]) => [`${NUC_NAME[k][0]} ${Math.min(n(k), m)}/${m}`, n(k) >= m]), pr: Object.entries(ST_NEED).reduce((a, [k, m]) => a + Math.min(n(k), m), 0), s: 'цель звезды', d: Object.keys(ST_NEED).every(k => n(k) >= ST_NEED[k]), ch: 3 },
+      { t: 'Сверхновая: взорвать звезду', h: `${isTouch() ? 'кнопка «Взорвать звезду» в лавке' : `клавиша ${bi >= 0 ? bi + 1 : 1} или кнопка в лавке`}. Раньше срока: больше очков, позже: больше ядер в «Атомы». Срок кончится, и звезда взорвётся сама`, s: 'сверхновая', d: X.nova !== undefined || (this.doneAt !== null && !this.failed), ch: 3.5, wait: true },
     ];
   },
   starPool() {
     return [
-      { t: 'зажечь звезду за 0:15', ok: () => this.ignAt !== null && this.ignAt <= 15, bad: () => this.ignAt === null && this.clock > 15 },
+      // часы — с ленты главы 2 «Тройная альфа» (своя звезда): глава 1 — звёзды облака, учёба без цены
+      { t: 'зажечь свою звезду за 0:15', ok: () => this.ignAt !== null && this.ownAt !== null && this.ignAt - this.ownAt <= 15, bad: () => this.ownAt !== null && (this.ignAt === null ? this.clock - this.ownAt : this.ignAt - this.ownAt) > 15 },
       { t: 'звезда массой больше 40', ok: () => (this.Ms ?? 0) >= 40, bad: () => this.Ms !== null && this.Ms < 40, grp: 'mass' },
       // лёгкая звезда — своя награда (REVIEW_DESIGN §5 п. 9): недра прохладнее, барьер выше, но успеть к сверхновой — ★.
       // Зажечь своей рукой: схлопнувшееся само облако (8 M☉) не в счёт
@@ -584,17 +854,18 @@ const Stars = {
       { t: 'выковать серу ³²S', ok: () => this.seen.has('16,16') },
       { t: 'без отскоков от барьера', bad: () => this.st.bounce > 0, atEnd: true },
       { t: 'без разбитых ⁸Be', bad: () => this.st.shat > 0, atEnd: true },
-      { t: `быстрее ${fmtClock(ST_PAR)}`, bad: () => this.clock > ST_PAR, atEnd: true, grp: 'pace' }, // с «лёгкой» не в паре: та живёт дольше норматива
+      // от зажигания своей звезды до цели, без часов проверок; с «лёгкой» не в паре: та живёт дольше норматива
+      { t: `цель звезды быстрее ${fmtClock(ST_PAR)}`, ok: () => this.readyAt !== null && this.readyAt <= ST_PAR, bad: () => this.ignAt !== null && this.readyAt === null && this.age() > ST_PAR, grp: 'pace' },
       { t: 'к сверхновой кислорода больше, чем углерода', bad: () => this.doneAt !== null && !this.st.oc, atEnd: true },
     ];
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 2, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   tally() {
     const n = this.made.hand + this.made.auto;
-    return { name: 'Звёзды', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['¹²C · ¹⁶O · ¹⁴N · ³¹P · ³²S', `${this.cnt('6,6')} · ${this.cnt('8,8')} · ${this.cnt('7,7')} · ${this.cnt('15,16')} · ${this.cnt('16,16')}`], ['выковано рогаткой', this.made.hand], ['выковано звездой', this.made.auto], ...(this.starN ? [[this.failed ? 'звёзд сгорело' : 'звёзд до цели', this.starN + 1]] : []), ...(this.first ? [['с первой звезды', '+' + ST_FIRST, 'tb']] : [])], auto: [this.made.auto, n], stars: this.stars };
+    return { name: 'Звёзды', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['¹²C · ¹⁶O · ¹⁴N · ³¹P · ³²S', `${this.cnt('6,6')} · ${this.cnt('8,8')} · ${this.cnt('7,7')} · ${this.cnt('15,16')} · ${this.cnt('16,16')}`], ['выковано рогаткой', this.made.hand], ['выковано звездой', this.made.auto], ...(this.starN ? [[this.failed ? 'звёзд сгорело' : 'звёзд до цели', this.starN + 1]] : []), ['проверки: коллапс · бериллий · сверхновая', ['col', 'be', 'nova'].map(k => this.exRes[k] ?? 'нет').join(' · ')], ...(this.early ? [['взорвана до срока', `${this.early} с: +${this.early * ST_NOVA_PTS}`]] : []), ...(this.first ? [['с первой звезды', '+' + ST_FIRST, 'tb']] : [])], auto: [this.made.auto, n], stars: this.stars };
   },
   cheat() {
-    this.cheated = true;
+    this.cheated = true; this.lit1 = true; this.exRes.col ??= 0; this.exRes.be ??= 0; this.exRun = null; this.exCh = 0; if (this.chap < 2) this.chap = 2;
     if (this.phase === 'gas') this.ignite(P.x, P.y);
     for (const k of ['4,4', '6,6', '6,7', '7,7', '8,8', '15,16', '16,16']) this.seen.add(k);
     for (const k of ['4,4', '6,6', '6,7', '7,7', '8,8', '15,16', '16,16']) Codex.note('n:' + k);
@@ -624,12 +895,33 @@ const Stars = {
       if (g.own) ring(sx, sy, Math.max(4, .3 * gs * z), GOLD, .75 * a, 1.5); // твоё ядро
       glow(sx, sy, Math.max(3, .45 * gs * z), g.li ? [200, 150, 255] : g.he ? [255, 225, 150] : [170, 200, 255], .45 * a); ball(sx, sy, Math.max(1, .12 * gs * z), g.li ? [230, 210, 255] : g.he ? [255, 240, 200] : [220, 235, 255], .9 * a);
     }
+    // звёзды облака (глава 1 и «Коллапс»): светятся цветом массы там, где зажглись
+    if (this.phase === 'gas') for (const c of this.cl) {
+      const [sx, sy] = W2S(c.x, c.y); if (!onScreen(sx, sy, 40)) continue;
+      const k = clamp(c.t / .6, 0, 1) * al, tw = .85 + .15 * Math.sin(G.T * 3 + c.x * 7);
+      glow(sx, sy, Math.max(10, (.9 + c.mu * 1.3) * z), this.col(1, c.mu), .55 * k * tw); ball(sx, sy, Math.max(2, (.16 + .12 * c.mu) * z), [255, 250, 235], .95 * k);
+    }
     if (this.well) this.drawGauge(al);
+    if (this.phase === 'core') this.drawThreat(al);
     for (const o of this.o) {
       this.drawNuc(o, al);
       if (o.Z === 4 && !o.dead) { const [sx, sy] = W2S(o.x, o.y); arc(sx, sy, (o.rad + .25) * z, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(o.life / BE_LIFE, 0, 1), [255, 140, 110], .85 * al, 2.5); }
     }
     ctx.globalAlpha = 1;
+  },
+  // беда звезды на экране: ветер — рамка опасного края и стрелки наружу, ядра у края мигают; вспышка — свечение середины и волна
+  /** @param {number} al */
+  drawThreat(al) {
+    const z = cam.z, [rw, rh] = halfView(refZ()), [cx, cy] = W2S(cam.x, cam.y), pu = .5 + .5 * Math.sin(G.T * 10);
+    if (this.thPre > 0 && this.windy()) {
+      const w = rw * ST_WIND_R * z, h = rh * ST_WIND_R * z;
+      ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = rgb([170, 220, 255], (.35 + .35 * pu) * al); ctx.lineWidth = 2; ctx.strokeRect(cx - w, cy - h, 2 * w, 2 * h); ctx.restore();
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x0 = cx + ax * (w + 14), y0 = cy + ay * (h + 14); line(x0, y0, x0 + ax * 26, y0 + ay * 26, [170, 220, 255], .7 * al, 3); }
+      for (const o of this.o) { if (o.dead || o.held || o.Z < 6) continue; const q = Math.max(Math.abs(o.x - cam.x) / rw, Math.abs(o.y - cam.y) / rh); if (q < ST_WIND_R || q > 1) continue; const [sx, sy] = W2S(o.x, o.y); ring(sx, sy, o.rad * z + 6, [255, 120, 100], (.4 + .5 * pu) * al, 2); }
+    }
+    if (this.windFx > 0) for (let i = 0; i < 24; i++) { const a = i * TAU / 24 + G.T * .3, r0 = Math.min(rw, rh) * ST_WIND_R * z, r1 = r0 + 60 * (1 - this.windFx); line(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, cx + Math.cos(a) * (r1 + 24), cy + Math.sin(a) * (r1 + 24), [170, 220, 255], .5 * this.windFx * al, 2); }
+    if (this.thPre > 0 && !this.windy()) glow(cx, cy, Math.min(rw, rh) * .5 * z, [255, 225, 150], (.15 + .2 * pu) * al);
+    if (this.wave) { const [wx, wy] = W2S(this.wave.x, this.wave.y); ring(wx, wy, this.wave.r * z, [255, 225, 150], .8 * al, 4); glow(wx, wy, this.wave.r * z, [255, 225, 150], .08 * al); }
   },
   // весы массы у ямы: дуга-шкала; серое — мало (меньше массы Джинса), золотая полоса — отпустить и зажечь, красное — перебор.
   // Над ней — что будет, если отпустить сейчас (как вердикт у рогатки), под ней — какая выйдет звезда
@@ -643,7 +935,9 @@ const Stars = {
     arc(wx, wy, R, A(this.lo), A(this.hi), GOLD, (.3 + .15 * Math.sin(G.T * 5)) * al, 7);
     arc(wx, wy, R, A(this.hi), A(top), [255, 90, 70], .32 * al, 7);
     arc(wx, wy, R, A(0), A(n), c, .95 * al, 3);
-    const top2 = over ? 'перебор: свет сдует газ' : inB ? `отпускай: звезда массой ${this.massOf(mu)}` : 'мало массы';
+    const col = !!this.exRun && this.exRun.k === 'col', mid = inB && Math.abs(mu - .5) <= ST_MID; // «Коллапс»: середина полосы — за две
+    if (col) arc(wx, wy, R + 7, A(this.lo + (this.hi - this.lo) * (.5 - ST_MID)), A(this.lo + (this.hi - this.lo) * (.5 + ST_MID)), [255, 250, 210], (.55 + .3 * Math.sin(G.T * 6)) * al, 3);
+    const top2 = over ? 'перебор: свет сдует газ' : inB ? `отпускай: звезда массой ${this.massOf(mu)}${col && mid ? ' · середина, за две' : ''}` : 'мало массы';
     const mineHe = this.gas.reduce((s, g) => s + +(!!g.own && (g.he || g.li) && Math.hypot(g.x - this.well.x, g.y - this.well.y) < ST_NEAR), 0);
     if (mineHe) label(`твоего гелия в комке: ${mineHe}`, wx, wy - R - 32, 12, GOLD, .85 * al, 700);
     label(top2, wx, wy - R - 14, 14, over ? [255, 140, 110] : inB ? GOLD : [200, 210, 230], .9 * al, 800);
@@ -675,13 +969,22 @@ const Stars = {
     if (!G.started) return;
     const ok = this.doneAt !== null && !this.failed, left = ok ? '✓ ' + fmtClock(this.doneAt) : fmtClock(this.clock);
     hudClock(al, left, ok ? [140, 235, 170] : this.clock > ST_PAR ? [190, 190, 205] : [255, 255, 255], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, 'УРОВЕНЬ 4', this.steps(), this.stars, 'Сверхновая!');
+    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 4 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${ST_CHN}`, this.steps(), this.stars, 'Сверхновая!');
+    // проверка: время и счёт плашкой под карточкой задания, отсчёт — цифрой посреди кадра (core.js Exam, урок 193)
+    const EC = ST_CH[this.exRun ? this.exRun.ch : this.exCh];
+    if (EC && EC.k && !G.prev && !Spot.on && !Cine.stop) Exam.draw(this, Exam.hud(this, this.exSpec(EC.k)), EC.n, G.W / 2, G.H / 2, 70, Math.max(G.H * .2, (G.taskY || 150) + 28));
+    // беда звезды: предупреждение и окно после вспышки — строкой посреди кадра над звездой
+    if (this.phase === 'core' && this.doneAt === null && !G.prev && !Spot.on) {
+      const y = G.H / 2 - Math.min(G.H * .22, 150);
+      if (this.thPre > 0 && Spot.had(this.windy() ? 'Звёздный ветер' : 'Гелиевая вспышка')) label(this.windy() ? `ветер через ${Math.ceil(this.thPre)} с: ядра у края унесёт` : `вспышка гелия через ${Math.ceil(this.thPre)} с: ⁸Be разобьёт`, G.W / 2, y, 16, this.windy() ? [170, 220, 255] : [255, 225, 150], (.75 + .25 * Math.sin(G.T * 8)) * al, 800);
+      else if (this.hefT > 0) label(`после вспышки: тройная альфа ×${ST_FLASH_K} · ${Math.ceil(this.hefT)} с`, G.W / 2, y, 15, [255, 225, 150], .9 * al, 800);
+    }
     // звезда горит: её масса и сколько ей осталось (последние 20 с — красным)
     // под строкой — полоска горючего: у тяжёлой тает на глазах (цейтнот — её цена)
     if (this.phase === 'core' && this.doneAt === null && !G.prev) {
       const r = Math.max(0, this.rest()), hot = r < ST_WARN, y = aboveShop() - 6, w = Math.min(240, G.W * .5), f = clamp(r / this.life, 0, 1);
       const c = hot ? [255, 140, 110] : this.col(1), a = al * (r < 10 ? .6 + .4 * Math.sin(G.T * 8) : 1);
-      label(`звезда массой ${this.Ms} · взрыв через ${fmtClock(r)}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
+      label(`звезда массой ${this.Ms} · взрыв через ${fmtClock(r)}${this.frozen() ? ' · на проверке часы стоят' : ''}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
       ctx.fillStyle = rgb(c, .85 * a); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * f, 4);
     }
