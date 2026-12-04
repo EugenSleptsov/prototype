@@ -8,7 +8,7 @@
      full(), vmax()      — длина полной резинки (мир; обычно slingFullPx() / cam.z) и скорость при ней (k^SLING_POW)
      carry(b)            — необязательно: скорость тела, которая сохраняется при броске (инерция), иначе 0
      hold(b)             — необязательно: тело взяли (заморозить, погасить вращение…)
-     launch(b, vx, vy)   — бросить: задать скорость, пометить брошенным
+     launch(b, vx, vy, cancel) — бросить: задать скорость, пометить брошенным; cancel — отмена (правая кнопка, Esc, второй палец)
      predict(b, vx, vy)  — {pts: [[x, y]…], x, y, label, c, then?, c2?} — путь и вердикт у цели (или без цели);
                            then — путь сбитого после удара (бильярд «Адронов»), пунктиром потоньше цветом c2
      tap2(x, y)          — необязательно: двойной клик или двойное касание в точке мира; true — съедено (не брать тело)
@@ -71,7 +71,7 @@ class Sling {
     const F = this.h.full(); if (L > F) { dx *= F / L; dy *= F / L; }
     this.pull = [dx, dy];
     const v = this.kick();
-    if (mouse.cancel) { this.held = null; mouse.cancel = false; this.h.launch(b, ...(this.h.carry ? this.h.carry(b) : [0, 0])); return; } // второй палец — отмена
+    if (mouse.cancel) { this.held = null; mouse.cancel = false; const [cx, cy] = this.h.carry ? this.h.carry(b) : [0, 0]; this.h.launch(b, cx, cy, true); return; } // второй палец — отмена
     // долгое нажатие без резинки — действие уровня в точке нажатия (порвать связь); тело отпускается, нажатие съедено
     if (down && !v && this.h.lp && G.T - this.t0 >= LP_T && this.h.lpAt(b, ...this.p0)) {
       this.held = null; this.h.launch(b, ...(this.h.carry ? this.h.carry(b) : [0, 0])); this.h.lp(b, ...this.p0); this.eat = true; return;

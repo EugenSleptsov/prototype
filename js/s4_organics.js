@@ -275,12 +275,13 @@ const Orgs = {
   damp() { return .5; },
   hold(b) { b.held = true; b.vx = b.vy = 0; },
   // бросок; вмёрзшее брошено — снова в бульоне; короткий клик по остову без резинки — поворот дуги (с главы 2)
-  launch(b, vx, vy) {
+  /** @param {any} b @param {number} vx @param {number} vy @param {boolean} [cancel] отмена — не клик (бот 04.12: отмена в первые 0,3 с поворачивала остов за 1 ✦, урок 224) */
+  launch(b, vx, vy, cancel = false) {
     b.held = false; b.vx = vx; b.vy = vy; b.thrown = 0;
     const v = Math.hypot(vx, vy);
     if (b.ice && v > 0) this.unice(b, true);
     else if (b.k === 'nt' && v > 0 && !b.shd) b.sh = true; // ровный брошен рукой со света: осядет в тени — шаг «В тень камня»
-    else if (!v && !b.ice && b.k === 's' && this.sl && G.T - this.sl.t0 < .3) this.turn(b);
+    else if (!v && !cancel && !b.ice && b.k === 's' && this.sl && G.T - this.sl.t0 < .3) this.turn(b);
   },
   // во что попадёт часть, летящая из (x, y): другая часть {t: 'nt', o, x, y, bx, by, tt}, вмёрзшее {t: 'ice', …} или null;
   // свободные нуклеотиды — насквозь. tt — через сколько секунд (пунктир): остов повернётся на вращение × tt, метку ловить там.

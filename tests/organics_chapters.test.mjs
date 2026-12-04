@@ -79,6 +79,10 @@ test('органика: глава 2 «Законы» — «Самосборка
   assert.ok(Math.abs(g.ev('__s.a') - Math.PI / 2) < 1e-6, `дуга повернулась на четверть: ${g.ev('__s.a')}`);
   assert.equal(g.ev('__b0 - G.stage.bal()'), g.ev('S_TURN'));
   assert.equal(g.ev('G.stage.st.turn'), 1);
+  // урок 224: взял остов и сразу отменил (правая кнопка, Esc, второй палец) — не клик: дуга стоит, ✦ цел
+  g.ev('globalThis.__b1 = G.stage.bal(); globalThis.__a1 = __s.a; mouse.down = true; tick(1 / 60); tick(1 / 60); G.stage.sl.drop(); tick(1 / 60);');
+  assert.equal(g.ev('__s.a'), g.ev('__a1'), 'отмена не поворачивает');
+  assert.equal(g.ev('G.stage.bal()'), g.ev('__b1'), 'отмена не стоит ✦');
   g.ev('G.stage.res.add("self")');
   // улучшение: три на выбор, взял одно — остальные ушли
   const ups = JSON.parse(g.ev('JSON.stringify(G.stage.shopItems().filter(i => i.up).map(i => i.k))'));
