@@ -235,6 +235,10 @@ const SMASH_LEARN = 2, UNSNAP_HITS = 2;
 const SCHOOL = ['move', 'move9', 'look', 'casc', 'join', 'drop', 'sum', 'sling', 'fin'], SCH_N = 3, SCH_N9 = 9, SCH_EDGE = 2, SCH_IDLE = 3.5, FL_C = [175, 165, 255];
 // сценка стоп-кадра для второго захода; ступеней удара; сколько пар кругов разжать; «слегка» — размах не больше SCH_SOFT
 const SCH_DEMO = /** @type {Record<string, string>} */ ({ move9: 'move', casc: 'casc' }), SCH_HITS = 4, SCH_DROP = 2, SCH_SOFT = .6;
+// «Рогатка»: после перетянутого — поиграть, пока качание не родит SCH_PH фотонов (урок 187)
+const SCH_PH = 12;
+// «Удар» кончился квадратом — сцена живёт ещё SCH_SQ с: квадрат можно снять, если любопытно (урок 187)
+const SCH_SQ = 5;
 // каскад «Посмотреть»: тяжёлый → два средних → по два лёгких; life — сколько живёт, after — живёт после снимка, v — скорость
 /** @type {Record<string, { life: number, v: number, c: number[], n: string, after?: number }>} */
 const CASC = {
@@ -242,7 +246,8 @@ const CASC = {
   mid: { life: 4.5, v: 1, c: [110, 220, 235], n: 'из распада' },
   light: { life: 5.5, v: 1.2, c: [150, 240, 170], n: 'из распада ещё' },
 };
-const CASC_N = Object.keys(CASC).length, SQ_C = [255, 196, 110];
+// снять в «Распаде»: три вида частиц и след распада — вершину (урок 187); вершина горит SCH_VT с
+const CASC_GOT = ['heavy', 'mid', 'light', 'vtx'], CASC_N = CASC_GOT.length, SCH_VT = 3, SQ_C = [255, 196, 110];
 // исход удара по ступени (школа): 1 — отскок, 2 — свет, 3 — пара сгустков, 4 — квадрат
 const HIT_TXT = ['', '1 ⚡: отскочили, нового нет', '2 ⚡: вспышка, родился свет', '3 ⚡: родилась пара сгустков', '4 ⚡: новое! квадрат'];
 // жест сделан — сцена живёт ещё SCH_DONE с, потом следующая со своим стоп-кадром (урок 96: было 1,3 с — «сразу пауза»;
@@ -261,13 +266,16 @@ const schTxt = tc => ({
   look: ['Посмотреть', `так ты будешь узнавать новое.\nНаведи круг на сгусток и ${tc ? 'коснись ◉' : 'щёлкни левой кнопкой мыши'}:\nполучится снимок`],
   lookPh: ['Это фотон γ', 'снимок узнал сгусток: это фотон,\nчастица света. Он летит волной.\nТак ты будешь узнавать всё новое'],
   casc: ['Распад', `тяжёлое живёт недолго и распадается\nна новое, а новое ещё раз.\nСними тяжёлый, пока летит,\nа потом каждое новое из распада`],
+  vtx: ['След распада', 'там, где тяжёлое распалось, горит\nзолотая вершина: это не частица, а след\nсобытия. Его тоже можно снять, пока горит:\nснимок покажет, во что оно распалось.\nЧастицы снимай на лету, а след на месте'],
   join: ['Удар: 1, 2, 3, 4', `ударом ты будешь создавать новое.\n${tc ? 'Держи ◉' : 'Зажми левую кнопку мыши'} у двух сгустков: поле стянет их.\nКаждая засечка добавит 1 ⚡. Отпусти, и они столкнутся.\nУдарь четыре раза: в 1, 2, 3 и 4 ⚡`],
-  hit4: ['4 ⚡: новое', 'самый сильный удар родил квадрат.\nТакого раньше не было: на высшей\nступени обычно рождается\nпринципиально новое'],
+  hit4: ['4 ⚡: новое', `самый сильный удар родил квадрат.\nТакого раньше не было: на высшей\nступени обычно рождается\nпринципиально новое. Интересно, что это?\nНаведи круг и ${tc ? 'коснись ◉' : 'щёлкни'}: снимок покажет`],
+  sqG: ['Это глюон g', 'любопытство окупилось: квадрат оказался\nглюоном, частицей, что держит кварки вместе.\nВ игре он тоже рождается ударом в 4 ⚡.\nРодилось незнакомое? Сними его'],
   drop: ['Разжать без удара', `цель: столкнуть квадрат с кругом.\nПоле берёт два ближних сгустка.\nВзял два круга? Из них нового не будет:\n${tc ? 'не отпуская ◉, проведи палец на ✕' : 'не отпуская левую, нажми правую кнопку или X'}.\nОни улетят и освободят место`],
   dropMiss: ['Отпустил: это удар', tc ? 'чтобы разжать, не отпускай ◉:\nпроведи палец на ✕' : 'чтобы разжать, не отпускай левую кнопку\nи нажми правую (или X)'],
   sling: ['Рогатка', `${tc ? 'прижми' : 'зажми левой кнопкой'} шарик, оттяни и отпусти:\nон полетит обратно. Покачай по-разному:\nсначала слегка, потом дважды\nдо золотого края, а потом перетяни`],
   slingFall: ['Теперь перетяни', 'резинка больше не тугая.\nОттяни как можно дальше и отпусти:\nпосмотри, что будет'],
-  slingOut: ['Шарик вывалился', 'вот что бывает, если перетянуть:\nкачание пропало. В игре тяни\nдо тугой резинки и не дальше'],
+  slingOut: ['Шарик вывалился', 'вот что бывает, если перетянуть:\nкачание пропало. В игре тяни\nдо тугой резинки и не дальше.\nТеперь поиграй: резинка снова тугая,\nкачай как хочешь'],
+  slingPh: ['Качание стало светом', 'шарик прошёл дно, и поле отдало\nфотоны γ, частицы света. Чем сильнее\nкачаешь, тем их больше.\nСоздай двенадцать, и начнём'],
   slingWeak: ['Сильнее', 'шарик не долетел до золотого края.\nТяни до тугой резинки и отпускай'],
 });
 // Зачем школа и зачем рогатка (игрок 03.12, урок 174: «в жестах непонятно, зачем нужны жесты», «зачем мы так раскачиваем
@@ -278,6 +286,22 @@ const INF_WHY = /** @type {[string, string]} */ (['Зачем качать по�
 /** @type {Record<string, [string[], string]>} */
 const SCH_MOUSE = { move: [['move'], 'веди мышь'], look: [['click'], 'левая кнопка'], join: [['hold', 'release'], 'левая кнопка'],
   drop: [['hold', 'rclick'], 'левая, потом правая'], sling: [['hold', 'release'], 'левая кнопка'] };
+// Шкала удара школы — как в игре (автор 04.12, урок 187: «желтый круг вокруг мешает», «в игре удары накапливаются, а тут
+// сегменты постоянные и накапливаются скачком»): бледная дорожка, засечки 1–4 ⚡ по кругу, клин заряда растёт плавно и толстеет.
+// Нужная ступень — пульс у её засечки, как ступень шага задания в игре. q — доля круга (0 — ступень 1, 1 — ступень 4)
+/** @param {number} x @param {number} y @param {number} Rg @param {number} q @param {number} lv @param {number} need @param {number} al @param {number} [px] */
+function schCharge(x, y, Rg, q, lv, need, al, px = 10) {
+  const a0 = -Math.PI / 2;
+  wedge(x, y, Rg, a0, a0 + TAU, 2, 14, [255, 255, 255], .08 * al); // сколько можно набрать
+  for (let k = 1; k <= LV_N; k++) {
+    const an = a0 + TAU * (k - 1) / (LV_N - 1), la = an + (k === 1 ? .34 : k === LV_N ? -.34 : 0), c = Math.cos(an), s = Math.sin(an), got = lv >= k;
+    line(x + c * (Rg - 8), y + s * (Rg - 8), x + c * (Rg + 8), y + s * (Rg + 8), got ? GOLD : [255, 255, 255], (got ? 1 : .7) * al, 2);
+    const lx = x + Math.cos(la) * (Rg + px * 2.2), ly = y + Math.sin(la) * (Rg + px * 2.2);
+    label(`${k}⚡`, lx, ly, px + 1, got ? GOLD : [200, 210, 230], .9 * al, 700);
+    if (k === need) { const p = (G.T * 1.4) % 1; ring(lx, ly, px * 1.6 + 2 * Math.sin(G.T * 6), GOLD, .9 * al, 2); ring(lx, ly, px * 1.6 + px * 1.4 * p, GOLD, .6 * (1 - p) * al, 1.5); }
+  }
+  const w = clamp(q, 0, 1); wedge(x, y, Rg, a0, a0 + TAU * Math.max(.005, w), 2, 2 + 12 * w, lv >= LV_N ? GOLD : FIELD_C, .95 * al);
+}
 /** значки мыши рядом со сценкой жеста: какую кнопку и когда (на сенсоре сценка сама показывает палец)
  * @param {string} kind @param {number} t @param {number} x @param {number} y центр значков @param {number} h @param {number} al */
 function schGest(kind, t, x, y, h, al) {
@@ -388,17 +412,18 @@ function schDemo(kind, t, x, y, s, al) {
     if (k < .4) ball(hx, y, s * .1, CASC.heavy.c, al);
     else if (k < .7) M.forEach(([mx, my]) => tri(mx, my, s * .09, CASC.mid.c));
     else Lp.forEach(([lx, ly]) => ball(lx, ly, s * .045, CASC.light.c, al));
-    const W = [[x - s * .6, y + s * .4, 0], [hx, y, .25], [M[0][0], M[0][1], .55], [Lp[1][0], Lp[1][1], .82]];
+    if (k > .4 && k < .75) { const vk = 1 - smooth(.62, .75, k), vc = k > .62 ? [160, 210, 255] : GOLD; ctx.setLineDash([4, 3]); for (const [mx, my] of M) line(x - s * .1, y, mx, my, vc, .8 * vk * al, 1.5); ctx.setLineDash([]); ring(x - s * .1, y, s * .07, vc, vk * al, 2.2); label('след', x - s * .1 - s * .2, y, 12, vc, vk * al, 700); } // след распада — золотая вершина
+    const W = [[x - s * .6, y + s * .4, 0], [hx, y, .25], [x - s * .1, y, .55], [Lp[1][0], Lp[1][1], .82]];
     let cx = W[0][0], cy = W[0][1];
     for (let i = 1; i < W.length; i++) { const q = smooth(W[i - 1][2] + .04, W[i][2], k); if (k > W[i - 1][2]) { cx = lerp(W[i - 1][0], W[i][0], q); cy = lerp(W[i - 1][1], W[i][1], q); } }
-    for (const [a, b] of [[.28, .38], [.58, .68], [.85, .95]]) if (k > a && k < b) { const w = (k - a) / (b - a); ring(cx, cy, dr * (1 + w), [255, 255, 255], (1 - w) * al, 2.5); label('✓ снимок', cx, cy - dr - 14, 13, [255, 255, 255], (1 - w) * al, 800); }
+    for (const [a, b] of [[.28, .38], [.58, .68], [.85, .95]]) if (k > a && k < b) { const w = (k - a) / (b - a); ring(cx, cy, dr * (1 + w), [255, 255, 255], (1 - w) * al, 2.5); label(a === .58 ? '✓ след' : '✓ снимок', cx, cy - dr - 14, 13, [255, 255, 255], (1 - w) * al, 800); }
     det(cx, cy); ghostCursor(cx, cy, [.3, .6, .87].some(a => k > a && k < a + .05), .9 * al);
     return;
   }
   if (kind === 'join' || kind === 'drop') { // зажал у двух: нити, засечки силы; отпустил — удар; правая кнопка — разлетелись без удара
     const T = 3.6, k = (t % T) / T, dj = kind === 'join', rel = dj ? .7 : .6, go = smooth(0, .2, k);
     const cx = lerp(x - s * .55, x, go), cy = lerp(y + s * .35, y, go), held = k > .22 && k < rel, after = k >= rel;
-    const lv = held || after ? Math.min(LV_N, 1 + Math.floor(clamp((Math.min(k, rel) - .22) / (rel - .22), 0, .999) * LV_N)) : 0;
+    const q = clamp((Math.min(k, rel) - .22) / (rel - .22), 0, 1), lv = held || after ? Math.min(LV_N, 1 + Math.floor(q * (LV_N - 1) + 1e-9)) : 0;
     for (const j of [0, 1]) {
       const bx0 = x + (j ? 1 : -1) * s * .34, by0 = y - s * .05;
       if (!held && !after) { blob(bx0, by0); continue; }
@@ -407,10 +432,7 @@ function schDemo(kind, t, x, y, s, al) {
       else if (!dj) { const f = smooth(rel, rel + .25, k); blob(ox + (ox - x) * f * 5, oy + (oy - y) * f * 5, false, 1 - smooth(.85, 1, k)); }
     }
     det(cx, cy);
-    if (held || (after && k < rel + .08)) for (let j = 0; j < LV_N - 1; j++) {
-      const a0 = -Math.PI / 2 + j * TAU / (LV_N - 1) + .09, on = j < lv - 1;
-      arc(cx, cy, dr * 1.3, a0, a0 + TAU / (LV_N - 1) - .18, on ? (lv >= LV_N ? GOLD : FIELD_C) : [255, 255, 255], (on ? .95 : .25) * al, 3);
-    }
+    if (held || (after && k < rel + .08)) schCharge(cx, cy, dr * 1.3, q, lv, 0, al, 8); // заряд копится плавно, как в игре
     const fade = 1 - smooth(.85, 1, k);
     if (dj && after) { const w = smooth(rel, rel + .2, k); glow(x, y, dr * (1 + w), GOLD, (1 - w) * .8 * al); ring(x, y, dr * (1 + 1.5 * w), GOLD, (1 - w) * al, 2.5); label('удар', x, y - dr - 18, 14, GOLD, fade * al, 800); }
     if (!dj && after) label('без удара', x, y - dr - 18, 14, [200, 210, 230], fade * al, 800);
@@ -756,7 +778,7 @@ const Particles = {
   srcK() { return Math.min(1, Math.PI * this.wr() ** 2 / torL(this) ** 2); },
   // тор: кванты (со следами), события и надписи — в образ у камеры
   /** @param {number} L */
-  wrap(L) { torWrap(this.p, L, (o, dx, dy) => torTrail(o.trail, dx, dy)); for (const a of [this.tracks, this.floats, this.hz, this.cz, this.hot, this.ripples, this.perts]) torWrap(a, L); torWrap([this.wall], L); },
+  wrap(L) { torWrap(this.p, L, (o, dx, dy) => torTrail(o.trail, dx, dy)); for (const a of [this.tracks, this.floats, this.hz, this.cz, this.hot, this.ripples, this.perts]) torWrap(a, L); torWrap([this.wall], L); if (this.school) torWrap(this.school.fl, L); }, // сгустки школы — тоже (урок 187: ушёл за шов — круг их не доставал)
   // точка в кадре (не у самого детектора): закон «Свет» только что сформирован — генерацию видно глазами
   /** @returns {[number, number]} */
   viewPos() {
@@ -998,12 +1020,15 @@ const Particles = {
   // сгусток прожил своё: тяжёлый и средний распадаются на два следующих, остальные гаснут
   /** @param {FieldBlob} b */
   schDecay(b) {
-    const nx = b.kd === 'heavy' ? 'mid' : b.kd === 'mid' ? 'light' : '';
+    const S = /** @type {School} */ (this.school), nx = b.kd === 'heavy' ? 'mid' : b.kd === 'mid' ? 'light' : '';
     b.dead = true; if (!nx) return;
     const C = CASC[nx], a = Math.atan2(b.vy, b.vx) + Math.PI / 2;
     fxRing(b.x, b.y, .1, CASC[b.kd || ''].c, this.hr() * .7, .4); Sfx.play('pert', 1);
-    for (const s of [1, -1]) { const o = this.schFly(b, nx, a + (s < 0 ? Math.PI : 0), C.v, C.life * rnd(.9, 1.1)); o.vx += b.vx * .4; o.vy += b.vy * .4; }
+    const os = [1, -1].map(s => { const o = this.schFly(b, nx, a + (s < 0 ? Math.PI : 0), C.v, C.life * rnd(.9, 1.1)); o.vx += b.vx * .4; o.vy += b.vy * .4; return o; });
     this.float(b.x, b.y - .4, nx === 'mid' ? 'распался на два новых' : 'и они распались', C.c, 13);
+    // где распалось — след: золотая вершина с лучами осколков (как в игре), её тоже можно снять, пока горит (урок 187)
+    const v = this.schBlob(b, 0, 0, 'vtx'); v.fly = true; v.k = 1; v.life = v.L = SCH_VT; v.of = b.kd; v.angs = os.map(o => Math.atan2(o.vy, o.vx)); S.fl.push(v);
+    if (!S.vtx1) { S.vtx1 = true; this.schoolSpotAt(v, schTxt(isTouch()).vtx); }
   },
   // зачем раскачивать поле — раз за игру: перед рогаткой школы, а без школы — в начале пролога
   infWhy() { const i = this.school ? this.school.i : -1; Spot.show({ x: 0, y: 0, scr: () => { const G0 = this.infBowl(), [x, y] = W2S(G0.bx, G0.by); return [x, y, 70]; } }, INF_WHY[0], INF_WHY[1], 0, () => !this.lit && (i < 0 || !!this.school && this.school.i === i)); },
@@ -1031,6 +1056,7 @@ const Particles = {
   schDone(dt) {
     const S = /** @type {School} */ (this.school);
     if (!(S.done > 0)) return false;
+    if (mouse.clicked && !S.bw) this.schSnapSq(); // квадрат после «Удара» можно снять и в паузе конца сцены (урок 187)
     mouse.clicked = false; S.press = false;
     if (S.wait && Spot.q.length && (S.cw += dt) < 10) return true;
     S.wait = false; if ((S.done -= dt) <= 0) this.schoolNext();
@@ -1041,6 +1067,7 @@ const Particles = {
     const S = /** @type {School} */ (this.school), R = this.hr(), F = this.fr(), k = SCHOOL[S.i], two = k === 'join' || k === 'drop';
     S.t += dt; S.st += dt; S.idle += dt; if (S.back > 0) S.back -= dt;
     if (k === 'sum' || k === 'fin') { // картинки: чему научился; клик (тап) — дальше, не раньше 0,8 с
+      if (Talk.cur && Talk.cur.k !== 'msg') Talk.cur = null; // вспышка «✓ шаг» не ложится поверх картинок (урок 187)
       if (mouse.clicked) { mouse.clicked = false; if (S.st > .8) { if (k === 'fin') this.endSchool(true); else this.schoolNext(); } }
       return;
     }
@@ -1102,6 +1129,7 @@ const Particles = {
     if (!S.press || mouse.down) return;
     S.press = false;
     if (k === 'look' || k === 'casc') return this.schSnap();
+    if (!S.cap && S.hold < .18 && this.schSnapSq()) return; // щелчок по квадрату — снимок: любопытство поощряется (урок 187)
     if (!S.cap) {
       S.miss++;
       this.float(P.x, P.y - R, S.hold < .18 ? 'зажать и держать у двух сгустков' : k === 'drop' && S.n >= SCH_DROP ? 'подвести круг к квадрату и кругу' : 'поле не достало: подвести круг к обоим', [200, 205, 220], 13);
@@ -1131,12 +1159,28 @@ const Particles = {
       this.schoolSpotAt(b, schTxt(isTouch()).lookPh, true); this.schoolOk();
       return;
     }
-    const C = CASC[b.kd || '']; if (!C) return;
-    if (S.got.includes(b.kd || '')) { this.float(b.x, b.y - .45, 'уже снят: ищи новое', [200, 205, 220], 13); return; }
-    S.got.push(b.kd || ''); b.snap = true;
-    if (C.after && b.life !== undefined) b.life = Math.min(b.life, C.after);
-    this.float(b.x, b.y - .45, `✓ ${C.n} ${S.got.length}/${CASC_N}`, C.c, 15);
+    // как в игре: снимок берёт всё, что в круге, — и частицы, и след распада (урок 187)
+    const all = S.fl.filter(o => !o.dead && (CASC[o.kd || ''] || o.kd === 'vtx') && dist(o) < R * 1.15), fresh = all.filter(o => !S.got.includes(o.kd || ''));
+    if (!fresh.length) { this.float(b.x, b.y - .45, all.length ? 'уже снят: ищи новое' : 'пусто: навести круг на сгусток', [200, 205, 220], 13); return; }
+    fresh.forEach((o, i) => {
+      const kd = o.kd || '', C = CASC[kd]; if (S.got.includes(kd)) return;
+      S.got.push(kd); o.snap = true;
+      if (C && C.after && o.life !== undefined) o.life = Math.min(o.life, C.after);
+      this.float(o.x, o.y - .45 - .35 * i, C ? `✓ ${C.n} ${S.got.length}/${CASC_N}` : `✓ след распада ${S.got.length}/${CASC_N}`, C ? C.c : GOLD, 15);
+    });
     if (S.got.length >= CASC_N) { this.float(P.x, P.y - R * 2.2, 'распалось, а дало новое', [140, 235, 170], 16); this.schoolOk(); }
+  },
+  // Квадрат от удара в 4 ⚡ хочется рассмотреть (автор 04.12, урок 187: «надо поощрять такое поведение (но не форсировать),
+  // например сказать что это была какая-то частица, например глюон»). Снимок квадрата — «это глюон g» и стоп-кадр один раз;
+  // в шаг не засчитан и не нужен. В игре глюон и правда рождается ударом в 4 ⚡ (γ + γ). true — снимок был
+  schSnapSq() {
+    const S = /** @type {School} */ (this.school), R = this.hr(), b = S.fl.find(b => !b.dead && b.kd === 'sq' && !b.cap && Math.hypot(b.x - P.x, b.y - P.y) < R * 1.15);
+    if (!b) return false;
+    this.shotFx = .35; Sfx.play('snap'); fxRing(b.x, b.y, .1, [255, 255, 255], R, .45); S.idle = 0;
+    if (b.snap) { this.float(b.x, b.y - .45, 'это глюон g, уже снят', SQ_C, 13); return true; }
+    b.snap = true; this.float(b.x, b.y - .45, 'снимок: это глюон g!', SQ_C, 16); Sfx.play('goal');
+    if (!S.sqG) { S.sqG = true; this.schoolSpotAt(b, schTxt(isTouch()).sqG, S.done > 0); } // и в паузе конца сцены: сцена ждёт его
+    return true;
   },
   // что вылетает из удара: 2 — два фотона, 3 — пара сгустков, 4 — квадрат (он остаётся: на нём стоп-кадр)
   /** @param {number} x @param {number} y @param {number} lv @returns {FieldBlob | null} */
@@ -1164,7 +1208,7 @@ const Particles = {
     if (lv === need) { S.n++; S.idle = 0; this.float(P.x, P.y - R * 2.2, `✓ ${lv} ⚡ ${S.n}/${SCH_HITS}`, [140, 235, 170], 15); }
     else { S.miss++; S.qt = S.st + 1.6; this.float(P.x, P.y - R * 2.2, `нужно ${need} ⚡: отпусти на ${need}-й засечке`, [255, 190, 150], 14); }
     if (sq) this.schoolSpotAt(sq, schTxt(isTouch()).hit4, S.n >= SCH_HITS);
-    if (S.n >= SCH_HITS) this.schoolOk(); else S.re = 1.4;
+    if (S.n >= SCH_HITS) { this.schoolOk(); if (sq) S.done += SCH_SQ; } else S.re = 1.4; // квадрат успеть рассмотреть (урок 187)
   },
   // «Рогатка»: слегка, дважды до золотого края, потом резинка обычная — перетянуть, и шарик вывалится
   /** @param {number} dt */
@@ -1174,6 +1218,7 @@ const Particles = {
     if (mouse.clicked || B.hold) S.idle = 0;
     if (this.bowlInput(B)) { S.top1 = true; if (S.sp === 1 && ++S.thr >= 4 && !S.n) this.schoolSpot('sling', schTxt(tc).slingWeak); } // бросает, а до края не долетает
     this.bowlTick(B, dt, {
+      pass: A => { if (S.sp === 3) this.schSlingPh(A); },
       top: a => {
         const first = S.top1; S.top1 = false;
         if (S.sp === 0) {
@@ -1190,11 +1235,27 @@ const Particles = {
       },
       out: () => {
         this.bowlOut(B);
-        if (S.sp === 2) { S.sp = 3; S.qt = S.st + 1.4; this.float(P.x, P.y - R * 2.2, 'вывалился: вот что значит перетянуть', [255, 160, 140], 15); this.schoolSpot('sling', schTxt(tc).slingOut, true); this.schoolOk(); return; }
+        // вывалился — урок усвоен; дальше поиграть: резинка снова тугая, качание рождает фотоны (урок 187)
+        if (S.sp === 2) { S.sp = 3; B.stiff = true; S.ph = 0; S.qt = S.st + 1.4; this.float(P.x, P.y - R * 2.2, 'вывалился: вот что значит перетянуть', [255, 160, 140], 15); this.schoolSpot('sling', schTxt(tc).slingOut); return; }
+        if (S.sp === 3) { this.float(P.x, P.y - R * 2.2, 'перетянул: качание пропало', [255, 140, 120], 14); return; } // играет: без стоп-кадра
         S.miss++; this.float(P.x, P.y - R * 2.2, 'перетянул: шарик вывалился, резинку короче', [255, 140, 120], 14); S.qt = S.st + 1.6;
         if (S.miss >= 2) this.schoolSpot('sling', schTxt(tc).slingOut);
       },
     });
+  },
+  // Поиграть рогаткой после последнего нужного шага (автор 04.12, урок 187: «надо дать поиграться резинкой после совершения
+  // последнего необходимого этапа, скажем пусть покачает и создает фотоны, затем завершающий экран»). Как в прологе: проход дна
+  // с размахом рождает пары фотонов, сильный размах — две пары. Первые — стоп-кадр «Качание стало светом»; SCH_PH — конец
+  /** @param {number} A размах */
+  schSlingPh(A) {
+    const S = /** @type {School} */ (this.school); if (A < .1 || S.done > 0) return;
+    const G0 = this.infBowl(), c = { x: G0.bx, y: G0.by }, n = A > .8 ? 2 : 1, R = this.hr();
+    let o = null;
+    for (let k = 0; k < n; k++) { const a = Math.random() * TAU; for (const s of [0, Math.PI]) o = this.schFly(c, 'ph', a + s, 2, 1.8); }
+    S.ph = (S.ph || 0) + 2 * n; fxRing(c.x, c.y, R * .2, PH_C, R * (.6 + A), .5); Sfx.play('pert', n - 1); S.idle = 0;
+    this.float(P.x, P.y - R * 2.2, `+${2 * n} γ · ${Math.min(S.ph, SCH_PH)}/${SCH_PH}`, PH_C, 15);
+    if (!S.ph1 && o) { S.ph1 = true; this.schoolSpotAt(o, schTxt(isTouch()).slingPh); }
+    if (S.ph >= SCH_PH) { this.float(P.x, P.y - R * 3, 'свет есть! можно начинать', [140, 235, 170], 16); this.schoolOk(); }
   },
   // отмена в школе: пара разлетается без удара. В «Разжать» два круга улетают совсем (место свободно), квадрат с кругом — возвращаются
   schoolDrop() {
@@ -1232,20 +1293,21 @@ const Particles = {
   /** @returns {Step[]} */
   schoolSteps() {
     const S = /** @type {School} */ (this.school), tc = isTouch(), k = SCHOOL[S.i], d = (/** @type {string} */ key) => S.i > SCH_I(key) || (S.i === SCH_I(key) && S.done > 0);
-    const sl = S.i > SCH_I('sling') ? 4 : k === 'sling' ? (S.sp > 0 ? 1 : 0) + Math.min(S.n, SCH_EDGE) + (S.sp > 2 ? 1 : 0) : 0;
+    const sl = S.i > SCH_I('sling') ? 5 : k === 'sling' ? (S.sp > 0 ? 1 : 0) + Math.min(S.n, SCH_EDGE) + (S.sp > 2 ? 1 : 0) + (S.done > 0 && S.sp > 2 ? 1 : 0) : 0;
     const drop2 = tc ? 'держать ◉ у двух кругов и, не отпуская, провести палец на ✕' : 'зажать левую кнопку у двух кругов и, не отпуская, нажать правую или X';
     return [
       { t: 'Вести круг', g: 'move', h: k === 'move9' ? 'собрать девять сгустков: все ли успеешь?' : `круг идёт за ${tc ? 'пальцем' : 'мышью'}: провести сквозь три сгустка`,
         p: k === 'move9' ? [S.n, SCH_N9] : [S.i > 0 ? SCH_N : S.n, SCH_N], s: 'не всё успеешь: сгустки распадаются', d: d('move9'), np: true },
-      { t: 'Посмотреть', g: 'click', h: k === 'casc' ? 'снять тяжёлый, пока летит, и каждое новое из его распада' : `навести круг на сгусток и ${tc ? 'коснуться ◉' : 'щёлкнуть левой кнопкой'}: снимок, так узнают новое`,
+      { t: 'Посмотреть', g: 'click', h: k === 'casc' ? 'снять тяжёлый, пока летит, каждое новое из его распада и след распада' : `навести круг на сгусток и ${tc ? 'коснуться ◉' : 'щёлкнуть левой кнопкой'}: снимок, так узнают новое`,
         p: k === 'look' ? [0, 1] : [S.i > SCH_I('casc') ? CASC_N : k === 'casc' ? S.got.length : 0, CASC_N], s: 'распалось, а дало новое', d: d('casc'), np: true },
       { t: 'Удар: 1, 2, 3, 4 ⚡', g: 'hold release', h: `${tc ? 'держать ◉' : 'зажать левую кнопку'} у двух сгустков и отпустить на ${k === 'join' ? Math.min(S.n + 1, SCH_HITS) : 1}-й засечке`,
         p: [S.i > SCH_I('join') ? SCH_HITS : k === 'join' ? S.n : 0, SCH_HITS], s: 'на 4 ⚡ рождается новое', d: d('join'), np: true },
       { t: 'Разжать без удара', g: 'hold rclick', h: k === 'drop' && S.n >= SCH_DROP ? `место есть: ${tc ? 'держать ◉' : 'зажать левую кнопку'} у квадрата и круга и отпустить` : drop2,
         p: [S.i > SCH_I('drop') ? SCH_DROP : k === 'drop' ? Math.min(S.n, SCH_DROP) : 0, SCH_DROP], s: 'лишнее разжал, нужное столкнул', d: d('drop'), np: true },
       { t: 'Рогатка', g: 'hold release', h: k !== 'sling' || S.sp === 0 ? `${tc ? 'прижать' : 'зажать левой кнопкой'} шарик, оттянуть чуть-чуть и отпустить: качнётся слегка`
-        : S.sp === 1 ? 'дважды довести размах до золотого края: тянуть до тугой резинки, поймать на краю и оттянуть ещё' : 'перетянуть: оттянуть как можно дальше и отпустить',
-        p: [sl, 4], s: 'сила: длина резинки', d: d('sling'), np: true },
+        : S.sp === 1 ? 'дважды довести размах до золотого края: тянуть до тугой резинки, поймать на краю и оттянуть ещё' : S.sp === 2 ? 'перетянуть: оттянуть как можно дальше и отпустить'
+        : `поиграть: качать, и качание родит свет. Фотонов ${Math.min(S.ph || 0, SCH_PH)} из ${SCH_PH}`,
+        p: [sl, 5], s: 'качание стало светом', d: d('sling'), np: true },
     ];
   },
   /** @returns {[string | null, string]} строка у круга и значок жеста */
@@ -1254,11 +1316,12 @@ const Particles = {
     if (S.done > 0 || k === 'sum' || k === 'fin') return [null, ''];
     if (k === 'move' || k === 'move9') return [tc ? 'палец ведёт круг: провести сквозь сгустки' : 'вести мышь: круг идёт за ней сквозь сгустки', 'move'];
     if (k === 'look') return [tc ? 'навести круг на сгусток и тап ◉: посмотреть' : 'навести круг на сгусток и щёлкнуть левой кнопкой', 'click'];
-    if (k === 'casc') return [S.got.length ? `снято ${S.got.length} из ${CASC_N}: снимай каждое новое` : 'догони тяжёлый и сними, пока летит', 'click'];
+    if (k === 'casc') return [!S.got.length ? 'догони тяжёлый и сними, пока летит' : S.got.length === CASC_N - 1 && !S.got.includes('vtx') ? 'осталось снять след распада: золотую вершину' : `снято ${S.got.length} из ${CASC_N}: снимай каждое новое`, 'click'];
     if (k === 'sling' && S.bw) {
       const B = S.bw, aim = this.bowlAim(B);
       if (S.sp === 0) return B.hold ? (aim === null ? ['оттянуть чуть-чуть', 'hold'] : aim < SCH_SOFT ? ['слегка: отпускай', 'release'] : ['сильно: оттяни меньше', 'hold']) : [tc ? 'прижать шарик и оттянуть чуть-чуть' : 'зажать шарик и оттянуть чуть-чуть', 'holdrel'];
       if (S.sp === 2) return B.hold ? (aim !== null && aim > 1 ? ['отпускай: посмотри, что будет', 'release'] : ['тяни дальше', 'hold']) : B.out > 0 ? ['шарик вывалился', ''] : ['оттянуть как можно дальше', 'holdrel'];
+      if (S.sp === 3) return B.out > 0 ? ['новый шарик сейчас ляжет на дно', ''] : B.hold ? ['отпускай: качание родит свет', 'release'] : [B.A > .1 ? `качай ещё: фотонов ${Math.min(S.ph || 0, SCH_PH)} из ${SCH_PH}` : 'качни шарик: проход дна родит свет', 'holdrel'];
       if (B.hold) return aim === null ? ['оттянуть: сила в длине резинки', 'hold'] : aim > 1 ? ['перетянул: вывалится, резинку короче', 'hold'] : B.tight ? ['туго: отпускай', 'release'] : aim >= INF.edge ? ['отпустить: долетит до края', 'release'] : ['оттянуть дальше, до тугой резинки', 'hold'];
       if (B.out > 0) return ['перетянул: шарик вывалился', ''];
       return [B.A > .3 ? 'поймать на краю (там шарик замирает) и оттянуть ещё' : tc ? 'прижать шарик, оттянуть и отпустить' : 'зажать шарик левой кнопкой, оттянуть и отпустить', 'holdrel'];
@@ -1278,8 +1341,15 @@ const Particles = {
       if (b.dead) continue;
       const [x, y] = W2S(b.x, b.y), fa = b.life !== undefined && b.L ? clamp(b.life / Math.min(.6, b.L), 0, 1) : 1, a = alpha * b.k * fa, kd = b.kd || '', C = CASC[kd];
       if (kd === 'ph') { const v = Math.hypot(b.vx, b.vy) || 1; wavePacket(x, y, b.vx / v || 1, b.vy / v, .9 * z, 10, 5, -G.T * 14, PH_C, a, 2.5); continue; }
-      if (kd === 'sq') { const r = .24 * z; glow(x, y, r * 2.4, SQ_C, .25 * a); ctx.strokeStyle = rgb(SQ_C, .95 * a); ctx.lineWidth = 2.5; ctx.strokeRect(x - r, y - r, 2 * r, 2 * r); continue; }
+      if (kd === 'sq') { const r = .24 * z; glow(x, y, r * 2.4, SQ_C, .25 * a); ctx.strokeStyle = rgb(SQ_C, .95 * a); ctx.lineWidth = 2.5; ctx.strokeRect(x - r, y - r, 2 * r, 2 * r); if (b.snap) label('g', x, y, 13, SQ_C, a, 800); continue; }
       if (kd === 'bit') { ball(x, y, .07 * z, [255, 190, 170], .8 * a); continue; }
+      if (kd === 'vtx') { // след распада: не частица, а место события — золотое кольцо и пунктир лучей к осколкам
+        const col = b.snap ? [160, 210, 255] : GOLD, aa = b.snap ? a * .5 : a, rr = 13 * (1 + .16 * Math.sin(G.T * 8)) * (b.snap ? 1 : 1.3);
+        ctx.setLineDash([5, 3]); for (const an of b.angs || []) line(x, y, x + Math.cos(an) * 36, y + Math.sin(an) * 36, col, .8 * aa, 1.8); ctx.setLineDash([]);
+        if (!b.snap) glow(x, y, rr * 2.2, GOLD, .25 * aa);
+        ring(x, y, rr, col, aa, b.snap ? 1.2 : 2.8); label(b.snap ? '✓ след' : 'след', x, y - rr - 9, 12, col, aa, 700);
+        continue;
+      }
       if (C) {
         const r = (kd === 'heavy' ? .34 : kd === 'mid' ? .24 : .15) * z; glow(x, y, r * 2.4, C.c, .25 * a);
         if (kd === 'mid') { ctx.beginPath(); for (let i = 0; i < 3; i++) { const an = -Math.PI / 2 + i * TAU / 3 + b.ph, X = x + Math.cos(an) * r, Y = y + Math.sin(an) * r; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.closePath(); ctx.strokeStyle = rgb(C.c, .95 * a); ctx.lineWidth = 2.5; ctx.stroke(); }
@@ -1295,14 +1365,8 @@ const Particles = {
     if (S.cap) { // поле держит пару: пунктир захвата, нити, засечки силы на кольце
       ring(px, py, this.fr() * z, FIELD_C, .35 * alpha, 1.5, [6, 6]);
       for (const b of S.cap) { const [x, y] = W2S(b.x, b.y); line(px, py, x, y, FIELD_C, .7 * alpha, 2); }
-      for (let j = 0; j < LV_N - 1; j++) { // как в игре: ступень 1 — пустой круг, дальше по трети, 4 — полный
-        const a0 = -Math.PI / 2 + j * TAU / (LV_N - 1) + .09, on = j < S.lv - 1;
-        arc(px, py, r0 * 1.3, a0, a0 + TAU / (LV_N - 1) - .18, on ? (S.lv >= LV_N ? GOLD : FIELD_C) : [255, 255, 255], on ? .95 * alpha : .2 * alpha, 4);
-      }
-      label(`${S.lv} ⚡`, px, py - r0 * 1.3 - 14, 13, S.lv >= LV_N ? GOLD : [200, 230, 255], alpha, 800);
-      if (k === 'join' && S.lv === Math.min(S.n + 1, SCH_HITS)) { // нужная ступень — золотой пульс: отпускай
-        const pu = .5 + .5 * Math.sin(G.T * 8); ring(px, py, r0 * 1.55, GOLD, (.4 + .5 * pu) * alpha, 3);
-      }
+      // как в игре: ступень 1 — в начале круга, дальше по трети, 4 — полный; клин растёт плавно (урок 187)
+      schCharge(px, py, r0 + 13, (S.hold - S.at) / (LV_T * (LV_N - 1)), S.lv, k === 'join' ? Math.min(S.n + 1, SCH_HITS) : 0, alpha);
       if (k === 'drop' && !isTouch() && !S.cap.some(b => b.kd === 'sq')) { // показать, а не написать: какую кнопку нажать, — у самого круга, пульсом
         const pu = .65 + .35 * Math.sin(G.T * 6), ix = px + r0 * 1.3 + 48;
         gestDraw('rclick', ix, py - 6, 52, pu * alpha); label('или', ix + 40, py - 6, 12, [220, 225, 240], alpha, 700); gestDraw('key:X', ix + 72, py - 6, 38, pu * alpha);
@@ -1324,7 +1388,7 @@ const Particles = {
       return;
     }
     const st = SCHOOL[S.i], two = st === 'join' || st === 'drop', tc = isTouch(), dist = (/** @type {FieldBlob} */ b) => Math.hypot(b.x - P.x, b.y - P.y);
-    let live = S.fl.filter(b => !b.dead && (!b.fly || CASC[b.kd || '']) && !(st === 'casc' && S.got.includes(b.kd || ''))).sort((a, b) => dist(a) - dist(b));
+    let live = S.fl.filter(b => !b.dead && (!b.fly || CASC[b.kd || ''] || b.kd === 'vtx') && !(st === 'casc' && S.got.includes(b.kd || ''))).sort((a, b) => dist(a) - dist(b));
     if (st === 'drop') { const sq = live.filter(b => b.kd === 'sq'), cs = live.filter(b => b.kd !== 'sq'); live = S.n >= SCH_DROP ? [...sq, ...cs] : cs; }
     if (!live.length) return;
     const k = ((S.idle - SCH_IDLE) % 2.8) / 2.8, [px, py] = W2S(P.x, P.y);

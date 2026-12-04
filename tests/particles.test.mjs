@@ -285,14 +285,15 @@ const goTo = (g, wx, wy, n = 70) => { for (let k = 0; k < n; k += 5) { g.ev(`(()
 const sch = (g, e) => JSON.parse(g.ev(`JSON.stringify(${e})`));
 // школа, сцена «Рогатка»: зажать шарик, оттянуть на k резинки (знак — в какую сторону), отпустить
 const sling = (g, k) => { g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1); g.ev(`mouse.x = G.stage.school.bw.p0[0] + ${k} * slingFullPx()`); g.step(1); const aim = g.ev('G.stage.bowlAim(G.stage.school.bw)'); g.ev('mouse.down = false'); g.step(1); return aim; };
-// пройти «Рогатку» (урок 184): слегка, дважды почти до края, потом перетянуть — шарик вывалится. Шарик лежит на дне или замер
+// пройти «Рогатку» (урок 184): слегка, дважды почти до края, потом перетянуть — шарик вывалится; потом поиграть до SCH_PH фотонов (урок 187). Шарик лежит на дне или замер
 // на краю хода: поймать и оттянуть (слегка — на 0,15 резинки; до края — по прицелу до 0,93; перетянуть — на всю)
 const passSling = g => {
   for (let t = 0; t < 60 * 40 && g.ev(`!!G.stage.school && G.stage.school.i === SCH_I('sling')`); t++) {
     const B = sch(g, '(B => ({ u: B.u, v: B.v, A: B.A, out: B.out }))(G.stage.school.bw)'), sp = g.ev('G.stage.school.sp');
     if (!g.ev('G.stage.school.done') && !B.out && (B.A < .02 || Math.abs(B.v) < .3 && Math.abs(B.u) > .5)) {
       if (sp === 0) sling(g, .15);
-      else if (sp >= 2) sling(g, 1);
+      else if (sp === 3) sling(g, B.u < 0 ? .5 : -.5); // поиграть: качать, пока качание не родит SCH_PH фотонов (урок 187)
+      else if (sp === 2) sling(g, 1);
       else {
         g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
         const sg = B.u < 0 ? -1 : 1; let lo = .12, hi = 1;
@@ -340,10 +341,10 @@ test('школа жестов: впервые пролог учит жесты �
   assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Это фотон γ')`));
   next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'casc');
   for (let t = 0; t < 400 && !g.ev('G.stage.school.done'); t++) {
-    const b = near(g, `CASC[b.kd] && !G.stage.school.got.includes(b.kd)`)[0];
+    const b = near(g, `(CASC[b.kd] || b.kd === 'vtx') && !G.stage.school.got.includes(b.kd)`)[0];
     if (b) { goTo(g, b.x, b.y, 5); press(g, 2); } else g.step(10, true);
   }
-  assert.deepEqual(sch(g, 'G.stage.school.got').sort(), ['heavy', 'light', 'mid'], 'снято каждое из каскада');
+  assert.deepEqual(sch(g, 'G.stage.school.got').sort(), ['heavy', 'light', 'mid', 'vtx'], 'снято каждое из каскада и след распада (урок 187)');
   next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'join');
   // 3 — удар: 1, 2, 3, 4 ⚡ по порядку; на 4 — квадрат
   for (let L = 1; L <= 4; L++) {
@@ -354,7 +355,8 @@ test('школа жестов: впервые пролог учит жесты �
   }
   assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'sq' && !b.dead)`), 'на 4 ⚡ вылетел квадрат');
   assert.ok(g.ev(`Spot.q.some(s => s.txt === '4 ⚡: новое')`));
-  next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'drop');
+  g.ev('Spot.q = []'); g.step(Math.ceil(60 * (g.ev('SCH_DONE') + g.ev('SCH_SQ'))) + 10, true); // квадрат можно рассмотреть: сцена ждёт дольше (урок 187)
+  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'drop');
   // 4 — разжать: поле берёт два круга; отпустил — удар, нового нет; правая кнопка — круги улетают; дважды — потом квадрат с кругом
   g.step(120, true);
   press(g, 30);

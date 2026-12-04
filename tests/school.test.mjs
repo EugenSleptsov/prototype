@@ -208,3 +208,79 @@ test('значки мыши (урок 185): строка, которая вел�
   const t = loadGame({ touch: true });
   assert.deepEqual(JSON.parse(t.ev(`JSON.stringify(gestOf('кликни'))`)), [], 'на сенсоре — палец и ◉, не мышь');
 });
+// Урок 187 (автор 04.12): шкала удара как в игре, след распада снимают, квадрат-глюон по желанию, поиграть рогаткой
+test('школа (урок 187): шкала удара копится плавно и без большого круга; квадрат можно снять: «это глюон», в шаг не идёт', () => {
+  const g = toSchool();
+  to(g, 'join'); g.ev('Spot.q = []');
+  g.ev('(() => { const S = G.stage.school; for (const b of S.fl) { b.x = P.x + (b.x - P.x) * .3; b.y = P.y + (b.y - P.y) * .3; } })()');
+  g.ev('mouse.clicked = true; mouse.down = true'); g.step(50);
+  g.ev('render()'); // шкала рисуется без ошибок
+  assert.doesNotMatch(g.ev('G.stage.drawSchool.toString()'), /r0 \* 1\.55/, 'большого золотого круга нет');
+  g.ev('mouse.down = false'); g.step(2);
+  // квадрат от удара в 4 ⚡ — щелчок по нему: снимок, глюон
+  g.ev(`(() => { const o = G.stage.schOut(P.x, P.y, 4); o.vx = o.vy = 0; })()`);
+  const n = g.ev('G.stage.school.n');
+  g.ev('mouse.clicked = true; mouse.down = true'); g.step(2); g.ev('mouse.down = false'); g.step(2);
+  assert.equal(g.ev(`G.stage.school.fl.find(b => b.kd === 'sq').snap`), true, 'квадрат снят');
+  assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Это глюон g')`), 'стоп-кадр: это глюон');
+  assert.equal(g.ev('G.stage.school.n'), n, 'не засчитан и не нужен: только поощрение');
+  assert.equal(g.ev('G.stage.school.miss'), 0, 'и не промах');
+  assert.match(g.ev(`schTxt(false).hit4[1]`), /Интересно, что это/, 'стоп-кадр квадрата зовёт посмотреть, но не требует');
+});
+
+test('школа «Распад» (урок 187): где тяжёлое распалось — след, золотая вершина; её снимают как отдельное, шаг ждёт и её', () => {
+  const g = toSchool();
+  to(g, 'casc'); g.ev('Spot.q = []');
+  g.ev(`(() => { const b = G.stage.school.fl.find(b => b.kd === 'heavy'); b.life = .01; })()`); g.step(2);
+  assert.ok(g.ev(`G.stage.school.fl.some(b => !b.dead && b.kd === 'vtx')`), 'след распада');
+  assert.ok(g.ev(`Spot.q.some(s => s.txt === 'След распада')`), 'новое понятие: стоп-кадр');
+  assert.equal(g.ev('CASC_N'), 4);
+  // снимок на месте следа: осколки разлетелись, в круге только вершина
+  g.step(40);
+  g.ev(`(() => { const v = G.stage.school.fl.find(b => b.kd === 'vtx'); P.x = v.x; P.y = v.y; })()`);
+  g.ev('mouse.clicked = true; mouse.down = true'); g.step(2); g.ev('mouse.down = false'); g.step(2);
+  assert.ok(g.ev(`G.stage.school.got.includes('vtx')`), 'след снят');
+  assert.equal(g.ev('G.stage.school.done'), 0, 'частицы ещё не сняты: шаг не готов');
+});
+
+test('школа «Рогатка» (урок 187): шарик вывалился — не конец: поиграть, качание рождает фотоны, на SCH_PH — завершающий экран', () => {
+  const g = toSchool();
+  to(g, 'sling'); g.ev('Spot.q = []');
+  g.ev(`(() => { const S = G.stage.school; S.sp = 2; S.bw.stiff = false; S.bw.kS = undefined; })()`);
+  g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
+  g.ev(`mouse.x = G.stage.school.bw.p0[0] + slingFullPx()`); g.step(1); g.ev('mouse.down = false'); g.step(60);
+  assert.equal(g.ev('G.stage.school.sp'), 3, 'вывалился: дальше поиграть');
+  assert.equal(g.ev('G.stage.school.done'), 0, 'сцена не кончилась');
+  assert.equal(g.ev('G.stage.school.bw.stiff'), true, 'резинка снова тугая');
+  assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Шарик вывалился')`));
+  g.ev('Spot.q = []'); g.step(60 * 2);
+  for (let i = 0; i < 12 && !g.ev('G.stage.school.done'); i++) {
+    g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
+    g.ev(`mouse.x = G.stage.school.bw.p0[0] + (G.stage.school.bw.u < 0 ? .5 : -.5) * slingFullPx()`); g.step(1); g.ev('mouse.down = false'); g.step(60 * 2);
+    if (i === 0) { assert.ok(g.ev('G.stage.school.ph') >= 2, 'проход дна — фотоны'); assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Качание стало светом')`)); g.ev('Spot.q = []'); }
+  }
+  assert.ok(g.ev('G.stage.school.ph') >= g.ev('SCH_PH'));
+  assert.ok(g.ev('G.stage.school.done') > 0, 'свет есть: дальше завершающий экран');
+  g.step(Math.ceil(60 * g.ev('SCH_DONE')) + 10);
+  assert.equal(scene(g), 'fin');
+});
+
+test('школа (урок 187): мир завёрнут — ушёл за шов, сгустки школы переносятся к кругу, а не остаются за краем', () => {
+  const g = toSchool();
+  to(g, 'join'); g.ev('Spot.q = []');
+  g.ev('(() => { const L = torL(); P.x += L * .8; P.y += L * .7; cam.x = P.x; cam.y = P.y; })()');
+  g.play(2);
+  assert.ok(g.ev(`G.stage.school.fl.filter(b => !b.dead).every(b => Math.abs(b.x - cam.x) <= torL() / 2 + 1e-6 && Math.abs(b.y - cam.y) <= torL() / 2 + 1e-6)`), 'сгустки в образе у камеры');
+});
+
+test('школа «Удар» (урок 187): четвёртый удар родил квадрат — сцена ждёт дольше, и квадрат можно снять в паузе конца сцены', () => {
+  const g = toSchool();
+  to(g, 'join'); g.ev('Spot.q = []');
+  g.ev(`(() => { const S = G.stage.school; S.n = 3; S.lv = 4; S.cap = S.fl.slice(0, 2); S.cap.forEach(b => { b.cap = true; b.x = P.x + .1; b.y = P.y; }); G.stage.schHit(); })()`);
+  assert.ok(g.ev('G.stage.school.done') > g.ev('SCH_DONE'), 'есть время рассмотреть квадрат');
+  g.ev(`(() => { const o = G.stage.school.fl.find(b => b.kd === 'sq'); o.x = P.x; o.y = P.y; o.vx = o.vy = 0; })()`);
+  g.ev('Spot.q = []; mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1);
+  assert.equal(g.ev(`G.stage.school.fl.find(b => b.kd === 'sq').snap`), true, 'снят в паузе');
+  assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Это глюон g')`));
+  assert.equal(g.ev('G.stage.school.wait'), true, 'сцена ждёт стоп-кадр глюона');
+});

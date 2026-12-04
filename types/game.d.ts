@@ -225,12 +225,13 @@ interface Stored { fl: string; col: number; res?: boolean }
 interface Handoff { x: number; y: number; vx: number; vy: number; fl: string; col: number }
 /** Сгусток поля в школе жестов: k — проявление 0…1, look — его надо «посмотреть», cap — держит поле */
 interface FieldBlob { x: number; y: number; vx: number; vy: number; ph: number; k: number; look: boolean; cap: boolean; dead: boolean;
-  /** вид (урок 184): '' обычный, look, heavy/mid/light — каскад, ph, sq, circ, bit */ kd?: string; /** сколько ещё живёт и сколько жил всего, с */ life?: number; L?: number; /** летит своим ходом */ fly?: boolean; /** снят в «Распаде» */ snap?: boolean }
+  /** вид (урок 184): '' обычный, look, heavy/mid/light — каскад, ph, sq, circ, bit */ kd?: string; /** сколько ещё живёт и сколько жил всего, с */ life?: number; L?: number; /** летит своим ходом */ fly?: boolean; /** снят в «Распаде» (и квадрат-глюон) */ snap?: boolean; /** вершина (vtx, урок 187): чей распад и лучи осколков */ of?: string; angs?: number[] }
 /** Школа жестов (пролог): сцена i (SCHOOL), n — сгустков пройдено, press/hold — нажатие, at — когда взята пара, cap — пара в поле,
  *  lv — ступень силы, done — пауза после жеста, re — новая пара через, miss — промахов */
 interface School { i: number; t: number; /** время сцены */ st: number; idle: number; n: number; fl: FieldBlob[]; press: boolean; hold: number; at: number; ang: number; cap: FieldBlob[] | null; lv: number; done: number; re: number; miss: number;
   /** бросков рогатки в сцене */ thr: number; /** разжал: сколько ещё сгустки летят, пока не потянутся обратно */ back: number; /** время сцены, раньше которого стоп-кадр не встанет (надписи стихнут) */ qt: number; /** чаша «Рогатки» */ bw: Bowl | null;
-  /** снятые виды каскада */ got: string[]; /** часть «Рогатки»: 0 слегка, 1 до края, 2 перетянуть, 3 вывалился */ sp: number; /** первый разворот после броска */ top1: boolean; /** таймер: новый каскад, ожидание стоп-кадра */ cw: number; /** сцена ждёт свой стоп-кадр */ wait: boolean }
+  /** снятые виды каскада */ got: string[]; /** часть «Рогатки»: 0 слегка, 1 до края, 2 перетянуть, 3 вывалился */ sp: number; /** первый разворот после броска */ top1: boolean; /** таймер: новый каскад, ожидание стоп-кадра */ cw: number; /** сцена ждёт свой стоп-кадр */ wait: boolean;
+  /** урок 187: квадрат снят (глюон), стоп-кадр следа показан, фотонов «Рогатки», стоп-кадр света показан; sp 3 — играет */ sqG?: boolean; vtx1?: boolean; ph?: number; ph1?: boolean }
 interface CoachPick { kind: string; o?: Q; o2?: Q; el?: HTMLElement }
 interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2?: Q | null; el?: HTMLElement | null }
 /** Освоенные жесты (подсказки гаснут) */
