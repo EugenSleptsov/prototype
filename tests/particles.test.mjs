@@ -159,7 +159,7 @@ test('новое понятие — пауза и объяснение: анни
   // эпоха 2, после H: вещество с массой в кадре; до ленты главы 7 — ждёт (отложенный кадр Хиггса снят: Beat.clear, урок 96)
   const e2 = `S.ep = 1; S.hig = 1; S.epDone = false; Codex.see('H'); Beat.clear(); S.p.filter(o => !o.dead && !S.isQ(o)).forEach(o => o.dead = true); const o = S.mk('u', false, P.x + 1, P.y, 0, 1); o.born = 1`;
   assert.equal(ex(e2 + '; S.chap = 6'), null, 'не до ленты главы эпохи');
-  assert.equal(ex(e2 + '; S.chap = 7'), 'Масса: это вес');
+  assert.equal(ex(e2 + '; S.chap = 7'), 'Масса');
   assert.match(g.ev('Spot.sub'), /Зажми у частицы/);
   // эпоха 3: вершина распада в кадре
   assert.equal(ex(`S.ep = 2; S.chap = 8; S.tracks = []; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), 'Вершина распада');

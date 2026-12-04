@@ -254,7 +254,7 @@ test('«Фронт»: аннигиляция пары — 1 ✦, Z — FR_Z ✦;
   const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
   g.ev('G.stage.frt.t = FR_T'); g.step(2);
   assert.equal(g.ev('G.stage.frt.st'), 1, 'ни одного удара — финал не кончается');
-  assert.equal(cur(g), 'Фронт: столкнуть хотя бы одну пару на тёплой стороне');
+  assert.equal(cur(g), 'Фронт: столкнуть хотя бы одну пару на золотой стороне');
   assert.equal(smashAt(g, 45.6), g.ev('FR_Z'), 'Z в золотой полосе');
   assert.equal(smashAt(g, 3), 1, 'аннигиляция');
   assert.deepEqual(g.ev('[G.stage.frt.n, G.stage.frt.z, G.stage.frt.a].join()'), '4,1,1');
