@@ -110,11 +110,13 @@ const LORE_END = {
 
 // Показ (автор 04.12: «лор надо не такими экранами показывать, а строчками на экране которые появляются и исчезают, с
 // драматизацией. Как у тебя было в жестах, о том что ничего еще нет», урок 205): серия — театр поверх игры, время стоит.
-// Кадр: подпись и заголовок проявляются из размытия, строки — по одной, каждая держится по длине (LORE_CPS знаков в секунду,
-// от LORE_MIN до LORE_MAX с), потом кадр LORE_HOLD с целиком и тает за LORE_OUT с; следующий — сам. Под текстом — свой
+// Облик и ритм — как строки пустоты «Частиц» (автор: «Та же самая идея последовательности, просто для лора»): строки кадра
+// проявляются по одной и остаются, шрифт и цвет те же, последняя — золотом, как «Разбудишь её ты». Следующая строка — через
+// время по длине прошлой (LORE_CPS знаков в секунду, от LORE_MIN до LORE_MAX с); все показаны — кадр стоит, пока его можно
+// дочитать (LORE_READ знаков в секунду, не меньше LORE_HOLD с), и тает за LORE_OUT с; следующий — сам. Под текстом — свой
 // фон кадра (fx): дрожь поля, вспышка инфляции, зёрна галактик, тепло разогрева, искры «что сделал ты», поток «что дальше».
 // Клик — быстрее (все строки кадра сразу, потом следующий кадр), ✕ — серия закрыта целиком. Кнопок листания нет
-const LORE_IN = 1.1, LORE_CPS = 16, LORE_MIN = 2.2, LORE_MAX = 6, LORE_HOLD = 1.6, LORE_OUT = 1.1, LORE_FADE = .9;
+const LORE_LN = 44, LORE_IN = .9, LORE_CPS = 22, LORE_MIN = 1.3, LORE_MAX = 3.5, LORE_READ = 15, LORE_HOLD = 2.2, LORE_OUT = 1.1, LORE_FADE = .9;
 // фон кадра пролога — по заголовку; кадры итога — по подписи
 /** @type {Record<string, string>} */
 const LORE_FX = { 'До начала': 'void', 'Дрожь': 'quiver', 'Инфляция': 'inflate', 'Зёрна галактик': 'seeds', 'Разогрев': 'warm', [LK.you]: 'you', [LK.next]: 'next' };
@@ -155,9 +157,11 @@ const Lore = {
   next() {
     const s = this.q.shift(); if (!s) { this.run = null; this.dom(); return; }
     const fr = s.fr.filter(f => typeof f.p === 'string' && f.p).map(f => {
-      const ln = /** @type {string} */ (f.p).split('\n'), at = []; let t = LORE_IN;
+      // строки короткие, как в пустоте: длиннее LORE_LN знаков — по предложениям (после «.», «:», «?», «!»)
+      const ln = /** @type {string} */ (f.p).split('\n').flatMap(l => l.length > LORE_LN ? l.split(/(?<=[.:!?])\s+/) : [l]), at = []; let t = LORE_IN;
       for (const l of ln) { at.push(t); t += Math.max(LORE_MIN, Math.min(LORE_MAX, l.length / LORE_CPS)); }
-      return { k: f.k, t: f.t, ln, fx: LORE_FX[f.t] || LORE_FX[f.k] || 'drift', at, all: at[at.length - 1], end: t + LORE_HOLD };
+      const all = at[at.length - 1], read = LORE_IN + ln.join('').length / LORE_READ; // кадр стоит, пока его можно дочитать
+      return { k: f.k, t: f.t, ln, fx: LORE_FX[f.t] || LORE_FX[f.k] || 'drift', at, all, end: Math.max(all + LORE_HOLD, read) };
     });
     this.run = { head: s.head, fr, i: 0, t: 0, out: 0, shown: -1, seed: 1 + this.q.length * 7 + fr.length };
     this.dom();
@@ -202,8 +206,8 @@ const Lore = {
       /** @type {HTMLElement} */ (el.querySelector('.lhd')).innerHTML = `<div class="lh">${R.head}</div><div class="ldots">${dots}</div>`;
       const you = F.k === LK.you; // числа игрока — золотом
       fr.className = 'lfr fx-' + F.fx;
-      fr.innerHTML = (F.k ? `<div class="lk">${F.k}</div>` : '') + `<div class="lt">${F.t}</div>` +
-        F.ln.map(l => `<div class="ln">${you ? l.replace(/(\d[\d\s]*(?:[.,]\d+)?\s?%?)/g, '<b>$1</b>') : l}</div>`).join('');
+      fr.innerHTML = `<div class="lt">${F.k ? `<span>${F.k}</span> · ` : ''}${F.t}</div>` +
+        F.ln.map((l, j) => `<div class="ln${j === F.ln.length - 1 && F.ln.length > 1 ? ' gold' : ''}">${you ? l.replace(/(\d[\d\s]*(?:[.,]\d+)?\s?%?)/g, '<b>$1</b>') : l}</div>`).join('');
       Sfx.play(F.fx === 'inflate' ? 'ignite' : 'fresh');
     }
     const on = /** @type {any} */ (fr).children || [];
@@ -249,21 +253,22 @@ const Lore = {
   },
 };
 
-// облик театра: тёмный экран, холст фона, шапка серии, кадр по центру; строки проявляются из размытия
+// облик театра: притушенный мир, холст фона, шапка серии, кадр по центру; строки проявляются, как в пустоте
 {
   const s = document.createElement('style'), hd = document.head;
-  s.textContent = '#lore{position:fixed;inset:0;z-index:29;display:none;background:#010208;opacity:0;transition:opacity .9s;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}' +
+  // строки — как у пустоты «Частиц» (drawVoid): 18 px (узкий экран 15), светлые [215, 222, 240], итог — золотом [255, 226, 160]
+  s.textContent = '#lore{position:fixed;inset:0;z-index:29;display:none;background:#01020ad9;opacity:0;transition:opacity .9s;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}' +
     '#lore.on{opacity:1}#lore canvas{position:absolute;inset:0;width:100%;height:100%}' +
-    '#lore .lhd{position:absolute;top:max(22px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#8fa0c8;font:700 13px system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase}' +
+    '#lore .lhd{position:absolute;top:max(22px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#8fa0c8;font:700 12px system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase}' +
     '#lore .ldots{display:flex;gap:7px;justify-content:center;margin-top:9px}#lore .ldots i{width:6px;height:6px;border-radius:50%;background:#ffffff26}#lore .ldots i.was{background:#ffd27a88}#lore .ldots i.on{background:#ffd27a;box-shadow:0 0 8px #ffd27a}' +
-    '#lore .lfr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 40px));text-align:center;transition:opacity 1.1s,filter 1.1s,transform 1.1s}' +
-    '#lore .lfr.out{opacity:0;filter:blur(6px);transform:translate(-50%,-56%) scale(1.03)}' +
-    '#lore .lk{font:700 13px system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#8fd0ff;opacity:0;transition:opacity 1s}' +
-    '#lore .lt{font:800 clamp(30px,6vw,54px)/1.1 system-ui,sans-serif;color:#f4f1ff;letter-spacing:.55em;margin:10px 0 26px;opacity:0;filter:blur(10px);transition:opacity 1.4s,filter 1.4s,letter-spacing 2.2s cubic-bezier(.2,.7,.2,1);text-shadow:0 0 28px #8fb4ff66}' +
-    '#lore .lfr.in .lk{opacity:.9}#lore .lfr.in .lt{opacity:1;filter:none;letter-spacing:.06em}' +
-    '#lore .ln{font:500 clamp(17px,2.4vw,23px)/1.45 system-ui,sans-serif;color:#d8def0;margin:10px 0;opacity:0;filter:blur(6px);transform:translateY(10px);transition:opacity 1.2s,filter 1.2s,transform 1.2s}' +
-    '#lore .ln.on{opacity:1;filter:none;transform:none}#lore .ln b{color:#ffd27a;font-weight:800}' +
-    '#lore .fx-you .lt{text-shadow:0 0 30px #ffd27a77}#lore .fx-warm .lt{text-shadow:0 0 30px #ffaa5a88}#lore .fx-inflate .lt{text-shadow:0 0 40px #cfe0ffaa}' +
+    '#lore .lfr{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:min(640px,calc(100vw - 32px));text-align:center;transition:opacity 1.1s}' +
+    '#lore .lfr.out{opacity:0}' +
+    '#lore .lt{font:700 12px system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#aab4d0;margin-bottom:22px;opacity:0;transition:opacity 1s}#lore .lt span{color:#8fd0ff}' +
+    '#lore .lfr.in .lt{opacity:.85}' +
+    '#lore .ln{font:500 18px/1.35 system-ui,sans-serif;color:rgb(215,222,240);margin:0 0 12px;opacity:0;transition:opacity 1s ease-out}' +
+    '#lore .ln.gold{color:rgb(255,226,160);font-weight:700;margin-top:26px}' +
+    '#lore .ln.on{opacity:1}#lore .ln b{color:rgb(255,226,160);font-weight:700}' +
+    '@media (max-width:519px){#lore .ln{font-size:15px}}' +
     '#lore .lx{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:42px;height:42px;border-radius:50%;border:1px solid #ffffff40;background:#04060ccc;color:#c8d2f0;font:700 18px/1 system-ui,sans-serif;cursor:pointer;opacity:.7}' +
     '#lore .lx:hover{opacity:1;border-color:#ffd27a;color:#ffd27a}';
   if (hd && typeof hd.appendChild === 'function') hd.appendChild(s);
