@@ -48,8 +48,8 @@ const FLOW_V = .9, FLOW_K = 1.2, FLOW_A = 1500, VORT_R = [6, 9], ION_JIT = .25, 
 // Электронные облака (автор 02.12: «в этих зонах больше электронов, но их надо искать по карте»): до CLOUD_N пятен
 // холодных медленных (CLOUD_V) электронов радиуса CLOUD_R; в облаке запас CLOUD_RES, на виду живут до CLOUD_LIVE разом.
 // Облако плывёт с течением; истощилось — гаснет, новое — через CLOUD_GAP с на CLOUD_D от тебя (за кадром).
-// «Чутьё облаков» (CLOUD_COST ✦) — стрелки у края к облакам; без него облако ищут глазами
-const CLOUD_N = 3, CLOUD_RES = [30, 40], CLOUD_LIVE = 14, CLOUD_R = 3.5, CLOUD_V = 1.2, CLOUD_GAP = [30, 45], CLOUD_D = [25, 55], CLOUD_COST = 20, CLOUD_REF = .35; // CLOUD_REF — раз в столько секунд облако на виду доливает электрон
+// «Чутьё облаков» (улучшение «одно из трёх», A_SHOP) — стрелки у края к облакам; без него облако ищут глазами
+const CLOUD_N = 3, CLOUD_RES = [30, 40], CLOUD_LIVE = 14, CLOUD_R = 3.5, CLOUD_V = 1.2, CLOUD_GAP = [30, 45], CLOUD_D = [25, 55], CLOUD_REF = .35; // CLOUD_REF — раз в столько секунд облако на виду доливает электрон
 const CLOUD_C = [150, 225, 255];
 // Волна УФ (урок 116): УФ туманности гаснет к ~88-й секунде, и поздний уровень был без угрозы. Вспыхивает соседняя звезда:
 // UVW_WARN с мигает край, откуда придёт, потом параллельные лучи поперёк кадра за UVW_DUR с.
@@ -103,11 +103,22 @@ const A_VIEW = 14.5, A_DENS = .025, A_CAP = 40, A_ECAP = 45, A_COST = 30;
 // радиус растёт плавно (NET_R0 + NET_GROW·t) до NET_R[уровень]; шире NET_SAFE сеть срывает электроны с одетых ионов внутри
 // (NET_KNOCK·(r − NET_SAFE) в секунду на ион; гелий и закрытую K-оболочку не трогает): широкая сеть ловит больше, но опасна
 const NET_R0 = 1, NET_GROW = 1.3, NET_SAFE = 3.2, NET_KNOCK = .5;
-const NET_R = [2, 3, 4, 5, 6], NET_LV0 = 3, TAP_T = .25, BK_SPD = 12; // TAP_T — короче этого нажатие — клик (горсть); BK_SPD — скорость лукошка за курсором
-const UPS = ['cap', 'net', 'cold', 'sense']; // улучшения в лавке (не законы)
-const SHOP_N = 2, SHOP_CD = 20; // лавка постепенно (урок 167): до «Рекомбинации» только она, потом столько сразу и новое не чаще, с
-// улучшения за ✦ (петля: собрал → одел → ✦ → лукошко больше, сеть шире): цена ступени
-const UP_COST = [15, 30, 50], UP_CAP = 10;
+const NET_R = [2, 3, 4, 5], NET_LV0 = 3, TAP_T = .25, BK_SPD = 12; // TAP_T — короче этого нажатие — клик (горсть); BK_SPD — скорость лукошка за курсором
+// Улучшения лукошка (REVIEW_LEVELS_4_8 А4; автор 03.12 про очередь лавки, урок 167: «глаза разбегаются»): не очередь, а «одно из
+// трёх» между главами, в главах 2 и 3 раз в главу (общий core.js Shop3), цена A_SHOP[глава][0] ✦, взятое снова не предлагается.
+// «Сеть шире» — ступень сети +1 (радиус NET_R[NET_LV0] вместо NET_R[NET_LV0 − 1]), «Лукошко холоднее» — утечка ×LEAK_UP, «Чутьё
+// облаков» — стрелки у края к облакам; в главе 3 к невзятым — «Лукошко больше» (+UP_CAP e⁻). Помогают руке, правил Вселенной не меняют
+const A_SHOP = /** @type {Record<number, [number, string[]]>} */ ({ 2: [15, ['net', 'cold', 'sense']], 3: [25, ['net', 'cold', 'sense', 'cap']] });
+const UP_CAP = 10;
+const A_SH3 = /** @type {Shop3Spec} */ ({ ch: A_SHOP, at: S => S.bk, dy: 1.5,
+  up: S => ({
+    net: { ic: '◎', name: 'Сеть шире', about: `радиус ${NET_R[Math.min(NET_R.length - 1, S.netLv())]} вместо ${NET_R[S.netLv() - 1]}; шире красного круга рвёт e⁻ с атомов`, spot: 'сеть дорастает шире: ловит больше. Шире красного круга она срывает электроны с одетых атомов' },
+    cold: { ic: '❄', name: 'Лукошко холоднее', about: `запас утекает на ${Math.round((1 - LEAK_UP) * 100)} % медленнее`, spot: 'запас лукошка утекает медленнее: копить горсть на тяжёлый ион дешевле' },
+    sense: { ic: '☁', name: 'Чутьё облаков', about: 'стрелки у края ведут к электронным облакам', spot: 'у края экрана стрелки ведут к электронным облакам: там холодные электроны' },
+    cap: { ic: '◡', name: 'Лукошко больше', about: `вмещает ${S.cap() + UP_CAP} e⁻ вместо ${S.cap()}`, spot: `лукошко вмещает ${BK_CAP + UP_CAP} электронов` },
+  }),
+  took: (S, k) => { S.up[k]++; S.st.ups++; },
+  sub: 'за ✦ можно взять улучшение: одно из трёх, раз в главу. Остальные два уйдут. Улучшение помогает руке, правил Вселенной не меняет' });
 // стратегия лукошка (автор 30.11: «собрал/отдал, никакой стратегии»): недоодетый C, N, O теряет внешний e⁻ раз в PART_T с
 // (и жёсткий свет бьёт только по недоодетым), одетый целиком держит; запас лукошка утекает — BK_LEAK от запаса в секунду
 // (полнее — быстрее), «Лукошко холоднее» — утечка ×LEAK_UP за ступень. Копить горсть на целый O — или нести сразу
@@ -189,7 +200,7 @@ const Atoms = {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
-    this.offer = []; this.offerT = SHOP_CD; this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0, sense: 0 };
+    this.picks = new Set(); this.ups = new Set(); this.gone3 = null; this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0, sense: 0 };
     this.fe = []; this.recT = 0; // электроны горсти, что летят к своему иону; накопитель закона
     // scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
     this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, ups: 0, knocked: 0, kHand: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set(); // kHand — ближних слоёв тяжёлым закрыто рукой
@@ -310,7 +321,7 @@ const Atoms = {
         this.el.push({ x: c.x + Math.cos(a) * rr, y: c.y + Math.sin(a) * rr, vx: Math.cos(h) * CLOUD_V, vy: Math.sin(h) * CLOUD_V, k: 1, slow: 0, brk: 0, by: null, age: 0, cl: c });
       }
       if (live) c.full = true;
-      if (c.res <= 0 && !k) { c.gone = 0; if (live && inView(c.x, c.y, 0)) { this.float(c.x, c.y, 'облако истощилось', CLOUD_C, 12); this.once('cloudGone', `Облако истощилось. Новое ищи по карте${this.up.sense ? '' : ': в лавке есть «Чутьё облаков»'}`); } }
+      if (c.res <= 0 && !k) { c.gone = 0; if (live && inView(c.x, c.y, 0)) { this.float(c.x, c.y, 'облако истощилось', CLOUD_C, 12); this.once('cloudGone', `Облако истощилось. Новое ищи по карте${Shop3.items(this, A_SH3).some(r => r.k === 'sense') ? ': в лавке есть «Чутьё облаков»' : ''}`); } }
       // впервые на виду — новое понятие (после первой горсти: раньше идёт обучение сети и горсти, одно понятие за раз)
       if (live && this.caps.hand > 0 && inView(c.x, c.y, -1)) { this.cl.seen = 1; this.spot(c, 'Электронное облако', 'здесь холодные медленные электроны:\nсеть берёт их пачкой. Облако истощится,\nновое ищи по карте', c.r, () => c.gone < 0); }
     }
@@ -603,9 +614,6 @@ const Atoms = {
     // что из твоей звезды — каждый забег (не урок, а итог прошлого уровня); кузница — после этой строки
     if (live && this.origin && this.clock > 1.5 && !this.msgs.has('origin')) { this.msgs.add('origin'); msg(this.origin); }
     if (live && this.eForge && this.clock > (this.origin ? 6.5 : 1.5)) this.once('forge', `Подарок из «Частиц»: там распались μ и τ, и в лукошке уже +${this.eForge} электронов`);
-    // улучшения за ✦ — понятие: первое по карману — стоп-кадр на его кнопке, пока не купил (урок 127)
-    if (live && this.doneAt === null && !this.st.ups && !Spot.had('Улучшения')) { const L = this.shopItems(), i = L.findIndex(it => UPS.includes(it.k) && this.bal() >= it.c); if (i >= 0) this.spot({ x: 0, y: 0, sel: `#shop button[data-k="${L[i].k}"]`, calm: true }, 'Улучшения', 'за ✦ можно купить не только закон: лукошко больше, сеть шире, лукошко холоднее. Улучшение помогает руке, правил Вселенной не меняет', 0, () => !this.st.ups); }
-    if (live && this.doneAt === null && !G.prev) this.tickOffer(dt);
     if (live && this.doneAt === null) { this.dustTick(); if (this.huntList().length) this.once('hunt', 'Отмечены ядра, которых тебе ещё не хватает. За край экрана к ним ведут стрелки'); }
     if (live && this.doneAt === null && this.caps.hand > 0 && !Known.has('spot:Жёсткий УФ') && this.ph) { const u = this.ph.find(p => p.hard && !p.dead && inView(p.x, p.y, -.15)); if (u) { this.spot(u, 'Жёсткий УФ', 'это ультрафиолет: луч с хвостом\nвыбивает электроны. Поймай его сетью:\nон рассеется в безвредный свет', 1, () => !u.dead && this.ph.includes(u)); } } // луч ушёл, пока кадр ждал, — придёт со следующим («Атомы» №4)
     for (const f of this.floats) f.t += dt;
@@ -820,16 +828,9 @@ const Atoms = {
 
   // ---------- исследование ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  // в лавке: закон задания и не больше SHOP_N предложений; купил — на место приходит следующее, не сразу
-  shopItems() { return this.shopAll().filter(it => it.k === 'rec' || this.offer.includes(it.k)); },
-  /** @param {number} dt */
-  tickOffer(dt) {
-    const L = this.shopAll().map(it => it.k); this.offer = this.offer.filter(k => L.includes(k));
-    if (!this.rs.rec || this.offer.length >= SHOP_N || (this.offerT -= dt) > 0) return;
-    const k = ['red', ...UPS].find(k => L.includes(k) && !this.offer.includes(k)); if (!k) return;
-    this.offer.push(k); this.offerT = SHOP_CD;
-  },
-  // всё, что по ходу игры открылось (понадобится — попадёт в лавку)
+  // в лавке: до «Рекомбинации» только она (урок 167), потом «Разлёт» и в главах 2 и 3 «одно из трёх» (А4, core.js Shop3)
+  shopItems() { const L = this.shopAll(); return this.rs.rec ? L.concat(Shop3.items(this, A_SH3)) : L.filter(it => it.k === 'rec'); },
+  // законы, что по ходу игры открылись
   shopAll() {
     if (this.doneAt !== null) return [];
     const L = [];
@@ -837,12 +838,6 @@ const Atoms = {
     if ((this.seenN.size >= 2 || this.caps.hand > 0) && !this.rs.rec) L.push({ k: 'rec', ic: '◎', name: 'Рекомбинация', about: 'водород и гелий сами ловят электроны', c: A_COST, pm: UNI_LVL });
     // ответ на волны (А2): с первого перечёркнутого луча или первой волны
     if ((this.st.cut >= 1 || this.waves >= 1) && !this.rs.red) L.push({ k: 'red', ic: '∿', name: 'Разлёт туманности', about: 'туманность редеет: больше половины лучей УФ и волн уходит мимо атомов', c: A_RED, opt: true, pm: UNI_LVL });
-    // улучшения: лукошко вмещает больше, сеть растёт шире
-    const uc = this.up.cap, un = this.up.net;
-    if (this.st.throws > 0 && uc < UP_COST.length) L.push({ k: 'cap', ic: '◡', name: 'Лукошко больше', about: `вмещает ${this.cap() + UP_CAP} e⁻ вместо ${this.cap()}`, c: UP_COST[uc], opt: true });
-    if (this.st.scoop > 0 && this.up.cold < UP_COST.length) L.push({ k: 'cold', ic: '❄', name: 'Лукошко холоднее', about: `запас утекает на ${Math.round((1 - LEAK_UP) * 100)} % медленнее`, c: UP_COST[this.up.cold], opt: true });
-    if (this.cl.seen && !this.up.sense) L.push({ k: 'sense', ic: '☁', name: 'Чутьё облаков', about: 'стрелки у края ведут к электронным облакам', c: CLOUD_COST, opt: true });
-    if (this.st.scoop > 0 && this.netLv() < NET_R.length) L.push({ k: 'net', ic: '◎', name: 'Сеть шире', about: `радиус ${NET_R[this.netLv()]} вместо ${NET_R[this.netLv() - 1]}; шире красного круга рвёт e⁻ с атомов`, c: UP_COST[un], opt: true });
     return L;
   },
   keyOf() { return this.shopItems().length ? 1 : null; },
@@ -850,16 +845,13 @@ const Atoms = {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 1, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
-    if (UPS.includes(it.k)) { // улучшение, не закон
-      this.spent += it.c; this.up[it.k]++; this.st.ups++; Sfx.play('upgrade');
-      fxRing(this.bk.x, this.bk.y, .5, GOLD, 3, 1); this.float(this.bk.x, this.bk.y - 1.5, `${it.ic} ${it.name}`, GOLD, 15); return;
-    }
+    if (it.up) { Shop3.pick(this, A_SH3, it); return; } // улучшение, не закон: одно из трёх
     this.spent += it.c; this.rs[it.k] = 1; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1, `${it.ic} ${it.name}`, GOLD, 16);
     if (it.k === 'red') msg('Туманность редеет: часть жёсткого света уходит мимо атомов');
     if (it.k === 'rec') msg('Водород и гелий одеваются сами, тяжёлые одеваешь ты');
   },
-  renderShop: Nuclei.renderShop,
+  renderShop(el) { Shop3.render(this, el, A_SH3); }, // кнопки как у «Ядер» и «одно из трёх» (core.js Shop3)
 
   // ---------- задание ----------
   // глава сделана, впереди проверка, а её экран ещё не показан: шаг «Свободный полёт» (core.js Exam.free, урок 193)
