@@ -88,6 +88,9 @@ test('органика: глава 2 «Законы» — «Самосборка
   assert.equal(g.ev('G.stage.shopItems().some(i => i.up)'), false, 'остальные два ушли');
   assert.ok(g.ev('G.stage.n.filter(o => o.k === "s").every(o => o.w === 0)'), '«Глина»: остовы не крутятся');
   assert.equal(g.ev('G.stage.addPart("s", "", 0, 0).w'), 0, 'и новые тоже');
+  // последний шаг главы — УФ (О4, свой тест organics_uv): звезда взошла, три ровных в тень камня
+  g.ev(SKIP); g.play(2); assert.match(cur(g), /^В тень камня/); assert.notEqual(g.ev('G.stage.sunAt'), null);
+  g.ev('G.stage.st.shaded = S_SHADE');
   g.play(30);
   assert.match(cur(g), /Свободный полёт: скоро проверка «Пары»/);
   toExam(g, 'pairs');

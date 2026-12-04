@@ -66,6 +66,12 @@ const O_PAIRS = [['A', 'U'], ['G', 'C']];
 const S_DRY = 60, O_DRY = .4, O_ICE_B = 2, O_ICE_P = .02, O_KNOCK = 10, S_SAVE = 3;
 // поворот остова кликом (О3, с главы 2): четверть оборота за S_TURN ✦
 const S_TURN = 1;
+// УФ молодой звезды (О4, конец главы 2): звезда восходит, когда текущим стал шаг «В тень камня». Озона ещё нет: ровный нуклеотид
+// на свету за O_UV_T с выцветает в кривой. Камни-островки O_ROCKS (кольца: сколько камней, как далеко от середины), радиус
+// O_ROCK_R, тень длиной O_SHADE_L от звезды: в тени доза не растёт, нуклеотид оседает (затухание O_SETTLE в секунду). Шаг —
+// S_SHADE ровных рогаткой в тень. На проверке УФ стоит (правило игры)
+const O_UV_T = 45, O_ROCK_R = 2.2, O_SHADE_L = 6, O_SETTLE = 4, S_SHADE = 3;
+const O_ROCKS = [[3, 10], [4, 21], [5, 34]];
 // магазин «одно из трёх» в главе 2 (О5): цена S_UP_C; «Метка ярче» — дуга шире в S_WIDE раза, «Глина» — остовы не крутятся,
 // «Прилив» — приток в S_TIDE раза чаще
 const S_UP_C = 15, S_WIDE = 1.35, S_TIDE = 2;
@@ -87,8 +93,8 @@ const ruN = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; re
 
 const Orgs = {
   key: 'organics', name: 'Органика', bg: [6, 30, 30], sling: true,
-  get controls() { return 'Букву в остов в светлую дугу: нуклеотид · мимо дуги: кривой' + (this.chap >= 2 ? ` · клик по остову: поворот за ${S_TURN} ✦` : '') + ' · тянуть: карта'; },
-  gest() { return { obj: this.chap >= 2 ? 'буква или остов: оттянуть, отпустить · остов: клик, поворот' : 'буква или остов: оттянуть, отпустить', empty: 'тянуть: карта' }; },
+  get controls() { return 'Букву в остов в светлую дугу: нуклеотид · мимо дуги: кривой' + (this.chap >= 2 ? ` · клик по остову: поворот за ${S_TURN} ✦` : '') + (this.sunAt !== null ? ' · ровный нуклеотид: в тень камня' : '') + ' · тянуть: карта'; },
+  gest() { return { obj: (this.sunAt !== null ? 'буква, остов или ровный нуклеотид' : 'буква или остов') + ': оттянуть, отпустить' + (this.chap >= 2 ? ' · остов: клик, поворот' : ''), empty: 'тянуть: карта' }; },
 
   enter(prev) {
     for (const o of this.n || []) o.dead = true; // стоп-кадр в очереди о части прошлого захода («Продолжить») снимается
@@ -122,6 +128,62 @@ const Orgs = {
     this.shown = false;
     this.stars = pickStars(this.starPool());
     this.sl = new Sling(this);
+    // УФ (О4): звезда ещё не взошла; направление на неё и камни-островки — на забег
+    this.st.shaded = this.st.faded = 0; this.sunAt = null; this.rocks = this.mkRocks();
+  },
+  // камни-островки кольцами O_ROCKS: внутренние в воде до конца засухи, внешние к концу оказываются на суше. Свой случай из места
+  // первой части лужи: общий Math.random не тратится, и всё, что после «Органики», идёт тем же случаем, что без камней
+  mkRocks() {
+    const o = this.n[0]; let h = o ? Math.floor(Math.abs(Math.sin(o.x * 12.9898 + o.y * 78.233)) * 2 ** 31) : 7;
+    const rnd = () => (h = (Math.imul(h, 1103515245) + 12345) >>> 0) / 2 ** 32;
+    this.sunA = rnd() * TAU;
+    const R = []; let a0 = rnd() * TAU;
+    for (const [k, d] of O_ROCKS) {
+      for (let i = 0; i < k; i++) { const a = a0 + i * TAU / k + (rnd() - .5) * .5; R.push({ x: this.C.x + Math.cos(a) * d, y: this.C.y + Math.sin(a) * d, r: O_ROCK_R * (.85 + rnd() * .3), f: rnd() * TAU }); }
+      a0 += Math.PI / k;
+    }
+    return R;
+  },
+  // ---------- УФ молодой звезды (О4) ----------
+  // тень камня: от камня прочь от звезды на O_SHADE_L, шириной в камень; звезда не взошла — тени нет
+  /** @param {number} x @param {number} y */
+  shadeAt(x, y) {
+    if (this.sunAt === null) return null;
+    const dx = -Math.cos(this.sunA), dy = -Math.sin(this.sunA);
+    for (const r of this.rocks) { const t = clamp((x - r.x) * dx + (y - r.y) * dy, 0, O_SHADE_L); if (Math.hypot(x - r.x - dx * t, y - r.y - dy * t) < r.r) return r; }
+    return null;
+  },
+  // середина тени камня
+  /** @param {any} r */
+  shadeMid(r) { return [r.x - Math.cos(this.sunA) * O_SHADE_L / 2, r.y - Math.sin(this.sunA) * O_SHADE_L / 2]; },
+  // УФ жжёт: звезда взошла, стоп-кадр о нём показан, не проверка (правило игры: на проверке счёт честный, бульон не выцветает)
+  uvOn() { return this.sunAt !== null && this.doneAt === null && !this.exRun && !Exam.counting(this) && Spot.had('Ультрафиолет'); },
+  // звезда взошла: тени у камней, ровный нуклеотид теперь берётся рогаткой; стоп-кадр — на тени камня в кадре
+  rise() {
+    if (this.sunAt !== null) return;
+    this.sunAt = this.clock; Sfx.play('ignite');
+    const me = this, at = { get x() { return me.uvSpot()[0]; }, get y() { return me.uvSpot()[1]; } };
+    Spot.show(at, 'Ультрафиолет', 'взошла молодая звезда. Озона ещё нет: её ультрафиолет рвёт основания, ровный нуклеотид на свету выцветает в кривой. В тени камня он цел. Оттяни ровный и отпусти в тень', 7, () => this.doneAt === null);
+  },
+  // куда смотрит стоп-кадр «Ультрафиолет»: тень камня в кадре, иначе ровный нуклеотид в кадре, иначе середина кадра
+  uvSpot() {
+    const d = (/** @type {number[]} */ p) => Math.hypot(p[0] - cam.x, p[1] - cam.y);
+    const sh = this.rocks.map(r => this.shadeMid(r)).filter(p => inView(p[0], p[1], -2)).sort((u, v) => d(u) - d(v))[0];
+    if (sh) return sh;
+    const o = this.n.find(o => !o.dead && o.k === 'nt' && !o.cr && !o.ice && inView(o.x, o.y, -1));
+    return o ? [o.x, o.y] : [cam.x, cam.y];
+  },
+  /** ровный выцвел на свету: теперь кривой @param {any} o */
+  fade(o) {
+    o.cr = true; o.uvd = true; o.uv = 0; this.st.faded++; // uvd: выцвел, а не мимо дуги — не цель кадра «Кривой нуклеотид»
+    fxRing(o.x, o.y, 1, [190, 150, 255], 2.5, .5);
+    if (inView(o.x, o.y, 0)) { Sfx.play('fizzle'); if (this.st.faded <= 3) this.float(o.x, o.y - 1.5, `${o.l} выцвел на свету: теперь кривой`, [200, 170, 255], 13); }
+  },
+  /** брошенный рукой ровный осел в тени камня (шаг главы 2) @param {any} o */
+  toShade(o) {
+    o.sh = false; this.st.shaded++; Tips.did('organics:shade');
+    fxRing(o.x, o.y, .6, [170, 200, 230], 2.5, .5); Sfx.play('snap');
+    if (this.st.shaded <= S_SHADE) this.float(o.x, o.y - 1.5, 'в тени: не выцветет', [170, 215, 240], 13);
   },
   addNt(l, x, y) { const o = { k: 'nt', l, x, y, vx: randn() * .8, vy: randn() * .8, age: 0, dead: false, thrown: 9, held: false, cr: false }; this.n.push(o); return o; },
   // часть нуклеотида: 'b' — основание (буква), 's' — остов (сахар рибоза с фосфатом)
@@ -206,7 +268,7 @@ const Orgs = {
   float(x, y, txt, c = [140, 220, 255], sz = 13) { this.floats.push({ x, y, t: 0, txt, c, sz }); Fly.from(x, y, txt); },
 
   // ---------- рогатка: берутся только части (основание, остов); нуклеотид готов, его не бросают — кроме вмёрзшего ----------
-  bodies() { return this.doneAt !== null ? [] : this.n.filter(o => !o.dead && !o.fly && o.age > .3 && (o.k !== 'nt' || o.ice)); },
+  bodies() { return this.doneAt !== null ? [] : this.n.filter(o => !o.dead && !o.fly && o.age > .3 && (o.k !== 'nt' || o.ice || (this.sunAt !== null && !o.cr))); }, // ровный — с восхода звезды: увести в тень
   grabR() { return O_R + 14 / cam.z; },
   full() { return slingFullPx() / cam.z; },
   vmax() { return O_VMAX; },
@@ -217,6 +279,7 @@ const Orgs = {
     b.held = false; b.vx = vx; b.vy = vy; b.thrown = 0;
     const v = Math.hypot(vx, vy);
     if (b.ice && v > 0) this.unice(b, true);
+    else if (b.k === 'nt' && v > 0 && !b.shd) b.sh = true; // ровный брошен рукой со света: осядет в тени — шаг «В тень камня»
     else if (!v && !b.ice && b.k === 's' && this.sl && G.T - this.sl.t0 < .3) this.turn(b);
   },
   // во что попадёт часть, летящая из (x, y): другая часть {t: 'nt', o, x, y, bx, by, tt}, вмёрзшее {t: 'ice', …} или null;
@@ -246,14 +309,16 @@ const Orgs = {
     const pts = [[b.x, b.y]], dt = 1 / 60, k = Math.exp(-this.damp() * dt);
     let x = b.x, y = b.y, ux = vx, uy = vy;
     const at = this.nearLine(b, vx, vy, k), N = b.k === 'nt' ? [] : this.n.filter(o => at(o, 2.2 * O_R)); // нуклеотид изо льда летит насквозь
+    const ks = Math.exp(-O_SETTLE * dt), shd = b.k === 'nt' && !b.ice && this.sunAt !== null; // ровный в тени камня оседает
     for (let n = 0; n < 200; n++) {
-      x += ux * dt; y += uy * dt; ux *= k; uy *= k;
+      x += ux * dt; y += uy * dt; const kk = shd && this.shadeAt(x, y) ? ks : k; ux *= kk; uy *= kk;
       if (n % 4 === 3) pts.push([x, y]);
       const h = this.touch(b, x, y, (n + 1) * dt, N);
       if (h) { pts.push([x, y]); const [label, c] = this.verdict(b, h, Math.hypot(ux, uy)); return { pts, x: h.x, y: h.y, label, c, hit: true }; }
     }
     // изо льда: долетит ли до воды
     if (b.ice) { const R = this.poolR(), d = Math.hypot(x - this.C.x, y - this.C.y); return { pts, x, y, label: d < R - O_ICE_B ? 'в бульон' : 'слабо: до воды не долетит', c: d < R - O_ICE_B ? [190, 230, 255] : [255, 200, 110] }; }
+    if (shd) return this.shadeAt(x, y) ? { pts, x, y, label: 'в тень камня', c: [170, 215, 240] } : { pts, x, y, label: 'на свету: выцветет', c: [255, 190, 130] };
     return { pts, x, y, label: '', c: [200, 205, 225] };
   },
   /** @param {any} b @param {any} h */
@@ -305,7 +370,7 @@ const Orgs = {
     if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; }
     // первый стоп-кадр — после ленты главы 1 (она первая)
     if (live && !this.shown && !G.prev && this.chap >= 1) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot(this.near(), 'Основания и остовы', 'буквы A, U, G, C сами не сцепляются, им нужен остов. Брось букву прямо в светлую дугу остова: выйдет нуклеотид'); }
-    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'буква села мимо светлой дуги. Кривой тоже в счёт, но он слабее. В итоге ровные и кривые посчитают отдельно'); } }
+    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && !o.uvd && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'буква села мимо светлой дуги. Кривой тоже в счёт, но он слабее. В итоге ровные и кривые посчитают отдельно'); } }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (this.doneAt !== null) { // застыл: ничего не движется, итог на экране; клик — дальше
@@ -316,7 +381,7 @@ const Orgs = {
     }
     if (live) this.sl.update();
     // движение: тепловое дрожание, брошенное летит; лужа держит
-    const R = this.poolR(), dry = this.dryAt !== null;
+    const R = this.poolR(), dry = this.dryAt !== null, sun = this.sunAt !== null, uv = live && !G.prev && this.uvOn();
     for (const o of this.n) {
       if (o.dead) continue; o.age += dt; o.thrown += dt;
       if (o.ice) continue; // вмёрзло: стоит, пока не выбьют
@@ -330,9 +395,16 @@ const Orgs = {
         continue;
       }
       if (o.held) continue;
-      if (o.thrown < 3) { const k = Math.exp(-dt * this.damp()); o.vx *= k; o.vy *= k; }
+      if (o.shd) { const k = Math.exp(-dt * O_SETTLE); o.vx *= k; o.vy *= k; } // тень камня: нуклеотид оседает и не уплывает
+      else if (o.thrown < 3) { const k = Math.exp(-dt * this.damp()); o.vx *= k; o.vy *= k; }
       else { const j = 1.6 * Math.sqrt(dt); o.vx += randn() * j; o.vy += randn() * j; const k = Math.exp(-dt * .4); o.vx *= k; o.vy *= k; }
       o.x += o.vx * dt; o.y += o.vy * dt; this.keep(o, R);
+      // УФ (О4): ровный на свету набирает дозу и выцветает в кривой; в тени камня цел и оседает
+      if (o.k === 'nt' && sun) {
+        o.shd = !!this.shadeAt(o.x, o.y);
+        if (o.shd) { if (o.sh && Math.hypot(o.vx, o.vy) < 1.5) this.toShade(o); }
+        else { if (o.sh && o.thrown > 5) o.sh = false; if (uv && !o.cr && (o.uv = (o.uv || 0) + dt) >= O_UV_T) this.fade(o); }
+      }
       if (o.k !== 'nt' && o.thrown < 3 && Math.hypot(o.vx, o.vy) > 1) { const h = this.touch(o, o.x, o.y); if (h) this.hit(o, h); }
       // засуха: у берега часть вмерзает (не в полёте после броска)
       if (dry && live && !G.prev && o.thrown > 1 && Math.hypot(o.x - this.C.x, o.y - this.C.y) > R - O_ICE_B && Math.random() < O_ICE_P * dt) this.iceIn(o);
@@ -340,6 +412,7 @@ const Orgs = {
     this.n = this.n.filter(o => !o.dead);
     if (!live || G.prev) return;
     this.tickChapter(); this.tickExam(dt);
+    if (this.sunAt === null && this.chap >= 2) { const c = this.steps0().find(s => !s.d); if (c && c.uv) this.rise(); } // шаг «В тень камня» — звезда восходит
     if (this.res.has('self') && Uni.on(this, 'self') && this.made.size && (this.nAutoT -= dt) <= 0) { this.nAutoT = O_NAUTO; this.autoNt(); }
     if (this.res.has('sugar') && Uni.on(this, 'sugar') && (this.sugarT -= dt) <= 0) { this.sugarT = O_SUGAR; this.autoSugar(); }
     // приток с берега (в засуху — к нынешнему берегу, в полосу льда): мало того, из чего выйдут нуклеотиды (пары основание–остов), — чаще; по одной части, чего меньше
@@ -496,6 +569,7 @@ const Orgs = {
       { t: 'Сформировать закон «Самосборка»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'}: «Самосборка» за ${S_COST[0]} ✦`, s: 'закон самосборки', d: this.res.has('self'), ch: 2 },
       { t: 'Повернуть остов: клик по нему', h: `клик по остову повернёт его светлую дугу на четверть за ${S_TURN} ✦`, s: 'поворот остова', d: this.st.turn > 0, ch: 2 },
       { t: 'Взять улучшение: одно из трёх', h: `${isTouch() ? 'нажми в лавке' : 'клавиша 1–3 или кнопка в лавке'}. Цена ${S_UP_C} ✦, остальные два уйдут`, s: 'улучшение', d: !!this.up, ch: 2 },
+      { t: `В тень камня: ${S_SHADE} ${ruN(S_SHADE, 'нуклеотид', 'нуклеотида', 'нуклеотидов')}`, h: 'ровный нуклеотид бледнеет на свету: оттяни его и отпусти в тень камня', p: [Math.min(this.st.shaded, S_SHADE), S_SHADE], s: 'нуклеотиды в тени', d: this.st.shaded >= S_SHADE, ch: 2, uv: true },
       { t: `Пары: A и U, G и C за ${S_PAIR_T} с`, h: 'собирай ровно буквы той пары, что в плашке. Собранная пара: двойной счёт', s: `«Пары»: счёт ${X.pairs ?? 0}`, d: X.pairs !== undefined, ch: 2.5, wait: true },
       { t: `Отбить изо льда к середине: ${S_SAVE}`, h: 'вмёрзшее у берега: зажми, оттяни и отпусти к середине лужи', p: [Math.min(this.st.saved, S_SAVE), S_SAVE], s: 'отбито изо льда', d: this.st.saved >= S_SAVE, ch: 3 },
       { t: `Нуклеотидов в бульоне: ${S_POOL_N}`, h: 'рогатка и законы: пока бульон не застыл', p: [Math.min(c.done, S_POOL_N), S_POOL_N], s: 'полный бульон', d: !!this.poolDone, ch: 3 },
@@ -518,7 +592,7 @@ const Orgs = {
   tally() {
     const f = this.frozen || this.count(), auto = this.st.ntAuto + this.st.crookAuto;
     return { name: 'Органика', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['нуклеотидов', f.done], ['ровные', this.byL(f.nt)], ['кривые', this.byL(f.cr)],
-      ['остаток бульона', `${f.left} · ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`], ['во льду у берега', `${f.lost}, из них нуклеотидов ${f.lostNt} · выбито ${this.st.saved}`], ['рогаткой', this.st.ntHand + this.st.crook], ['Вселенной', auto],
+      ['остаток бульона', `${f.left} · ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`], ['во льду у берега', `${f.lost}, из них нуклеотидов ${f.lostNt} · выбито ${this.st.saved}`], ['рогаткой', this.st.ntHand + this.st.crook], ['Вселенной', auto], ['на свету выцвело', `${this.st.faded} · в тень ${this.st.shaded}`],
       ['проверки: ровно · пары', ['even', 'pairs'].map(k => this.exRes[k] ?? 'нет').join(' · ')]],
     auto: [auto, auto + this.st.ntHand + this.st.crook], stars: this.stars };
   },
@@ -526,6 +600,7 @@ const Orgs = {
   cheat() {
     this.cheated = true; for (const l of NT_L) this.made.add(l); this.st.ntHand = Math.max(this.st.ntHand, 1); this.res.add('self');
     this.st.turn = Math.max(this.st.turn, 1); this.up ||= 'wide'; this.exRes.even ??= 0; this.exRes.pairs ??= 0; this.exRun = null; this.exCh = 0; if (this.chap < 2) this.chap = 2;
+    this.st.shaded = Math.max(this.st.shaded, S_SHADE); this.rise(); // и УФ: звезда взошла, шаг «В тень камня» сделан
   },
 
   // ---------- рисование ----------
@@ -537,20 +612,39 @@ const Orgs = {
       ring(cx, cy, (R - O_ICE_B) * z, [200, 235, 255], (.12 + .08 * Math.sin(G.T * 3)) * al, 1.5, [3, 5]); // полоса у берега, где вмерзает
     }
     ring(cx, cy, R * z, ice || R < O_POOL ? mixc([210, 190, 140], [200, 235, 255], Math.max(ice, .6)) : [210, 190, 140], (.35 + .3 * ice) * al, 3); // берег лужи
+    this.drawRocks(al, cx, cy, R);
     for (const o of this.n) {
       const [sx, sy] = W2S(o.x, o.y); if (!onScreen(sx, sy, 20)) continue;
       if (o.fly) { const p = o.fly.to(); if (p) { const [tx, ty] = W2S(p[0], p[1]); line(sx, sy, tx, ty, [235, 220, 180], .35 * al * (1 - o.fly.t / o.fly.T), 1.2); } }
       // застыл: недособранное тускнеет, нуклеотиды остаются — это и есть итог
       this.part(o, sx, sy, al * appear(o.age) * (o.k === 'nt' ? 1 : 1 - .55 * ice));
     }
+    if (this.sunAt !== null && !ice) { // звезда над краем кадра: с её стороны свет, тени камней — прочь от неё
+      const m = Math.max(G.W, G.H), sx = clamp(G.W / 2 + Math.cos(this.sunA) * m, 0, G.W), sy = clamp(G.H / 2 + Math.sin(this.sunA) * m, 0, G.H);
+      glow(sx, sy, Math.min(G.W, G.H) * .45, [255, 240, 215], .1 * al); glow(sx, sy, Math.min(G.W, G.H) * .25, [200, 170, 255], .1 * al);
+    }
     if (ice) { ctx.globalAlpha = 1; ctx.fillStyle = rgb([170, 215, 255], .1 * ice * al); ctx.beginPath(); ctx.arc(cx, cy, R * z, 0, TAU); ctx.fill(); } // лёд поверх лужи
+  },
+  // камни-островки: с восхода звезды — фиолетовый отсвет УФ на открытой воде и тень каждого камня прочь от звезды
+  /** @param {number} al @param {number} cx @param {number} cy @param {number} R */
+  drawRocks(al, cx, cy, R) {
+    const z = cam.z, sun = this.sunAt !== null, dx = -Math.cos(this.sunA), dy = -Math.sin(this.sunA);
+    if (sun && this.doneAt === null) { ctx.globalAlpha = 1; ctx.fillStyle = rgb([180, 150, 255], (this.uvOn() ? .05 : .02) * al); ctx.beginPath(); ctx.arc(cx, cy, R * z, 0, TAU); ctx.fill(); }
+    for (const r of this.rocks) {
+      const [sx, sy] = W2S(r.x, r.y); if (!onScreen(sx, sy, (O_SHADE_L + 3) * z)) continue;
+      if (sun) { ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.strokeStyle = rgb([4, 14, 22], .45 * al); ctx.lineWidth = 2 * r.r * z; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + dx * O_SHADE_L * z, sy + dy * O_SHADE_L * z); ctx.stroke(); ctx.lineCap = 'butt'; }
+      ctx.globalAlpha = 1; ctx.beginPath();
+      for (let i = 0; i < 7; i++) { const t = i * TAU / 7, k = r.r * z * (.8 + .2 * Math.sin(r.f + i * 2.3)); ctx.lineTo(sx + Math.cos(t) * k, sy + Math.sin(t) * k); }
+      ctx.closePath(); ctx.fillStyle = rgb([92, 96, 100], .9 * al); ctx.fill(); ctx.strokeStyle = rgb([150, 150, 145], .6 * al); ctx.lineWidth = 1.5; ctx.stroke();
+      if (sun) { ctx.beginPath(); ctx.arc(sx, sy, r.r * z * .75, this.sunA - 1, this.sunA + 1); ctx.strokeStyle = rgb([235, 225, 255], .45 * al); ctx.lineWidth = 2; ctx.stroke(); } // бок к звезде светлее
+    }
   },
   // основание — плоская буква без шарика; остов — пятиугольник сахара с точкой фосфата и светлой дугой-меткой
   // (основание садится ровно только с её стороны); нуклеотид — шар с буквой, кривой — с рыжим пунктиром
   /** @param {any} o @param {number} sx @param {number} sy @param {number} a */
   part(o, sx, sy, a) {
     if (o.ice) { const r = O_R * cam.z; ball(sx, sy, r * 1.25, [200, 235, 255], .22 * a); ring(sx, sy, r * 1.25, [215, 240, 255], .8 * a, 1.5); a *= .6; } // вмёрзло: в ледяной корке
-    if (o.k === 'nt') return this.nt(sx, sy, o.l, a, o.cr);
+    if (o.k === 'nt') return this.nt(sx, sy, o.l, a, o.cr, o.uv && !o.cr ? o.uv / O_UV_T : 0);
     const r = O_R * cam.z * .75; ctx.globalAlpha = 1;
     if (o.k === 'b') {
       ctx.beginPath(); ctx.roundRect(sx - r, sy - r * .8, 2 * r, 1.6 * r, r * .3); ctx.fillStyle = rgb(NT[o.l], .35 * a); ctx.fill();
@@ -564,9 +658,10 @@ const Orgs = {
     ctx.beginPath(); ctx.arc(sx, sy, r * 1.45, ang - this.sock(), ang + this.sock()); ctx.strokeStyle = rgb([255, 245, 215], .75 * a); ctx.lineWidth = Math.max(1.5, r * .22); ctx.stroke(); // метка
     ball(sx - Math.cos(ang) * r * 1.15, sy - Math.sin(ang) * r * 1.15, Math.max(2, r * .32), [255, 170, 90], a); // фосфат — напротив метки
   },
-  /** @param {number} sx @param {number} sy @param {string} l @param {number} a @param {boolean} [cr] кривой */
-  nt(sx, sy, l, a, cr = false) {
-    const r = O_R * cam.z; glow(sx, sy, r * 1.4, NT[l], .15 * a); ball(sx, sy, r * .8, NT[l], cr ? .6 * a : a);
+  /** @param {number} sx @param {number} sy @param {string} l @param {number} a @param {boolean} [cr] кривой @param {number} [f] доза УФ, доля до выцветания */
+  nt(sx, sy, l, a, cr = false, f = 0) {
+    const r = O_R * cam.z, c = f ? mixc(NT[l], [215, 210, 235], .75 * f) : NT[l]; glow(sx, sy, r * 1.4, c, .15 * a); ball(sx, sy, r * .8, c, cr ? .6 * a : a);
+    if (f > .35) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(sx, sy, r * 1.15, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.strokeStyle = rgb([200, 160, 255], .8 * a); ctx.lineWidth = 2; ctx.stroke(); } // УФ: доза на свету, круг полон — выцветет
     if (r > 7) label(l, sx, sy, Math.max(9, r * .8), [20, 30, 35], .9 * a, 800);
     if (cr) ring(sx, sy, r * 1.05, [255, 150, 90], .95 * a, 2, [3, 3]);
   },
@@ -575,6 +670,8 @@ const Orgs = {
     if (this.doneAt === null) this.sl.draw(al);
     if (G.started && !G.paused && !G.prev && this.doneAt === null && !this.sl.held) this.drawHint(al);
     if (this.dryAt !== null && this.doneAt === null && !G.prev) edgeArrows(this.n.filter(o => o.ice && !o.dead && !o.held).map(o => [o.x, o.y, 'лёд', [200, 235, 255]]), 2); // вмёрзшее за кадром
+    const hn = this.sl.held && this.sl.held.k === 'nt' && !this.sl.held.ice, cs = this.sunAt !== null && this.st.shaded < S_SHADE;
+    if (this.sunAt !== null && this.doneAt === null && !G.prev && (hn || cs)) edgeArrows(this.rocks.filter(r => Math.hypot(r.x - this.C.x, r.y - this.C.y) < this.poolR()).map(r => [...this.shadeMid(r), 'тень', [175, 205, 235]]), 2); // тени камней за кадром
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.8 - fl.t, 0, 1), 700); }
     ctx.globalAlpha = 1;
   },
@@ -587,6 +684,15 @@ const Orgs = {
     if (this.chap >= 2 && this.chap < 2.5 && !this.st.turn && Tips.ok('organics:turn')) { // поворот: клик по остову рядом с буквой
       const s = Pin.get('org:t', q => this.n.includes(q) && this.idle(q) && q.k === 's' && !q.sg && onScreen(...W2S(q.x, q.y), -20), () => { const L = this.n.filter(q => this.idle(q) && q.k === 's' && !q.sg && onScreen(...W2S(q.x, q.y), -20)); return L.sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0]; });
       if (s) { const [sx, sy] = W2S(s.x, s.y); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), [255, 245, 215], .8 * al, 2); tipLine(`кликни по остову в кольце: его дуга повернётся на четверть за ${S_TURN} ✦`, al); return; }
+    }
+    if (this.sunAt !== null && this.st.shaded < S_SHADE && Spot.had('Ультрафиолет') && Tips.ok('organics:shade')) { // УФ: самый бледный ровный в кадре — в тень камня
+      const o = Pin.get('org:uv', q => this.n.includes(q) && this.idle(q) && q.k === 'nt' && !q.cr && !q.shd && onScreen(...W2S(q.x, q.y), -20), () => this.n.filter(q => this.idle(q) && q.k === 'nt' && !q.cr && !q.shd && onScreen(...W2S(q.x, q.y), -20)).sort((u, v) => (v.uv || 0) - (u.uv || 0))[0]);
+      if (o) {
+        const m = this.rocks.map(r => this.shadeMid(r)).sort((u, v) => Math.hypot(u[0] - o.x, u[1] - o.y) - Math.hypot(v[0] - o.x, v[1] - o.y))[0];
+        const [sx, sy] = W2S(o.x, o.y), [tx, ty] = W2S(m[0], m[1]), L = Math.hypot(tx - sx, ty - sy) || 1, k = Math.min(1, 160 / L);
+        ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), [200, 170, 255], .8 * al, 2); ghostSling(sx, sy, sx + (tx - sx) * k, sy + (ty - sy) * k, al);
+        tipLine('ровный в кольце бледнеет на свету: оттяни его и отпусти в тень камня', al); return;
+      }
     }
     if (this.made.size >= 4 && this.st.ntHand >= 3) return;
     const near = (/** @type {any[]} */ L, /** @type {number} */ x, /** @type {number} */ y) => L.sort((u, v) => Math.hypot(u.x - x, u.y - y) - Math.hypot(v.x - x, v.y - y))[0];
