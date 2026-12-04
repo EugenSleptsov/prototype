@@ -1024,7 +1024,7 @@ function overTask(x, y) {
   return !!r && G.started && !G.paused && !Cine.stop && performance.now() - G.taskRectAt < 1000 && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
 }
 // Задание крупно (30.11, игрок: «задание еще можно раскрыть как попап на середину экрана с более подробным описанием»):
-// клик или касание по панели задания — кадр-пауза со всем о шаге (рецепт, как выполнить, что уже есть) и со всеми шагами уровня.
+// клик или касание по панели задания — кадр-пауза со всем о шаге (рецепт, как выполнить, что уже есть) и сделанным в этой главе.
 // Лента без паузы уступает место сразу: игрок сам попросил
 function taskCard() {
   const c = G.taskCur; if (!c || Cine.stop || Spot.on || Spot.q.length) return;
@@ -1033,10 +1033,14 @@ function taskCard() {
   const its = cur && cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
   const pr = cur && cur.p ? `<div class="cg">сделано ${cur.p[0]} из ${cur.p[1]}</div>` : '';
   const how = cur ? (cur.hx || cur.h ? `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>` : '') : `<div class="cp">${after || 'Задание выполнено'}</div>`; // метки [b] — плашками, как на панели
-  const list = steps.map((s, k) => `${s.d ? '✓' : k === i ? '▸' : '·'} ${k + 1}. ${symHtml(s.t)}`).join('<br>');
+  // список — только виденное: сделанные шаги этой главы зачёркнуты, текущий — «▸»; будущих нет, их игрок ещё не видел
+  // (автор 04.12: «Весь список не надо цитировать, особенно то что еще не видел игрок. Лучше актуальное и зачеркнутым то что выполнено», урок 217)
+  const chOf = (/** @type {Step} */ s) => Math.floor(s.ch || 0), ch = cur && cur.ch ? chOf(cur) : 0;
+  const vis = cur ? steps.map((s, k) => /** @type {[Step, number]} */ ([s, k])).filter(([s, k]) => k === i || (s.d && (!ch || chOf(s) === ch))) : [];
+  const list = vis.length > 1 ? vis.map(([s, k]) => s.d ? `<s style="opacity:.6">✓ ${k + 1}. ${symHtml(s.t)}</s>` : `▸ ${k + 1}. ${symHtml(s.t)}`).join('<br>') : '';
   const st = stars.length ? `<div class="cg">${stars.map(s => (s.st === 1 ? '★ ' : s.st < 0 ? '✗ ' : '☆ ') + s.t).join('<br>')}</div>` : '';
   const html = `<div class="ck">Задание${k0 ? ' · ' + k0.toLowerCase() : ''}</div><div class="cn">${cur ? `Шаг ${i + 1}: ${symHtml(cur.t)}` : 'Все шаги сделаны'}</div>` +
-    (cur && cur.rx ? rxHtml(cur.rx) : '') + how + its + pr + `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` + st;
+    (cur && cur.rx ? rxHtml(cur.rx) : '') + how + its + pr + (list ? `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` : '') + st;
   Cine.now(html);
 }
 const TASK_Y = 58; // верх карточки задания
