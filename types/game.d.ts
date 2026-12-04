@@ -304,7 +304,7 @@ interface ParticlesState {
   spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;
-  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
+  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; /** урок 192: первая аннигиляция ждёт спокойного момента; глава сделана и ждёт ленту; когда началась глава */ annMem?: AnnAt | null; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */

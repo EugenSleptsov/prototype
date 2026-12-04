@@ -42,10 +42,10 @@ test('кодекс: у частицы — рецепт; у поколения II
   const g = lit();
   g.ev(`['u', 'd', 'e', 'g'].forEach(k => Codex.see(k)); Cine.clear()`);
   const row = g.ev(`CX.sm.items().find(it => it.k === 'u').rows.find(r => r[0] === 'создать')[1]`);
-  assert.equal(row, 'γ + g · 1 ⚡');
+  assert.equal(row, 'γ + g · ⚡');
   assert.match(g.ev(`CX.sm.items().find(it => it.k === 'c').how`), /γ \+ g · силу удара подбери/);
   g.ev(`Codex.see('c'); Cine.clear()`);
-  assert.equal(g.ev(`CX.sm.items().find(it => it.k === 'c').rows.find(r => r[0] === 'создать')[1]`), 'γ + g · 2 ⚡');
+  assert.equal(g.ev(`CX.sm.items().find(it => it.k === 'c').rows.find(r => r[0] === 'создать')[1]`), 'γ + g · ⚡⚡');
 });
 
 test('«Распады»: после первой вершины — стоп-кадр на кодексе, выбрать c, рецепт «создай сам»; закон не сформирован — ✦ в подарок и лавка', () => {

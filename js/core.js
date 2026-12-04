@@ -392,7 +392,7 @@ function pointAt(el, fromX, fromY) {
 // Лента пришла поверх показанного — стоп-кадр возвращается в начало очереди (раньше — держал мир невидимым).
 /** @type {RGB} */ const SPOT_C = [255, 222, 120];
 /** цель: точка в мире или элемент страницы (sel — CSS-селектор: кодекс, кнопка лавки); into — во что цель перешла, погибнув
- * (кадр переводится на него, урок 127); ng — значки мыши рисует сама сценка (школа) @typedef {{ x: number, y: number, dead?: boolean, into?: any, sel?: string, ng?: boolean, scr?: () => [number, number, number], anim?: (t: number, x: number, y: number, R: number) => void }} SpotAt */
+ * (кадр переводится на него, урок 127); ng — значки мыши рисует сама сценка (школа); calm — ждать спокойного момента уровня (урок 192) @typedef {{ x: number, y: number, dead?: boolean, into?: any, sel?: string, ng?: boolean, calm?: boolean, scr?: () => [number, number, number], anim?: (t: number, x: number, y: number, R: number) => void }} SpotAt */
 // anim — своя сценка в пятне (повтор аннигиляции замедленно): рисуется поверх темноты, пока стоп-кадр на экране
 // Часы уровня (hudClock, сверху по центру) — цель стоп-кадра: показываем, где они, а не пишем «часы — внизу» (урок 66)
 // Обучение «пока не сделал» (REVIEW_FABLE_5 тема Д): стоп-кадр понятия и лента главы — каждый забег, пока игрок хоть раз
@@ -436,6 +436,9 @@ const Spot = {
   // кадр уже показан (или усвоен) — вместо своего флага уровня: «?» возвращает и его (урок 127)
   /** @param {string} txt */
   had(txt) { const k = 'spot:' + txt.replace(/\d+/g, '#'); return Known.has(k) || Known.has(learntK(k)); },
+  // кадр с calm ждёт спокойного момента: у главы свой игровой фокус, понятие «по случаю» ему не мешает — показ между главами
+  // (автор 04.12: «в каждой главе есть игровой фокус и его нельзя терять, нельзя игроку мешать», урок 192). Уровень без calm() — сразу
+  calmOk() { const S = /** @type {any} */ (G.stage); return !S || !S.calm || S.calm(); },
   // можно ли сейчас остановить мир: ни ленты, ни зажатия, ни тела в рогатке, ни перехода; уровень не против
   free() {
     const S = /** @type {any} */ (G.stage);
@@ -446,7 +449,7 @@ const Spot = {
     if (this.on) return;
     for (const s of this.q) for (let n = 0; s.o.dead && s.o.into && n < 8; n++) s.o = s.o.into; // цель поглощена — кадр на поглотившем (урок 127)
     this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()));
-    const i = this.free() ? this.q.findIndex(s => this.seen(s.o)) : -1; if (i < 0) return; // цель ещё не на экране — ждёт, следующие идут
+    const i = this.free() ? this.q.findIndex(s => this.seen(s.o) && (!s.o.calm || this.calmOk())) : -1; if (i < 0) return; // цель ещё не на экране — ждёт, следующие идут
     const s = this.q.splice(i, 1)[0]; Known.add(s.k); this.cur = s; G.taught.push(learntK(s.k)); // усвоено — когда сделан шаг, на котором показан
     this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; this.dim(true); // карточка открытия поверх холста — не мешает
   },
@@ -852,14 +855,17 @@ function drawRecipe(rx, x, y, a, draw) {
   /** @param {string} t */
   const sign = t => { if (draw) label(t, x + 6, y + h / 2, 14, [220, 225, 240], .7 * a, 600); x += 17; };
   rx.l.forEach((c, i) => { if (i) sign('+'); chip(c); });
-  if (rx.k) { // сила удара — ступени, как на кольце детектора; −1 — не названа: подбери сам
-    for (let k = 1; k <= 4; k++) { if (draw) { ctx.fillStyle = k <= rx.k ? rgb([255, 210, 122], .95 * a) : rgb([255, 255, 255], .16 * a); ctx.beginPath(); ctx.roundRect(x, y + 4, 6, h - 8, 2); ctx.fill(); } x += 9; }
-    if (draw) labelL(rx.k > 0 ? `${rx.k}⚡` : '?⚡', x + 1, y + h / 2 + .5, 12, [255, 210, 122], .95 * a, 800);
-    x += 26;
+  if (rx.k) { // сила удара — молнии числом ступеней (автор 04.12: «не писать число, а буквально количество молний рисовать», урок 192); −1 — не названа
+    const t = rx.k > 0 ? zap(rx.k) : '?⚡'; ctx.font = '800 13px system-ui,sans-serif'; const w = ctx.measureText(t).width;
+    if (draw) labelL(t, x + 2, y + h / 2 + .5, 13, [255, 210, 122], .95 * a, 800);
+    x += w + 8;
   }
   sign('→'); rx.r.forEach(chip);
   return x - x0;
 }
+// сила удара молниями: 2 → «⚡⚡» (урок 192); энергия числом («+1 ⚡», «8/10») — как была
+/** @param {number} n */
+function zap(n) { return '⚡'.repeat(Math.max(1, Math.min(4, Math.round(n)))); }
 // Лестница «как» (просьба 28.11: «задания слабо объяснены — короткое описание для бывалых»): шаг стоит без продвижения
 // (тот же шаг, p не вырос, новых галочек нет) HELP_T1 с — строка «как» снова в карточке (и бывалому, и целиком на узком
 // экране), рамка вспыхивает; HELP_T2 с — кадр-пауза «Как выполнить» (раз на шаг за уровень): рецепт и hx — подробнее, чем h.

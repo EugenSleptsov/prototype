@@ -69,7 +69,7 @@ test('стоп-кадр новой частицы: что родилось и о
   assert.equal(g.ev('Spot.on'), true);
   assert.match(g.ev('Spot.txt'), /глюон/);
   const sub = g.ev('Spot.sub');
-  assert.match(sub, /удара в 4 ⚡/); assert.match(sub, /снимок/); assert.match(sub, /Шаг задания пока другой/);
+  assert.match(sub, /удара в ⚡⚡⚡⚡/); assert.match(sub, /снимок/); assert.match(sub, /Шаг задания пока другой/);
   assert.doesNotMatch(sub, /—/, 'без длинного тире');
 });
 
@@ -82,7 +82,7 @@ test('шаг «Соединить два фотона: электрон» — с
 test('мюон: на круге заряда ступень шага пульсирует (tgtLv), у фотонов — 2', () => {
   const g = lit();
   g.ev(`(() => { const S = G.stage; S.pairs = 1; Codex.see('e'); Codex.see('g'); S.handSp.add('e'); })()`);
-  assert.equal(g.ev('G.stage.steps().find(s => !s.d).t'), 'Удар в 2 ⚡: мюон');
+  assert.equal(g.ev('G.stage.steps().find(s => !s.d).t'), 'Удар в ⚡⚡: мюон');
   assert.equal(g.ev(`G.stage.tgtLv('phph')`), 2);
   assert.equal(g.ev(`G.stage.tgtLv('gg')`), 0, 'другая пара — без метки');
 });

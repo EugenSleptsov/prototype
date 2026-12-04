@@ -154,7 +154,9 @@ test('новое понятие — пауза и объяснение: анни
   // эпоха 1: частица и античастица встретились в кадре — посреди зажатия пауза ждёт
   g.ev(`(() => { const S = G.stage; S.chap = 3; const a = S.mk('e', false, P.x + .4, P.y, 0, 1), b = S.mk('e', true, P.x + .5, P.y, 0, 1); S.annihilate(a, b, true); })()`);
   assert.equal(ex('S.holding = true'), null, 'посреди зажатия — без паузы (клик «дальше» отпустил бы удар)');
-  assert.equal(ex('S.holding = false; S.focus = null'), 'Аннигиляция');
+  assert.equal(ex('S.holding = false; S.focus = null'), null, 'посреди главы — ждёт спокойного момента (урок 192)');
+  assert.equal(ex('S.chPend = true'), 'Аннигиляция', 'между главами — повтор встречи');
+  g.ev('G.stage.chPend = false');
   assert.match(g.ev('Spot.sub'), /античастиц/);
   // эпоха 2, после H: вещество с массой в кадре; до ленты главы 7 — ждёт (отложенный кадр Хиггса снят: Beat.clear, урок 96)
   const e2 = `S.ep = 1; S.hig = 1; S.epDone = false; Codex.see('H'); Beat.clear(); S.p.filter(o => !o.dead && !S.isQ(o)).forEach(o => o.dead = true); const o = S.mk('u', false, P.x + 1, P.y, 0, 1); o.born = 1`;
@@ -320,7 +322,7 @@ test('школа жестов: впервые пролог учит жесты �
   assert.equal(g.ev('G.stage.inf.go'), false);
   assert.equal(g.ev('G.stage.finger'), false, 'на сенсоре — как в игре: палец ведёт круг, ◉ — действие');
   assert.ok(g.ev(`document.body.classList.contains('tut')`), 'кнопка «пропустить» видна');
-  assert.deepEqual(sch(g, 'G.stage.steps().map(s => [s.t, !!s.np])'), [['Вести круг', true], ['Посмотреть', true], ['Удар: 1, 2, 3, 4 ⚡', true], ['Разжать без удара', true], ['Рогатка', true]]);
+  assert.deepEqual(sch(g, 'G.stage.steps().map(s => [s.t, !!s.np])'), [['Вести круг', true], ['Посмотреть', true], ['Удар: ⚡ ⚡⚡ ⚡⚡⚡ ⚡⚡⚡⚡', true], ['Разжать без удара', true], ['Рогатка', true]]);
   const score0 = g.ev('G.score');
   assert.equal(g.ev('G.stage.p.length'), 0, 'до частиц: ни света, ни частиц — только сгустки поля');
   // 1 — вести: круг сквозь три сгустка, похвала; потом девять, и девятый распадается прямо перед кругом
@@ -354,7 +356,7 @@ test('школа жестов: впервые пролог учит жесты �
     g.step(100, true);
   }
   assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'sq' && !b.dead)`), 'на 4 ⚡ вылетел квадрат');
-  assert.ok(g.ev(`Spot.q.some(s => s.txt === '4 ⚡: новое')`));
+  assert.ok(g.ev(`Spot.q.some(s => s.txt === '⚡⚡⚡⚡: новое')`));
   g.ev('Spot.q = []'); g.step(Math.ceil(60 * (g.ev('SCH_DONE') + g.ev('SCH_SQ'))) + 10, true); // квадрат можно рассмотреть: сцена ждёт дольше (урок 187)
   assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'drop');
   // 4 — разжать: поле берёт два фотона; отпустил — удар, их исход, у квадрата двое новых (урок 188); правая кнопка — улетают;
@@ -467,7 +469,7 @@ test('рецепт в задании: поколение II — только п�
   g.ev(`__hit('ph', 'ph', 1)`);
   s = step(g);
   assert.equal(s.k, 2, 'два промаха — рецепт целиком');
-  assert.match(s.h, /два фотона на 2 ⚡/);
+  assert.match(s.h, /два фотона на ⚡⚡/);
 
   const g2 = toField({ storage: { protoCodex: JSON.stringify(['ph', 'mu']) } });
   setup(g2);

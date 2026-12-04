@@ -238,7 +238,7 @@ function smRecipe(k, full) {
   if (k === 'W') return 'γ + γ · 4 ⚡, после поля Хиггса';
   if (k === 'Z') return 'частица + античастица: держать и отпустить, когда шкала в золотой полосе';
   if (SM[k].kind === 'nu') return 'ударом не создать: только в распадах';
-  for (const kd in MATRIX) { const i = MATRIX[kd].indexOf(k); if (i >= 0) return `${PAIR_N[kd]} · ${full || (SM[k].gen ?? 0) < 2 ? `${i + 1} ⚡` : 'силу удара подбери'}${k === 'H' ? ', после поля Хиггса' : ''}`; }
+  for (const kd in MATRIX) { const i = MATRIX[kd].indexOf(k); if (i >= 0) return `${PAIR_N[kd]} · ${full || (SM[k].gen ?? 0) < 2 ? zap(i + 1) : 'силу удара подбери'}${k === 'H' ? ', после поля Хиггса' : ''}`; }
   return '';
 }
 // Шпаргалка удара (второе ревью №15): пара квантов × ступень ⚡ — что рождается (матрица MATRIX уровня частиц).
@@ -412,7 +412,7 @@ const SCENE_T = 4.8, SCENE_SLOW = 1.3;
 // Схема реакции значками: «γ + γ ▮▯▯▯ → e⁻ e⁺»; me — символ, который только что открыт (подсвечен)
 function rxHtml(rx, me) {
   const ic = ([t, kind, lk]) => { const cs = `<span class="cs ${kind}${me && t.startsWith(me) ? ' me' : ''}">${t}</span>`, im = sprImg(lk); return im ? `<span class="ic">${im}${cs}</span>` : cs; }; // спрайт — на тёмном, перед плашкой
-  const lv = rx.k ? `<span class="lv" title="сила удара">${[1, 2, 3, 4].map(i => `<b class="${i <= rx.k ? 'on' : ''}"></b>`).join('')}<small>${rx.k > 0 ? rx.k : '?'} ⚡</small></span>` : '';
+  const lv = rx.k ? `<span class="lv" title="сила удара"><small>${rx.k > 0 ? zap(rx.k) : '? ⚡'}</small></span>` : ''; // молнии числом ступеней (урок 192)
   return `<div class="rx">${rx.l.map(ic).join('<i>+</i>')}${lv}<i>→</i>${rx.r.map(ic).join(' ')}</div>`;
 }
 // спрайт частицы, как она выглядит в мире (урок 106); нет облика или холста — ничего
@@ -428,11 +428,15 @@ function sprOf(k) {
   if (!SM[k] || !st || st.key !== 'particles') return undefined;
   return k === 'ph' ? { sp: 'ph', pc: st.madeCls ? Math.max(0, ...st.madeCls()) : 0 } : { sp: k, anti: false, col: 0, col2: 1 };
 }
+const SCENE_READ = .075; // с на знак: ~13 знаков в секунду, медленное чтение (урок 192)
 // Сцена: крупно в нижней трети, игру не останавливает; slow — секунды замедления времени
 function showScene(html, dur = SCENE_T, slow = 0) {
   const el = document.getElementById('card');
   el.classList.remove('side'); el.classList.add('big'); cardBig = true;
-  el.style.top = ''; el.innerHTML = gestBlock(html); el.style.opacity = 1; cardT = dur; sceneAbove(el);
+  // сцена держится, пока её можно прочитать: не меньше SCENE_READ с на знак текста (автор 04.12: «там много текста, игрок
+  // читает, а оно уже успевает уйти», урок 192)
+  const chars = html.replace(/<[^>]*>/g, '').length;
+  el.style.top = ''; el.innerHTML = gestBlock(html); el.style.opacity = 1; cardT = Math.max(dur, 2 + chars * SCENE_READ); sceneAbove(el);
   if (slow) G.slowT = Math.max(G.slowT || 0, slow);
 }
 // Закон сформирован: сцена стоит, пока игрок не закроет крестиком, игра идёт (игрок 03.12, урок 174: «либо продлить, либо

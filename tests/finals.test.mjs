@@ -67,10 +67,10 @@ const shoot = (g, sp) => g.ev(`(() => { const S = G.stage, W = S.wall, a = Math.
 test('глава 2: после электрона — мюон (2 ⚡) и тау (3 ⚡); удар не сильнее 3 ⚡, пока барьер цел', () => {
   const g = toWall();
   g.ev(`Codex.run.delete('mu'); Codex.known.delete('mu')`);
-  assert.equal(cur(g), 'Удар в 2 ⚡: мюон');
+  assert.equal(cur(g), 'Удар в ⚡⚡: мюон');
   assert.equal(g.ev('G.stage.lvTop()'), 3);
   g.ev(`Codex.see('mu')`);
-  assert.equal(cur(g), 'Удар в 3 ⚡: тау-лептон');
+  assert.equal(cur(g), 'Удар в ⚡⚡⚡: тау-лептон');
   assert.equal(g.ev('G.stage.tgtLv("phph")'), 3, 'на круге заряда пульсирует ступень 3');
   g.ev(`Codex.see('ta')`);
   assert.equal(cur(g), 'Пробить барьер лептонами');
@@ -113,7 +113,7 @@ test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальш�
   assert.equal(g.ev('G.stage.wall.st'), 2);
   assert.ok(g.ev('G.stage.kn') - kn >= 15);
   assert.equal(g.ev('G.stage.lvTop()'), 4);
-  assert.equal(cur(g), 'Удар в 4 ⚡: глюон');
+  assert.equal(cur(g), 'Удар в ⚡⚡⚡⚡: глюон');
   assert.equal(g.ev('G.stage.chapOf()'), 6);
 });
 

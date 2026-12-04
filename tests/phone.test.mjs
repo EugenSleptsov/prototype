@@ -40,7 +40,7 @@ test('лестница удара 1–4 без нуля: взял пару — �
   assert.equal(full.lv, 1, 'сразу ступень 1');
   assert.ok(full.en <= 9 + 1e-9, 'ступень 1 стоит 1 ⚡');
   assert.equal(take(0).lv, 0, 'без ⚡ — ступени нет');
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(LV_W.slice(1))')), ['на 1 ⚡', 'на 2 ⚡', 'на 3 ⚡', 'на 4 ⚡']);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(LV_W.slice(1))')), ['на ⚡', 'на ⚡⚡', 'на ⚡⚡⚡', 'на ⚡⚡⚡⚡']);
   assert.doesNotMatch(g.ev(`JSON.stringify(G.stage.steps())`), /слабо|слабый удар/);
 });
 

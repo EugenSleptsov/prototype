@@ -80,12 +80,12 @@ test('закон глюонов: окно до крестика с тем, чт�
   assert.equal(g.ev('Cine.stop'), false, '…игра идёт');
   const h = g.ev(`document.getElementById('law').innerHTML`);
   assert.match(h, /Закон сформирован/);
-  assert.match(h, /Их можно сталкивать с фотонами и друг с другом/);
+  assert.doesNotMatch(h, /Их можно сталкивать/, 'строка не повторяет текст закона (урок 192: «перегружено»)');
   g.step(60 * 30); assert.equal(g.ev('LawPop.on'), true, 'само не уходит');
   assert.equal((h.match(/class="rx"/g) || []).length, 3, 'значок закона и две схемы');
   assert.match(h, />γ<\/span><i>\+<\/i><span class="cs boson">g</, 'g + γ');
   assert.match(h, />g<\/span><i>\+<\/i><span class="cs boson">g</, 'g + g');
-  assert.match(h, /<svg/, 'жест: зажми у двух — отпусти');
+  assert.doesNotMatch(h, /<svg/, 'жест не дважды: он в строке «как» шага (урок 192: «перегружено»)');
 });
 
 test('карточка открытия глюона: дальше — закон глюонов', () => {
