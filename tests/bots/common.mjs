@@ -18,8 +18,11 @@ globalThis.__loreSeen = null;
 globalThis.__frame = () => {
   const L = __lv(); L.f++;
   if (Lore.run) {
-    L.loreF++;
-    if (__loreSeen !== Lore.run) { __loreSeen = Lore.run; L.lores++; for (const f of Lore.run.fr) L.loreChars += f.ln.join('').length; }
+    // серия «Итог уровня N» встаёт в advance() уже после смены уровня: её время — уровню N, а не следующему
+    const m = /^Итог уровня (\\d+)/.exec(Lore.run.head), LL = m && STAGES[+m[1] - 1] ? (__R.lv[STAGES[+m[1] - 1].key] || L) : L;
+    if (LL !== L) { L.f--; LL.f++; }
+    LL.loreF++;
+    if (__loreSeen !== Lore.run) { __loreSeen = Lore.run; LL.lores++; for (const f of Lore.run.fr) LL.loreChars += f.ln.join('').length; }
   } else if (Cine.stop) {
     L.pauseF++;
     if (Cine.t > .6) { const h = document.getElementById('cinein').innerHTML; L.cine++; L.chars += __txt(h).length; if (/class="exam/.test(h) || /Проверка/.test(Cine.k)) L.exams++; Cine.skip(); }
