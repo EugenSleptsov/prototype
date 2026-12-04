@@ -29,7 +29,7 @@ test('школа: каждый жест начинается стоп-кадро
   g.play(30, true); g.ev('render()'); // сценка рисуется без ошибок
   assert.doesNotMatch(g.ev('Spot.sub'), /—/, 'без длинного тире');
   skip(g);
-  for (const [k, t] of [['look', 'Посмотреть'], ['join', 'Свести два'], ['drop', 'Разжать без удара'], ['sling', 'Рогатка']]) {
+  for (const [k, t] of [['move9', 'Ещё раз: девять'], ['look', 'Посмотреть'], ['casc', 'Распад'], ['join', 'Удар: 1, 2, 3, 4'], ['drop', 'Разжать без удара'], ['sling', 'Рогатка']]) {
     to(g, k); g.play(150); if (k === 'sling') { assert.equal(spot(g), 'Зачем качать поле'); skip(g); g.play(150); }
     assert.equal(spot(g), t, `сцена ${k}`);
     g.ev('render()');
@@ -101,11 +101,15 @@ test('школа «Разжать»: отпустил вместо правой 
   assert.match(g.ev('Spot.sub'), /правую/);
 });
 
-test('школа «Рогатка»: резинка тугая только в школе; вывалился дважды — стоп-кадр; четыре слабых броска — «Сильнее»', () => {
+test('школа «Рогатка»: сначала слегка; резинка тугая только в школе; вывалился дважды — стоп-кадр; четыре слабых броска — «Сильнее»', () => {
   const g = toSchool();
   to(g, 'sling'); g.play(150); skip(g); g.play(150); skip(g);
   assert.equal(g.ev('G.stage.school.bw.stiff'), true);
   assert.ok(!g.ev('G.stage.inf.stiff'), 'в прологе резинка обычная');
+  assert.equal(g.ev('G.stage.school.sp'), 0, 'первое — качнуть слегка');
+  g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
+  g.ev(`mouse.x = G.stage.school.bw.p0[0] - .15 * slingFullPx()`); g.step(1); g.ev('mouse.down = false'); g.step(60 * 3);
+  assert.equal(g.ev('G.stage.school.sp'), 1, 'слегка — засчитано, дальше до золотого края');
   // слабые броски
   for (let i = 0; i < 4; i++) {
     g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
@@ -154,4 +158,32 @@ test('школа: тексты без длинного тире и без сло
   const T = sch(g, `Object.values(schTxt(false)).concat(Object.values(schTxt(true))).flat()`);
   const steps = sch(g, 'G.stage.schoolSteps().flatMap(s => [s.t, s.h, s.s])');
   for (const t of [...T, ...steps]) { assert.doesNotMatch(t, /—/, t); assert.doesNotMatch(t, /справа|слева|внизу|сверху/, t); }
+});
+
+test('школа «Удар» (урок 184): ступени по порядку — удар не в ту не засчитан, пара новая; нужная ступень — «отпустить!»', () => {
+  const g = toSchool();
+  to(g, 'join'); g.ev('Spot.q = []');
+  g.ev('(() => { const S = G.stage.school; for (const b of S.fl) { b.x = P.x + (b.x - P.x) * .3; b.y = P.y + (b.y - P.y) * .3; } })()');
+  g.ev('mouse.clicked = true; mouse.down = true'); g.step(30);
+  assert.equal(g.ev('G.stage.school.lv'), 1);
+  assert.equal(g.ev('G.stage.schoolHint()[0]'), 'отпустить!', 'нужна 1 ⚡ — уже она');
+  g.step(Math.round(60 * g.ev('LV_T')));
+  assert.equal(g.ev('G.stage.school.lv'), 2);
+  assert.match(g.ev('G.stage.schoolHint()[0]'), /перебор/);
+  g.ev('mouse.down = false'); g.step(2);
+  assert.equal(g.ev('G.stage.school.n'), 0, '2 ⚡ вместо 1 — не засчитано');
+  assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'ph')`), 'исход 2 ⚡: вылетел свет');
+  g.step(100);
+  assert.equal(g.ev(`G.stage.school.fl.filter(b => !b.dead && !b.fly).length`), 2, 'новая пара');
+});
+
+test('школа «Вести» (урок 184): девятый сгусток распадается, когда круг уже рядом', () => {
+  const g = toSchool();
+  to(g, 'move9'); g.ev('Spot.q = []');
+  g.ev(`(() => { const S = G.stage.school; S.fl.slice(1).forEach(b => b.dead = true); S.n = 8; const b = S.fl[0]; b.x = P.x + G.stage.hr() * 2; b.y = P.y; b.vx = b.vy = 0; })()`);
+  g.step(1);
+  assert.equal(g.ev('G.stage.school.fl[0].dead'), true, 'распался');
+  assert.equal(g.ev('G.stage.school.n'), 8, 'не собран');
+  assert.ok(g.ev('G.stage.school.done') > 0, 'сцена пройдена: урок «не всё успеешь»');
+  assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Не успел')`));
 });

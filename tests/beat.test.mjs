@@ -70,7 +70,7 @@ test('школа жестов: сделанный жест живёт SCH_DONE �
   g.step(60 * 2.5);
   assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'move', 'через 2,5 с — ещё та же сцена');
   g.step(60);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'look');
+  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'move9');
 });
 
 test('пауза после успеха: сцена закона и снимок нового — стоп-кадры понятий ждут BEAT_T с (не гасят сцену)', () => {
