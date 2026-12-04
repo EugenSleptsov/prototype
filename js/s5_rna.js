@@ -93,6 +93,9 @@ const RX_UP = /** @type {Record<string, { ic: string, name: string, about: strin
   rich: { ic: '⚖', name: 'Сито берега', about: 'берег приносит редкие буквы наравне с частыми' },
 });
 const RX_SHOP = /** @type {Record<number, [number, string[]]>} */ ({ 2: [15, ['ice', 'pore', 'hp']], 3: [25, ['ice', 'pore', 'hp', 'rich']] });
+// магазин — общий компонент core.js Shop3; «Крепкое звено» сразу крепит и живые цепочки
+const RX_SH3 = /** @type {Shop3Spec} */ ({ ch: RX_SHOP, up: RX_UP, at: () => P, dy: 4,
+  took: (S, k) => { if (k === 'hp') for (const c of S.ch) { const was = c.pr.hp; c.pr = S.props(c); if (was > 0) c.hp *= c.pr.hp / was; } } });
 // Свойства пары соседних букв — звена цепочки (автор 30.11: «разные матрицы действительно разные»; GA и AG одно и то же).
 // hp — прочность (сумма по звеньям: в тепле цепочка тает, на нуле лопается по самому слабому звену), sp — скорость (среднее:
 // так быстро закон «Спаривание» копирует эту матрицу, так живо она плавает), mt — плавление (сумма, секунды тепла, чтобы
@@ -563,7 +566,6 @@ const Rna = {
     if (!live || G.prev) return;
     if (this.doneAt === null) {
       this.tickChapter(); this.tickExam(dt); this.tickPz(dt);
-      if (this.upCh() && this.bal() >= RX_SHOP[this.upCh()][0] && !this.exRun && !Exam.counting(this)) Spot.show({ x: 0, y: 0, sel: '#shop button[data-up]' }, 'Магазин', 'за ✦ можно взять улучшение: одно из трёх, раз в главу. Выбирай под свою игру', 0, () => !!this.upCh());
       this.autoChem(dt);
       if (this.made.size && (this.nAutoT -= dt) <= 0) { this.nAutoT = O_NAUTO; this.autoNt(); }
       // приток с берега: мало того, из чего выйдут нуклеотиды (ровные + пары основание–остов) — по одной части, чего меньше
@@ -762,42 +764,28 @@ const Rna = {
 
   // ---------- лавка: законы ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  // магазин «одно из трёх» (Р3): в главах 2 и 3 раз в главу; взятое не предлагается снова
-  upCh() { const n = Math.floor(this.chap); return RX_SHOP[n] && !this.picks.has(n) && this.doneAt === null ? n : 0; },
+  // магазин «одно из трёх» (Р3, общий core.js Shop3): в главах 2 и 3 раз в главу; взятое не предлагается снова
+  upCh() { return Shop3.ch(this, RX_SH3); },
   shopItems() {
     if (this.doneAt !== null) return [];
     /** @type {any[]} */ const L = [];
     if (!this.res.has('pair') && this.st.pairs > 0) L.push({ k: 'pair', ic: '⇄', name: 'Спаривание', about: 'Вселенная сама ставит пару к матрице', c: R_COST[0] });
     if (!this.res.has('clay') && this.st.bonds > 0) L.push({ k: 'clay', ic: '⬡', name: 'Глина', about: 'Вселенная сама сцепляет нуклеотиды в цепочки', c: R_COST[1] });
-    const n = this.upCh();
-    if (n) for (const k of RX_SHOP[n][1].filter(k => !this.ups.has(k)).slice(0, 3)) L.push({ k, ...RX_UP[k], c: RX_SHOP[n][0], up: true });
-    return L;
+    return L.concat(Shop3.items(this, RX_SH3));
   },
   keyOf() { return this.shopItems().length ? 1 : null; },
   buy(i) {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 4, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
-    if (it.up) { this.pickUp(it); return; }
+    if (it.up) { Shop3.pick(this, RX_SH3, it); return; }
     this.spent += it.c; this.res.add(it.k); this.autoCd = .3; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     this.float(P.x, P.y - 4, `${it.name}: теперь это закон Вселенной`, GOLD, 16);
   },
-  /** улучшение из «одного из трёх»: до конца уровня, остальные два уходят @param {any} it */
-  pickUp(it) {
-    this.spent += it.c; this.picks.add(Math.floor(this.chap)); this.ups.add(it.k); Sfx.play('upgrade');
-    if (it.k === 'hp') for (const c of this.ch) { const was = c.pr.hp; c.pr = this.props(c); if (was > 0) c.hp *= c.pr.hp / was; }
-    this.float(P.x, P.y - 4, `${it.ic} ${it.name}`, GOLD, 18); fxRing(P.x, P.y, .5, GOLD, viewRadius() * .6, 1.2);
-    this.spot({ x: P.x, y: P.y }, it.name, it.about);
-  },
   restH() { return this.st.ntHand || this.st.crook || this.st.pz ? 58 : 40; }, // тепло, часы лужи и счёт букв (урок 134)
+  // лавка — общий core.js Shop3.render (улучшения, гаснущие, стоп-кадр «Магазин»); законы — свои кнопки
   renderShop(el) {
-    const items = this.shopItems();
-    if (!G.started || !items.length) { el.style.display = 'none'; return; }
-    const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}"${r.up ? ' data-up="1"' : ''}>${r.up ? '<u>одно из трёх</u>' : pmTag(UNI_LVL)}<span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
-    if (el._h !== html) { el._h = html; el.innerHTML = html; }
-    if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
-    el.style.display = 'flex';
+    Shop3.render(this, el, RX_SH3, (r, k, b) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${pmTag(UNI_LVL)}<span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`);
   },
 
   // ---------- задание ----------

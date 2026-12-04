@@ -366,6 +366,63 @@ const Shop = {
   hid(i) { const b = /** @type {HTMLElement | null} */ (document.querySelector(`#shop button[data-i="${i}"]`)); return !!b && b.style.display === 'none'; },
 };
 
+// ---------- магазин «одно из трёх» (REVIEW_LEVELS_4_8 С3; образец — «Адроны», урок 181): общий для уровней 4–8 ----------
+// В главах из списка уровня (sp.ch: глава → [цена ✦, ключи]) раз в главу три улучшения: взятые раньше не предлагаются, из списка
+// главы — первые три невзятых. Взял одно — остальные гаснут (FADE с видны тусклыми, без клавиши) и уходят до следующей главы.
+// Первый показ — стоп-кадр «Магазин» (calm: ждёт спокойного момента уровня; не на проверке и не на её отсчёте).
+// Выбор уровень хранит в S.picks (главы, где выбор сделан) и S.ups (взятые ключи); его правила спрашивают S.ups.has(k).
+// Улучшение — правило игры: где оно расходится с природой, так и сказано в его описании.
+/** @typedef {{ ic: string, name: string, about: string, spot?: string }} Up3
+ * @typedef {{ ch: Record<number, [number, string[]]>, up: Record<string, Up3> | ((S: any) => Record<string, Up3>), at: (S: any) => { x: number, y: number }, dy: number, on?: (S: any) => boolean, took?: (S: any, k: string) => void, sub?: string }} Shop3Spec */
+const Shop3 = {
+  FADE: .8,
+  /** глава, в которой открыт выбор, или 0 @param {any} S @param {Shop3Spec} sp */
+  ch(S, sp) { const n = Math.floor(S.chap); return sp.ch[n] && !S.picks.has(n) && S.doneAt === null && (!sp.on || sp.on(S)) ? n : 0; },
+  /** предложения главы — кнопки лавки с up: true @param {any} S @param {Shop3Spec} sp @returns {any[]} */
+  items(S, sp) {
+    const n = this.ch(S, sp); if (!n) return [];
+    const U = typeof sp.up === 'function' ? sp.up(S) : sp.up, [c, ks] = sp.ch[n];
+    return ks.filter(k => !S.ups.has(k)).slice(0, 3).map(k => ({ k, ...U[k], c, up: true }));
+  },
+  /** взял одно (✦ уровень уже проверил) @param {any} S @param {Shop3Spec} sp @param {any} it */
+  pick(S, sp, it) {
+    const L = this.items(S, sp).filter(r => r.k !== it.k);
+    S.spent += it.c; S.picks.add(Math.floor(S.chap)); S.ups.add(it.k); S.gone3 = { L, t: G.T }; Sfx.play('upgrade');
+    if (sp.took) sp.took(S, it.k);
+    const at = sp.at(S);
+    S.float(at.x, at.y - sp.dy, `${it.ic} ${it.name}`, GOLD, 18); fxRing(at.x, at.y, .5, GOLD, viewRadius() * .6, 1.2);
+    S.spot({ x: at.x, y: at.y }, it.name, it.spot || it.about);
+  },
+  /** кнопка улучшения, метка «одно из трёх» над ней; k < 0 — гаснущая (без номера и клавиши) @param {any} r @param {number} k @param {number} b баланс @param {number} [op] */
+  btn(r, k, b, op = 1) {
+    const t = `title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}"`;
+    return k < 0 ? `<button data-k="${r.k}" data-up="0" class="res sec no" ${t} style="opacity:${op};pointer-events:none"><u>одно из трёх</u><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`
+      : `<button data-i="${k}" data-k="${r.k}" data-up="1" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" ${t}><u>одно из трёх</u><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`;
+  },
+  /** гаснущие после выбора: html (пусто — погасли) @param {any} S */
+  fading(S) {
+    const g = S.gone3, a = g ? 1 - (G.T - g.t) / this.FADE : 0;
+    return a > 0 ? g.L.map((/** @type {any} */ r) => this.btn(r, -1, 0, Math.max(.1, Math.round(a * 6) / 10))).join('') : '';
+  },
+  /** кнопка закона или покупки уровня (как у «Ядер»): pm — ✦/мин, opt — необязательное, pri: false — не для задания @param {any} r @param {number} k @param {number} b */
+  row(r, k, b) {
+    return `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : r.pri === false ? '' : 'pri'} ${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${pmTag(r.pm)}${r.opt || r.pri === false ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
+      `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c ? r.c + ' ✦' : 'сейчас'}</em></button>`;
+  },
+  /** вся лавка уровня: его кнопки (row), улучшения, гаснущие; стоп-кадр «Магазин» при первом показе
+   * @param {any} S @param {HTMLElement & { _h?: string }} el @param {Shop3Spec} sp @param {(r: any, k: number, b: number) => string} [row] */
+  render(S, el, sp, row) {
+    const R = row || this.row, items = S.shopItems(), fade = this.fading(S), b = S.bal();
+    if (!G.started || S.advanced || (!items.length && !fade)) { el.style.display = 'none'; return; }
+    const html = items.map((/** @type {any} */ r, /** @type {number} */ k) => r.up ? this.btn(r, k, b) : R(r, k, b)).join('') + fade;
+    if (el._h !== html) { el._h = html; el.innerHTML = html; }
+    if (!el.onclick) el.onclick = e => { const bt = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('button[data-i]')); if (bt && G.stage.buy) G.stage.buy(+(bt.dataset.i || 0)); };
+    el.style.display = 'flex';
+    if (items.some((/** @type {any} */ r) => r.up && r.k in Shop.at && !Shop.late(r.k)) && !S.exRun && !Exam.counting(S))
+      Spot.show({ x: 0, y: 0, sel: '#shop button[data-up="1"]', calm: true }, 'Магазин', sp.sub || `за ✦ можно взять улучшение: одно из трёх${Object.keys(sp.ch).length > 1 ? ', раз в главу' : ''}. Остальные два уйдут. Выбирай под свою игру`, 0, () => !!this.ch(S, sp));
+  },
+};
+
 // кнопка лавки, к которой ведёт подсказка: золотая «кивающая» стрелка над ней и пульс (класс point)
 /** @type {Element | null} */
 let pointEl = null;

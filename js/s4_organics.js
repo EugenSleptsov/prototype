@@ -74,6 +74,10 @@ const O_UP = /** @type {Record<string, { ic: string, name: string, about: string
   clay: { ic: '▦', name: 'Глина', about: 'остовы не крутятся', spot: 'остовы легли на глину и больше не крутятся. Дугу к букве поворачивай кликом' },
   tide: { ic: '≈', name: 'Прилив', about: 'берег приносит части вдвое чаще', spot: 'берег приносит буквы и остовы вдвое чаще' },
 });
+// магазин — общий компонент core.js Shop3: с главы 2 до конца уровня, когда «Самосборка» взята, один выбор на уровень (up)
+const O_SH3 = /** @type {Shop3Spec} */ ({ ch: { 2: [S_UP_C, Object.keys(O_UP)], 3: [S_UP_C, Object.keys(O_UP)] }, up: O_UP, at: () => P, dy: 4,
+  on: S => S.res.has('self') && !S.up, took: (S, k) => { S.up = k; if (k === 'clay') for (const o of S.n) if (o.k === 's') o.w = 0; },
+  sub: 'за ✦ можно взять улучшение: одно из трёх. Остальные два уйдут. Выбирай под свою игру' });
 // рекорды проверок главы в браузере (LB): единица на экране правил (EXAM_U, codex.js)
 Object.assign(EXAM_U, { 'o.even': 'очков', 'o.pairs': 'очков', 'o.dry': 'нуклеотидов' });
 
@@ -96,6 +100,7 @@ const Orgs = {
     this.chap = 0; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exT = 0; this.exRun = null; this.exRes = {}; this.exShow = null; this.pHave = new Set(); this.up = ''; this.poolDone = false;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
+    this.picks = new Set(); this.ups = new Set(); this.gone3 = null; // магазин «одно из трёх» (core.js Shop3): главы выбора, взятое, гаснущие
     // сырьё из бульона: каждое соединение — горсть частей (×CARRY_K): фосфат HPO₃ — остовы (кольцо из O_RING), прочие — основания
     const soup = prev && prev.soupList ? prev.soupList.length : null, K = CARRY_K.organics;
     const phos = prev && prev.soupList ? prev.soupList.filter((/** @type {any} */ x) => x.f === 'HPO₃').length : 0;
@@ -381,14 +386,12 @@ const Orgs = {
 
   // ---------- лавка: законы (с главы 2) и улучшение «одно из трёх» (О5) ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  // улучшение на выбор: глава 2, закон «Самосборка» взят, улучшения ещё нет
-  upOn() { return this.chap >= 2 && this.res.has('self') && !this.up; },
   shopItems() {
     if (this.doneAt !== null) return [];
     const L = /** @type {any[]} */ ([]);
     if (this.chap < 2) return L; // глава 1 — только буквы: законы приходят с главой «Законы»
     if (!this.res.has('self') && this.made.size > 0) L.push({ k: 'self', ic: '♻', name: 'Самосборка', about: 'лужа сама собирает те буквы, что уже собрал ты, но вслепую: половина кривые', c: S_COST[0], law: true });
-    if (this.upOn()) for (const k of Object.keys(O_UP)) L.push({ k, ic: O_UP[k].ic, name: O_UP[k].name, about: O_UP[k].about, c: S_UP_C, up: true });
+    L.push(...Shop3.items(this, O_SH3));
     // «Сахар» — когда букв без остовов много; появился — не пропадает
     if (!this.res.has('sugar') && this.made.size > 0 && (this.sugarSeen || (this.sugarSeen = this.sugarGap() >= O_SUGAR_GAP))) L.push({ k: 'sugar', ic: '⬠', name: 'Сахар', about: 'Вселенная варит недостающие остовы, дугой к букве: с ними всё выходит ровно', c: S_COST[1], law: true });
     return L;
@@ -398,27 +401,15 @@ const Orgs = {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 4, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
+    if (it.up) { Shop3.pick(this, O_SH3, it); return; } // улучшение: одно из трёх, остальные два гаснут
     this.spent += it.c; Sfx.play('upgrade');
-    if (it.up) { // улучшение: одно из трёх, остальные два уходят
-      this.up = it.k; const U = O_UP[it.k];
-      if (it.k === 'clay') for (const o of this.n) if (o.k === 's') o.w = 0;
-      this.float(P.x, P.y - 4, `${U.ic} ${U.name}`, GOLD, 18); fxRing(P.x, P.y, .5, GOLD, viewRadius() * .6, 1.2);
-      this.spot({ x: P.x, y: P.y }, U.name, U.spot);
-      return;
-    }
     this.res.add(it.k); this.nAutoT = .3; this.sugarT = .3; Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     this.float(P.x, P.y - 4, `${it.name}: теперь это закон Вселенной`, GOLD, 16);
   },
   restH() { return this.st.ntHand || this.st.crook ? 40 : 34; }, // строки над лавкой: часы и счёт букв (урок 134)
+  // лавка — общий core.js Shop3.render (улучшения, гаснущие, стоп-кадр «Магазин»); законы — свои кнопки
   renderShop(el) {
-    const items = this.shopItems();
-    if (!G.started || !items.length) { el.style.display = 'none'; return; }
-    const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${r.law ? pmTag(UNI_LVL) : '<u>одно из трёх</u>'}<span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
-    if (el._h !== html) { el._h = html; el.innerHTML = html; }
-    if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
-    el.style.display = 'flex';
-    if (this.upOn() && items.some(r => r.up && r.k in Shop.at && !Shop.late(r.k))) Spot.show({ x: 0, y: 0, sel: '#shop button[data-k="wide"]' }, 'Магазин', 'за ✦ можно взять улучшение: одно из трёх. Остальные два уйдут. Выбирай под свою игру', 0, () => this.upOn());
+    Shop3.render(this, el, O_SH3, (r, k, b) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${pmTag(UNI_LVL)}<span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`);
   },
 
   // ---------- главы и проверки (как у уровней 1–4: общие chapCine, chapPraise, поток проверки core.js Exam) ----------
