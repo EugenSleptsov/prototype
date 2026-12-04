@@ -126,7 +126,12 @@ test('мир РНК: паразит с главы 3 — приплывает, т
   assert.match(cur(g), /Разорвать паразита/);
   for (let k = 0; k < 10 && !g.ev('G.stage.pzOf().length'); k++) run(g, 1);
   assert.equal(g.ev('G.stage.pzOf().length'), 1, 'с берега приплыл паразит');
-  assert.ok(g.ev('Spot.had("Паразит") || Spot.q.some(s => s.txt === "Паразит")'), 'новое — стоп-кадр');
+  // стоп-кадр — когда паразит уже в кадре, не у края (урок 215)
+  const pzSpot = 'Spot.had("Паразит") || Spot.q.some(s => s.txt === "Паразит") || (Spot.on && Spot.txt === "Паразит")';
+  g.ev(`globalThis.__pzIn = null; const sh = Spot.show; Spot.show = function (o, t, ...r) { if (t === "Паразит") __pzIn = onScreen(...W2S(o.x, o.y), -90); return sh.call(this, o, t, ...r); }`);
+  for (let k = 0; k < 12 && !g.ev(pzSpot); k++) { g.ev('if (Cine.on) { Cine.t = 9; Cine.skip(); }'); g.play(30); }
+  assert.ok(g.ev(pzSpot), 'новое — стоп-кадр');
+  assert.equal(g.ev('__pzIn'), true, 'стоп-кадр на паразите в кадре');
   // буквы его копии рядом: копируется сам, без тепла
   g.ev(`(() => { const S = G.stage, c = S.pzOf()[0]; globalThis.__pz = c; S.cyc = 0; for (const l of c.s) for (let k = 0; k < 2; k++) { const o = S.addNt(PAIR[l], c.x + 4, c.y + 4); o.thrown = 9; o.age = 1; } })()`);
   for (let k = 0; k < 12 && g.ev('G.stage.pzOf().length') < 2; k++) run(g, 1);
