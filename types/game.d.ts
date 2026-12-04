@@ -300,7 +300,7 @@ interface ParticlesState {
   /** эпоха 0…3 */
   /** обучение эпохи 1: свет вспышки (сколько, когда кончился), пойманный после закона и у источника, соединение открыто, вспышки трат ⚡ */
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
-  /** финал главы 1 «Ливень»: 0 ждёт, 1 идёт, 2 сделан */ fc: { st: number, t: number, n: number, cd: number, /** счёт с комбо */ s: number, /** цепочка */ c: number, best: number, /** F.t последнего пойманного */ at: number }; /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
+  /** финал главы 1 «Ливень» (ExamRun: s — счёт с комбо, c — цепочка, at — F.t последнего пойманного; Exam.hit/mul): st 0 ждёт, 1 идёт, 2 сделан */ fc: ExamRun & { st: number }; /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
   /** финал главы 3 «Белое»: ячейки цвета q, белых троек n */ wh: { st: number, t: number, n: number, q: { fl: string, col: number }[], idle: number, cd?: number, no?: number };
   /** финал главы 4 «Фронт»: фронт — точка (ox, oy), нормаль (nx, ny), сдвиг s; ✦ n, Z z, аннигиляций a */ frt: { st: number, t: number, n: number, z: number, a?: number, cd: number, s: number, ox: number, oy: number, nx: number, ny: number, idle: number, /** урок 195: когда удар сдвинул линию */ gT?: number };
   /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
