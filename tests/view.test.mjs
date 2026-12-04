@@ -22,7 +22,7 @@ test('кадр: вспышка e⁺e⁻ за экраном тоже даёт �
   const g = loadGame({ seed: 4 });
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light); g.ev(`Codex.see('ph')`);
   g.ev('G.stage.en = 0');
-  g.ev('G.stage.eFlash(P.x + 400, P.y)');
+  g.ev('G.stage.eFl = E_FLASH_N - 1; G.stage.eFlash(P.x + 400, P.y)'); // платит каждая E_FLASH_N-я (урок 195)
   assert.equal(g.ev('G.stage.en'), 1, 'далеко за кадром — та же +1 ⚡');
 });
 

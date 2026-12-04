@@ -267,10 +267,11 @@ test('«Фронт»: частица вернулась за линию — сн
   assert.deepEqual(r, [[true, false, false], [false, true, true], [true, false, false], true, true, 0, true]);
 });
 
-test('«Фронт»: линия одна на весь финал, ползёт вперёд и не выходит из кадра; на телефоне тяжёлое снизу; у пары есть вторая', () => {
+test('«Фронт»: линия одна на весь финал, стоит, пока нет удара, удар двигает её вперёд (урок 195) и не выводит из кадра; на телефоне тяжёлое снизу; у пары есть вторая', () => {
   const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
   const n0 = g.ev('[G.stage.frt.nx, G.stage.frt.ny].join()'), o0 = g.ev('G.stage.frtOff()');
-  g.step(120); assert.ok(g.ev('G.stage.frtOff()') > o0, 'ползёт вперёд');
+  g.step(120); assert.ok(Math.abs(g.ev('G.stage.frtOff()') - o0) < 1e-6, 'без удара стоит');
+  smashAt(g, 3); g.step(1); assert.ok(g.ev('G.stage.frtOff()') > o0 + .5, 'удар на золоте двигает линию: золота больше');
   for (const [a, b] of [[40, 60], [-80, 5]]) {
     const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; cam.x += F.nx * ${a} - F.ny * ${b}; cam.y += F.ny * ${a} + F.nx * ${b}; S.tickFrt(1 / 60);
       return JSON.stringify([S.frtOff(), S.frtIn(), S.p.filter(o => o.frM).every(o => o.frM.frM === o)]); })()`));

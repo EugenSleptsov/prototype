@@ -301,13 +301,13 @@ interface ParticlesState {
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
   /** финал главы 1 «Ливень»: 0 ждёт, 1 идёт, 2 сделан */ fc: { st: number, t: number, n: number, cd: number, /** счёт с комбо */ s: number, /** цепочка */ c: number, best: number, /** F.t последнего пойманного */ at: number }; /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
   /** финал главы 3 «Белое»: ячейки цвета q, белых троек n */ wh: { st: number, t: number, n: number, q: { fl: string, col: number }[], idle: number, cd?: number, no?: number };
-  /** финал главы 4 «Фронт»: фронт — точка (ox, oy), нормаль (nx, ny), сдвиг s; ✦ n, Z z, аннигиляций a */ frt: { st: number, t: number, n: number, z: number, a?: number, cd: number, s: number, ox: number, oy: number, nx: number, ny: number, idle: number };
+  /** финал главы 4 «Фронт»: фронт — точка (ox, oy), нормаль (nx, ny), сдвиг s; ✦ n, Z z, аннигиляций a */ frt: { st: number, t: number, n: number, z: number, a?: number, cd: number, s: number, ox: number, oy: number, nx: number, ny: number, idle: number, /** урок 195: когда удар сдвинул линию */ gT?: number };
   /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
   /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, max?: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number, /** копии: ползут к детектору, прочность общая (урок 194) */ cps?: { x: number, y: number, t: number, cd: number, hitT?: number }[], cpT?: number };
   spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;
-  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; /** урок 192: первая аннигиляция ждёт спокойного момента; глава сделана и ждёт ленту; когда началась глава */ annMem?: AnnAt | null; /** урок 193: глава проверки, чей отсчёт идёт; сколько отсчитано */ exCh: number; exT: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
+  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; /** урок 192: первая аннигиляция ждёт спокойного момента; глава сделана и ждёт ленту; когда началась глава */ annMem?: AnnAt | null; /** урок 193: глава проверки, чей отсчёт идёт; сколько отсчитано */ exCh: number; exT: number; /** урок 195: счёт вспышек e⁺e⁻ закона — платит каждая E_FLASH_N-я */ eFl?: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */

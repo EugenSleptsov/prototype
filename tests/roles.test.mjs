@@ -31,7 +31,7 @@ test('e: без исследования параллельные e⁻ и e⁺ �
 
 test('e: вспышка в кадре даёт ещё и ⚡; пара, что родила Z, — не вспышка', () => {
   const g = toField(); give(g, 'e');
-  g.ev(`G.stage.en = 0; G.stage.eFlash(P.x + 1, P.y)`);
+  g.ev(`G.stage.en = 0; G.stage.eFl = E_FLASH_N - 1; G.stage.eFlash(P.x + 1, P.y)`); // платит каждая E_FLASH_N-я (урок 195)
   assert.equal(g.ev('G.stage.en'), 1);
   // e⁺e⁻ на резонансе Z (Z исследован) — родился Z, а не свет: ни ✦, ни надписи
   g.ev(`(() => { const S = G.stage; S.hig = 1; give2(); globalThis.__kn = S.kn; S.floats.length = 0;

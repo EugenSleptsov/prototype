@@ -35,7 +35,10 @@ test('лавка: «Лептоны I» — пары e⁺e⁻ в кадре га�
   const g = lit();
   buy(g, 'e');
   g.step(60 * 4);
-  assert.ok(g.ev(`G.stage.uni.find(r => r.k === 'e').kn`) >= 1, 'e⁺e⁻ → γγ уже случилось');
+  assert.ok(g.ev('G.stage.eFl') >= 1, 'e⁺e⁻ → γγ уже случилось');
+  for (let k = 0; k < 60 * 20 && !g.ev(`G.stage.uni.find(r => r.k === 'e').kn`); k++) g.step(1);
+  assert.ok(g.ev(`G.stage.uni.find(r => r.k === 'e').kn`) >= 1, 'каждая E_FLASH_N-я вспышка платит (урок 195)');
+  assert.ok(g.ev(`G.stage.uni.find(r => r.k === 'e').kn`) <= g.ev('Math.ceil(G.stage.eFl / E_FLASH_N)'));
 });
 
 test('лавка: «Лептоны II» — +2 e⁻ к атомам сразу; «Кварки III» — ⚡ полный сразу', () => {
