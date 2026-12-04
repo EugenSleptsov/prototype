@@ -863,11 +863,12 @@ u или d в запас `udRes` (потолок `udCap`: 6, +6 за второ�
 
 ## Лор: пролог и серии итога (урок 201)
 Тексты, физика и подача — в [design/0_lore.md](design/0_lore.md), это единственное описание лора.
-- `js/lore.js` (перед `main.js`): данные `LORE_PROLOG`, `LORE_END` по ключу уровня и `Lore`. Серия — одна пауза `Cine` с кадрами
-  внутри (`Lore.show` → `<div class="lore" data-id>`); «Дальше ›»/«‹ Назад» (`.lnx`, слушатель на `#cine`) листают через
-  `Lore.page`, ✕ и `.cx.go` последнего кадра закрывают, как любую паузу. Числа игрока — через `loreGet` (поле уровня или запасное).
+- `js/lore.js` (перед `main.js`): данные `LORE_PROLOG`, `LORE_END` по ключу уровня и `Lore`. Серия — театр строк `#lore` (урок 205):
+  очередь `Lore.q`, идущая `Lore.run`; `Lore.tick(dt)` первым в `tick()` держит время, ленты, стоп-кадры и `Talk`; строки
+  проявляются по расписанию, кадры идут сами, клик (`pointerdown` → `Lore.hit`) — быстрее, ✕ и Esc — закрыть серию. Числа игрока —
+  через `loreGet` (поле уровня или запасное).
 - `main.js`: `startRun` → `Lore.prolog()` (один раз за жизнь имени, `Known` `lore:prolog`); `advance` → `Lore.end(G.stage)` после
-  `Tally.show` (пауза держит переход); `endGame` → `Lore.end` и `Lore.wait` перед экраном конца. Меню: `#gm-lore`
+  `Tally.show` (театр держит переход); `endGame` → `Lore.end` и `Lore.wait` перед экраном конца. Меню: `#gm-lore`
   «История Вселенной» вставляет `lore.js`.
 - Тесты: `loadGame` выключает серии (`Lore.off`), `lore: true` включает; `tests/lore.test.mjs`.
 

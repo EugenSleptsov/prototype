@@ -1,10 +1,8 @@
 // Лор (урок 201, design/0_lore.md): пролог до школы жестов один раз за жизнь имени, серия итога в конце каждого уровня,
-// листается кнопками, закрывается крестиком; тексты без «эпохи», «этапа», «справа», «внизу» и длинных тире
+// театр строк: строки проявляются и тают по одной, кадры идут сами, клик — быстрее, ✕ — закрыть (урок 205); тексты без «эпохи», «этапа», «справа», «внизу» и длинных тире
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
-
-const cine = g => g.ev(`document.getElementById('cinein').innerHTML`);
 
 test('серия есть у каждого уровня и у пролога: 3–6 кадров, кадр в 1–3 строки, первый кадр без чисел игрока', () => {
   const g = loadGame({ lore: true });
@@ -41,39 +39,49 @@ test('тексты лора: нет «эпохи», «этапа», «справ
   assert.match(all, /1000 ГэВ/); assert.match(all, /21 протон/); assert.match(all, /11 атомов из 14/); assert.match(all, /Цель уровня не взята/);
 });
 
-test('пролог: перед пустотой «Частиц» при первом забеге имени, пауза; листается; второй забег — без пролога', () => {
+test('пролог: перед пустотой «Частиц» при первом забеге имени — театр строк, время стоит; строки по одной, кадры сами; второй забег — без пролога', () => {
   const g = loadGame({ lore: true });
   g.ev(`document.getElementById('go').onclick()`);
-  assert.equal(g.ev('Cine.stop'), true, 'пролог — пауза');
-  assert.match(cine(g), /Пролог/); assert.match(cine(g), /До начала/); assert.match(cine(g), /Дальше ›/);
+  assert.equal(g.ev('!!Lore.run'), true, 'пролог идёт');
+  assert.equal(g.ev('Lore.run.head'), 'Пролог');
+  assert.equal(g.ev('Lore.run.fr[0].t'), 'До начала');
+  assert.equal(g.ev('Lore.run.fr[1].fx'), 'quiver'); assert.equal(g.ev('Lore.run.fr[2].fx'), 'inflate');
   assert.equal(g.ev(`Known.has('lore:prolog')`), true);
-  const n = g.ev('LORE_PROLOG.length');
-  for (let i = 1; i < n; i++) g.ev(`Lore.sets[Lore.n].at = -1e9; Lore.page(1, Lore.n)`);
-  assert.equal(g.ev('Lore.sets[Lore.n].i'), n - 1);
-  assert.match(g.ev('Lore.html(Lore.n)'), /class="cx go">Начать/, 'последний кадр закрывает ленту кнопкой');
-  g.play(60); g.ev('Cine.skip()'); assert.equal(g.ev('Cine.on && /class="lore"/.test(document.getElementById("cinein").innerHTML)'), false);
+  // время стоит: пустота «Частиц» не начинается
+  g.play(60); assert.equal(g.ev('G.stage.voidT || 0'), 0, 'пустота ждёт пролог');
+  // строки по одной: первая — после LORE_IN, вторая — позже
+  const at = g.ev('Lore.run.fr[0].at'); assert.ok(at[0] >= .5 && at[1] > at[0] + 1, String(at));
+  // клик — все строки кадра; второй — следующий кадр
+  g.ev('Lore.hurry()'); assert.ok(g.ev('Lore.run.t') >= at[at.length - 1]);
+  g.ev('Lore.hurry()'); g.play(Math.ceil(60 * 1.3)); assert.equal(g.ev('Lore.run.i'), 1, 'кадр сменился сам после таяния');
+  // нажатие в театре — не толчок в пустоте после него
+  g.ev('mouse.clicked = true'); g.play(1); assert.equal(g.ev('mouse.clicked'), false);
+  // без кликов серия идёт сама и кончается
+  g.play(60 * 90); assert.equal(g.ev('Lore.busy()'), false, 'пролог кончился сам');
+  g.play(60); assert.ok(g.ev('G.stage.voidT') > .5, 'после пролога пустота идёт');
   // тот же игрок, новый забег — пролога нет
   const g2 = loadGame({ lore: true, storage: Object.fromEntries(g.store) });
   g2.ev(`document.getElementById('go').onclick()`);
   assert.equal(g2.ev('Lore.busy()'), false);
 });
 
-test('серия итога: advance показывает «Итог уровня» паузой до перехода, переход стоит; «История Вселенной»', () => {
+test('серия итога: advance — «Итог уровня» театром до перехода, переход стоит; ✕ закрывает серию; «История Вселенной»', () => {
   const g = loadGame({ lore: true });
   g.ev(`Known.add('lore:prolog'); G.started = true; advance()`);
   assert.equal(g.ev('G.stageI'), 1);
-  assert.equal(g.ev('Cine.stop'), true);
-  assert.match(cine(g), /Итог уровня 1 · Частицы/); assert.match(cine(g), /Первая микросекунда/);
-  assert.match(g.ev(`Lore.sets[Lore.n].go`), /К уровню «Адроны»/);
+  assert.equal(g.ev('Lore.run.head'), 'Итог уровня 1 · Частицы');
+  assert.equal(g.ev('Lore.run.fr[0].t'), 'Первая микросекунда');
+  assert.equal(g.ev(`Lore.run.fr.find(f => f.k === LK.you).fx`), 'you');
   assert.equal(g.ev('Lore.busy()'), true);
-  // пауза держит мир: переход стоит, пока серия не закрыта
+  // театр держит мир: переход стоит
   const tr = g.ev('G.trans'); g.play(60); assert.equal(g.ev('G.trans'), tr);
-  g.ev('Cine.skip()'); g.play(1);
-  assert.equal(g.ev('Lore.busy()'), false);
+  g.ev('Lore.skip()'); g.play(60);
+  assert.equal(g.ev('Lore.busy()'), false, '✕ закрыл серию целиком');
+  assert.ok(g.ev('G.trans') > tr, 'переход пошёл');
   // «История Вселенной» из меню: пролог и пройденные уровни
   g.ev('Lore.story()');
-  assert.match(cine(g), /История Вселенной/);
-  assert.equal(g.ev('Lore.sets[Lore.n].fr.length'), g.ev('LORE_PROLOG.length') + 1);
+  assert.equal(g.ev('Lore.run.head'), 'История Вселенной');
+  assert.equal(g.ev('Lore.run.fr.length'), g.ev('LORE_PROLOG.length') + 1);
 });
 
 test('в тестах по умолчанию серий нет (harness: lore = false)', () => {

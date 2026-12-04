@@ -2,8 +2,7 @@
 // Лор игры (автор 04.12: «начиная от жестов и заканчивая последним этапом начать прописывать лор игры… каждый этап большой
 // завершаем такой же серией, очень важно чтобы игрок понял что произошло, что он сделал и что будет дальше и почему»).
 // Правда текстов — design/0_lore.md: правишь строку здесь — перепиши и там.
-// Серия — одна пауза Cine с кадрами внутри: «Дальше ›» и «‹ Назад» листают, ✕ закрывает всю серию (урок 101), кнопка
-// последнего кадра (.cx.go) закрывает тоже. Пролог — один раз за жизнь имени (Known 'lore:prolog') перед пустотой «Частиц»;
+// Серия — театр строк поверх игры (урок 205, ниже «Показ»), время стоит. Пролог — один раз за жизнь имени (Known 'lore:prolog') перед пустотой «Частиц»;
 // серия итога — в advance() и endGame() (main.js) до перехода; повтор — меню → «История Вселенной».
 
 /** @typedef {{ k: string, t: string, p: string | ((d: any) => string) }} LoreFrame */
@@ -109,24 +108,35 @@ const LORE_END = {
   ],
 };
 
+// Показ (автор 04.12: «лор надо не такими экранами показывать, а строчками на экране которые появляются и исчезают, с
+// драматизацией. Как у тебя было в жестах, о том что ничего еще нет», урок 205): серия — театр поверх игры, время стоит.
+// Кадр: подпись и заголовок проявляются из размытия, строки — по одной, каждая держится по длине (LORE_CPS знаков в секунду,
+// от LORE_MIN до LORE_MAX с), потом кадр LORE_HOLD с целиком и тает за LORE_OUT с; следующий — сам. Под текстом — свой
+// фон кадра (fx): дрожь поля, вспышка инфляции, зёрна галактик, тепло разогрева, искры «что сделал ты», поток «что дальше».
+// Клик — быстрее (все строки кадра сразу, потом следующий кадр), ✕ — серия закрыта целиком. Кнопок листания нет
+const LORE_IN = 1.1, LORE_CPS = 16, LORE_MIN = 2.2, LORE_MAX = 6, LORE_HOLD = 1.6, LORE_OUT = 1.1, LORE_FADE = .9;
+// фон кадра пролога — по заголовку; кадры итога — по подписи
+/** @type {Record<string, string>} */
+const LORE_FX = { 'До начала': 'void', 'Дрожь': 'quiver', 'Инфляция': 'inflate', 'Зёрна галактик': 'seeds', 'Разогрев': 'warm', [LK.you]: 'you', [LK.next]: 'next' };
+
+/** @typedef {{ k: string, t: string, ln: string[], fx: string, at: number[], all: number, end: number }} LoreShot */
 const Lore = {
   off: false, // тесты (harness: lore = false) — без серий: они держали бы ленты и стоп-кадры остальных тестов
-  n: 0,
-  /** @type {Record<number, { head: string, fr: { k: string, t: string, p: string }[], go: string, i: number, at: number }>} */ sets: {},
+  /** @type {{ head: string, fr: LoreShot[], i: number, t: number, out: number, shown: number, seed: number } | null} */ run: null,
+  /** @type {{ head: string, fr: LoreFrame[] }[]} */ q: [],
   // пролог: один раз за жизнь имени, перед пустотой «Частиц» (main.js: startRun, забег с первого уровня)
   prolog() {
     if (this.off || Known.has('lore:prolog')) return;
     Known.add('lore:prolog'); Tel.ev('lore', { k: 'prolog' });
-    this.show('Пролог', LORE_PROLOG, 'Начать');
+    this.show('Пролог', LORE_PROLOG);
   },
   // серия итога уровня st — до перехода (advance) и до экрана конца (endGame)
   /** @param {any} st */
   end(st) {
     const i = STAGES.indexOf(st), L = LORE_END[st && st.key];
     if (this.off || i < 0 || !L) return;
-    const d = { st, h: loreGet(() => heirOf(st), {}), failed: !!st.failed }, last = i >= STAGES.length - 1;
-    this.show(`Итог уровня ${i + 1} · ${LADDER[i]}`, L.map(f => ({ k: f.k, t: f.t, p: typeof f.p === 'function' ? loreGet(() => /** @type {Function} */ (f.p)(d), '') : f.p })),
-      last ? 'К итогам' : `К уровню «${LADDER[i + 1]}»`);
+    const d = { st, h: loreGet(() => heirOf(st), {}), failed: !!st.failed };
+    this.show(`Итог уровня ${i + 1} · ${LADDER[i]}`, L.map(f => ({ k: f.k, t: f.t, p: typeof f.p === 'function' ? loreGet(() => /** @type {Function} */ (f.p)(d), '') : f.p })));
     Tel.ev('lore', { k: st.key });
   },
   // меню → «История Вселенной»: пролог и «что случилось» каждого пройденного уровня
@@ -134,51 +144,132 @@ const Lore = {
     /** @type {LoreFrame[]} */
     const fr = [...LORE_PROLOG];
     for (let i = 0; i < Math.min(G.stageI, STAGES.length); i++) { const L = LORE_END[STAGES[i].key]; if (L) fr.push({ ...L[0], k: `уровень ${i + 1} · ${LADDER[i]}` }); }
-    this.show('История Вселенной', fr, 'Вернуться в игру');
+    this.show('История Вселенной', fr);
   },
-  /** @param {string} head @param {LoreFrame[]} fr @param {string} go */
-  show(head, fr, go) {
-    const list = fr.filter(f => typeof f.p === 'string' && f.p).map(f => ({ k: f.k, t: f.t, p: /** @type {string} */ (f.p) }));
-    if (!list.length) return;
-    const id = ++this.n; this.sets[id] = { head, fr: list, go, i: 0, at: 0 };
-    Cine.show(`<div class="lore" data-id="${id}">${this.html(id)}</div>`, 6);
+  /** @param {string} head @param {LoreFrame[]} fr */
+  show(head, fr) {
+    if (!fr.some(f => typeof f.p === 'string' && f.p)) return;
+    this.q.push({ head, fr }); if (!this.run) this.next();
   },
-  /** кадр серии: шапка, точки кадров, подпись, заголовок, текст, кнопки @param {number} id */
-  html(id) {
-    const S = this.sets[id], f = S.fr[S.i], n = S.fr.length, last = S.i >= n - 1;
-    const dots = n > 1 ? `<div class="chn">${S.fr.map((_, j) => `<i class="${j < S.i ? 'was' : j === S.i ? 'on' : ''}">${j + 1}</i>`).join('')}</div>` : '';
-    return `<div class="ck">${S.head}</div>${dots}<div class="lf">${f.k ? `<div class="lk">${f.k}</div>` : ''}<div class="cn">${f.t}</div><div class="cp">${f.p.replace(/\n/g, '<br>')}</div></div>` +
-      `<div class="lnav">${S.i ? '<button class="lnx bk" data-d="-1">‹ Назад</button>' : ''}${last ? `<button class="cx go">${S.go}</button>` : '<button class="lnx" data-d="1">Дальше ›</button>'}</div>`;
+  // следующая серия из очереди: расписание строк каждого кадра
+  next() {
+    const s = this.q.shift(); if (!s) { this.run = null; this.dom(); return; }
+    const fr = s.fr.filter(f => typeof f.p === 'string' && f.p).map(f => {
+      const ln = /** @type {string} */ (f.p).split('\n'), at = []; let t = LORE_IN;
+      for (const l of ln) { at.push(t); t += Math.max(LORE_MIN, Math.min(LORE_MAX, l.length / LORE_CPS)); }
+      return { k: f.k, t: f.t, ln, fx: LORE_FX[f.t] || LORE_FX[f.k] || 'drift', at, all: at[at.length - 1], end: t + LORE_HOLD };
+    });
+    this.run = { head: s.head, fr, i: 0, t: 0, out: 0, shown: -1, seed: 1 + this.q.length * 7 + fr.length };
+    this.dom();
   },
-  // листать: d = +1 / −1; id — серия (по умолчанию та, что на экране)
-  /** @param {number} d @param {number} [id] */
-  page(d, id) {
-    const el = /** @type {HTMLElement | null} */ (document.querySelector('#cinein .lore'));
-    const k = id || (el ? +(el.dataset.id || 0) : this.n), S = this.sets[k]; if (!S) return;
-    const now = performance.now(); if (now - S.at < 300) return; // двойной клик не перелистывает два кадра
-    S.at = now; S.i = Math.max(0, Math.min(S.fr.length - 1, S.i + d));
-    if (el) el.innerHTML = this.html(k);
-  },
-  /** серия на экране или ждёт в очереди лент */
-  busy() { return (Cine.on && byId('cinein').innerHTML.includes('class="lore"')) || Cine.q.some(it => it.html.includes('class="lore"')); },
+  /** серия идёт или ждёт в очереди */
+  busy() { return !!this.run || this.q.length > 0; },
   /** fn — когда серий не осталось (экран конца игры встаёт после серии последнего уровня) @param {() => void} fn */
   wait(fn) { const go = () => { if (this.busy()) setTimeout(go, 300); else fn(); }; go(); },
+  // шаг театра: true — время игры стоит (tick в main.js). Конец кадра — следующий, конец серии — тает за LORE_FADE
+  /** @param {number} dt */
+  tick(dt) {
+    const R = this.run; if (!R) return false;
+    mouse.clicked = false; mouse.down = false; // нажатие в театре — не толчок в пустоте после него
+    if (G.paused) return true;
+    if (R.out > 0) { R.out -= dt; if (R.out <= 0) this.next(); else this.draw(); return true; }
+    const F = R.fr[R.i]; R.t += dt;
+    if (R.t >= F.end + LORE_OUT) {
+      if (R.i < R.fr.length - 1) { R.i++; R.t = 0; R.shown = -1; } else { R.out = LORE_FADE; this.el().classList.remove('on'); return true; }
+    }
+    this.dom(); this.draw(); return true;
+  },
+  // клик: строки кадра ещё идут — показать все; показаны — кадр тает и идёт следующий
+  hurry() {
+    const R = this.run; if (!R || R.out > 0) return;
+    const F = R.fr[R.i];
+    if (R.t < F.all + .4) R.t = F.all + .4; else if (R.t < F.end) R.t = F.end;
+  },
+  // ✕: серия закрыта целиком (следующая в очереди — своя)
+  skip() { const R = this.run; if (!R || R.out > 0) return; Tel.ev('lore_skip', { i: R.i, n: R.fr.length }); R.out = LORE_FADE; this.el().classList.remove('on'); },
+  /** нажатие поверх театра (main.js: pointerdown) @param {EventTarget | null} t */
+  hit(t) { const e = /** @type {any} */ (t); if (e && e.closest && e.closest('#lore .lx')) this.skip(); else this.hurry(); },
+  el() { return byId('lore'); },
+  // DOM кадра: шапка серии, точки кадров, подпись, заголовок, строки; классы on — что уже проявилось
+  dom() {
+    const R = this.run, el = this.el();
+    if (!R) { el.classList.remove('on'); el.style.display = 'none'; return; }
+    el.style.display = 'block'; el.classList.add('on');
+    const F = R.fr[R.i], n = R.fr.length, fr = /** @type {HTMLElement} */ (el.querySelector('.lfr'));
+    if (R.shown !== R.i) {
+      R.shown = R.i;
+      const dots = n > 1 ? R.fr.map((_, j) => `<i class="${j < R.i ? 'was' : j === R.i ? 'on' : ''}"></i>`).join('') : '';
+      /** @type {HTMLElement} */ (el.querySelector('.lhd')).innerHTML = `<div class="lh">${R.head}</div><div class="ldots">${dots}</div>`;
+      const you = F.k === LK.you; // числа игрока — золотом
+      fr.className = 'lfr fx-' + F.fx;
+      fr.innerHTML = (F.k ? `<div class="lk">${F.k}</div>` : '') + `<div class="lt">${F.t}</div>` +
+        F.ln.map(l => `<div class="ln">${you ? l.replace(/(\d[\d\s]*(?:[.,]\d+)?\s?%?)/g, '<b>$1</b>') : l}</div>`).join('');
+      Sfx.play(F.fx === 'inflate' ? 'ignite' : 'fresh');
+    }
+    const on = /** @type {any} */ (fr).children || [];
+    const t = R.t, gone = t >= F.end;
+    fr.classList.toggle('in', t > .05); fr.classList.toggle('out', gone);
+    let j = 0; for (const c of on) { if (c.classList && c.classList.contains('ln')) { c.classList.toggle('on', t >= F.at[j]); j++; } }
+  },
+  // фон кадра на своём холсте: от времени кадра t и его fx
+  draw() {
+    const R = this.run, cv = /** @type {HTMLCanvasElement} */ (this.el().querySelector('canvas'));
+    if (!R || !cv || typeof cv.getContext !== 'function') return;
+    const c = cv.getContext('2d'); if (!c) return;
+    const W = innerWidth || 800, H = innerHeight || 600; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const F = R.fr[R.i], t = R.t, fade = R.out > 0 ? R.out / LORE_FADE : smooth(F.end, F.end + LORE_OUT, t) > 0 ? 1 - .6 * smooth(F.end, F.end + LORE_OUT, t) : 1;
+    c.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, M = Math.max(W, H);
+    let s = R.seed * 9973 + R.i * 131; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; // свой ряд: игра свой rnd не тратит
+    const dot = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {string} */ col, /** @type {number} */ a) => { c.globalAlpha = Math.max(0, Math.min(1, a)) * fade; c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+    const glow = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {string} */ col, /** @type {number} */ a) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = Math.max(0, Math.min(1, a)) * fade; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    };
+    if (F.fx === 'quiver') for (let i = 0; i < 220; i++) { const x = rnd() * W, y = rnd() * H, ph = rnd() * 9, q = Math.sin(t * (6 + ph) + ph); dot(x + q * 1.5, y + Math.cos(t * 7 + ph) * 1.5, .8 + rnd(), '#9fb4ff', smooth(0, 2, t) * (.15 + .35 * Math.max(0, q))); }
+    else if (F.fx === 'inflate') {
+      const k = Math.pow(Math.min(t, 6) / 6, 2.2); // точки разлетаются от середины всё быстрее
+      if (t < .5) { c.globalAlpha = (1 - t / .5) * .9; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); } // вспышка
+      for (let i = 0; i < 260; i++) { const a = rnd() * 6.283, r0 = rnd() * .06 * M, r = r0 * (1 + 40 * k) + k * M * .5 * rnd(); dot(cx + Math.cos(a) * r, cy + Math.sin(a) * r, .7 + 1.6 * k * rnd(), '#cfe0ff', .25 + .5 * rnd()); }
+      for (let j = 0; j < 3; j++) { const rr = ((t * .5 + j / 3) % 1) * M * .8; c.globalAlpha = .25 * (1 - rr / (M * .8)) * fade; c.strokeStyle = '#8fd0ff'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.stroke(); }
+    } else if (F.fx === 'seeds') {
+      for (let i = 0; i < 9; i++) { const x = rnd() * W, y = rnd() * H; glow(x, y, (40 + rnd() * 90) * (.4 + .6 * smooth(0, 5, t)), 'rgba(150,170,255,.55)', .5 * smooth(0, 3, t)); }
+      for (let i = 0; i < 160; i++) dot(rnd() * W, rnd() * H, .7 + rnd(), '#b8c6ff', .12 + .25 * rnd());
+    } else if (F.fx === 'warm') {
+      glow(cx, cy, M * (.25 + .2 * smooth(0, 5, t)), 'rgba(255,170,90,.55)', .35 + .35 * smooth(0, 4, t) + .06 * Math.sin(t * 3));
+      for (let i = 0; i < 90; i++) { const a = rnd() * 6.283, r = rnd() * M * .45; dot(cx + Math.cos(a + t * .05) * r, cy + Math.sin(a + t * .05) * r, .8 + rnd(), '#ffd9a0', .1 + .3 * rnd()); }
+    } else if (F.fx === 'you') {
+      glow(cx, cy * 1.05, M * .4, 'rgba(255,210,122,.35)', .6);
+      for (let i = 0; i < 70; i++) { const x = rnd() * W, v = 18 + rnd() * 40, y = H - ((rnd() * H + t * v) % (H + 20)); dot(x, y, 1 + rnd() * 1.5, '#ffd27a', .2 + .5 * rnd()); }
+    } else if (F.fx === 'next') {
+      for (let i = 0; i < 140; i++) { const a = rnd() * 6.283, sp = .08 + rnd() * .25, r = ((rnd() + t * sp) % 1) * M * .7; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        c.globalAlpha = .35 * (r / (M * .7)) * fade; c.strokeStyle = '#8fd0ff'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(a) * r * .08, y - Math.sin(a) * r * .08); c.stroke(); }
+    } else if (F.fx !== 'void') for (let i = 0; i < 120; i++) dot((rnd() * W + t * (4 + rnd() * 8)) % W, rnd() * H, .6 + rnd(), '#c8d2f0', .1 + .3 * rnd()); // drift — медленные звёзды
+    c.globalAlpha = 1;
+  },
 };
 
-// облик серии: кнопки листания (не .cx: крестик и .cx.go закрывают ленту), подпись кадра, плавный вход кадра
+// облик театра: тёмный экран, холст фона, шапка серии, кадр по центру; строки проявляются из размытия
 {
   const s = document.createElement('style'), hd = document.head;
-  s.textContent = '#cine .lore .lf{min-height:120px;animation:loreIn .35s ease-out}@keyframes loreIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}' +
-    '#cine .lore .lk{font-size:13px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#8fd0ff;margin-top:2px}' +
-    '#cine .lnav{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px}#cine .lnav .cx.go{margin-top:0}' +
-    '#cine .lnx{padding:10px 26px;border-radius:999px;border:2px solid #ffd27a;background:#04060ce6;color:#ffd27a;font:800 18px/1.1 system-ui,sans-serif;cursor:pointer}' +
-    '#cine .lnx:hover{background:#ffd27a;color:#04060c}#cine .lnx.bk{padding:10px 16px;opacity:.75;border-color:#ffd27a88}';
+  s.textContent = '#lore{position:fixed;inset:0;z-index:29;display:none;background:#010208;opacity:0;transition:opacity .9s;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}' +
+    '#lore.on{opacity:1}#lore canvas{position:absolute;inset:0;width:100%;height:100%}' +
+    '#lore .lhd{position:absolute;top:max(22px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#8fa0c8;font:700 13px system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase}' +
+    '#lore .ldots{display:flex;gap:7px;justify-content:center;margin-top:9px}#lore .ldots i{width:6px;height:6px;border-radius:50%;background:#ffffff26}#lore .ldots i.was{background:#ffd27a88}#lore .ldots i.on{background:#ffd27a;box-shadow:0 0 8px #ffd27a}' +
+    '#lore .lfr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 40px));text-align:center;transition:opacity 1.1s,filter 1.1s,transform 1.1s}' +
+    '#lore .lfr.out{opacity:0;filter:blur(6px);transform:translate(-50%,-56%) scale(1.03)}' +
+    '#lore .lk{font:700 13px system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#8fd0ff;opacity:0;transition:opacity 1s}' +
+    '#lore .lt{font:800 clamp(30px,6vw,54px)/1.1 system-ui,sans-serif;color:#f4f1ff;letter-spacing:.55em;margin:10px 0 26px;opacity:0;filter:blur(10px);transition:opacity 1.4s,filter 1.4s,letter-spacing 2.2s cubic-bezier(.2,.7,.2,1);text-shadow:0 0 28px #8fb4ff66}' +
+    '#lore .lfr.in .lk{opacity:.9}#lore .lfr.in .lt{opacity:1;filter:none;letter-spacing:.06em}' +
+    '#lore .ln{font:500 clamp(17px,2.4vw,23px)/1.45 system-ui,sans-serif;color:#d8def0;margin:10px 0;opacity:0;filter:blur(6px);transform:translateY(10px);transition:opacity 1.2s,filter 1.2s,transform 1.2s}' +
+    '#lore .ln.on{opacity:1;filter:none;transform:none}#lore .ln b{color:#ffd27a;font-weight:800}' +
+    '#lore .fx-you .lt{text-shadow:0 0 30px #ffd27a77}#lore .fx-warm .lt{text-shadow:0 0 30px #ffaa5a88}#lore .fx-inflate .lt{text-shadow:0 0 40px #cfe0ffaa}' +
+    '#lore .lx{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:42px;height:42px;border-radius:50%;border:1px solid #ffffff40;background:#04060ccc;color:#c8d2f0;font:700 18px/1 system-ui,sans-serif;cursor:pointer;opacity:.7}' +
+    '#lore .lx:hover{opacity:1;border-color:#ffd27a;color:#ffd27a}';
   if (hd && typeof hd.appendChild === 'function') hd.appendChild(s);
-  const ce = document.getElementById('cine');
-  if (ce && typeof ce.addEventListener === 'function') ce.addEventListener('click', e => {
-    const b = /** @type {HTMLElement} */ (e.target).closest && /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.lnx'));
-    if (b) Lore.page(+(b.dataset.d || 1));
-  });
+  const el = document.createElement('div'); el.id = 'lore';
+  el.innerHTML = '<canvas></canvas><div class="lhd"></div><div class="lfr"></div><button class="lx" title="пропустить">✕</button>';
+  if (document.body && typeof document.body.appendChild === 'function') document.body.appendChild(el);
   // меню: «История Вселенной» — после «Законов Вселенной»
   const gl = document.getElementById('gm-laws');
   if (gl && typeof gl.insertAdjacentHTML === 'function') gl.insertAdjacentHTML('afterend', '<button id="gm-lore">История Вселенной</button>');

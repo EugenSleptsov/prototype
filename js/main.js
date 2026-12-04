@@ -237,6 +237,7 @@ function markDbl(e) {
 }
 addEventListener('pointerdown', e => {
   Sfx.unlock(); G.inT = G.T; // звук включается первым жестом игрока (так требует браузер); inT — игрок здесь (законы платят)
+  if (Lore.run) { e.stopPropagation(); Lore.hit(e.target); return; } // лор: клик — быстрее, ✕ — закрыть серию (урок 205)
   // кадр-пауза и стоп-кадр закрываются только кнопкой ✕ (автор 01.12): нажатие мимо в игру не идёт и паузу не снимает
   if (Cine.stop) { e.stopPropagation(); const t = /** @type {any} */ (e.target); if (t && t.closest && t.closest('#cine .cx')) Cine.skip(); if (e.pointerType !== 'mouse') touchMode(); return; }
   if (Spot.on) { e.stopPropagation(); if (Spot.hitX(e.clientX, e.clientY)) Spot.skip(); return; }
@@ -349,6 +350,7 @@ addEventListener('wheel', e => {
 addEventListener('keydown', e => {
   keys.add(e.code); Sfx.unlock(); G.inT = G.T;
   if (e.code === 'KeyM' && document.activeElement !== pname) { const m = Sfx.toggle(); if (G.started) msg(m ? 'звук выкл. · M' : 'звук вкл. · M', 1.2); }
+  if (Lore.run && e.code !== 'KeyM') { e.preventDefault(); if (e.code === 'Escape') Lore.skip(); else if (e.code === 'Space' || e.code === 'Enter') Lore.hurry(); return; } // лор (урок 205)
   // кадр-пауза и стоп-кадр: клавиши их не снимают — только кнопка ✕ (автор 01.12), и в игру не идут
   if (Cine.stop) { if (e.code !== 'KeyM') e.preventDefault(); return; }
   if (Spot.on && e.code !== 'KeyM') { e.preventDefault(); return; }
@@ -648,8 +650,8 @@ G.stage = STAGES[0]; G.stage.enter(null);
 // шаг игры за кадр: ленты и стоп-кадр (время стоит), замедление после них, потом мир. Тесты шагают им же (харнесс: play)
 /** @param {number} dt */
 function tick(dt) {
-  const hold = Cine.tick(dt) || Spot.tick(dt); // стоп-кадр со стрелкой — тоже время стоит
-  Talk.tick(G.paused ? 0 : dt); // реплики посреди экрана — по очереди; под стоп-кадром прячутся
+  const hold = Lore.tick(dt) || Cine.tick(dt) || Spot.tick(dt); // лор (урок 205) и стоп-кадр со стрелкой — тоже время стоит
+  Talk.tick(G.paused || Lore.run ? 0 : dt); // реплики посреди экрана — по очереди; под стоп-кадром прячутся
   const slow = G.slowT > 0 && !G.paused && !hold ? (G.slowT -= dt, .3) : 1;
   try { if (!G.paused && !hold) update(dt * slow); else Sfx.hum(0); } catch (err) { recover(err); }
 }
