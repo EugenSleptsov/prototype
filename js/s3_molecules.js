@@ -52,7 +52,7 @@ const EA = (/** @type {string} */ x, /** @type {string} */ y) => x === 'H' && y 
 // пока её не научили соединению с кратной связью: тогда ставит ту кратность, что нужна закону, lawN)
 const EA_N = [0, 0, 12, 19], BOND_SYM = ['', '–', '=', '≡'];
 /** кратность связи при ударе со скоростью vn (по линии центров): не больше свободных связей у обоих атомов @param {number} vn @param {number} ea @param {number} mx */
-const bondN = (vn, ea, mx) => mx >= 3 && vn >= ea + EA_N[3] ? 3 : mx >= 2 && vn >= ea + EA_N[2] ? 2 : 1;
+const bondN = (vn, ea, mx, k = 1) => mx >= 3 && vn >= ea + EA_N[3] * k ? 3 : mx >= 2 && vn >= ea + EA_N[2] * k ? 2 : 1; // k — «Тяжёлая рука»
 // органика с каркасом — связь углерода с тяжёлым атомом (C–C, C–O, C–N): шаг задания
 const ORGANIC = ['CH₃OH', 'C₂H₆', 'CH₃NH₂', 'C₂H₅OH', 'CH₃OCH₃', 'H₂CO', 'HCN', 'C₂H₄', 'C₂H₂', 'HCONH₂', 'NH₂CH₂COOH'];
 // венец уровня — глицин, простейшая аминокислота (его нашли в комете); ступень к нему — формамид (C, N и O в одной молекуле)
@@ -110,6 +110,21 @@ Object.assign(EXAM_U, { 'm.water': 'молекул воды', 'm.mult': 'очк�
 // барьера и угла, только туда, где выйдет не из каталога. Ответ: замкнуть своё быстрее, разорвать радикал удержанием, закрыть его рукой.
 // На проверках и их отсчёте новых нет и старые не липнут
 const MR_T = [26, 12], MR_MAX = [1, 3], MR_SEEK = 90, MR_ACC = 6, MR_V = 9, MR_KIND = ['OH', 'CH₃'];
+// Магазин «одно из трёх» (REVIEW_LEVELS_4_8 М3, общий core.js Shop3): после глав 1 и 2, то есть в главах 2 и 3 раз в главу, цена
+// M_SHOP[глава][0] ✦. «Пылинка-катализатор» — в кадре появляется пылинка (ушла за край кадра-эталона — плывёт к его середине со
+// скоростью M_DUST_V); удар ближе M_DUST_R к ней — барьер ×M_DUST_K, кратные пороги считаются от него же. Физика: на пылинках
+// межзвёздных облаков химия и правда идёт (там рождается H₂), а что барьер просто ниже — правило игры. «Тяжёлая рука» — пороги
+// кратной связи EA_N ×M_HAND (двойную и тройную легче, одинарную бей мягче); «Сито» — недостающий тяжёлый атом приходит в M_SIEVE
+// раза чаще (раз в M_DRIP / M_SIEVE с). В главе 3 первым идёт «Тихое облако» (радикалов там больше): пауза между ними ×M_RADK
+const M_DUST_R = 24, M_DUST_K = .7, M_DUST_V = 12, M_HAND = .6, M_SIEVE = 2, M_RADK = 1.5;
+const M_UP = /** @type {Record<string, Up3>} */ ({
+  dust: { ic: '◍', name: 'Пылинка-катализатор', about: `у пылинки барьер ×${fmtPm(M_DUST_K)}: связь от удара слабее`, spot: 'с тобой плывёт пылинка. У неё атомы сцепляются от удара слабее:\nна пылинках облаков и правда идёт химия.\nНасколько слабее, правило игры' },
+  hand: { ic: '≡', name: 'Тяжёлая рука', about: `двойная и тройная легче: пороги ×${fmtPm(M_HAND)}`, spot: 'двойная и тройная связь выходят от удара слабее.\nОдинарную теперь бей мягче. Это правило игры' },
+  sieve: { ic: '⛶', name: 'Сито', about: `недостающие тяжёлые атомы приходят ×${fmtPm(M_SIEVE)} чаще`, spot: 'Вселенная приносит недостающие C, N, O, P, S чаще.\nЭто правило игры' },
+  quiet: { ic: '☾', name: 'Тихое облако', about: `радикалы приходят реже: пауза ×${fmtPm(M_RADK)}`, spot: 'обрывки-радикалы приходят реже.\nЭто правило игры' },
+});
+const M_SHOP = /** @type {Record<number, [number, string[]]>} */ ({ 2: [15, ['dust', 'hand', 'sieve']], 3: [25, ['quiet', 'dust', 'hand', 'sieve']] });
+const M_SH3 = /** @type {Shop3Spec} */ ({ ch: M_SHOP, up: M_UP, at: () => P, dy: 10, took: (S, k) => { if (k === 'dust') S.dust = { x: cam.x, y: cam.y, a: Math.random() * TAU }; } });
 // Главы (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают по наполнению и разнообразию механик по
 // сравнению с Частицы, Адроны, Ядра»; REVIEW_LEVELS_4_8 М1): глава — новая вещь, .5 — проверка главы тем же умением на счёт
 // (поток core.js Exam: свободная игра, экран «Проверка» с рекордом LB по ключу exam, отсчёт, плашка, экран итога)
@@ -247,6 +262,7 @@ const Mols = {
     // заказы «Заказа», меченые атомы «Точного удара» есть; радикалы: до следующего
     this.chap = 0; this.chPend = false; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exT = 0; this.exRun = null; this.exRes = {}; this.exShow = null;
     this.ord = []; this.mkT = 0; this.mkOn = false; this.mkMissT = -9; this.radCd = MR_T[0] * .4;
+    this.picks = new Set(); this.ups = new Set(); this.gone3 = null; this.dust = null; // магазин «одно из трёх» (core.js Shop3); пылинка-катализатор
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     // brought — сколько твоих нейтральных C, N, O пришло из «Атомов» (null — уровень открыт с титула); dripT — до следующего тяжёлого от Вселенной
     this.brought = prev && prev.ions ? { C: 0, N: 0, O: 0, P: 0, S: 0 } : null; this.dripT = M_DRIP0; this.broughtShown = false; this.starN = 0;
@@ -359,13 +375,13 @@ const Mols = {
           pts.push([x, y]);
           const th = Math.atan2(dy, dx), vn = ((ux - Tvx) * dx + (uy - Tvy) * dy) / (d || 1), da = Ta - T.a;
           const sa = this.slotNear(b, ia, th, TOL_HIT), sb = this.slotNear(T, ib, th + Math.PI, TOL_AIM, da);
-          const ea = EA(b.atoms[ia].el, at.el), hit = [pa[0] + dx * ra / (ra + rb), pa[1] + dy * ra / (ra + rb)];
+          const hit = [pa[0] + dx * ra / (ra + rb), pa[1] + dy * ra / (ra + rb)], ea = EA(b.atoms[ia].el, at.el) * this.eaK(hit[0], hit[1]), kN = this.nK();
           let label, c;
           const free = this.freeSlots(T) && this.freeSlots(b), mx = Math.min(this.freeAt(b, ia), this.freeAt(T, ib), 3);
           // хватит ли места: та же посадка, что у удара, — в том положении, где оба будут в миг касания
           const room = !(free && sa >= 0 && sb >= 0) || !!this.place(b, { x: b.x + ox, y: b.y + oy, a: b.a }, ia, sa, T, { x: Tx, y: Ty, a: Ta }, ib, sb);
           if (free && sa >= 0 && sb >= 0 && vn >= ea + M_SURE && room) {
-            const n = bondN(vn - M_SURE, ea, mx), bs = `${b.atoms[ia].el}${BOND_SYM[n]}${at.el}`;
+            const n = bondN(vn - M_SURE, ea, mx, kN), bs = `${b.atoms[ia].el}${BOND_SYM[n]}${at.el}`;
             label = n === 3 ? `тройная связь ${bs}` : n === 2 ? `двойная связь ${bs}` : `связь ${bs}`; c = n > 1 ? [130, 220, 255] : [120, 240, 160];
           }
           else if (vn > BREAK_V && (b.bonds.length || T.bonds.length)) { label = 'порвёт связь'; c = [255, 90, 80]; }
@@ -376,7 +392,7 @@ const Mols = {
           else if (vn >= ea) { label = 'на грани барьера: может отскочить'; c = [255, 200, 110]; }
           else { label = 'слабо: оттяни сильнее'; c = [255, 200, 110]; }
           const near = this.slotNear(T, ib, th + Math.PI, 9, da), cone = near >= 0 && free ? [pb[0], pb[1], this.freeH(T, ib) ? th + Math.PI : this.slotAng(T, ib, near) + da, sa >= 0 && sb >= 0 && room, rb] : null; // вскользь — конус не зелёный (урок 141)
-          const sc = vn > .1 ? v0 / vn : Infinity, needN = free && sa >= 0 && sb >= 0 && room ? [2, 3].filter(n => n <= mx).map(n => (ea + EA_N[n] + M_SURE) * sc) : [];
+          const sc = vn > .1 ? v0 / vn : Infinity, needN = free && sa >= 0 && sb >= 0 && room ? [2, 3].filter(n => n <= mx).map(n => (ea + EA_N[n] * kN + M_SURE) * sc) : [];
           return { pts, x: hit[0], y: hit[1], label, c, hit: true, cone, need: (ea + M_SURE) * sc, needN };
         }
       }
@@ -422,8 +438,9 @@ const Mols = {
     const rim = (/** @type {string} */ el, /** @type {number} */ z = cam.z) => { const r = rimPos(14, z), mol = this.newMol(el, r.x, r.y), sp = rnd(4, 8);
       mol.vx = r.nx * sp + randn() * 3; mol.vy = r.ny * sp + randn() * 3; mol.age = 0; };
     const need = this.needEl();
-    if (!need) this.dripT = Math.max(this.dripT, M_DRIP);
-    else if ((this.dripT -= dt) <= 0) { rim(need, refZ()); this.m[this.m.length - 1].gift = this.t; this.dripT = M_DRIP; }
+    const gap = M_DRIP / (this.ups.has('sieve') ? M_SIEVE : 1); // «Сито» — чаще
+    if (!need) this.dripT = Math.max(this.dripT, gap);
+    else if ((this.dripT -= dt) <= 0) { rim(need, refZ()); this.m[this.m.length - 1].gift = this.t; this.dripT = gap; }
     // по одиночным атомам кадра-эталона: готовые молекулы приток не глушат, зум — только для глаз («Молекулы» №6)
     const have = this.m.filter(m => m.atoms.length === 1 && inRef(m.x, m.y, 10)).length;
     if (have < popWant(M_DENS, M_CAP, refZ()) && Math.random() < dt * 3) {
@@ -754,7 +771,7 @@ const Mols = {
       if (sa >= 0 && sb >= 0) {
         const src = A.hand > 0 || B.hand > 0 ? 'hand' : A.auto > 0 || B.auto > 0 ? 'auto' : null;
         // сами по себе (без броска) связи не возникают — иначе тепловая толчея лепит огромные цепи и съедает весь углерод
-        const ea = EA(A.atoms[ia].el, B.atoms[ib].el);
+        const ea = EA(A.atoms[ia].el, B.atoms[ib].el) * this.eaK(cx, cy);
         const mx = Math.min(this.freeAt(A, ia), this.freeAt(B, ib), 3);
         // бросок Вселенной связывает, только если выходит часть того, что она варит (задела по пути третий кусок — отскок)
         // кратность — та, что нужна закону (сильный удар не делает из C=C тупиковую C≡C)
@@ -762,7 +779,7 @@ const Mols = {
         const on = (/** @type {string} */ f) => this.res.has(f) && !Uni.off(this, f) && this.joinsTo(f, A, B, [ia, ib]);
         const want = (A.auto > 0 && A.law) || (B.auto > 0 && B.law);
         const law = src === 'auto' ? (want && on(want) ? COMP.find(x => x.f === want) : COMP.find(x => on(x.f))) : null;
-        if (src && imp >= ea && (src !== 'auto' || law)) { const n = law ? this.bondFor(law.f, A, ia, B, ib) : Math.min(mx, bondN(imp, ea, mx)), mks = src === 'hand' ? [A.mk, B.mk].filter(Boolean) : [];
+        if (src && imp >= ea && (src !== 'auto' || law)) { const n = law ? this.bondFor(law.f, A, ia, B, ib) : Math.min(mx, bondN(imp, ea, mx, this.nK())), mks = src === 'hand' ? [A.mk, B.mk].filter(Boolean) : [];
           if (this.merge(A, ia, sa, B, ib, sb, src, n)) { const o = A.dead ? B : A; if (src === 'hand') { Sfx.play('bond', n); if (n === 3) this.st.triple++; if (n > 1) this.spot(o, 'Кратная связь', 'ударь сильнее, и связь выйдет двойной, а то и тройной. Тяни до засечек'); if (mks.length) this.exMark(mks, n, o); } return true; } }
         else if (src === 'hand' && this.lowEMsgT <= 0) { this.lowEMsgT = 5; this.spot(A, 'Энергия активации', 'слабый удар атомы не сцепит, они отскочат. Оттяни до засечки, она позеленеет'); }
       }
@@ -927,7 +944,7 @@ const Mols = {
     }
     if (this.doneAt === null) {
       this.autoChem(dt);
-      this.tide(dt);
+      this.tide(dt); this.dustTick(dt);
       this.tickStars(false);
       if ((this.st.bonds > 0 || this.clock > 30) && !Spot.had('Облако сжимается')) { // по событию, а не на 8-й секунде до первой связи («Молекулы» №8)
         this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', 'скоро оно станет звездой. Не успеешь, бонуса не будет, но собранное останется тебе'); /* срок не в тексте: кадр мог ждать (урок 127) */ Spot.show(REST_AT, 'Часы облака', 'полоска тает: столько осталось до звезды. Успей сварить бульон'); }
@@ -1100,6 +1117,15 @@ const Mols = {
 
   // ---------- радикалы (с главы 2, чаще с главы 3) ----------
   // новые не приходят и старые не липнут на проверке, её отсчёте и пока часы стоят перед ней
+  // барьер в точке удара: у пылинки ниже («Пылинка-катализатор») @param {number} x @param {number} y
+  eaK(x, y) { const d = this.dust; return d && Math.hypot(x - d.x, y - d.y) < M_DUST_R ? M_DUST_K : 1; },
+  nK() { return this.ups?.has('hand') ? M_HAND : 1; }, // пороги кратной связи («Тяжёлая рука» — ниже)
+  // пылинка плывёт с кадром: ушла за край кадра-эталона — к его середине @param {number} dt
+  dustTick(dt) {
+    const d = this.dust; if (!d) return;
+    d.a += dt * .2;
+    if (!inRef(d.x, d.y, -M_DUST_R)) { const dx = cam.x - d.x, dy = cam.y - d.y, L = Math.hypot(dx, dy) || 1; d.x += dx / L * M_DUST_V * dt; d.y += dy / L * M_DUST_V * dt; }
+  },
   radQuiet() { return !!this.exRun || Exam.counting(this) || this.frozen(); },
   /** твоя незамкнутая молекула — мишень радикала @param {any} T */
   radOk(T) { return !T.dead && !T.rad && T.mine && T.atoms.length >= 2 && this.freeSlots(T) > 0 && !T.held && !(T.hand > 0) && T.unst == null; },
@@ -1126,7 +1152,7 @@ const Mols = {
   tickRad(dt) {
     if (this.chap < 2) return;
     const lv = this.chap >= 3 ? 1 : 0, quiet = this.radQuiet(), rads = this.m.filter(m => m.rad && !m.dead);
-    if (!quiet && rads.length < MR_MAX[lv] && (this.radCd -= dt) <= 0) { this.radCd = MR_T[lv]; rads.push(this.mkRad()); }
+    if (!quiet && rads.length < MR_MAX[lv] && (this.radCd -= dt) <= 0) { this.radCd = MR_T[lv] * (this.ups.has('quiet') ? M_RADK : 1); rads.push(this.mkRad()); }
     for (const r of rads) {
       if (r.held || r.dead) continue;
       // из-за края — течение внутрь кадра (тепловая толчея гасит скорость за пару секунд, и радикал стоял бы за рамкой)
@@ -1178,7 +1204,8 @@ const Mols = {
   // порядок лавки: чего ждёт финал (HPO₃, H₂S), потом открытое последним, водород в конце. В порядке каталога CH₃OH, CO₂,
   // этанол и «Синтез HPO₃» не попадали в четвёрку, пока не купишь дешёвые (REVIEW_NEON_6 «Молекулы» №4, урок 141)
   shopRank(/** @type {any} */ x) { return x.f === PHOS && this.inSoup(PHOS) < M_PHOS || x.f === SULF && this.inSoup(SULF) < M_SULF ? 1e3 : heavy(x) ? this.found.indexOf(x.f) : -1; },
-  shopItems() { return this.doneAt !== null ? [] : COMP.filter(x => this.found.includes(x.f) && !this.res.has(x.f)).sort((a, b) => this.shopRank(b) - this.shopRank(a)).slice(0, 4).map(x => ({ ic: x.f, name: 'Синтез', about: x.n, c: this.mCost(), f: x.f })); },
+  // «Синтез» открытого (до четырёх; пока выбор «одно из трёх» открыт — до трёх) и «одно из трёх» в главах 2 и 3 (М3)
+  shopItems() { if (this.doneAt !== null) return []; const U = Shop3.items(this, M_SH3); return COMP.filter(x => this.found.includes(x.f) && !this.res.has(x.f)).sort((a, b) => this.shopRank(b) - this.shopRank(a)).slice(0, U.length ? 3 : 4).map(x => ({ ic: x.f, name: 'Синтез', about: x.n, c: this.mCost(), f: x.f })).concat(U); },
   // каждый следующий «Синтез» дороже на четверть: научённое приносит ✦ само
   mCost() { return Math.round(M_COST * (1 + .25 * this.res.size) / 5) * 5; },
   keyOf() { return this.shopItems().length ? 1 : null; },
@@ -1186,19 +1213,16 @@ const Mols = {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 10, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
+    if (it.up) { Shop3.pick(this, M_SH3, it); return; }
     this.spent += it.c; this.res.add(it.f); this.autoCd = .3; Sfx.play('upgrade'); Uni.learn(this, it.f, it.f, it.about, UNI_LVL);
     this.float(P.x, P.y - 10, `Синтез ${it.f}: теперь закон Вселенной`, GOLD, 16);
     this.spot({ x: P.x, y: P.y, R: 12 }, 'Синтез', `теперь атомы сами сталкиваются, и выходит ${it.f}`); Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'все твои законы. Щелчок по строке выключает и включает закон');
   },
+  // лавка — общий core.js Shop3.render («одно из трёх», гаснущие, стоп-кадр «Магазин»); «Синтез» — свои кнопки
   renderShop(el) {
-    const items = this.shopItems();
-    if (!G.started || !items.length) { el.style.display = 'none'; return; }
-    const b = this.bal(), pri = this.res.size < 2 && this.found.length >= 4;
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 && pri ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${pmTag(UNI_LVL)}${k === 0 && pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
-      `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`).join('');
-    if (el._h !== html) { el._h = html; el.innerHTML = html; }
-    if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
-    el.style.display = 'flex';
+    const pri = this.res.size < 2 && this.found.length >= 4;
+    Shop3.render(this, el, M_SH3, (r, k, b) => `<button data-i="${k}" data-k="${r.k}" class="res ${k === 0 && pri ? 'pri ' : 'sec '}${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${pmTag(UNI_LVL)}${k === 0 && pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
+      `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c} ✦</em></button>`);
   },
 
   // ---------- задание ----------
@@ -1290,6 +1314,11 @@ const Mols = {
   },
   draw(al) {
     const z = cam.z;
+    if (this.dust) { // пылинка-катализатор: тёмное зерно и пунктир зоны, где барьер ниже
+      const d = this.dust, [sx, sy] = W2S(d.x, d.y);
+      ring(sx, sy, M_DUST_R * z, [210, 185, 150], .3 * al, 1, [3, 7]);
+      for (let i = 0; i < 5; i++) { const a = d.a + i * 1.3; ball(sx + Math.cos(a) * 2.2 * z, sy + Math.sin(a) * 2.2 * z, (3 + (i % 2)) * z, [125 + i * 8, 110 + i * 6, 95], .9 * al); }
+    }
     for (const mol of this.m) this.drawMol(mol, al);
     if (this.ignite >= 0) { // облако сжалось: в центре зажглась звезда, её свет заливает бульон
       const [sx, sy] = W2S(this.igAt[0], this.igAt[1]), u = Math.min(1, this.ignite / 2.5);

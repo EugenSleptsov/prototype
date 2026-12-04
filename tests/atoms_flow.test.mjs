@@ -74,16 +74,17 @@ test('облака: истощилось — гаснет, новое появл
     c.x = P.x + 3; c.y = P.y; c.res = 3; G.stage.st.scoop = 1; G.stage.caps.hand = 1; G.stage.vort = []; G.stage.cloudT = 1`);
   g.step(1);
   assert.equal(g.ev('Spot.q.some(s => s.txt === "Электронное облако") || Spot.txt === "Электронное облако"'), true, 'новое понятие — стоп-кадр');
-  assert.equal(g.ev('G.stage.shopAll().some(it => it.k === "sense")'), true, 'увидел облако — в лавке «Чутьё облаков»');
+  assert.ok(g.ev('A_SHOP[2][1].includes("sense")'), '«Чутьё облаков» — в «одном из трёх» главы 2');
   g.ev('Spot.clear(); for (const e of G.stage.el) if (e.cl) e.dead = true; __c.res = 0');
   g.step(200);
   assert.equal(g.ev('G.stage.clouds.includes(__c)'), false, 'истощённое погасло');
   assert.ok(g.ev('G.stage.clouds.length') >= 1, 'новое появилось');
   assert.equal(g.ev('G.stage.clouds.some(c => inView(c.x, c.y, 0))'), false, 'новое — за кадром: искать по карте');
-  g.ev('G.stage.kn += 100; G.stage.rs.rec = 1; G.stage.offer = ["sense"]');
+  g.ev('G.stage.kn += 100; G.stage.rs.rec = 1; G.stage.chap = 2');
   g.ev('G.stage.buy(G.stage.shopItems().findIndex(it => it.k === "sense"))');
   assert.equal(g.ev('G.stage.up.sense'), 1);
   assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sense")'), false, 'куплено один раз');
+  g.ev('G.stage.chap = 3'); assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sense")'), false, 'и в главе 3 не предлагается');
 });
 
 test('облака сверх обычного притока: электроны облака не отнимают места у электронов из-за края', () => {

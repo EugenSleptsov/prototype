@@ -80,20 +80,21 @@ test('недостающие кадры: рывок, срыв сетью, улу
   const src = f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8');
   assert.match(src('s0_quarks'), /'Струна натянута'/);
   assert.match(src('s2_atoms'), /this\.spot\(io, 'Сеть срывает'/);
-  assert.match(src('s2_atoms'), /'Улучшения'/);
+  assert.match(src('core'), /'Магазин'/); // улучшения «Атомов» — «одно из трёх» общим Shop3 (REVIEW_LEVELS_4_8 А4, С3)
   assert.match(src('s3_molecules'), /'Не из каталога'/);
 });
 
-test('«Атомы»: кадр «Улучшения» на кнопке лавки по её ключу, пока не купил', () => {
+test('«Атомы»: кадр «Магазин» на кнопке «одно из трёх», пока выбор главы открыт', () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.step(240);
-  g.ev('Cine.clear(); Spot.clear(); mouse.down = true; const S = G.stage; S.st.throws = 1; S.rs.rec = 1; S.offerT = 0; S.kn += 500');
-  g.step(2);
-  const it = JSON.parse(g.ev(`JSON.stringify(Spot.q.find(s => s.txt === 'Улучшения') || null)`) || 'null');
+  g.ev('Cine.clear(); Spot.clear(); Known.forget("spot:Магазин"); mouse.down = true; const S = G.stage; S.st.throws = 1; S.rs.rec = 1; S.chap = 2; S.kn += 500');
+  g.ev('G.stage.renderShop(document.getElementById("shop"))'); g.step(70); g.ev('G.stage.renderShop(document.getElementById("shop"))');
+  const it = JSON.parse(g.ev(`JSON.stringify(Spot.q.find(s => s.txt === 'Магазин') || null)`) || 'null');
   assert.ok(it, 'кадр встал в очередь');
-  assert.match(it.o.sel, /data-k="(cap|net|cold|sense)"/, 'цель — кнопка по ключу, не по номеру');
-  g.ev('G.stage.st.ups = 1; mouse.down = false; Spot.tick(0)');
-  assert.equal(queued(g, 'Улучшения'), false, 'купил — кадр не нужен');
+  assert.equal(it.o.sel, '#shop button[data-up="1"]', 'цель — кнопка «одно из трёх»');
+  assert.ok(it.o.calm, 'ждёт спокойного момента');
+  g.ev('G.stage.buy(G.stage.shopItems().findIndex(it => it.up)); mouse.down = false; Spot.tick(0)');
+  assert.equal(queued(g, 'Магазин'), false, 'выбрал — кадр не нужен');
 });
