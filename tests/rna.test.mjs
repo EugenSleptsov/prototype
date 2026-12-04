@@ -10,6 +10,8 @@ const toRna = () => {
   g.ev('G.started = true; for (let i = 0; i < 7; i++) { advance(); G.trans = 99; }');
   assert.equal(g.ev('G.stage.key'), 'rna');
   g.ev('Spot.clear(); Cine.clear()');
+  // механика глав 2–3: пары и тепло, что жжёт (глава 1 — без пар и тепла); паразиты не мешают (их тест — rna_chapters)
+  g.ev('G.stage.chap = 3; G.stage.pzT = 1e9');
   return g;
 };
 
@@ -108,7 +110,9 @@ test('«Мир РНК»: основание мимо дуги остова — �
   assert.match(g.ev(`G.stage.verdict({ k: 'b', l: 'A', x: 0, y: 0 }, { t: 'nt', o: { k: 's', x: 3, y: 0, a: Math.PI, w: 0 }, i: 0 }, 30)[0]`), /^нуклеотид A/);
   // кривая буква в матрице (урок «кривые встраиваются», автор 02.12): звенья с ней слабые, но копия идёт дальше, матрица в счёт
   g.ev(`(() => { const S = G.stage; S.n = []; globalThis.__c = S.newChain('GACAU'.split(''), 0, 0, 0, true, 0, [false, false, true, false, false]); __c.w = 0; })()`);
-  assert.equal(g.ev('G.stage.kin()'), 1, 'кривая матрица тоже твоего рода');
+  assert.equal(g.ev('G.stage.kin()'), 0, 'род — с первой копии: цепочка рукой ещё не род');
+  g.ev('__c.cpd = true');
+  assert.equal(g.ev('G.stage.kin()'), 1, 'кривая матрица, что копировалась, тоже твоего рода');
   assert.ok(g.ev('__c.pr.hp') < 5.5 - 1, 'звенья с кривым слабее');
   assert.match(g.ev(`G.stage.verdict({ k: 'nt', l: 'G' }, { t: 'pair', o: __c, i: 2 }, 30)[0]`), /пара к кривому C/);
   g.ev(`(() => { const S = G.stage; for (const l of ['C', 'U', 'G', 'U', 'A']) { const o = S.addNt(l, 0, 0); o.vx = 30; S.hit(o, { t: 'pair', o: __c, i: S.nextSlot(__c), x: 0, y: 0 }, 'hand'); } })()`);
