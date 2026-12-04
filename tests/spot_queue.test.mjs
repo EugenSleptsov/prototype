@@ -78,7 +78,7 @@ test('«Атомы»: стоп-кадр остывания не встаёт п�
   const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
-  g.ev('Cine.clear(); Cine.tick(99); Spot.clear()'); g.step(120);
+  g.ev('Cine.clear(); Cine.tick(99); Spot.clear()'); g.step(150); g.ev('Cine.clear()'); // лента главы 1 «Атомов» — не про это
   g.ev('mouse.down = true; G.stage.waveAt = 1e9; G.stage.clock = A_LATE + .1'); g.play(3); // волна УФ (урок 116) — свой стоп-кадр, здесь не о ней
   assert.ok(g.ev('G.stage.coolAt') !== null, 'часы пошли');
   assert.equal(g.ev('Spot.on'), false, 'зажато — стоп-кадр ждёт');
