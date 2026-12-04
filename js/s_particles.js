@@ -5101,6 +5101,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // кодекс появляется с первым открытием (до того его нет); сетка — когда открыто больше, чем свет; до того — фишка «Кодекс»
   showCodex() { return !Codex.run.size ? null : this.ep > 0 || (this.lit && Codex.run.size >= 2); },
   showLadder() { return this.lit || this.ep > 0; }, // путь Вселенной — с первым светом
+  ctlOff() { return !this.lit && !this.ep && !this.inVoid && !this.school; }, // пролог: внизу шкала разогрева, строка управления легла бы на неё (урок 190)
   viewR() { return 3.5 + this.hr() * 1.9; },
   hud() {
     return { title: '', sub: `T ≈ ${fmtGeV(this.T)}${this.ff > 1 ? ' · ×4' : ''}`, lines: [], goal: '', laws: [] };

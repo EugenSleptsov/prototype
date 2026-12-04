@@ -20,8 +20,6 @@ export const LEVELS = [
   { key: 'organics', doc: 'design/7_organics.md', src: ['js/s4_organics.js'], min: 20 },
   { key: 'rna', doc: 'design/8_rna.md', src: ['js/s5_rna.js'], min: 15 },
 ];
-// ещё не переписаны по схеме: их проверка пропущена (урок 186 переводит по уровню за коммит)
-const OPEN = new Set(['particles']);
 
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -47,15 +45,14 @@ export function numbers(doc) {
 const only = process.env.TRUTH;
 for (const L of LEVELS) {
   if (only && only !== L.key) continue;
-  const run = only || !OPEN.has(L.key) ? test : test.skip;
   const exists = fs.existsSync(path.join(ROOT, L.doc));
 
-  run(`правда «${L.key}»: документ начинается с пометки правды`, () => {
+  test(`правда «${L.key}»: документ начинается с пометки правды`, () => {
     assert.ok(exists, `нет ${L.doc}`);
     assert.match(read(L.doc).slice(0, 1500), /\*\*Это правда уровня\.\*\*/, `${L.doc}: в шапке «**Это правда уровня.**»`);
   });
 
-  run(`правда «${L.key}»: числа таблицы «Цифры» равны коду`, () => {
+  test(`правда «${L.key}»: числа таблицы «Цифры» равны коду`, () => {
     const rows = exists ? numbers(read(L.doc)) : [], g = loadGame({ seed: 1 });
     assert.ok(rows.length >= L.min, `${L.doc}: строк в таблице «Цифры» ${rows.length}, нужно не меньше ${L.min}`);
     for (const { expr, val } of rows) {
@@ -64,7 +61,7 @@ for (const L of LEVELS) {
     }
   });
 
-  run(`правда «${L.key}»: каждая константа уровня есть в документе`, () => {
+  test(`правда «${L.key}»: каждая константа уровня есть в документе`, () => {
     const doc = exists ? read(L.doc) : '';
     const names = L.src.flatMap(f => declared(read(f))).filter(n => !L.only || L.only.test(n));
     assert.ok(names.length > 5, `констант в ${L.src}: ${names.length}`);

@@ -46,7 +46,7 @@ test('подсказки гаснут по делу: дважды сделал �
   g.ev(`Tips.did('particles:x')`); assert.equal(ok(g), true, 'один раз — ещё видна');
   g.ev(`Tips.did('particles:x')`); assert.equal(ok(g), false, 'дважды — гаснет');
   assert.equal(ok(again(g)), false, 'новый забег помнит');
-  g.ev(`G.stage.t = G.stage.clock = CTL_T + 5; G.stage.controls = 'управление'`); g.step(12, true);
+  g.ev(`G.stage.t = G.stage.clock = CTL_T + 5; G.stage.lit = true; G.stage.controls = 'управление'`); g.step(12, true);
   assert.equal(g.ev(`document.getElementById('controls').style.display`), 'none');
   assert.notEqual(g.ev(`document.getElementById('help').style.display`), 'none', 'кнопка «?» на виду');
   g.ev(`document.getElementById('help').onclick()`);
@@ -59,13 +59,13 @@ test('подсказки гаснут по делу: дважды сделал �
 
 test('подсказки: строка управления — только первые секунды первого визита на уровень', () => {
   const g = loadGame({ seed: 1 });
-  g.ev(PREP.start); g.ev(`G.stage.controls = 'управление'; G.stage.t = G.stage.clock = 1`);
+  g.ev(PREP.start); g.ev(`G.stage.lit = true; G.stage.controls = 'управление'; G.stage.t = G.stage.clock = 1`);
   g.step(30, true);
   assert.notEqual(g.ev(`document.getElementById('controls').style.display`), 'none', 'в начале — видна');
   g.ev(`G.stage.t = CTL_T + 1; G.stage.clock = CTL_T + 1`); g.step(12, true);
   assert.equal(g.ev(`document.getElementById('controls').style.display`), 'none', 'потом — скрыта');
   const h = again(g);
-  h.ev(PREP.start); h.ev(`G.stage.controls = 'управление'; G.stage.t = G.stage.clock = 1`); h.step(30, true);
+  h.ev(PREP.start); h.ev(`G.stage.lit = true; G.stage.controls = 'управление'; G.stage.t = G.stage.clock = 1`); h.step(30, true);
   assert.equal(h.ev(`document.getElementById('controls').style.display`), 'none', 'второй забег — сразу без неё');
 });
 

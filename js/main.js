@@ -610,7 +610,8 @@ function hud() {
   const hb = document.getElementById('help'); if (hb) hb.style.display = G.started && !G.ended && !G.paused ? '' : 'none';
   const mb = document.getElementById('menu'); if (mb) mb.style.display = G.started && !G.ended && !G.paused ? '' : 'none';
   if (G.started && !ctlOn && (S.clock ?? S.t ?? 0) >= CTL_T) Known.add('ctl:' + S.key);
-  put('controls', ctlOn ? ctlHtml : '', true);
+  // уровень сам прячет строку, когда её место занято (пролог «Частиц»: шкала разогрева; автор 04.12, урок 190)
+  put('controls', ctlOn && !(S.ctlOff && S.ctlOff()) ? ctlHtml : '', true);
   document.getElementById('laws').style.display = h.laws.length ? '' : 'none';
   document.getElementById('codex').style.top = h.laws.length ? '190px' : '12px';
   const key = G.stage.key;
