@@ -876,15 +876,23 @@ const colOf = s => QCOL['кзс'.indexOf(s[0].toLowerCase())];
 const symHtml = t => symText(t).replace(new RegExp(COLW, 'gi'), s => `<b style="color:${rgb(colOf(s))}">${s}</b>`).replace(/ \[([^\]]+)\]/g, (m, s) => SYM_K[s] ? `&nbsp;<span class="cs ${SYM_K[s]}">${s}</span>` : m);
 /** строка с метками [μ]: метка — плашкой @param {string} t @param {number} x @param {number} y @param {number} px @param {RGB} c @param {number} a @param {number | string} w @param {'left' | 'center'} [al] */
 function labelR(t, x, y, px, c, a, w, al = 'center') {
-  const P0 = t.split(/(\[[^\]\s]+\])/).flatMap(s => s.split(COLW)).filter(s => s); if (P0.length < 2) return al === 'left' ? labelL(t, x, y, px, c, a, Number(w)) : label(t, x, y, px, c, a, Number(w));
+  const P0 = t.split(/(\[[^\]\s]+\])/).flatMap(s => s.split(COLW)).flatMap(s => s.split(/(⚡)/)).filter(s => s); if (P0.length < 2) return al === 'left' ? labelL(t, x, y, px, c, a, Number(w)) : label(t, x, y, px, c, a, Number(w));
   ctx.font = `${w} ${px}px system-ui,sans-serif`;
-  const tk = P0.map(s => { const k = /^\[(.+)\]$/.exec(s), s1 = k && SYM_K[k[1]] ? k[1] : ''; return { s: s1 || s, k: s1 ? SYM_K[s1] : '', q: !s1 && COLW.test(s), w: ctx.measureText(s1 || s).width + (s1 ? 10 : 0) }; });
+  const tk = P0.map(s => { const z = s === '⚡', k = /^\[(.+)\]$/.exec(s), s1 = k && SYM_K[k[1]] ? k[1] : ''; return { s: s1 || s, k: s1 ? SYM_K[s1] : '', z, q: !s1 && COLW.test(s), w: z ? px * .8 : ctx.measureText(s1 || s).width + (s1 ? 10 : 0) }; });
   let cx = al === 'left' ? x : x - tk.reduce((n, p) => n + p.w, 0) / 2;
   for (const p of tk) {
-    if (p.k) { ctx.globalAlpha = 1; ctx.fillStyle = rgb(KIND_C[p.k], .95 * a); ctx.beginPath(); ctx.roundRect(cx + 1, y - px * .62, p.w - 2, px * 1.24, 5); ctx.fill(); label(p.s, cx + p.w / 2, y, px * .95, [255, 255, 255], a, 800); }
+    if (p.z) zapIcon(cx + p.w / 2, y, px, a); // молния — нарисованная (урок 208)
+    else if (p.k) { ctx.globalAlpha = 1; ctx.fillStyle = rgb(KIND_C[p.k], .95 * a); ctx.beginPath(); ctx.roundRect(cx + 1, y - px * .62, p.w - 2, px * 1.24, 5); ctx.fill(); label(p.s, cx + p.w / 2, y, px * .95, [255, 255, 255], a, 800); }
     else labelL(p.s, cx, y, px, p.q ? colOf(p.s) : c, a, Number(w));
     cx += p.w; ctx.font = `${w} ${px}px system-ui,sans-serif`;
   }
+}
+// молния ⚡ контуром: знак-эмодзи в холсте на телефоне (iOS) пропадал из строк стоп-кадра (автор 04.12, урок 208)
+/** @param {number} x @param {number} y @param {number} px @param {number} a */
+function zapIcon(x, y, px, a) {
+  const s = px / 16; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#ffc23a'; ctx.strokeStyle = 'rgba(120,60,0,.55)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x + 2 * s, y - 8 * s); ctx.lineTo(x - 5 * s, y + 1 * s); ctx.lineTo(x - .5 * s, y + 1 * s); ctx.lineTo(x - 2 * s, y + 8 * s);
+  ctx.lineTo(x + 5 * s, y - 1.5 * s); ctx.lineTo(x + .5 * s, y - 1.5 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
 }
 /** @param {string} t @param {number} px @param {number | string} weight @param {number} maxW @returns {string[]} */
 function wrapText(t, px, weight, maxW) {

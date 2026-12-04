@@ -322,7 +322,7 @@ test('школа жестов: впервые пролог учит жесты �
   assert.equal(g.ev('G.stage.inf.go'), false);
   assert.equal(g.ev('G.stage.finger'), false, 'на сенсоре — как в игре: палец ведёт круг, ◉ — действие');
   assert.ok(g.ev(`document.body.classList.contains('tut')`), 'кнопка «пропустить» видна');
-  assert.deepEqual(sch(g, 'G.stage.steps().map(s => [s.t, !!s.np])'), [['Вести круг', true], ['Посмотреть', true], ['Удар: ⚡ ⚡⚡ ⚡⚡⚡ ⚡⚡⚡⚡', true], ['Разжать без удара', true], ['Рогатка', true]]);
+  assert.deepEqual(sch(g, 'G.stage.steps().map(s => [s.t, !!s.np])'), [['Вести круг', true], ['Посмотреть', true], ['Удар: 1, 2, 3, 4 ⚡', true], ['Разжать без удара', true], ['Рогатка', true]]);
   const score0 = g.ev('G.score');
   assert.equal(g.ev('G.stage.p.length'), 0, 'до частиц: ни света, ни частиц — только сгустки поля');
   // 1 — вести: круг сквозь три сгустка, похвала; потом девять, и девятый распадается прямо перед кругом
