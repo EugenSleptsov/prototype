@@ -25,7 +25,7 @@ globalThis.__frame = () => {
     if (__loreSeen !== Lore.run) { __loreSeen = Lore.run; LL.lores++; for (const f of Lore.run.fr) LL.loreChars += f.ln.join('').length; }
   } else if (Cine.stop) {
     L.pauseF++;
-    if (Cine.t > .6) { const h = document.getElementById('cinein').innerHTML; L.cine++; L.chars += __txt(h).length; if (/class="exam"/.test(h) || (/Проверка/.test(Cine.k) && !/class="exam exd"/.test(h) && !/пройден/.test(Cine.k))) L.exams++; // экран правил, не итог Cine.skip(); }
+    if (Cine.t > .6) { const h = document.getElementById('cinein').innerHTML; L.cine++; L.chars += __txt(h).length; if (/class="exam"/.test(h) || (/Проверка/.test(Cine.k) && !/class="exam exd"/.test(h) && !/пройден/.test(Cine.k))) L.exams++; /* экран правил, не итог */ Cine.skip(); }
   } else if (Spot.on) {
     L.pauseF++;
     if (Spot.t > .5) { L.spot++; L.chars += (Spot.txt + ' ' + Spot.sub).length; Spot.skip(); }
