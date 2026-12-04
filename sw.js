@@ -1,8 +1,8 @@
 // Офлайн для PWA: сначала сеть (свежая версия, если есть интернет), без сети — из кэша.
 // Новый набор файлов — поменяй CACHE (старый кэш удалится при активации).
-const CACHE = 'proto-type-v164';
+const CACHE = 'proto-type-v165';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
-  ...['util', 'gestures', 'audio', 'core', 'universe', 'codex', 'sling', 's0_quarks', 's0_thread', 's_particles', 's1_nuclei', 's1_evo', 's_stars', 's2_atoms', 's3_molecules', 's4_organics', 's5_rna', 'online', 'telemetry', 'main'].map(f => `./js/${f}.js`)];
+  ...['util', 'gestures', 'audio', 'core', 'universe', 'codex', 'sling', 's0_quarks', 's0_thread', 's_particles', 's1_nuclei', 's1_evo', 's_stars', 's2_atoms', 's3_molecules', 's4_organics', 's5_rna', 'online', 'telemetry', 'lore', 'main'].map(f => `./js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -12,6 +12,7 @@
   `s2_atoms.js` — 5 Атомы · `s3_molecules.js` — 6 Молекулы · `s4_organics.js` — 7 Органика · `s5_rna.js` — 8 Мир РНК.
 - `sling.js` — рогатка, общий глагол уровней · `gestures.js` — значки жестов · `codex.js` — кодекс открытий и ленты `Cine` ·
   `universe.js` — параметры Вселенной · `util.js` — математика.
+- `lore.js` — лор: пролог до школы жестов и серии итога уровней (правда — `design/0_lore.md`).
 - `audio.js` — синтезатор звуков · `online.js` — рекорды в Supabase · `telemetry.js` — анонимные события (`tel()`).
 - `main.js` — `STAGES`, лестница, переходы, меню, цикл кадра (`update`/`render`/`tick`).
 
