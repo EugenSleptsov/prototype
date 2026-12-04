@@ -92,6 +92,38 @@ const M_CNT = 8, M_CNT_N = 5;
 const M_LIFE = 360, M_WARN = 30; // 300 → 360: фосфат и сера (урок 93)
 // испытания ★: бульон быстрее M_STAR_T с, M_STAR_HAND из 10 рогаткой, ценность M_STAR_V, M_STAR_OWN соединения с атомом твоей звезды
 const M_STAR_T = 180, M_STAR_HAND = 7, M_STAR_V = 1600, M_STAR_OWN = 3; // ценность 900 → 1600: та же планка при новой цене (обычный бульон стал ×1,8)
+// подвоз на проверках: «из глубины» (кольцо на месте), раз в MX_CD с, пока свободных атомов в кадре меньше MX_AMMO (водород — приток)
+const MX_CD = 1.2, MX_AMMO = /** @type {Record<string, Record<string, number>>} */ ({ water: { O: 3 }, mult: { O: 2, N: 2 }, order: { C: 2, N: 1, O: 2 } });
+// «Вода», проверка главы 1: MX_WAT_T с, счёт — вода, замкнутая рукой; ✦ = счёт × MX_WAT_PAY
+const MX_WAT_T = 40, MX_WAT_PAY = 2;
+// «Точный удар», проверка главы 2: MX_HIT_T с; меченых атомов (O «=», N «≡») в кадре до MX_HIT_MAX, новый раз в MX_HIT_CD с;
+// связь рукой с меченым верной кратности — очко с комбо (следующее не позже MX_HIT_GAP с, +1 каждые MX_HIT_STEP подряд, до ×MX_HIT_MUL);
+// не та кратность или отскок от меченого — комбо с начала; ✦ = счёт
+const MX_HIT_T = 40, MX_HIT_MAX = 2, MX_HIT_CD = 3, MX_HIT_GAP = 6, MX_HIT_STEP = 2, MX_HIT_MUL = 4;
+// «Заказ», проверка главы 3 (как «Заказ» «Адронов»): MX_ORD_T с, MX_ORD_N заказа сразу из MX_ORD (сперва открытое); замкнул рукой
+// заказанное — очко за каждый тяжёлый атом в нём, на его место новый заказ; ✦ = счёт
+const MX_ORD_T = 60, MX_ORD_N = 3, MX_ORD = ['H₂O', 'NH₃', 'CH₄', 'H₂O₂', 'O₂', 'N₂', 'CH₃OH', 'CO₂', 'H₂CO', 'HCN', 'CH₃NH₂', 'C₂H₆'];
+Object.assign(EXAM_U, { 'm.water': 'молекул воды', 'm.mult': 'очков', 'm.order': 'очков' });
+// Радикалы (REVIEW_LEVELS_4_8 М2; правило игры, но и в природе радикалы реактивны): незамкнутые обрывки Вселенной ·OH и ·CH₃ (MR_KIND)
+// приходят из-за края с главы 2 раз в MR_T[0] с, с главы 3 раз в MR_T[1] с (живых не больше MR_MAX[0] / MR_MAX[1]); твою незамкнутую
+// молекулу (два атома и больше) ближе MR_SEEK видят и тянутся к ней (ускорение MR_ACC, не быстрее MR_V), а коснувшись — липнут без
+// барьера и угла, только туда, где выйдет не из каталога. Ответ: замкнуть своё быстрее, разорвать радикал удержанием, закрыть его рукой.
+// На проверках и их отсчёте новых нет и старые не липнут
+const MR_T = [26, 12], MR_MAX = [1, 3], MR_SEEK = 90, MR_ACC = 6, MR_V = 9, MR_KIND = ['OH', 'CH₃'];
+// Главы (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают по наполнению и разнообразию механик по
+// сравнению с Частицы, Адроны, Ядра»; REVIEW_LEVELS_4_8 М1): глава — новая вещь, .5 — проверка главы тем же умением на счёт
+// (поток core.js Exam: свободная игра, экран «Проверка» с рекордом LB по ключу exam, отсчёт, плашка, экран итога)
+/** @type {Record<number, { n: string, line: string, k?: string, exam?: string }>} */
+const M_CH = {
+  1: { n: 'Связь', line: 'Атомы держатся вместе общей парой электронов. Брось атом в свободную связь другого: сильно и точно, слабый удар отскочит. Собери воду' },
+  1.5: { n: 'Вода', line: `${MX_WAT_T} секунд в облаке много кислорода. Собирай воду H₂O рукой: каждая вода даёт очко`, k: 'water', exam: 'm.water' },
+  2: { n: 'Кратные', line: 'Давай добавим кратные связи. Ударь сильнее, и связь выйдет двойной, как в кислороде O=O, или тройной, как в азоте N≡N. Засечки на дуге рогатки покажут, докуда тянуть' },
+  2.5: { n: 'Точный удар', line: `${MX_HIT_T} секунд атомы с меткой ждут удара. Метка «=» просит двойную связь, «≡» тройную. Верная кратность даёт очко, подряд идёт комбо. Не та кратность или отскок: комбо с начала`, k: 'mult', exam: 'm.mult' },
+  3: { n: 'Каркас', line: 'Давай добавим каркас: углерод держит другие тяжёлые атомы, так выходят метанол и этанол. Научи Вселенную варить открытое законами. И берегись радикалов: обрывки Вселенной липнут к недостроенному' },
+  3.5: { n: 'Заказ', line: `${MX_ORD_T} секунд Вселенная заказывает соединения, по ${MX_ORD_N} заказа сразу. Собери заказанное рукой: очко за каждый тяжёлый атом в нём. На место выполненного придёт новый заказ`, k: 'order', exam: 'm.order' },
+  4: { n: 'Бульон', line: 'Давай сварим первичный бульон: десять соединений, среди них фосфат HPO₃ и сероводород H₂S. Вершина бульона: глицин, первая аминокислота' },
+};
+const M_CHN = 4;
 // соединения — {f: формула, n: название, c: состав, mb: кратная связь в ней (2 — двойная, 3 — тройная)}
 const COMP = [
   { f: 'H₂', n: 'водород', c: { H: 2 } }, { f: 'H₂O', n: 'вода', c: { H: 2, O: 1 } }, { f: 'NH₃', n: 'аммиак', c: { N: 1, H: 3 } },
@@ -209,8 +241,12 @@ const Mols = {
   enter(prev) {
     this.m = []; this.t = 0; this.clock = 0; this.hints = []; this.lowEMsgT = 0; this.floats = []; this.tk = {}; this.banner = -1.5;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.found = []; this.res = new Set(); this.autoCd = 1; this.doneAt = null; this.cheated = false;
-    this.st = { bonds: 0, broke: 0, auto: 0, hand: 0, soup: 0, soupU: 0, soupV: 0, soupStar: 0, triple: 0, tear: 0, cut: 0, decay: 0 }; this.tore = false;
+    this.st = { bonds: 0, broke: 0, auto: 0, hand: 0, soup: 0, soupU: 0, soupV: 0, soupStar: 0, triple: 0, tear: 0, cut: 0, decay: 0, rad: 0, radHit: 0, radCut: 0 }; this.tore = false;
     this.life = M_LIFE; this.crownAt = null; this.endWait = 0; this.art = null; this.failed = false; this.warned = false; this.ignite = -1; this.igAt = [0, 0]; this.soupList = [];
+    // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; отсчёт, идущая проверка, итоги;
+    // заказы «Заказа», меченые атомы «Точного удара» есть; радикалы: до следующего
+    this.chap = 0; this.chPend = false; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exT = 0; this.exRun = null; this.exRes = {}; this.exShow = null;
+    this.ord = []; this.mkT = 0; this.mkOn = false; this.mkMissT = -9; this.radCd = MR_T[0] * .4;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     // brought — сколько твоих нейтральных C, N, O пришло из «Атомов» (null — уровень открыт с титула); dripT — до следующего тяжёлого от Вселенной
     this.brought = prev && prev.ions ? { C: 0, N: 0, O: 0, P: 0, S: 0 } : null; this.dripT = M_DRIP0; this.broughtShown = false; this.starN = 0;
@@ -279,14 +315,15 @@ const Mols = {
   },
   lp(mol, x, y) {
     const t = this.lpAt(mol, x, y); if (!t) return false;
-    const bi = t.bi, [i, j] = mol.bonds[bi], s = `${mol.atoms[i].el}${BOND_SYM[this.order(mol, i, j)]}${mol.atoms[j].el}`;
+    const bi = t.bi, [i, j] = mol.bonds[bi], s = `${mol.atoms[i].el}${BOND_SYM[this.order(mol, i, j)]}${mol.atoms[j].el}`, rad = mol.rad ? mol.radK : '';
     const mx = (mol.wp[i][0] + mol.wp[j][0]) / 2, my = (mol.wp[i][1] + mol.wp[j][1]) / 2;
     const other = this.splitBond(mol, bi);
     mol.mineT = this.t; if (other) other.mineT = this.t;
     this.st.tear++; this.tore = true; Tips.did('mols:tear');
     fxRing(mx, my, 1.5, [255, 170, 120], 9, .45);
     Sfx.play('snap');
-    this.float(mx, my, `✂ ${s}`, [255, 170, 120], 14);
+    this.float(mx, my, rad ? `✂ радикал ·${rad} разорван` : `✂ ${s}`, [255, 170, 120], 14);
+    if (rad) this.st.radCut++;
     return true;
   },
   // взятое поворачивается свободной связью по ходу броска
@@ -489,20 +526,24 @@ const Mols = {
     // насыщенное не из каталога (пропан, CH₂(OH)₂, H₂C=N–OH…) — настоящее вещество: в бульон, как и каталожное, но вполовину
     // (soupVal) и без открытия — ни названия, ни ✦, ни Кодекса, ни «Синтеза». Раньше — серая формула «· не из бульона», тупик
     const known = this.ident(host), unk = !known, cp = known || { f: this.formula(host), n: this.formula(host), c: this.counts(host), unk: true };
+    // испорчено радикалом: не из каталога, а в нём атомы радикала (ra) — в бульон не идёт, пока не оторвёшь радикал (М2)
+    if (unk && host.atoms.some((/** @type {any} */ a) => a.ra)) { if (src) this.float(x, y - 10, `${cp.f} · испорчено радикалом: в бульон не пойдёт`, [205, 160, 255], 13); return; }
     if (unk && src === 'hand') this.spot(host, 'Не из каталога', 'такой молекулы нет в кодексе, ✦ за неё не дадут. Но если в ней есть не только водород, в бульон она пойдёт за полцены'); // понятие — стоп-кадр (REVIEW_NEON_6 «Молекулы» №10, урок 127)
+    if (!unk && src === 'hand' && this.exRun) this.exGot(cp, x, y); // проверка «Вода» или «Заказ»: замкнул рукой
     if (unk) { /* ни ✦ Вселенной, ни счёта собранного */ } else if (src === 'auto') { this.st.auto++; Uni.pay(this, this.res.has(cp.f) && !Uni.off(this, cp.f) ? cp.f : [...this.res].find(k => !Uni.off(this, k)) || cp.f, 2); } else if (src === 'hand') this.st.hand++;
     // Вселенная учится — бульон варит она и ты вместе, но её доля — не больше M_SOUP_UNI: последнее — рогаткой;
     // H₂ в бульон не в счёт (иначе финал проходился штамповкой H + H)
-    let sv = 0;
+    // на проверке главы бульон стоит: десять вод «Воды» заняли бы его дешёвым, и за хорошую проверку пришлось бы платить ценностью бульона
+    let sv = 0; const ex = !!this.exRun;
     // в бульон — чья молекула: рукой хотя бы половина связей; начатое тобой и достроенное законом сверх его доли — твоё
     const hb = host.hb || 0; let own = !src ? src : hb * 2 >= hb + (host.ab || 0) ? 'hand' : 'auto';
     if (own === 'auto' && hb > 0 && this.st.soupU >= M_SOUP_UNI) own = 'hand';
-    if (heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `сюда идут все молекулы, кроме H₂. Чем больше атомов и связей, тем ценнее. Нужно ${M_SOUP}, законы сварят до ${M_SOUP_UNI}`);
+    if (!ex && heavy(cp) && this.st.soup < M_SOUP && (own === 'hand' || this.st.soupU < M_SOUP_UNI)) this.spot(host, 'Первичный бульон', `сюда идут все молекулы, кроме H₂. Чем больше атомов и связей, тем ценнее. Нужно ${M_SOUP}, законы сварят до ${M_SOUP_UNI}`);
     // фосфат и сера нужны шагу и остовам «Органики» — в бульон всегда, сверх M_SOUP и доли Вселенной: иначе бульон, набравший
     // 10 до фосфата, запирал фосфат (автор: «HPO3 я создал, но не засчитывается»; урок 121). Сверх — только
     // до нормы шага (2 и 1): иначе бульон рос за 10 фосфатом и остовы «Органики» были без потолка (урок 125)
     const must = (cp.f === PHOS && this.inSoup(PHOS) < M_PHOS) || (cp.f === SULF && this.inSoup(SULF) < M_SULF);
-    if (heavy(cp) && own === 'auto' && (must || (this.st.soupU < M_SOUP_UNI && this.st.soup < M_SOUP))) {
+    if (ex && !must) { /* бульон стоит, кроме фосфата и серы: их ждёт шаг */ } else if (heavy(cp) && own === 'auto' && (must || (this.st.soupU < M_SOUP_UNI && this.st.soup < M_SOUP))) {
       this.st.soupU++; sv = this.toSoup(host, cp, 'auto');
       if (this.st.soupU === M_SOUP_UNI) tipMsg('mols:soupU', `Законы сварили ${M_SOUP_UNI} из ${M_SOUP}: остальное рогаткой`);
     } else if (heavy(cp) && own === 'hand' && (must || this.st.soup < M_SOUP)) sv = this.toSoup(host, cp, 'hand'); // рукой — в бульон с первой молекулы, и до закона (ответ автора, REVIEW_FABLE_5 §5 в. 6)
@@ -612,7 +653,7 @@ const Mols = {
       const [lx, ly] = rot(np[k][0] - host.x, np[k][1] - host.y, -host.a), S = CHEM[at.el].s, last = (S[S.length - 1] || 0) * DEG;
       const base = mir ? 2 * phi - gu.a - at.base - last + dA - host.a : gu.a + at.base + dA - host.a;
       const b = mir ? at.b.map((/** @type {number} */ _, /** @type {number} */ j) => at.b[S.length - 1 - j]) : at.b;
-      host.atoms.push({ el: at.el, lx, ly, base, b: b.map((/** @type {number} */ x) => x < 0 ? -1 : x + off), star: at.star });
+      host.atoms.push({ el: at.el, lx, ly, base, b: b.map((/** @type {number} */ x) => x < 0 ? -1 : x + off), star: at.star, ra: at.ra });
     });
     for (const bd of gu.bonds) host.bonds.push([bd[0] + off, bd[1] + off, ms(bd[0], bd[2]), ms(bd[1], bd[3])]);
     const sg = ms(ig, pl.sg);
@@ -631,6 +672,7 @@ const Mols = {
     // защиты — «Синтез CH₄» уводил его через 1,5 с (REVIEW_NEON_4 «Молекулы» №5)
     const mt = Math.max(host.mineT ?? -99, gu.mineT ?? -99); if (mt > -99) host.mineT = mt;
     gu.dead = true; gu.into = host; // стоп-кадр о прилипшем — на том, к чему прилип (урок 127)
+    host.mk = 0; host.rad = false; host.radT = null; // метка «Точного удара» отработала; радикал, к которому прилипли (или он прилип), — уже не радикал
     fxFlash(tx, ty, 8, [255, 255, 220], .5); fxRing(tx, ty, 4, [200, 240, 255], 22, .6);
     // экзотермика: выделившаяся энергия толкает соседей
     for (const o of this.m) {
@@ -652,6 +694,7 @@ const Mols = {
         const t = b[0] === i0 ? th : th + Math.PI, d = Math.abs(angDiff(this.slotAng(mol, b[0], b[2]), t)) + Math.abs(angDiff(this.slotAng(mol, b[1], b[3]), t + Math.PI));
         if (d > bd) { bd = d; bi = k; } }); }
     const [i, j, si, sj] = mol.bonds[bi];
+    mol.rad = false; mol.radT = null; // разорванный радикал — просто атомы (и кусок)
     if (mol.mine) this.st.cut++; // твоё разорвано — связь снова не оплачивается
     if (mol.soup) { // разобрал сваренное — в бульоне его больше нет (и его ценности)
       if (mol.soup === 'auto') this.st.soupU = Math.max(0, this.st.soupU - 1);
@@ -719,13 +762,15 @@ const Mols = {
         const on = (/** @type {string} */ f) => this.res.has(f) && !Uni.off(this, f) && this.joinsTo(f, A, B, [ia, ib]);
         const want = (A.auto > 0 && A.law) || (B.auto > 0 && B.law);
         const law = src === 'auto' ? (want && on(want) ? COMP.find(x => x.f === want) : COMP.find(x => on(x.f))) : null;
-        if (src && imp >= ea && (src !== 'auto' || law)) { const n = law ? this.bondFor(law.f, A, ia, B, ib) : Math.min(mx, bondN(imp, ea, mx)); if (this.merge(A, ia, sa, B, ib, sb, src, n)) { if (src === 'hand') { Sfx.play('bond', n); if (n === 3) this.st.triple++; if (n > 1) this.spot(A.dead ? B : A, 'Кратная связь', 'ударь сильнее, и связь выйдет двойной, а то и тройной. Тяни до засечек'); } return true; } }
+        if (src && imp >= ea && (src !== 'auto' || law)) { const n = law ? this.bondFor(law.f, A, ia, B, ib) : Math.min(mx, bondN(imp, ea, mx)), mks = src === 'hand' ? [A.mk, B.mk].filter(Boolean) : [];
+          if (this.merge(A, ia, sa, B, ib, sb, src, n)) { const o = A.dead ? B : A; if (src === 'hand') { Sfx.play('bond', n); if (n === 3) this.st.triple++; if (n > 1) this.spot(o, 'Кратная связь', 'ударь сильнее, и связь выйдет двойной, а то и тройной. Тяни до засечек'); if (mks.length) this.exMark(mks, n, o); } return true; } }
         else if (src === 'hand' && this.lowEMsgT <= 0) { this.lowEMsgT = 5; this.spot(A, 'Энергия активации', 'слабый удар атомы не сцепит, они отскочат. Оттяни до засечки, она позеленеет'); }
       }
       if (imp > BREAK_V && (A.bonds.length || B.bonds.length)) {
         const victim = A.bonds.length && (!B.bonds.length || Math.random() < .5) ? [A, ia] : [B, ib];
         if (this.breakAt(victim[0], victim[1])) { Sfx.play('snap'); return true; }
       }
+      if ((A.hand > 0 || B.hand > 0) && (A.mk || B.mk)) this.exMarkMiss(A.mk ? A : B); // «Точный удар»: отскок от меченого — комбо с начала
       if (A.hand > 0 || B.hand > 0) Sfx.play('bounce', Math.min(1, imp / M_VMAX)); // твой бросок отскочил
       const rnA = rAx * ny - rAy * nx, rnB = rBx * ny - rBy * nx;
       const jn = -(1 + .5) * vn / (1 / A.m + 1 / B.m + rnA * rnA / A.I + rnB * rnB / B.I);
@@ -839,7 +884,7 @@ const Mols = {
   update(dt, act) {
     const live = act && G.started;
     this.t += dt; this.lowEMsgT -= dt;
-    if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; P.vx = P.vy = 0; }
+    if (live) { this.banner += dt; if (this.doneAt === null && !G.prev && !this.frozen()) this.clock += dt; P.vx = P.vy = 0; } // на проверке главы часы облака стоят
     if (live && !this.broughtShown && !G.prev) { // итог «Атомов» — в бульоне: сколько твоих C, N, O (подольше обычного всплывающего)
       this.broughtShown = true; const [a, b] = this.broughtLine();
       this.float(P.x, P.y + 2.5, a, [255, 225, 150], 16); this.floats[this.floats.length - 1].t = -1.4;
@@ -867,9 +912,11 @@ const Mols = {
       if (mol.src && G.prev) { const [px, py] = toPrev(mol.x, mol.y); mol.src.x = px; mol.src.y = py; mol.src.vx = mol.src.vy = 0; } // атом прошлого уровня гаснет там же
     }
     if (act) this.magnet(dt);
+    if (live && this.doneAt === null && !G.prev) this.tickRad(dt); // радикал липнет раньше, чем толчея его оттолкнёт
     this.collide();
     if (this.ignite >= 0) this.ignite += dt; // вспышка коллапса — и на ленте перехода, когда уровень уже уходит (урок 135)
     if (!live) return; // дальше — только у идущего уровня: на переходе часы и события стоят
+    if (!G.prev) { this.tickChapter(); this.tickExam(dt); }
     // неустойчивое распадается: у каждого куска свой срок (обрезок не бессмертен, ставшее устойчивым срок теряет), в руке срок
     // идёт вдвое медленнее — успеть разорвать лишнее (REVIEW_NEON_6 «Молекулы» №7, урок 141)
     for (const mol of this.m.slice()) {
@@ -885,7 +932,7 @@ const Mols = {
       if ((this.st.bonds > 0 || this.clock > 30) && !Spot.had('Облако сжимается')) { // по событию, а не на 8-й секунде до первой связи («Молекулы» №8)
         this.spot({ x: P.x, y: P.y, R: 20 }, 'Облако сжимается', 'скоро оно станет звездой. Не успеешь, бонуса не будет, но собранное останется тебе'); /* срок не в тексте: кадр мог ждать (урок 127) */ Spot.show(REST_AT, 'Часы облака', 'полоска тает: столько осталось до звезды. Успей сварить бульон'); }
       if (!this.warned && this.rest() < M_WARN) { this.warned = true; this.float(cam.x, cam.y - 8, `через ${Math.ceil(this.rest())} с облако станет звездой`, [255, 140, 110], 16); Sfx.play('fizzle'); }
-      if (this.steps().every(s => s.d)) this.finish(false);
+      if (this.steps0().every(s => s.d)) this.finish(false);
       else if (this.rest() <= 0) this.finish(true);
     }
     if (this.endWait > 0 && (this.endWait -= dt) <= 0) this.endNow();
@@ -939,6 +986,192 @@ const Mols = {
   // Shift + колесо — поворот взятого шагом (сразу в угол: скорость вращения Q / E обнуляет каждый кадр)
   wheel(dy) { if (this.sl.held && dy) { this.sl.held.a += Math.sign(dy) * .26; this.sl.held.manRot = true; } },
 
+  // ---------- главы и проверки (как у уровней 1–4: общие chapCine, chapPraise, поток проверки core.js Exam) ----------
+  // глава — первого несделанного шага; всё сделано — последняя
+  chapOf() { const cur = this.steps0().find(s => !s.d); return cur && cur.ch || M_CHN; },
+  /** глава-проверка: перед ней свободная игра и экран «Проверка» @param {number} ch */
+  examCh(ch) { return !!M_CH[ch] && !!M_CH[ch].exam; },
+  // часы облака стоят, пока текущий шаг — проверка главы (свободная игра, экран, отсчёт, сама проверка): окно M_LIFE — на дело глав,
+  // а не на проверки (их вместе с отсчётами больше трёх минут)
+  frozen() { const cur = this.steps0().find(s => !s.d); return !!cur && !!cur.ch && this.examCh(cur.ch) && this.doneAt === null; },
+  // Глава приходит по сделанному шагу: похвала, мир живёт BEAT_T с (перед проверкой — EX_FREE с свободной игры), потом лента-пауза
+  tickChapter() {
+    if (this.doneAt !== null || this.exRun || this.banner < .5) return;
+    const ch = this.chapOf(), n0 = Math.floor(this.chap), was = this.chap && Math.floor(ch) > n0 ? `Глава ${n0} «${M_CH[n0].n}»` : '';
+    if (ch > this.chap) chapPraise(this, ch, was);
+    this.chPend = ch > this.chap;
+    if (!Beat.held('chap', ch > this.chap, this.chap === 0 ? 0 : Exam.wait(this, ch))) return;
+    this.chap = ch; this.chapAt = G.T; this.chPend = false;
+    const C = M_CH[ch], n = Math.floor(ch); if (!C) return;
+    Known.add('chap:m' + ch); G.taught.push(learntK('chap:m' + ch));
+    chapCine(n, M_CHN, C.exam ? ` · ${M_CH[n].n}` : '', C, C.exam ?? null, was);
+    if (n >= 2 && !C.exam) this.radCd = Math.min(this.radCd, MR_T[n >= 3 ? 1 : 0] * .5); // радикал вскоре после ленты главы
+  },
+  // проверка главы сейчас: её лента показана и её шаг текущий; иначе 0
+  exNow() {
+    const C = M_CH[this.chap]; if (!C || !C.k || this.exRes[C.k] !== undefined || this.doneAt !== null) return 0;
+    const cur = this.steps0().find(s => !s.d); return cur && cur.ch === this.chap ? this.chap : 0;
+  },
+  /** @param {number} dt */
+  tickExam(dt) {
+    const R = this.exRun, ch = R ? R.ch : this.exNow(), C = M_CH[ch];
+    Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null);
+    if (this.mkOn && !(this.exRun && this.exRun.k === 'mult')) { this.mkOn = false; for (const m of this.m) m.mk = 0; } // метки — только на «Точном ударе»
+  },
+  // что считается и как идёт проверка — всё остальное (отсчёт, плашка, рекорд, экран итога) у core.js Exam
+  /** @param {string} k @returns {ExamSpec} */
+  exSpec(k) {
+    if (k === 'water') return { k, n: 'Вода', lb: 'm.water', T: MX_WAT_T,
+      start: R => { R.cd = 0; this.exFeed(0, R); },
+      tick: (dt, R) => this.exFeed(dt, R),
+      hud: R => [`воды ${R.n}`], pay: R => R.s * MX_WAT_PAY,
+      sum: (R, pay) => `воды рукой ${R.n}: счёт ${R.s}, +${pay} ✦` };
+    if (k === 'mult') return { k, n: 'Точный удар', lb: 'm.mult', T: MX_HIT_T,
+      start: R => { R.cd = 0; this.mkT = 0; this.exFeed(0, R); const o = this.m.find(m => m.mk);
+        if (o) this.spot(o, 'Метка кратности', `метка просит связь: «=» двойную, «≡» тройную.\nБрось тяжёлый атом и тяни до засечки той же кратности.\nВерно подряд, не дольше ${MX_HIT_GAP} с между ними: комбо.\nНе та кратность или отскок: комбо с начала`); },
+      tick: (dt, R) => this.exFeed(dt, R),
+      hud: R => [`точных ${R.n}`, `комбо ×${Exam.mul(R, MX_HIT_GAP, MX_HIT_STEP, MX_HIT_MUL)}`, `счёт ${R.s}`], pay: R => R.s,
+      sum: (R, pay) => `точных ударов ${R.n}, подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
+    return { k, n: 'Заказ', lb: 'm.order', T: MX_ORD_T,
+      start: R => { R.cd = 0; this.ord = []; this.ordFill(); this.exFeed(0, R); },
+      tick: (dt, R) => this.exFeed(dt, R),
+      hud: R => [`заказ: ${this.ord.join(' · ')}`, `выполнено ${R.n}`, `счёт ${R.s}`], pay: R => R.s,
+      sum: (R, pay) => `заказов ${R.n}: счёт ${R.s}, +${pay} ✦` };
+  },
+  // Подвоз на проверке: не хватает в кадре свободных атомов MX_AMMO — один «из глубины» раз в MX_CD с (водород — обычный приток);
+  // на «Точном ударе» ещё меченые атомы: до MX_HIT_MAX, новый раз в MX_HIT_CD с
+  /** @param {number} dt @param {ExamRun} R */
+  exFeed(dt, R) {
+    if (R.k === 'mult' && (this.mkT -= dt) <= 0 && this.m.filter(m => !m.dead && m.mk).length < MX_HIT_MAX) {
+      this.mkT = MX_HIT_CD; const el = pick(['O', 'N', 'C']), a = this.exAtom(el);
+      a.mk = el === 'O' ? 2 : pick([2, 3]); this.mkOn = true;
+    }
+    if ((R.cd -= dt) > 0) return; R.cd = MX_CD;
+    const want = MX_AMMO[R.k] || {}, one = (/** @type {string} */ el) => this.m.filter(m => !m.dead && !m.mk && m.atoms.length === 1 && m.atoms[0].el === el && inRef(m.x, m.y, -8)).length;
+    for (const el in want) if (one(el) < want[el]) { this.exAtom(el); return; }
+  },
+  // атом «из глубины»: в кадре, подальше от других, с кольцом; закон его не трогает M_GIFT с (он — игроку)
+  /** @param {string} el */
+  exAtom(el) {
+    const [rw, rh] = halfView(refZ()), live = this.m.filter(m => !m.dead); let x = cam.x, y = cam.y, bd = -1;
+    for (let k = 0; k < 12; k++) {
+      const px = cam.x + rnd(-rw, rw) * .7, py = cam.y + rnd(-rh, rh) * .7;
+      let d = 99; for (const m of live) d = Math.min(d, Math.hypot(m.x - px, m.y - py) - m.R);
+      if (d > bd) { bd = d; x = px; y = py; }
+    }
+    const a = this.newMol(el, x, y); a.vx = randn() * 2; a.vy = randn() * 2; a.age = 0; a.gift = this.t;
+    fxRing(x, y, 4, mixc(CHEM[el].c, [255, 255, 255], .4), 22, .6);
+    return a;
+  },
+  // «Заказ»: заказов MX_ORD_N, сперва из открытого тобой (не повторяя уже заказанное и только что выполненное)
+  /** @param {string} [no] */
+  ordFill(no = '') {
+    while (this.ord.length < MX_ORD_N) {
+      const pool = MX_ORD.filter(f => !this.ord.includes(f) && f !== no), mine = pool.filter(f => this.found.includes(f));
+      this.ord.push(pick(mine.length && Math.random() < .7 ? mine : pool));
+    }
+  },
+  /** замкнул рукой соединение каталога на проверке: «Вода» — вода, «Заказ» — заказанное @param {any} cp @param {number} x @param {number} y */
+  exGot(cp, x, y) {
+    const R = this.exRun; if (!R) return;
+    if (R.k === 'water' && cp.f === 'H₂O') { R.n++; R.s++; this.float(x, y - 14, `вода · ${R.n}`, [255, 236, 170], 15); }
+    if (R.k === 'order') {
+      const i = this.ord.indexOf(cp.f); if (i < 0) return;
+      const v = Object.keys(cp.c).filter(e => e !== 'H').reduce((a, e) => a + cp.c[e], 0);
+      R.n++; R.s += v; this.ord.splice(i, 1); this.ordFill(cp.f);
+      this.float(x, y - 14, `заказ ${cp.f}: +${v}`, GOLD, 16); fxRing(x, y, 5, GOLD, 30, .6); Sfx.play('star');
+    }
+  },
+  /** связь рукой с меченым атомом на «Точном ударе»: кратность n против меток mks @param {number[]} mks @param {number} n @param {any} o */
+  exMark(mks, n, o) {
+    const R = this.exRun; if (!R || R.k !== 'mult') return;
+    if (mks.includes(n)) {
+      const m = Exam.hit(R, MX_HIT_GAP, MX_HIT_STEP, MX_HIT_MUL);
+      this.float(o.x, o.y - 14, m > 1 ? `+${m} · комбо ×${m}` : '+1', m > 1 ? GOLD : [255, 236, 170], 14 + 2 * m);
+      if (m > 1) { fxRing(o.x, o.y, 5, GOLD, 30, .5); Sfx.play('star'); }
+    } else { Exam.miss(R); this.float(o.x, o.y - 14, `${BOND_SYM[n]} вместо ${BOND_SYM[mks[0]]}: комбо с начала`, [255, 150, 120], 14); }
+  },
+  /** отскок от меченого на «Точном ударе»: комбо с начала (не чаще раза в 0,6 с: касание длится несколько кадров) @param {any} o */
+  exMarkMiss(o) {
+    const R = this.exRun; if (!R || R.k !== 'mult' || this.t - this.mkMissT < .6) return; this.mkMissT = this.t;
+    if (R.c) { Exam.miss(R); this.float(o.x, o.y - 14, 'отскок: комбо с начала', [255, 150, 120], 14); }
+  },
+
+  // ---------- радикалы (с главы 2, чаще с главы 3) ----------
+  // новые не приходят и старые не липнут на проверке, её отсчёте и пока часы стоят перед ней
+  radQuiet() { return !!this.exRun || Exam.counting(this) || this.frozen(); },
+  /** твоя незамкнутая молекула — мишень радикала @param {any} T */
+  radOk(T) { return !T.dead && !T.rad && T.mine && T.atoms.length >= 2 && this.freeSlots(T) > 0 && !T.held && !(T.hand > 0) && T.unst == null; },
+  /** пары атомов [i у T, j у радикала r], связь которых даёт не из каталога (радикал портит, а не достраивает) @param {any} T @param {any} r */
+  radPairs(T, r) {
+    const pa = this.piece(T), pb = this.piece(r), off = pa.el.length, el = [...pa.el, ...pb.el], out = /** @type {number[][]} */ ([]);
+    const b0 = [...pa.b, ...pb.b.map((/** @type {number[]} */ x) => [x[0] + off, x[1] + off, x[2]])];
+    for (let i = 0; i < T.atoms.length; i++) if (this.freeAt(T, i)) for (let j = 0; j < r.atoms.length; j++) if (this.freeAt(r, j)) {
+      const pc = { el, b: [...b0, [i, j + off, 1]] }; if (!COMP.some(c => partOf(c.f, pc))) out.push([i, j]);
+    }
+    return out;
+  },
+  /** радикал из-за края кадра: ·OH или ·CH₃, летит внутрь */
+  mkRad() {
+    const k = pick(MR_KIND), r = rimPos(14, refZ()), h = k === 'OH' ? 1 : 3, X = this.newMol(k === 'OH' ? 'O' : 'C', r.x, r.y);
+    for (let n = 0; n < h; n++) {
+      const s = X.atoms[0].b.findIndex((/** @type {number} */ b) => b < 0), q = X.wp[0], a = this.slotAng(X, 0, s), H = this.newMol('H', q[0] + Math.cos(a) * 9, q[1] + Math.sin(a) * 9);
+      if (!this.merge(X, 0, s, H, 0, 0, null, 1)) H.dead = true;
+    }
+    X.hb = X.ab = 0; for (const a of X.atoms) a.ra = true; X.rad = true; X.radK = k; X.age = 0; X.w = 0; const sp = rnd(4, 7); X.vx = r.nx * sp; X.vy = r.ny * sp; this.st.rad++;
+    return X;
+  },
+  /** @param {number} dt */
+  tickRad(dt) {
+    if (this.chap < 2) return;
+    const lv = this.chap >= 3 ? 1 : 0, quiet = this.radQuiet(), rads = this.m.filter(m => m.rad && !m.dead);
+    if (!quiet && rads.length < MR_MAX[lv] && (this.radCd -= dt) <= 0) { this.radCd = MR_T[lv]; rads.push(this.mkRad()); }
+    for (const r of rads) {
+      if (r.held || r.dead) continue;
+      // из-за края — течение внутрь кадра (тепловая толчея гасит скорость за пару секунд, и радикал стоял бы за рамкой)
+      if (!inRef(r.x, r.y, -25) && !r.radT) { const dx = cam.x - r.x, dy = cam.y - r.y, d = Math.hypot(dx, dy) || 1; r.vx += dx / d * MR_ACC * dt; r.vy += dy / d * MR_ACC * dt; }
+      // понятие — пауза: пока стоп-кадр «Радикал» не показан, радикал плывёт и не охотится
+      if (!Spot.had('Радикал')) { if (r.age > 1 && onScreen(...W2S(r.x, r.y), -30)) this.spot(r, 'Радикал', 'незамкнутый обрывок Вселенной, у него свободная связь.\nОн тянется к твоей недостроенной молекуле\nи липнет без барьера: выйдет не из каталога.\nЗамкни своё быстрее, разорви радикал (зажать на связи)\nили закрой его сам: брось в него атом'); continue; }
+      if (quiet) continue;
+      if ((r.pickT = (r.pickT ?? 0) - dt) <= 0) { // мишень — ближайшая твоя незамкнутая, которую он испортит
+        r.pickT = .4; const T0 = r.radT;
+        r.radT = T0 && this.radOk(T0) && Math.hypot(T0.x - r.x, T0.y - r.y) < MR_SEEK * 1.3 && this.radPairs(T0, r).length ? T0
+          : this.m.filter(T => this.radOk(T) && Math.hypot(T.x - r.x, T.y - r.y) < MR_SEEK).sort((u, v) => Math.hypot(u.x - r.x, u.y - r.y) - Math.hypot(v.x - r.x, v.y - r.y)).find(T => this.radPairs(T, r).length) || null;
+        r.radP = r.radT ? this.radPairs(r.radT, r) : null;
+      }
+      const T = r.radT; if (!T || !this.radOk(T)) continue;
+      // тянется не к середине мишени, а к её свободной связи: заходит по её направлению и поворачивается своей свободной навстречу
+      // (иначе бился о водороды мишени и отскакивал)
+      const pr = r.radP && r.radP.find((/** @type {number[]} */ q) => T.atoms[q[0]] && this.freeAt(T, q[0]) && r.atoms[q[1]] && this.freeAt(r, q[1])); if (!pr) { r.pickT = 0; continue; }
+      const [i, j] = pr, si = T.atoms[i].b.findIndex((/** @type {number} */ b) => b < 0), sj = r.atoms[j].b.findIndex((/** @type {number} */ b) => b < 0);
+      const th = this.slotAng(T, i, si), L = (CHEM[T.atoms[i].el].r + CHEM[r.atoms[j].el].r) * .85, p = T.wp[i], q = r.wp[j];
+      const gap = Math.hypot(q[0] - p[0] - Math.cos(th) * L, q[1] - p[1] - Math.sin(th) * L), ax = L + clamp(gap - 6, 0, 30); // издалека — к точке на оси связи
+      const gx = p[0] + Math.cos(th) * ax - (q[0] - r.x), gy = p[1] + Math.sin(th) * ax - (q[1] - r.y);
+      const dx = gx - r.x, dy = gy - r.y, d = Math.hypot(dx, dy) || 1;
+      r.vx += dx / d * MR_ACC * dt; r.vy += dy / d * MR_ACC * dt;
+      const ux = r.vx - T.vx, uy = r.vy - T.vy, u = Math.hypot(ux, uy), um = Math.min(MR_V, 1.5 + d * 1.2); if (u > um) { r.vx = T.vx + ux / u * um; r.vy = T.vy + uy / u * um; }
+      r.w = 0; r.a += angDiff(th + Math.PI, this.slotAng(r, j, sj)) * Math.min(1, 3 * dt); r.wp = r.atoms.map((/** @type {any} */ _, /** @type {number} */ k) => this.wpos(r, k));
+      this.radStick(r, T);
+    }
+  },
+  /** коснулся мишени — липнет: без барьера и угла, свободной связью к свободной, туда, где выйдет не из каталога @param {any} r @param {any} T */
+  radStick(r, T) {
+    if (Math.hypot(T.x - r.x, T.y - r.y) > T.R + r.R + 4) return false;
+    for (const [i, j] of this.radPairs(T, r)) {
+      const p = T.wp[i], q = r.wp[j], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d > CHEM[T.atoms[i].el].r + CHEM[r.atoms[j].el].r + 4) continue;
+      const th = Math.atan2(q[1] - p[1], q[0] - p[0]), si = this.bestSlot(T, i, th, Math.PI + .01), sj = this.bestSlot(r, j, th + Math.PI, Math.PI + .01);
+      if (si < 0 || sj < 0) continue;
+      const k = r.radK, mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+      if (!this.merge(T, i, si, r, j, sj, 'rad', 1)) continue;
+      const h = T.dead ? r : T; h.mine = true; this.st.radHit++;
+      fxRing(mx, my, 4, [200, 130, 255], 26, .6); Sfx.play('fizzle');
+      this.float(mx, my + 14, `радикал ·${k} прилип: не из каталога`, [205, 160, 255], 14);
+      return true;
+    }
+    return false;
+  },
+
   // ---------- исследование ----------
   bal() { return Math.floor(this.kn - this.spent); },
   // порядок лавки: чего ждёт финал (HPO₃, H₂S), потом открытое последним, водород в конце. В порядке каталога CH₃OH, CO₂,
@@ -968,19 +1201,26 @@ const Mols = {
   },
 
   // ---------- задание ----------
-  steps() {
-    const touch = isTouch(), fd = this.found;
+  // глава сделана, впереди проверка, а её экран ещё не показан: шаг «Свободный полёт» (core.js Exam.free, урок 193)
+  steps() { return Exam.free(this, this.steps0(), ch => M_CH[ch].n); },
+  // Шаги по главам (ch): 1 связь и вода, 1.5 «Вода»; 2 кратные O₂ и N₂, 2.5 «Точный удар»; 3 каркас и законы, 3.5 «Заказ»; 4 бульон
+  steps0() {
+    const touch = isTouch(), fd = this.found, X = this.exRes || {}, R = this.exRun;
     return [
-      { t: 'Связать два атома', h: 'оттянуть атом, отпустить в другой', s: 'первая связь', d: this.st.bonds > 0 },
-      { t: 'Собрать воду', h: 'кислороду нужны два водорода', s: 'вода H₂O', d: fd.includes('H₂O') },
-      { t: 'Открыть 4 соединения', h: 'аммиак NH₃, метан CH₄, перекись H₂O₂…', items: fd.slice(0, 6).map(f => [f, true]), p: [Math.min(fd.length, 4), 4], s: '4 соединения', d: fd.length >= 4 },
-      { pr: this.st.bonds, t: 'Сцепить углерод с C, O или N', h: 'например CH₃OH или C₂H₆; тяжёлые атомы бросай сильнее', s: 'органика', d: ORGANIC.some(f => fd.includes(f)) },
-      { t: 'Сформировать законы', h: `${touch ? 'в лавке' : 'клавиши 1–4'}: «Синтез …»`, p: [Math.min(this.res.size, 2), 2], s: 'законы сформированы', d: this.res.size >= 2 },
+      { t: 'Связать два атома', h: 'оттянуть атом, отпустить в другой', s: 'первая связь', d: this.st.bonds > 0, ch: 1 },
+      { t: 'Собрать воду', h: 'кислороду нужны два водорода', s: 'вода H₂O', d: fd.includes('H₂O'), ch: 1 },
+      { t: `Вода: собрать как можно больше воды за ${MX_WAT_T} с`, h: 'бросай водород в кислород и в OH: каждая вода, замкнутая рукой, даёт очко', s: `«Вода»: счёт ${X.water ?? 0}`, d: X.water !== undefined, ch: 1.5, wait: true },
+      { t: 'Двойная связь: кислород O₂', h: 'брось кислород в кислород сильнее: тяни до второй засечки', s: 'кислород O=O', d: fd.includes('O₂'), ch: 2 },
+      { t: 'Тройная связь: азот N₂', h: 'брось азот в азот изо всех сил: тяни до третьей засечки', s: 'азот N≡N', d: fd.includes('N₂'), ch: 2 },
+      { t: `Точный удар: кратность по метке за ${MX_HIT_T} с`, h: 'у метки «=» нужна двойная связь, у «≡» тройная. Брось в меченый тяжёлый атом и тяни до своей засечки', s: `«Точный удар»: счёт ${X.mult ?? 0}`, d: X.mult !== undefined, ch: 2.5, wait: true },
+      { pr: this.st.bonds, t: 'Сцепить углерод с C, O или N', h: 'например CH₃OH или C₂H₆; тяжёлые атомы бросай сильнее', s: 'органика', d: ORGANIC.some(f => fd.includes(f)), ch: 3 },
+      { t: 'Сформировать законы', h: `${touch ? 'в лавке' : 'клавиши 1–4'}: «Синтез …»`, p: [Math.min(this.res.size, 2), 2], s: 'законы сформированы', d: this.res.size >= 2, ch: 3 },
+      { t: R && R.k === 'order' ? `Заказ: ${this.ord.join(' · ')}` : `Заказ: собрать заказанное за ${MX_ORD_T} с`, h: 'собирай рукой то, что заказано: очко за каждый тяжёлый атом. Выполнил заказ, и придёт новый', s: `«Заказ»: счёт ${X.order ?? 0}`, d: X.order !== undefined, ch: 3.5, wait: true },
       // один финал: бульон из десяти, а в нём фосфат и сера (автор 02.12: «сливай 6 и 7», урок 146)
       { k: 'Первичный бульон', pr: Math.min(this.st.soup, M_SOUP) + Math.min(this.inSoup(PHOS), M_PHOS) + Math.min(this.inSoup(SULF), M_SULF), t: `Первичный бульон · ценность ${this.st.soupV}`,
         h: `${G.W < 640 ? '' : `подойдёт любая молекула, кроме H₂: до ${M_SOUP_UNI} сварят законы, остальное собери сам. `}HPO₃: к фосфору два O двойной связью (бросай сильнее) и O с H. H₂S: к сере два H`,
         items: [[`любых ${Math.min(this.st.soup, M_SOUP)}/${M_SOUP}`, this.st.soup >= M_SOUP], [`${PHOS} ${Math.min(this.inSoup(PHOS), M_PHOS)}/${M_PHOS}`, this.inSoup(PHOS) >= M_PHOS], [`${SULF} ${Math.min(this.inSoup(SULF), M_SULF)}/${M_SULF}`, this.inSoup(SULF) >= M_SULF]],
-        p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP && this.inSoup(PHOS) >= M_PHOS && this.inSoup(SULF) >= M_SULF },
+        p: [Math.min(this.st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: this.st.soup >= M_SOUP && this.inSoup(PHOS) >= M_PHOS && this.inSoup(SULF) >= M_SULF, ch: 4 },
     ];
   },
   /** сколько соединений f в бульоне @param {string} f */
@@ -998,9 +1238,10 @@ const Mols = {
     ];
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 10, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
-  tally() { return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['собрано рогаткой', this.st.hand], ['собрано Вселенной', this.st.auto], [`бульон ${this.st.soup} / ${M_SOUP}${this.st.soupStar ? ` · из твоих звёзд ${this.st.soupStar}` : ''}`, '+' + this.st.soupV, 'tb']], auto: [this.st.auto, this.st.auto + this.st.hand], stars: this.stars,
+  tally() { return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['собрано рогаткой', this.st.hand], ['собрано Вселенной', this.st.auto], ['проверки: вода · точный удар · заказ', ['water', 'mult', 'order'].map(k => this.exRes[k] ?? 'нет').join(' · ')], ...(this.st.rad ? [['радикалов: прилипло · разорвано', `${this.st.radHit} · ${this.st.radCut}`]] : []), [`бульон ${this.st.soup} / ${M_SOUP}${this.st.soupStar ? ` · из твоих звёзд ${this.st.soupStar}` : ''}`, '+' + this.st.soupV, 'tb']], auto: [this.st.auto, this.st.auto + this.st.hand], stars: this.stars,
     ...(this.art ? { svg: soupSvg(this.soupList, true), foot: this.endText(true), rec: this.art.rec } : {}) }; },
-  cheat() { this.cheated = true; for (const x of [...COMP.slice(0, 4), COMP_BY[ckey({ C: 1, H: 4, O: 1 })]]) if (!this.found.includes(x.f)) this.found.push(x.f); this.st.bonds++; this.res.add('H₂O'); this.res.add('H₂'); this.st.auto = this.st.soup = 10;
+  cheat() { this.cheated = true; for (const x of [...COMP.slice(0, 4), COMP_BY[ckey({ C: 1, H: 4, O: 1 })], COMP_BY[ckey({ O: 2 })], COMP_BY[ckey({ N: 2 })]]) if (!this.found.includes(x.f)) this.found.push(x.f);
+    for (const k of ['water', 'mult', 'order']) this.exRes[k] ??= 0; this.exRun = null; this.exCh = 0; this.st.bonds++; this.res.add('H₂O'); this.res.add('H₂'); this.st.auto = this.st.soup = 10;
     for (const f of [PHOS, PHOS, SULF]) this.soupList.push({ f, n: COMP.find(x => x.f === f)?.n || f, v: 0, src: 'hand', star: false }); },
 
   // ---------- рисование ----------
@@ -1034,9 +1275,17 @@ const Mols = {
       }
       if (r > 9) label(at.el, sx, sy, Math.max(9, r * .5), at.el === 'H' || at.el === 'S' ? [40, 40, 50] : [255, 255, 255], .85 * a);
     });
-    if (sat) label(this.tag(mol), cx, cy - mol.R * z - 8, 11, [190, 235, 210], .75 * a, 700);
+    if (sat) { const bad = !this.known(mol) && mol.atoms.some((/** @type {any} */ q) => q.ra); label(this.tag(mol) + (bad ? ' · испорчено' : ''), cx, cy - mol.R * z - 8, 11, bad ? [205, 160, 255] : [190, 235, 210], .75 * a, 700); }
     if (mol.unst != null) arc(cx, cy, mol.R * z + 9, -Math.PI / 2, -Math.PI / 2 + TAU * clamp((mol.unst - this.t) / M_UNST, 0, 1), [255, 140, 110], .85 * a, 2.5); // сколько ещё продержится (урок 141)
     if (mol.held) ring(cx, cy, mol.R * z + 6, GOLD, .9 * al, 2);
+    if (mol.mk) { // «Точный удар»: метка кратности над атомом
+      ring(cx, cy, mol.R * z + 5 + 2 * Math.sin(G.T * 5), GOLD, .75 * a, 2);
+      label(BOND_SYM[mol.mk], cx, cy - mol.R * z - 13, 22, GOLD, a, 900);
+    }
+    if (mol.rad) { // радикал: сиреневое кольцо и имя с точкой (свободная связь)
+      ring(cx, cy, mol.R * z + 4 + 1.5 * Math.sin(G.T * 6), [200, 130, 255], .7 * a, 1.6, [4, 4]);
+      label(`·${mol.radK}`, cx, cy - mol.R * z - 9, 12, [215, 170, 255], .9 * a, 800);
+    }
   },
   draw(al) {
     const z = cam.z;
@@ -1044,6 +1293,10 @@ const Mols = {
     if (this.ignite >= 0) { // облако сжалось: в центре зажглась звезда, её свет заливает бульон
       const [sx, sy] = W2S(this.igAt[0], this.igAt[1]), u = Math.min(1, this.ignite / 2.5);
       glow(sx, sy, (40 + 260 * u) * Math.max(.6, z / 3), [255, 240, 210], .55 * u * al); ball(sx, sy, 6 + 10 * u, [255, 250, 235], .9 * u * al);
+    }
+    for (const r of this.m) if (r.rad && !r.dead && r.radT && !r.radT.dead && Spot.had('Радикал') && !this.radQuiet()) { // радикал тянется к твоей
+      const [x1, y1] = W2S(r.x, r.y), [x2, y2] = W2S(r.radT.x, r.radT.y);
+      ctx.setLineDash([3, 6]); line(x1, y1, x2, y2, [200, 130, 255], .45 * al, 1.2); ctx.setLineDash([]);
     }
     for (const h of this.hints) {
       const [x1, y1] = W2S(h[0], h[1]), [x2, y2] = W2S(h[2], h[3]);
@@ -1106,14 +1359,17 @@ const Mols = {
       ctx.fillStyle = rgb([4, 10, 22], (.12 + .3 * (1 - k)) * al); ctx.fill('evenodd');
       ring(G.W / 2, G.H / 2, R, c, (.2 + .2 * (1 - k)) * al, 1.5, [6, 8]);
     }
-    if (!G.prev) { hudTask(al, this.tk, 'УРОВЕНЬ 6', this.steps(), this.stars, 'Первичный бульон готов'); this.drawCount(al); }
+    if (!G.prev) { hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${M_CHN}`, this.steps(), this.stars, 'Первичный бульон готов'); this.drawCount(al); }
+    // проверка главы: отсчёт и плашка времени и счёта посреди кадра (core.js Exam)
+    const EC = M_CH[this.exRun ? this.exRun.ch : this.exCh];
+    if (EC && EC.k && !G.prev && !Spot.on && !Cine.stop) Exam.draw(this, Exam.hud(this, this.exSpec(EC.k)), EC.n, G.W / 2, G.H / 2, 70, Math.max(G.H * .2, (G.taskY || 150) + 28));
     // стрелки у края — к свободным тяжёлым атомам рядом за кадром (C, N, O, P, S): их не видно, а шагу они нужны (урок 129)
     if (!G.prev && this.doneAt === null) edgeArrows(this.m.filter(m => !m.dead && m.atoms.length === 1 && m.atoms[0].el !== 'H' && m.atoms[0].el !== 'He' && inRef(m.x, m.y, 20)).map(m => [m.x, m.y, m.atoms[0].el, /** @type {RGB} */ (mixc(CHEM[m.atoms[0].el].c, [255, 255, 255], .35))]), 3);
     // облако сжимается: сколько осталось (последние M_WARN с — красным, мигает) — над лавкой, как срок звезды
     if (this.doneAt === null && !G.prev) {
-      const r = Math.max(0, this.rest()), hot = r < M_WARN, y = aboveShop() - 6, w = Math.min(240, G.W * .5), f = clamp(r / this.life, 0, 1);
-      const c = hot ? [255, 140, 110] : [150, 205, 255], a = al * (r < 10 ? .6 + .4 * Math.sin(G.T * 8) : 1);
-      label(`облако сожмётся в звезду через ${fmtClock(r)}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
+      const r = Math.max(0, this.rest()), fz = this.frozen(), hot = r < M_WARN && !fz, y = aboveShop() - 6, w = Math.min(240, G.W * .5), f = clamp(r / this.life, 0, 1);
+      const c = hot ? [255, 140, 110] : [150, 205, 255], a = al * (r < 10 && !fz ? .6 + .4 * Math.sin(G.T * 8) : 1);
+      label(fz ? `проверка: часы облака стоят · ${fmtClock(r)}` : `облако сожмётся в звезду через ${fmtClock(r)}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
       ctx.fillStyle = rgb(c, .85 * a); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * f, 4);
     }
