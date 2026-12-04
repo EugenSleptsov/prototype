@@ -405,6 +405,9 @@ const Stars = {
     for (let k = 0; k < 12; k++) {
       const a = Math.random() * TAU, d = m * rnd(.45, .7), x = cam.x + Math.cos(a) * d, y = cam.y + Math.sin(a) * d;
       if (mouse.has && Math.hypot(x - mx, y - my) < ST_RIV_R + 1) continue;
+      // не под карточкой задания: соседка и её дуга видны целиком (проход дирижёра v350, урок 220)
+      const tr = G.taskRect, [sx, sy] = W2S(x, y), pad = (ST_NEAR * cam.z + 30);
+      if (tr && sx > tr[0] - pad && sx < tr[0] + tr[2] + pad && sy > tr[1] - pad && sy < tr[1] + tr[3] + pad) continue;
       const s = this.gas.reduce((n, g) => n + +(!g.m && Math.hypot(g.x - x, g.y - y) < ST_RIV_R), 0);
       if (s > bs) { bs = s; best = { x, y }; }
     }

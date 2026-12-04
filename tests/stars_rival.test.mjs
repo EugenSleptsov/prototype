@@ -97,3 +97,13 @@ test('соперник: на проверке не мешает — на «Ко�
   h.ev('G.stage.tickRival(1, null)');
   assert.equal(h.ev('G.stage.riv.p'), .5, 'идёт проверка — соседка стоит');
 });
+
+test('урок 220: соседняя звезда встаёт не под карточкой задания', () => {
+  const g = toStars();
+  g.ev('G.taskRect = [0, 0, innerWidth, innerHeight / 2]');
+  const r = JSON.parse(g.ev(`JSON.stringify(Array.from({ length: 40 }, () => { const a = G.stage.rivAt(); return a ? W2S(a.x, a.y)[1] : null; }))`));
+  const ys = r.filter(y => y !== null);
+  assert.ok(ys.length > 0, 'место нашлось');
+  const lim = g.ev('innerHeight / 2 + ST_NEAR * cam.z + 30');
+  assert.ok(ys.every(y => y >= lim), 'все места ниже карточки: ' + ys.map(Math.round));
+});
