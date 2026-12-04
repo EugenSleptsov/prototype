@@ -120,7 +120,7 @@ export function loadGame({ seed = 1, touch = false, storage = {}, last = '', had
 // Стандартные заготовки для тестов уровня частиц
 export const PREP = {
   // старт забега: «Начать», пустота, первое нажатие (жесты уже освоены — школы жестов нет, нажатие — сразу толчок поля)
-  start: `Known.add('gest:school'); G.gest = false; document.getElementById('go').onclick(); __step(110); mouse.clicked = true; mouse.down = true; __step(1); mouse.down = false;`,
+  start: `Known.add('gest:school'); G.gest = false; document.getElementById('go').onclick(); Known.add('spot:Мягкий и жёсткий свет'); Known.add('spot:Во Вселенной'); __step(110); mouse.clicked = true; mouse.down = true; __step(1); mouse.down = false;`,
   // раскачка рогаткой до вспышки (maxA — какой размах держать: от него разогрев и классы света): шарик затих на краю
   // хода (или лежит на дне) и размах ниже 0,8·maxA — поймать, оттянуть наружу ровно на столько, чтобы долетел до maxA (по прицелу), отпустить
   pump: (maxA = .9, secs = 40) => `(() => { const S = G.stage, I = S.inf;

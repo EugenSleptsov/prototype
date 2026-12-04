@@ -290,9 +290,9 @@ const sling = (g, k) => { g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.d
 const passSling = g => {
   for (let t = 0; t < 60 * 40 && g.ev(`!!G.stage.school && G.stage.school.i === SCH_I('sling')`); t++) {
     const B = sch(g, '(B => ({ u: B.u, v: B.v, A: B.A, out: B.out }))(G.stage.school.bw)'), sp = g.ev('G.stage.school.sp');
-    if (!g.ev('G.stage.school.done') && !B.out && (B.A < .02 || Math.abs(B.v) < .3 && Math.abs(B.u) > .5)) {
+    if (!g.ev('G.stage.school.done') && !B.out && (B.A < .02 || Math.abs(B.v) < .3 && Math.abs(B.u) > .5 || sp === 3 && B.A < .25 && Math.abs(B.v) < .3)) { // поиграть: качание стихло — новый бросок (урок 191)
       if (sp === 0) sling(g, .15);
-      else if (sp === 3) sling(g, B.u < 0 ? .5 : -.5); // поиграть: качать, пока качание не родит SCH_PH фотонов (урок 187)
+      else if (sp === 3) sling(g, B.u < 0 ? .5 : -.5); // поиграть: качать, SCH_THR бросков со светом (уроки 187, 191)
       else if (sp === 2) sling(g, 1);
       else {
         g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);

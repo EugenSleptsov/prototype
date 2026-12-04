@@ -18,18 +18,19 @@ function inZone(L = 40) {
   return g;
 }
 
-test('«Частицы»: возмущение остужает источник на PERT_COOL с; поле полно — источник молчит и ⚡ не берёт', () => {
+test('«Частицы»: возмущение остужает источник на PERT_COOL с; поле полно — клик игрока всё равно отвечает (урок 191)', () => {
   const g = inZone();
   g.ev('G.stage.snapshot()');
   assert.equal(g.ev('__z.L'), 40 - g.ev('PERT_COOL'), 'источник остыл на PERT_COOL');
   assert.equal(g.ev('G.stage.en'), 4);
   g.ev('G.stage.shotCd = 0; G.stage.qFull = () => true; G.stage.snapshot()');
-  assert.equal(g.ev('G.stage.perts.length'), 1, 'второе возмущение не пошло');
-  assert.equal(g.ev('G.stage.en'), 4, '⚡ не списана');
-  assert.equal(g.ev('__z.L'), 40 - g.ev('PERT_COOL'));
+  assert.equal(g.ev('G.stage.perts.length'), 2, 'второе возмущение пошло: «источник молчит» — ошибка, которой быть не должно');
+  assert.equal(g.ev('G.stage.en'), 3, '⚡ списана');
+  assert.equal(g.ev('__z.L'), 40 - 2 * g.ev('PERT_COOL'), 'и источник истощается дальше');
+  assert.ok(g.ev('G.stage.hzLeft(__z)') < 1, 'запас виден: доля жизни меньше 1');
 });
 
-test('«Частицы»: клики стоя в одном источнике — не больше 12 возмущений, потом он гаснет', () => {
+test('«Частицы»: клики стоя в одном источнике — не больше 14 возмущений, потом он гаснет', () => {
   const g = inZone();
   const n = g.ev(`(() => { const S = G.stage; let n = 0;
     for (let i = 0; i < 20 * 60; i++) { if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip(); S.en = 9;
@@ -37,7 +38,7 @@ test('«Частицы»: клики стоя в одном источнике �
       update(1 / 60); }
     return n; })()`);
   // 30 с жизни / PERT_COOL ≈ 8, и в последние 3 с угасания ещё несколько; стоя без остывания было бы 20 / 0,3 ≈ 66
-  assert.ok(n <= 12, `возмущений ${n}`);
+  assert.ok(n <= 14, `возмущений ${n}`); // клик отвечает и при полном поле (урок 191): на одно-два больше
   assert.equal(g.ev('G.stage.hz.includes(__z)'), false, 'источник остыл');
 });
 

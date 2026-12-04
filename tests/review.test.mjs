@@ -193,12 +193,12 @@ test('кванты: в кадре не остывают — за улетающ�
   assert.ok(r.born <= 0, `мир полон — область не добавила квантов (${r.born})`);
 });
 
-test('слева одна панель: пока меряешь свет — «Поймано γ», измерил — «Во Вселенной» на её месте', () => {
+test('слева одна панель: пока меряешь свет — пусто («Поймано γ» убран, урок 191), измерил — «Во Вселенной»', () => {
   const g = loadGame({ seed: 3 }); g.ev(PREP.start); g.ev(PREP.pump()); g.step(60 * 4); // свет регистрируется через BEAT_T с (урок 96)
   const drawn = () => g.ev(`(() => { const L = []; const f = ctx.fillText; ctx.fillText = (t, ...a) => { L.push(String(t)); return f.call(ctx, t, ...a); };
     try { G.stage.drawCaught(1); G.stage.drawMeter(1); } finally { ctx.fillText = f; } return L.join('|'); })()`);
   assert.equal(g.ev('G.stage.caughtOn()'), true, 'свет ещё не измерен');
-  assert.match(drawn(), /ПОЙМАНО γ/); assert.doesNotMatch(drawn(), /ВО ВСЕЛЕННОЙ/);
+  assert.doesNotMatch(drawn(), /ПОЙМАНО γ/, 'трекер выключен (урок 191)'); assert.doesNotMatch(drawn(), /ВО ВСЕЛЕННОЙ/);
   g.ev(`for (const c of G.stage.madeCls()) G.stage.measure(c)`);
   assert.doesNotMatch(drawn(), /ПОЙМАНО γ/); assert.match(drawn(), /ВО ВСЕЛЕННОЙ/);
 });

@@ -212,7 +212,7 @@ interface Track {
 interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: number }
 interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */
-interface HotZone { x: number; y: number; r: number; t: number; L: number; em?: number }
+interface HotZone { x: number; y: number; r: number; t: number; L: number; em?: number; /** первая жизнь: доля остатка — кольцом (урок 191) */ L0?: number }
 interface Ripple { x: number; y: number; t: number }
 /** возмущение в источнике (урок 108): зона, вид квантов отклика, точка клика, возраст */
 interface Pert { z: HotZone; sp: string; x: number; y: number; t: number; done?: boolean }
@@ -232,7 +232,7 @@ interface FieldBlob { x: number; y: number; vx: number; vy: number; ph: number; 
 interface School { i: number; t: number; /** время сцены */ st: number; idle: number; n: number; fl: FieldBlob[]; press: boolean; hold: number; at: number; ang: number; cap: FieldBlob[] | null; lv: number; done: number; re: number; miss: number;
   /** бросков рогатки в сцене */ thr: number; /** разжал: сколько ещё сгустки летят, пока не потянутся обратно */ back: number; /** время сцены, раньше которого стоп-кадр не встанет (надписи стихнут) */ qt: number; /** чаша «Рогатки» */ bw: Bowl | null;
   /** снятые виды каскада */ got: string[]; /** часть «Рогатки»: 0 слегка, 1 до края, 2 перетянуть, 3 вывалился */ sp: number; /** первый разворот после броска */ top1: boolean; /** таймер: новый каскад, ожидание стоп-кадра */ cw: number; /** сцена ждёт свой стоп-кадр */ wait: boolean;
-  /** урок 187: квадрат снят (глюон), стоп-кадр следа показан, фотонов «Рогатки», стоп-кадр света показан; sp 3 — играет */ sqG?: boolean; vtx1?: boolean; ph?: number; ph1?: boolean }
+  /** урок 187: квадрат снят (глюон), стоп-кадр следа показан, фотонов «Рогатки», стоп-кадр света показан; sp 3 — играет */ sqG?: boolean; vtx1?: boolean; ph?: number; ph1?: boolean; /** урок 191: бросков со светом в «Рогатке», этот бросок уже засчитан */ pt?: number; ptc?: boolean }
 interface CoachPick { kind: string; o?: Q; o2?: Q; el?: HTMLElement }
 interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2?: Q | null; el?: HTMLElement | null }
 /** Освоенные жесты (подсказки гаснут) */

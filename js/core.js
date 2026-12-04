@@ -9,7 +9,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   /** электроны кузницы «Частиц» (распады μ, τ) — ждут «Атомов»; снимаются на выходе из «Частиц», лежат в сохранении */
   eRes: 0,
   /** низ панели задания и когда она рисовалась (заголовки встают ниже) */
-  taskY: 0, taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
+  taskY: 0, taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskBar: /** @type {[number, number, number] | null} */ (null), taskCard: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
   /** вся панель задания на экране [x, y, w, h], когда рисовалась (performance.now) и что в ней: курсор над ней карту не ведёт, клик — taskCard */
   taskRect: /** @type {[number, number, number, number] | null} */ (null), taskRectAt: 0, taskCur: /** @type {{ kicker: string, steps: Step[], stars: Star[], i: number, after?: string } | null} */ (null),
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
@@ -405,6 +405,20 @@ const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - Math
 const REST_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2, aboveShop() - 2, Math.min(140, G.W * .3)] });
 // карточка текущего шага (hudTask): цель стоп-кадра, когда тело, о котором он, за экраном (REVIEW_FABLE_5, «Ядра» №6)
 const TASK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => G.taskBox || [G.W / 2, 120, 80] });
+// полоска шагов в шапке карточки (hudTask): цель стоп-кадра «Шаги задания»
+const TASK_BAR_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => G.taskBar || [G.W / 2, TASK_Y + 8, 50] });
+// вся карточка шага целиком (пятно по её диагонали): цель стоп-кадра «Задание»
+const TASK_CARD_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => G.taskCard || [G.W / 2, 120, 180] });
+// карточка задания — что это и зачем, раз за жизнь имени: перед первым жестом школы, а пропустил школу — в начале уровня
+// (автор 04.12: «верхний блок с заданиями надо бы объяснить до игры», урок 191). Два понятия — два кадра: шаг и путь шагов
+const TASK_SPOT = {
+  card: () => /** @type {[string, string]} */ (['Задание', 'здесь всегда то, что сделать сейчас: один шаг.\nСтрока под ним подсказывает, как.\n' +
+    'Сделал: вспыхнет ✓ и встанет следующий шаг.\n' + (isTouch() ? 'Коснись карточки' : 'Кликни по карточке') + ': там всё о шаге.']),
+  bar: /** @type {[string, string]} */ (['Шаги задания', 'это весь путь: номер шага и метки всех шагов.\nЗолотая метка: шаг сейчас, зелёные: сделанные.\n' +
+    'Сделаешь все: откроется следующее,\nновая глава, а за главами новый уровень.'])
+};
+/** @param {(() => boolean) | null} [ok] */
+function taskSpots(ok = null) { Spot.show(TASK_CARD_AT, ...TASK_SPOT.card(), 0, ok); Spot.show(TASK_BAR_AT, ...TASK_SPOT.bar, 0, ok); }
 /** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null }} SpotItem */
 const Spot = {
   on: false, t: 0,
@@ -587,6 +601,7 @@ function noFunds(at, cost, bal) {
 // Счётчика на экране нет (пролог, тесты без отрисовки) — ничего не летит, баланс сразу верный.
 /** @typedef {{ x: number, y: number, cx: number, cy: number, t: number, d: number, v: number }} Spark */
 const FLY_C = /** @type {RGB} */ ([255, 215, 110]);
+const FLY_TAIL = 8; // звеньев следа летящей ✦: хвост гнётся по дуге (урок 191)
 const Fly = {
   /** @type {Spark[]} */ q: [],
   /** @type {Stage | null} */ of: null,
@@ -629,9 +644,15 @@ const Fly = {
     for (const f of this.q) {
       if (f.t < 0) continue;
       const k = smooth(0, 1, f.t / f.d), u = 1 - k, x = u * u * f.x + 2 * u * k * f.cx + k * k * this.tx, y = u * u * f.y + 2 * u * k * f.cy + k * k * this.ty;
-      const a = smooth(0, .12, f.t / f.d), k0 = smooth(0, 1, Math.max(0, f.t / f.d - .07)), u0 = 1 - k0;
-      const x0 = u0 * u0 * f.x + 2 * u0 * k0 * f.cx + k0 * k0 * this.tx, y0 = u0 * u0 * f.y + 2 * u0 * k0 * f.cy + k0 * k0 * this.ty;
-      line(x0, y0, x, y, FLY_C, .55 * a, 4); // крупнее и со следом (игрок 03.12, урок 174: «чтобы прямо заметил, что собирает»)
+      // след — по самой дуге, тоньше и тусклее к хвосту (урок 174: «чтобы прямо заметил, что собирает»). Раньше — один прямой
+      // отрезок: хвост не гнулся за дугой, «будто летят не частицы, а стрелы с поворотом» (автор 04.12, урок 191)
+      const a = smooth(0, .12, f.t / f.d), at = (/** @type {number} */ s) => { const q = smooth(0, 1, Math.max(0, f.t / f.d - s)), w = 1 - q;
+        return [w * w * f.x + 2 * w * q * f.cx + q * q * this.tx, w * w * f.y + 2 * w * q * f.cy + q * q * this.ty]; };
+      let [px, py] = [x, y];
+      for (let j = 1; j <= FLY_TAIL; j++) {
+        const [qx, qy] = at(j * .16 / FLY_TAIL), e = 1 - (j - 1) / FLY_TAIL;
+        line(px, py, qx, qy, FLY_C, .55 * a * e, 1 + 3.5 * e); px = qx; py = qy;
+      }
       glow(x, y, 20, FLY_C, .45 * a);
       label('✦', x, y, 26 - 6 * k, FLY_C, a, 800);
     }
@@ -723,7 +744,9 @@ function edgeArrows(pts, n, sc = 1) {
 // в тексте получает метку [μ]; на холсте её рисует labelR плашкой, в разметке — symHtml тем же значком, что в кодексе
 const SYM_N = /** @type {[string, string, string][]} */ ([['антимюон', 'μ⁺', 'lepton'], ['антитау', 'τ⁺', 'lepton'], ['мюон', 'μ', 'lepton'], ['тау(?:-лептон)?', 'τ', 'lepton'], ['электрон', 'e⁻', 'lepton'], ['позитрон', 'e⁺', 'lepton'],
   ['фотон', 'γ', 'boson'], ['глюон', 'g', 'boson'], ['бозон[а-я]* Хиггса', 'H', 'boson']]).map(([n, s, c]) => /** @type {[RegExp, string, string]} */ ([new RegExp(`(^|[^а-яёА-ЯЁ])(${n}(?:ами|ами|ов|ом|ам|ах|ы|а|у|е)?)(?![а-яёА-ЯЁ-])( ${s.charAt(0)}[⁻⁺]?(?![a-zA-Zа-яё]))?`, 'i'), s, c]));
-const SYM_K = /** @type {Record<string, string>} */ (Object.fromEntries(SYM_N.map(([, s, c]) => [s, c])));
+// кварки и антикварки по символу: «[u]» в тексте — плашка кварка (автор 04.12: «пропущены иконки для кварков u и ū», урок 191)
+const SYM_Q = 'udscbt'.split('').flatMap(q => [q, q + '̄']).map(q => q.normalize('NFC'));
+const SYM_K = /** @type {Record<string, string>} */ (Object.fromEntries([...SYM_N.map(([, s, c]) => [s, c]), ...SYM_Q.map(q => [q, 'quark'])]));
 /** @param {string} t */
 function symText(t) { for (const [re, s] of SYM_N) t = t.replace(re, (_, a, w) => `${a}${w} [${s}]`); return t; }
 // цвет кварка назван словом — слово того же цвета (автор 03.12, урок 178)
@@ -952,6 +975,8 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
     if (k > 0) { ctx.fillStyle = rgb(GOLD, .95 * a); ctx.beginPath(); ctx.roundRect(tx, cy + 7, Math.max(5, bw * k), 5, 2.5); ctx.fill(); }
     labelL(`${v}/${of}`, tx + iw, cy + 9.5, 13, GOLD, .95 * a, 800, 'right');
   }
+  G.taskCard = [x0 + W / 2, y + h / 2, Math.hypot(W / 2, h / 2) + 4];
+  G.taskBar = [x0 + W - n * (sw + 3) / 2, TASK_Y + 8, Math.max(26, n * (sw + 3) / 2 + 12)]; // полоска шагов: цель «Шаги задания»
   G.taskBox = [x0 + W / 2, y + h / 2, Math.min(W / 2, h) + 6]; // карточка шага: цель стоп-кадра о цели уровня (TASK_AT)
   y += h + 5;
   // испытания ★
@@ -1151,6 +1176,9 @@ const Uni = {
     if (S.uniSet) S.uniSet(k, on);
     const r = /** @type {UniRow} */ ((S.uni || []).find(x => x.k === k)); r.fl = G.T;
     Sfx.play(on ? 'upgrade' : 'fizzle');
+    // первое выключение за жизнь имени — стоп-кадр: что выключилось, что из этого следует и зачем (автор 04.12, урок 191)
+    if (!on) Spot.show({ x: 0, y: 0, sel: `#uni .ur[data-k="${k}"]` }, 'Закон выключен', `«${r.name}» больше не работает:\nВселенная перестала это делать, и ✦ он не приносит.\n` +
+      `Зачем: так ты решаешь, что творится в мире,\nнапример убираешь лишнее, чтобы не мешало заданию.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз: закон снова включится`);
   },
   /** уровень завершён — все законы снова работают @param {Stage} S */
   allOn(S) {
@@ -1323,7 +1351,7 @@ function msg(t, dur = MSG_T) {
 /** @param {any} S уровень @param {number} ch @param {string} was имя главы, если она пройдена целиком ('' — та же глава) */
 function chapPraise(S, ch, was) {
   if (!S.chap || S.praised === ch) return; S.praised = ch;
-  Talk.praise(was ? `${was} пройдена!` : 'Молодец!', !!was);
+  Talk.praise(was ? `${was} пройдена!` : 'Отлично!', !!was);
 }
 /** полоса сообщения на экране @param {string} t */
 function showMsg(t) {
