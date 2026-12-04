@@ -369,13 +369,14 @@ const Shop = {
 // ---------- магазин «одно из трёх» (REVIEW_LEVELS_4_8 С3; образец — «Адроны», урок 181): общий для уровней 4–8 ----------
 // В главах из списка уровня (sp.ch: глава → [цена ✦, ключи]) раз в главу три улучшения: взятые раньше не предлагаются, из списка
 // главы — первые три невзятых. Взял одно — остальные гаснут (FADE с видны тусклыми, без клавиши) и уходят до следующей главы.
-// Первый показ — стоп-кадр «Магазин» (calm: ждёт спокойного момента уровня; не на проверке и не на её отсчёте).
+// Кнопки выбора проступают через UP_IN с (не через общий Shop.LATE). Первый показ — стоп-кадр «Магазин» (calm: ждёт спокойного
+// момента уровня; не на проверке и не на её отсчёте).
 // Выбор уровень хранит в S.picks (главы, где выбор сделан) и S.ups (взятые ключи); его правила спрашивают S.ups.has(k).
 // Улучшение — правило игры: где оно расходится с природой, так и сказано в его описании.
 /** @typedef {{ ic: string, name: string, about: string, spot?: string }} Up3
  * @typedef {{ ch: Record<number, [number, string[]]>, up: Record<string, Up3> | ((S: any) => Record<string, Up3>), at: (S: any) => { x: number, y: number }, dy: number, on?: (S: any) => boolean, took?: (S: any, k: string) => void, sub?: string }} Shop3Spec */
 const Shop3 = {
-  FADE: .8,
+  FADE: .8, UP_IN: 1,
   /** глава, в которой открыт выбор, или 0 @param {any} S @param {Shop3Spec} sp */
   ch(S, sp) { const n = Math.floor(S.chap); return sp.ch[n] && !S.picks.has(n) && S.doneAt === null && (!sp.on || sp.on(S)) ? n : 0; },
   /** предложения главы — кнопки лавки с up: true @param {any} S @param {Shop3Spec} sp @returns {any[]} */
@@ -418,6 +419,8 @@ const Shop3 = {
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('button[data-i]')); if (bt && G.stage.buy) G.stage.buy(+(bt.dataset.i || 0)); };
     el.style.display = 'flex';
+    // выбор главы проступает через UP_IN с, а не через Shop.LATE: стоп-кадр с calm успевает в спокойное окно после ленты главы
+    for (const r of items) if (r.up && (Shop.of !== G.stage || !(r.k in Shop.at))) { Shop.mark(r.k); Shop.at[r.k] -= Shop.LATE - this.UP_IN; }
     if (items.some((/** @type {any} */ r) => r.up && r.k in Shop.at && !Shop.late(r.k)) && !S.exRun && !Exam.counting(S))
       Spot.show({ x: 0, y: 0, sel: '#shop button[data-up="1"]', calm: true }, 'Магазин', sp.sub || `за ✦ можно взять улучшение: одно из трёх${Object.keys(sp.ch).length > 1 ? ', раз в главу' : ''}. Остальные два уйдут. Выбирай под свою игру`, 0, () => !!this.ch(S, sp));
   },

@@ -89,6 +89,20 @@ const ST_NOVA_PTS = 5;
 const ST_WIND_T = [16, 10], ST_WIND_R = .8, ST_WIND_V = 4, ST_FLASH_T = [24, 16], ST_FLASH_V = 8, ST_FLASH_W = 5, ST_FLASH_K = 2, ST_PRE = 1.6;
 Object.assign(NUC_NAME, { '4,4': ['⁸Be', 'бериллий-8'], '6,6': ['¹²C', 'углерод-12'], '6,7': ['¹³C', 'углерод-13'], '7,7': ['¹⁴N', 'азот-14'], '8,8': ['¹⁶O', 'кислород-16'], '15,16': ['³¹P', 'фосфор-31'], '16,16': ['³²S', 'сера-32'] });
 Object.assign(NUC_HALO, { 15: [255, 160, 60], 16: [250, 230, 70] }); // фосфор оранжевый, сера жёлтая — как атомы «Атомов»
+// Магазин «одно из трёх» (REVIEW_LEVELS_4_8 З5, общий core.js Shop3): после глав 1 и 2, то есть в главах 2 и 3 раз в главу, в недрах;
+// цена ST_SHOP[глава][0] ✦. Всё это правила игры: «Долгий бериллий» — ⁸Be живёт ×ST_BE_K (в природе ~10⁻¹⁶ с); «Широкое окно» —
+// окно слияния (насколько удар может быть сильнее барьера) ×ST_WIDE; «Конвекция» — недра подносят p и ⁴He в ST_CONV раза чаще и
+// держат их в кадре во столько же раз больше; в главе 3 первой идёт «Тихая звезда» (беда звезды начинается здесь) — ветер и
+// вспышки гелия реже ×ST_QUIET — и две невзятые
+const ST_BE_K = 1.6, ST_WIDE = 1.5, ST_CONV = 1.5, ST_QUIET = 1.5;
+const ST_UP = /** @type {Record<string, Up3>} */ ({
+  be: { ic: '⁸Be', name: 'Долгий бериллий', about: `бериллий живёт ${fmtPm(BE_LIFE * ST_BE_K)} с вместо ${fmtPm(BE_LIFE)}`, spot: 'бериллий ⁸Be живёт дольше: успеешь бросить в него гелий.\nЭто правило игры: в природе он распадается почти сразу' },
+  wide: { ic: '⇔', name: 'Широкое окно', about: `окно слияния ×${fmtPm(ST_WIDE)}: сливает и удар сильнее`, spot: 'окно слияния шире: сильный удар реже разносит ядра.\nЭто правило игры: в природе окно задаёт жар недр' },
+  conv: { ic: '⟳', name: 'Конвекция', about: `подвоз протонов и гелия ×${fmtPm(ST_CONV)}`, spot: 'недра подносят протоны и гелий чаще,\nи в кадре их больше. Это правило игры' },
+  quiet: { ic: '☼', name: 'Тихая звезда', about: `ветер и вспышки гелия реже: пауза ×${fmtPm(ST_QUIET)}`, spot: 'ветер тяжёлой звезды и вспышки гелия лёгкой\nприходят реже. Это правило игры' },
+});
+const ST_SHOP = /** @type {Record<number, [number, string[]]>} */ ({ 2: [15, ['be', 'wide', 'conv']], 3: [25, ['quiet', 'be', 'wide', 'conv']] });
+const ST_SH3 = /** @type {Shop3Spec} */ ({ ch: ST_SHOP, up: ST_UP, at: () => P, dy: 1.5 });
 
 const Stars = {
   key: 'stars', name: 'Звёзды', bg: [26, 10, 18], sling: true,
@@ -110,6 +124,7 @@ const Stars = {
     this.starN = 0; this.first = false; this.gasAt = 0; // сколько звёзд догорело зря; успел с первой; когда начался сбор облака
     // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; отсчёт, идущая проверка, итоги
     this.chap = 0; this.chPend = false; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exT = 0; this.exRun = null; this.exRes = {}; this.exShow = null;
+    this.picks = new Set(); this.ups = new Set(); this.gone3 = null; // магазин «одно из трёх» (core.js Shop3): главы выбора, взятое, гаснущие
     this.cl = []; this.lit1 = false; this.ownAt = null; this.frz = 0; this.readyAt = null; this.early = 0; // звёзды облака (глава 1), своя звезда с, часы стоят, цель взята, взорвана за N с до срока
     this.thT = 0; this.thPre = 0; this.wave = null; this.hefT = 0; this.windFx = 0; this.lostW = 0; // угроза по массе: до следующей, предупреждение, волна вспышки, окно, ветер
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
@@ -184,7 +199,8 @@ const Stars = {
     const co = (a.Z === 6 && b.Z === 2) || (a.Z === 2 && b.Z === 6) ? lerp(ST_OCOOL, 1, this.mu ?? .5) : 1;
     return (2 + 2.5 * Math.min(Math.sqrt(zz), ST_ZZMAX)) * (this.bf ?? .7) * co * N_SPD;
   },
-  vMax(a, b) { return this.vBar(a, b) + 6 * N_SPD * lerp(ST_GAP[0], ST_GAP[1], this.mu ?? .5); }, // окно слияния: в прохладных недрах уже
+  vMax(a, b) { return this.vBar(a, b) + 6 * N_SPD * lerp(ST_GAP[0], ST_GAP[1], this.mu ?? .5) * (this.ups?.has('wide') ? ST_WIDE : 1); }, // окно слияния: в прохладных недрах уже
+  beLife() { return BE_LIFE * (this.ups?.has('be') ? ST_BE_K : 1); }, // сколько живёт ⁸Be («Долгий бериллий» — дольше)
   fragile(a, b) { return nkey(a) === '4,4' ? a : nkey(b) === '4,4' ? b : null; },
   collide(a, b, v, src) {
     const j = this.judge(a, b, v), hand = src === 'hand';
@@ -195,7 +211,7 @@ const Stars = {
     const [[Z, N]] = j.r.out, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
     a.dead = b.dead = true;
     const o = this.mk(Z, N, x, y, (a.vx + b.vx) / 4, (a.vy + b.vy) / 4); o.age = 1; o.nb = .8; o.mine = true;
-    if (Z === 4) { o.life = BE_LIFE; this.spot(o, 'Три гелия', 'два гелия слились в бериллий. Он живёт, пока горит дуга.\nБрось в него ещё гелий: выйдет углерод.\nСильный удар разобьёт'); }
+    if (Z === 4) { o.life = this.beLife(); this.spot(o, 'Три гелия', 'два гелия слились в бериллий. Он живёт, пока горит дуга.\nБрось в него ещё гелий: выйдет углерод.\nСильный удар разобьёт'); }
     if (Z === 6 && N === 7) this.spot(o, 'Путь к азоту', 'углерод взял протон и стал тяжелее.\nБрось ещё протон: выйдет азот.\nПротоны выгорают: не тяни');
     if (j.r.p) { const q = this.mk(1, 0, x + o.rad + .6, y, /* протон снаружи ³¹P: внутри он сразу лип обратно (урок 128) */ -o.vy + randn() * .5, o.vx + randn() * .5); q.age = 1; q.nb = .8; q.mine = true; }
     if (Z === 15) this.spot(o, 'Горение кислорода', 'два ¹⁶O дали ³¹P, фосфор, и протон.\nФосфор достаётся трудно: один сбереги.\nПротон в лишний ³¹P даст ³²S, серу');
@@ -511,7 +527,8 @@ const Stars = {
     }
     // по кадру-эталону, как ковка (335, 348, 368): зум только для глаз (REVIEW_FABLE_5, «Звёзды» №1)
     const vis = this.o.filter(o => !o.dead && inRef(o.x, o.y, 1));
-    if (vis.length < popWant(ST_CORE_D, ST_CORE_CAP, refZ()) && Math.random() < dt * 4) {
+    const cv = this.ups.has('conv') ? ST_CONV : 1; // «Конвекция»: чаще и полнее
+    if (vis.length < popWant(ST_CORE_D, ST_CORE_CAP, refZ()) * cv && Math.random() < dt * 4 * cv) {
       // подносит то, чего вокруг меньше, чем в составе недр (доля ⁴He — heCore(): с Y «Ядер» и растёт, пока горит водород)
       const nP = vis.filter(o => nkey(o) === '1,0').length, nA = vis.filter(o => nkey(o) === '2,2').length, hs = this.heCore();
       const he = nA + nP ? nA < (nA + nP + 1) * hs : Math.random() < hs;
@@ -719,7 +736,7 @@ const Stars = {
       const use = !!best && al.length > ST_BEX_HE, [rw, rh] = halfView(refZ()); // гелия мало — бериллий из глубины, гелий кадра цел для бросков
       const at = use && best ? { x: (best[0].x + best[1].x) / 2, y: (best[0].y + best[1].y) / 2 } : { x: cam.x + rnd(-rw, rw) * .7, y: cam.y + rnd(-rh, rh) * .7 };
       if (use && best) for (const q of best) q.dead = true;
-      const be = this.mk(4, 4, at.x, at.y, randn() * .3, randn() * .3); be.age = .6; be.nb = .8; be.life = BE_LIFE;
+      const be = this.mk(4, 4, at.x, at.y, randn() * .3, randn() * .3); be.age = .6; be.nb = .8; be.life = this.beLife();
       fxRing(at.x, at.y, .2, [255, 200, 150], 1.4, .5);
     }
     if (this.o.filter(o => inF(o) && nkey(o) === '2,2').length < ST_BEX_HE) {
@@ -742,7 +759,7 @@ const Stars = {
   // ожидание и должно стоить риска)
   windy() { return (this.mu ?? .5) >= .5; },
   threatOn() { return this.phase === 'core' && this.doneAt === null && this.chap >= 3 && !(this.exRun && this.exRun.k !== 'nova') && !Exam.counting(this); },
-  thInt() { const m = this.mu ?? .5; return this.windy() ? lerp(ST_WIND_T[0], ST_WIND_T[1], (m - .5) * 2) : lerp(ST_FLASH_T[0], ST_FLASH_T[1], (.5 - m) * 2); },
+  thInt() { const m = this.mu ?? .5; return (this.windy() ? lerp(ST_WIND_T[0], ST_WIND_T[1], (m - .5) * 2) : lerp(ST_FLASH_T[0], ST_FLASH_T[1], (.5 - m) * 2)) * (this.ups.has('quiet') ? ST_QUIET : 1); },
   /** @param {number} dt */
   tickThreat(dt) {
     if (this.hefT > 0) this.hefT -= dt;
@@ -806,7 +823,7 @@ const Stars = {
     const L = [];
     if (this.seen.has('6,6') && !this.rs.syn) L.push({ k: 'syn', ic: '✺', name: 'Звёздный синтез', about: 'звезда куёт углерод', c: ST_COST, pm: UNI_LVL });
     if (this.exRun && this.exRun.k === 'nova' && this.ready()) L.push({ k: 'boom', ic: '✸', name: 'Взорвать звезду', about: 'сверхновая сейчас', c: 0 });
-    return L;
+    return L.concat(Shop3.items(this, ST_SH3)); // и «одно из трёх» в главах 2 и 3 (З5)
   },
   keyOf() { return this.shopItems().length ? 1 : null; },
   buy(i) {
@@ -814,11 +831,12 @@ const Stars = {
     if (!it || !G.started || G.paused) return;
     if (it.k === 'boom') { this.blast(); return; }
     if (this.bal() < it.c) { this.float(P.x, P.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
+    if (it.up) { Shop3.pick(this, ST_SH3, it); return; }
     this.spent += it.c; this.rs.syn = 1; this.autoCd = .4; Sfx.play('upgrade'); Uni.learn(this, 'syn', '✺', 'Звёздный синтез', UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1.5, '✺ Звёздный синтез', GOLD, 16);
     this.spot({ x: P.x, y: P.y }, 'Звёздный синтез', 'теперь звезда сама куёт углерод.\nКислород и азот за тобой', 2);
   },
-  renderShop: Nuclei.renderShop,
+  renderShop(el) { Shop3.render(this, el, ST_SH3); }, // кнопки как у «Ядер» и «одно из трёх» (core.js Shop3)
 
   // ---------- задание ----------
   // глава сделана, впереди проверка, а её экран ещё не показан: шаг «Свободный полёт» (core.js Exam.free, урок 193)
@@ -905,7 +923,7 @@ const Stars = {
     if (this.phase === 'core') this.drawThreat(al);
     for (const o of this.o) {
       this.drawNuc(o, al);
-      if (o.Z === 4 && !o.dead) { const [sx, sy] = W2S(o.x, o.y); arc(sx, sy, (o.rad + .25) * z, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(o.life / BE_LIFE, 0, 1), [255, 140, 110], .85 * al, 2.5); }
+      if (o.Z === 4 && !o.dead) { const [sx, sy] = W2S(o.x, o.y); arc(sx, sy, (o.rad + .25) * z, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(o.life / this.beLife(), 0, 1), [255, 140, 110], .85 * al, 2.5); }
     }
     ctx.globalAlpha = 1;
   },
