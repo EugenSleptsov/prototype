@@ -392,7 +392,7 @@ function pointAt(el, fromX, fromY) {
 // Лента пришла поверх показанного — стоп-кадр возвращается в начало очереди (раньше — держал мир невидимым).
 /** @type {RGB} */ const SPOT_C = [255, 222, 120];
 /** цель: точка в мире или элемент страницы (sel — CSS-селектор: кодекс, кнопка лавки); into — во что цель перешла, погибнув
- * (кадр переводится на него, урок 127) @typedef {{ x: number, y: number, dead?: boolean, into?: any, sel?: string, scr?: () => [number, number, number], anim?: (t: number, x: number, y: number, R: number) => void }} SpotAt */
+ * (кадр переводится на него, урок 127); ng — значки мыши рисует сама сценка (школа) @typedef {{ x: number, y: number, dead?: boolean, into?: any, sel?: string, ng?: boolean, scr?: () => [number, number, number], anim?: (t: number, x: number, y: number, R: number) => void }} SpotAt */
 // anim — своя сценка в пятне (повтор аннигиляции замедленно): рисуется поверх темноты, пока стоп-кадр на экране
 // Часы уровня (hudClock, сверху по центру) — цель стоп-кадра: показываем, где они, а не пишем «часы — внизу» (урок 66)
 // Обучение «пока не сделал» (REVIEW_FABLE_5 тема Д): стоп-кадр понятия и лента главы — каждый забег, пока игрок хоть раз
@@ -520,6 +520,12 @@ const Spot = {
     }
     label(this.txt, tx, ty - 9, 22, [255, 255, 255], a, 800);
     L.forEach((s, i) => labelR(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
+    // строка велит действие — значки мыши слева от заголовка, а нет места — над ним (автор 04.12, урок 185)
+    const gs = this.o.ng ? [] : gestOf(this.txt + ' ' + this.sub);
+    if (gs.length) {
+      ctx.font = '800 22px system-ui,sans-serif'; const h2 = ctx.measureText(this.txt).width / 2, gw = gestW(gs, 40), gx = tx - h2 - 12 - gw / 2;
+      gestRow(gs, gx - gw / 2 >= 4 ? gx : tx, gx - gw / 2 >= 4 ? ty - 9 : ty - 52, 40, a * (.85 + .15 * Math.sin(this.t * 6)));
+    }
     // ждёт игрока: закрыть — только кнопкой ✕ у заголовка (появляется, когда снять уже можно)
     const xr = 18, xx = clamp(tx + hw + 6, xr + 6, G.W - xr - 6), xy = clamp(ty - 14, xr + 6, G.H - xr - 6), xa = smooth(.4, .7, this.t);
     this.xb = xa > .5 ? [xx, xy, xr] : null;
@@ -906,7 +912,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   }
   y += 20;
   // текущий — раскрыт
-  const gs = cur && cur.g && !isTouch() ? cur.g.split(' ') : [], gw = gs.length * 44; // что нажать — мышью, а не только словами (игрок 03.12, урок 174)
+  const gs = !cur || isTouch() ? [] : cur.g ? cur.g.split(' ') : gestOf(cur.t + ' ' + (cur.h || '')), gw = gs.length * 44; // не задано — по словам шага (урок 185) // что нажать — мышью, а не только словами (игрок 03.12, урок 174)
   const iw = W - pad * 2 - 30 - gw, tx = x0 + pad + 30;
   // задание сделано, «Проверка» ещё не встала: карточка говорит это и молчит о проверке: её экран сам всё скажет (уроки 143, 161)
   const SX = /** @type {any} */ (G.stage), soon = !!(cur && cur.ch && SX.examCh && SX.examCh(cur.ch) && SX.chap < cur.ch);
@@ -929,7 +935,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   // номер шага в кружке
   ctx.fillStyle = rgb(cur && !soon ? GOLD : [77, 232, 155], .95 * a); ctx.beginPath(); ctx.arc(x0 + pad + 11, y + 12 + 10.5, 11, 0, TAU); ctx.fill();
   label(cur && !soon ? String(i + 1) : '✓', x0 + pad + 11, y + 12 + 11, 13, [20, 16, 30], a, 800);
-  gs.forEach((g, j) => gestDraw(g, x0 + W - pad - gw + 24 + 44 * j, y + 30, 40, a * (.8 + .2 * Math.sin(G.T * 6 + j))));
+  gs.forEach((g, j) => gestDraw(g, x0 + W - pad - gw + 24 + 44 * j, y + 30, g.startsWith('key:') ? 30 : 40, a * (.8 + .2 * Math.sin(G.T * 6 + j))));
   let cy = y + 12 + 10.5;
   title.forEach(l => { labelR(l, tx, cy, 18, [255, 255, 255], a, 800, 'left'); cy += 23; });
   cy -= 10.5;
@@ -1294,6 +1300,7 @@ function tipLine(t, al) {
   // в ширину экрана; на сенсоре справа столбец кнопок — строка левее и уже
   const side = isTouch() ? 92 : 0, w = Math.min(560, G.W - 32 - side), x = (G.W - side) / 2, L = wrapText(t, 14, 700, w), y = Math.min(G.H * .7, aboveShop() - 40) - 18 * (L.length - 1);
   L.forEach((s, i) => label(s, x, y + 18 * i, 14, [255, 255, 255], (.8 + .15 * Math.sin(G.T * 4)) * al, 700));
+  const gs = gestOf(t); if (gs.length) gestRow(gs, x, y - 30, 30, (.85 + .15 * Math.sin(G.T * 6)) * al); // какой кнопкой (урок 185)
 }
 /** сообщение-урок: раз за забег @param {string} key @param {string} text @param {number} [dur] */
 function tipMsg(key, text, dur) { if (Known.first('msg:' + key)) msg(text, dur); }
@@ -1317,7 +1324,7 @@ function chapPraise(S, ch, was) {
 /** полоса сообщения на экране @param {string} t */
 function showMsg(t) {
   const el = byId('msg');
-  el.textContent = t; el.style.opacity = '1';
+  const gi = gestHtml(t); if (gi) el.innerHTML = gi + t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); else el.textContent = t; el.style.opacity = '1'; // значки мыши (урок 185)
   el.style.top = Math.max(G.H * .2, (G.taskY || 0) + 14) + 'px'; // под панелью задания, не поверх
   if (G.W <= 700 && Tally.t > 0) { const r = byId('tally').getBoundingClientRect(); if (r.height) el.style.top = Math.round(r.bottom + 8) + 'px'; } // и не поверх итогов
 }
@@ -1404,7 +1411,8 @@ const Hint = {
     const h = this.cur; if (!h || !G.started || G.paused || Talk.blocked() || (Talk.cur && Talk.cur.k === 'praise')) return; // похвала важнее
     const p = h.at(); if (!p) return;
     const [x, y, side] = p, a = smooth(0, .3, h.t) * (1 - smooth(HINT_T - .6, HINT_T, h.t)), px = 13;
-    const txt = fitText(h.text, px, 700, G.W - 40), w = ctx.measureText(txt).width + 22, hh = 26;
+    const gs = gestOf(h.text), gw = gs.length ? gestW(gs, 22) + 6 : 0; // какой кнопкой (урок 185)
+    const txt = fitText(h.text, px, 700, G.W - 40 - gw), w = ctx.measureText(txt).width + 22 + gw, hh = 26;
     const bx = clamp(x - w / 2, 8, G.W - w - 8), by = side > 0 ? y + 10 : y - 10 - hh, tx = clamp(x, bx + 12, bx + w - 12);
     ctx.globalAlpha = 1;
     ctx.fillStyle = rgb([20, 16, 8], .92 * a); ctx.strokeStyle = rgb([255, 210, 122], .85 * a); ctx.lineWidth = 1.5;
@@ -1412,7 +1420,8 @@ const Hint = {
     ctx.fillStyle = rgb([255, 210, 122], .9 * a); ctx.beginPath(); // носик к тому, о чём речь
     if (side > 0) { ctx.moveTo(tx - 6, by); ctx.lineTo(tx, by - 7); ctx.lineTo(tx + 6, by); } else { ctx.moveTo(tx - 6, by + hh); ctx.lineTo(tx, by + hh + 7); ctx.lineTo(tx + 6, by + hh); }
     ctx.fill();
-    label(txt, bx + w / 2, by + hh / 2 + .5, px, [255, 236, 190], a, 700);
+    if (gw) gestRow(gs, bx + 11 + (gw - 6) / 2, by + hh / 2, 22, a);
+    label(txt, bx + w / 2 + gw / 2, by + hh / 2 + .5, px, [255, 236, 190], a, 700);
   },
 };
 /** точка у края элемента страницы (для Hint): side 1 — под ним, −1 — над ним @param {string} id @param {number} side @returns {[number, number, number] | null} */

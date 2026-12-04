@@ -187,3 +187,24 @@ test('школа «Вести» (урок 184): девятый сгусток р
   assert.ok(g.ev('G.stage.school.done') > 0, 'сцена пройдена: урок «не всё успеешь»');
   assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Не успел')`));
 });
+// Значки мыши по словам (автор 04.12, урок 185: «какой это клик? левая кнопка мыши… везде где у нас сказано как-то выполнить
+// действие, типа кликни или нажми, там всегда нужно иконку мыши рисовать»)
+test('значки мыши (урок 185): строка, которая велит действие, сама получает значки; «кликать не нужно» и прошедшее — нет; сенсор — без значков', () => {
+  const g = loadGame();
+  const of = t => sch(g, `gestOf(${JSON.stringify(t)})`);
+  assert.deepEqual(of('Наведи круг на сгусток и щёлкни левой кнопкой мыши'), ['move', 'click']);
+  assert.deepEqual(of('не отпуская левую, нажми правую кнопку или X'), ['hold', 'rclick', 'key:X']);
+  assert.deepEqual(of('зажми и веди: газ соберётся в комок. Отпусти в золотой полосе'), ['hold', 'move', 'release']);
+  assert.deepEqual(of('рогатка: зажать шарик, оттянуть и отпустить'), ['hold', 'release']);
+  assert.deepEqual(of('клик: дальше'), ['click']);
+  assert.deepEqual(of('нажми или клавиша 1–3'), ['click', 'key:1–3']);
+  assert.deepEqual(of('Колесо: зум'), ['wheel']);
+  for (const t of ['Лови его кругом, кликать не нужно', 'Отпустил: это удар', 'Глюонов держится по одному', 'Не успел']) assert.deepEqual(of(t), [], t);
+  // картинки школы: у каждого жеста свои значки, у «посмотреть» — левая кнопка
+  assert.deepEqual(sch(g, 'SCH_MOUSE.look'), [['click'], 'левая кнопка']);
+  assert.deepEqual(sch(g, 'Object.keys(SCH_MOUSE)'), ['move', 'look', 'join', 'drop', 'sling']);
+  // страница: значки svg перед строкой
+  assert.match(g.ev(`gestHtml('зажать, отпустить')`), /^<span class="gi"><svg[\s\S]*<svg/);
+  const t = loadGame({ touch: true });
+  assert.deepEqual(JSON.parse(t.ev(`JSON.stringify(gestOf('кликни'))`)), [], 'на сенсоре — палец и ◉, не мышь');
+});

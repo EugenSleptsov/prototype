@@ -441,7 +441,7 @@ const Orgs = {
     });
     label(`остаток: ${f.left} ${ruN(f.left, 'часть', 'части', 'частей')}, ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`, G.W / 2, y0 + 194, 12, [200, 210, 220], .9 * a, 700);
     label(this.failed ? `нет букв: ${NT_L.filter(l => !f.nt[l] && !f.cr[l]).join(', ')}. Дальше нужны все четыре` : 'из них дальше вырастут цепочки', G.W / 2, y0 + 216, 12, this.failed ? [255, 180, 140] : [140, 235, 170], .9 * a, 700);
-    if (this.iceT > 1.5) label(isTouch() ? 'коснись: дальше' : 'клик: дальше', G.W / 2, y0 + 238, 11, [170, 185, 200], .7 * a, 600);
+    if (this.iceT > 1.5) labelIn(isTouch() ? 'коснись: дальше' : 'клик: дальше', G.W / 2, y0 + 238, 11, [170, 185, 200], .7 * a, 600);
   },
   showCodex() { return false; },
   /** @param {any} o @param {string} t @param {string} sub */

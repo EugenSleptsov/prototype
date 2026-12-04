@@ -274,6 +274,10 @@ const schTxt = tc => ({
 // поле»): перед первой сценой — экран, перед рогаткой (и прологом, если школы не было) — стоп-кадр
 const SCH_WHY = '<div class="ck">Школа жестов</div><div class="cn">Зачем она</div><div class="cp">Впереди пустота, и Вселенную в ней создашь ты: поймаешь первый свет, столкнёшь частицы, дашь миру законы. Для этого нужны всего пять движений. Попробуй их здесь по одному: дальше они понадобятся на каждом шагу</div>';
 const INF_WHY = /** @type {[string, string]} */ (['Зачем качать поле', 'поле спит: в нём нет ни света, ни событий.\nСообщи ему возмущение: качни шарик.\nКачание затихнет и станет фотонами, частицами света.\nС каждым фотоном придут энергия ⚡ и знания ✦']);
+// картинки «Ты научился» и «Обучение пройдено»: значки мыши под плиткой жеста и какая кнопка (урок 185)
+/** @type {Record<string, [string[], string]>} */
+const SCH_MOUSE = { move: [['move'], 'веди мышь'], look: [['click'], 'левая кнопка'], join: [['hold', 'release'], 'левая кнопка'],
+  drop: [['hold', 'rclick'], 'левая, потом правая'], sling: [['hold', 'release'], 'левая кнопка'] };
 /** значки мыши рядом со сценкой жеста: какую кнопку и когда (на сенсоре сценка сама показывает палец)
  * @param {string} kind @param {number} t @param {number} x @param {number} y центр значков @param {number} h @param {number} al */
 function schGest(kind, t, x, y, h, al) {
@@ -1008,7 +1012,7 @@ const Particles = {
   /** @param {string} k жест сценки @param {[string, string]} T заголовок и объяснение @param {boolean} [wait] */
   schoolSpot(k, [txt, sub], wait = false) {
     const S = /** @type {School} */ (this.school), i = S.i; if (wait) { S.wait = true; S.cw = 0; }
-    Spot.show({ x: 0, y: 0, scr: () => [G.W / 2, G.H * .6, clamp(Math.min(G.W, G.H) * .24, 80, 140)],
+    Spot.show({ x: 0, y: 0, ng: true, scr: () => [G.W / 2, G.H * .6, clamp(Math.min(G.W, G.H) * .24, 80, 140)],
       anim: (t, x, y, R) => { // своя подложка (мир под ней не путает со сценкой) и золотая рамка пятна поверх неё
         ctx.fillStyle = rgb([6, 8, 18], 1); ctx.beginPath(); ctx.arc(x, y, R + 9, 0, TAU); ctx.fill();
         ring(x, y, R + 9, SPOT_C, .85, 2.5); schDemo(k, t, x, y, R * .95, 1); schGest(k, t, x + R + 84, y, 60, 1);
@@ -1316,7 +1320,7 @@ const Particles = {
       const k = ((S.idle - SCH_IDLE) % 3.2) / 3.2, G0 = this.infBowl(), [bx, by] = W2S(G0.bx + G0.w * B.u, G0.by - G0.d * B.u * B.u);
       const far = S.sp === 0 ? .25 : S.sp === 2 ? 1.2 : .8, a = .6 * Math.min(1, k * 6) * (1 - smooth(.88, 1, k)) * alpha, x = bx - smooth(.4, .75, k) * Math.min(150 * far, slingFullPx() * far), y = by;
       ghostCursor(x, y, k > .3 && k < .8, a);
-      label(k < .3 ? 'к шарику…' : k < .8 ? (S.sp === 0 ? 'чуть-чуть…' : 'зажать и оттянуть…') : '…отпустить', x, y + 36, 12, [255, 255, 255], Math.min(1, a * 1.6), 700);
+      labelIn(k < .3 ? 'к шарику…' : k < .8 ? (S.sp === 0 ? 'чуть-чуть…' : 'зажать и оттянуть…') : '…отпустить', x, y + 36, 12, [255, 255, 255], Math.min(1, a * 1.6), 700);
       return;
     }
     const st = SCHOOL[S.i], two = st === 'join' || st === 'drop', tc = isTouch(), dist = (/** @type {FieldBlob} */ b) => Math.hypot(b.x - P.x, b.y - P.y);
@@ -1331,7 +1335,7 @@ const Particles = {
     const txt = st === 'move' || st === 'move9' ? (tc ? 'вести пальцем' : 'вести мышью') : look ? (tc ? 'тап ◉' : 'клик')
       : k < .45 ? 'к двум сгусткам…' : st === 'join' || S.n >= SCH_DROP ? (k < .82 ? 'зажать…' : '…отпустить') : k < .7 ? 'зажать…' : tc ? '…палец на ✕' : '…правая кнопка';
     ghostCursor(x, y, press, a);
-    label(txt, x, y + 36, 12, [255, 255, 255], Math.min(1, a * 1.6), 700);
+    labelIn(txt, x, y + 36, 12, [255, 255, 255], Math.min(1, a * 1.6), 700);
   },
   // главы: в эпохе 1 — по шагам задания (ch), эпохи 2–4 — глава на эпоху (7–9).
   // Шаг из новой главы стал текущим — лента с названием и одной мыслью (игра идёт); в эпохах 2–4 — после плашки эпохи
@@ -3944,7 +3948,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const r = b.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 90), a = .9 * smooth(NUDGE_T, NUDGE_T + 1, this.nudgeT), ki = this.keyOf('ph');
     ctx.font = '700 13px system-ui,sans-serif';
     const t = `нажми «Свет II»${isTouch() || !ki ? '' : ` · клавиша ${ki}`}`, hw = ctx.measureText(t).width / 2 + 8;
-    label(t, clamp(x, hw, G.W - hw), r.top - 56, 13, SHOW_C, a, 700); // над стрелкой pointAt
+    labelIn(t, clamp(x, hw, G.W - hw), r.top - 56, 13, SHOW_C, a, 700); // над стрелкой pointAt
   },
   // Призрачный курсор: подлетает от детектора к цели и проигрывает жест
   drawCoach() {
@@ -3960,7 +3964,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (C.kind === 'shop') {
       const on = k > .38 && k < .9;
       el.classList.toggle('coach', on);
-      label(isTouch() || !this.learn.buy ? 'нажать: сформировать закон' : `клик или клавиша ${(el.querySelector('.k') || {}).textContent || ''}`, tx, ty - 34, 12, [255, 255, 255], Math.min(1, a * 1.6), 700);
+      labelIn(isTouch() || !this.learn.buy ? 'нажать: сформировать закон' : `клик или клавиша ${(el.querySelector('.k') || {}).textContent || ''}`, tx, ty - 34, 12, [255, 255, 255], Math.min(1, a * 1.6), 700);
       if (!on) this.ghostCursor(x, y, false, a);
       return;
     } else if (C.kind === 'snap') {
@@ -3983,7 +3987,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       txt = k < .8 ? 'зажать у двух волн…' : '…отпустить: столкнутся';
     }
     this.ghostCursor(x, y, press, a);
-    label(txt, x, C.kind === 'shop' ? y - 26 : y + 36, 12, [255, 255, 255], Math.min(1, a * 1.6), 700);
+    labelIn(txt, x, C.kind === 'shop' ? y - 26 : y + 36, 12, [255, 255, 255], Math.min(1, a * 1.6), 700);
   },
   // на телефоне — палец (круг), на компьютере — стрелка курсора; нажатие — чуть меньше и с кольцом
   /** @param {number} x @param {number} y @param {boolean} press @param {number} a */
@@ -4049,7 +4053,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         const p = (G.T * .9) % 1; ring(sx, sy, R * (1 + .25 * p), C, .5 * k * (1 - p), 2.5);
         label('лови свет здесь', sx, sy - R - 10, 15, C, .95 * k, 800);
       } else if (R > 40 && !Spot.on && Math.hypot(P.x - z.x, P.y - z.y) < z.r && this.qKinds().includes(L === this.cz ? 'g' : 'ph'))
-        label(`${isTouch() ? '◉' : 'клик'}: возмущение · ${PERT_E} ⚡`, sx, sy - R - 10, 13, C, .9 * k, 800); // круг внутри — что даст клик (урок 108)
+        labelIn(`${isTouch() ? '◉' : 'клик'}: возмущение · ${PERT_E} ⚡`, sx, sy - R - 10, 13, C, .9 * k, 800); // круг внутри — что даст клик (урок 108)
       else if (R > 40) label(txt, sx, sy - R - 8, 11, C, .6 * k, 700);
     }
   },
@@ -4227,7 +4231,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {Q} o @param {number} sx @param {number} sy @param {number} r — радиус меток */
   wantTag(o, sx, sy, r) {
     if (this.ep !== 0) return;
-    if (Math.hypot(o.x - P.x, o.y - P.y) < this.hr() && this.canShot()) label(isTouch() ? '◉!' : 'клик!', sx, sy + r + 12, 13, GOLD, .7 + .3 * Math.sin(G.T * 10), 800);
+    if (Math.hypot(o.x - P.x, o.y - P.y) < this.hr() && this.canShot()) labelIn(isTouch() ? '◉!' : 'клик!', sx, sy + r + 12, 13, GOLD, .7 + .3 * Math.sin(G.T * 10), 800);
     else if (o.sp === 'g') label('глюон: навести круг', sx, sy + r + 12, 12, GOLD, .9, 700);
   },
   // распадётся и даст новое: распад этого вида ещё не снят
@@ -4341,7 +4345,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const sym = SM[tr.parent].sym;
     label(tr.rec ? sym : known || want ? sym + '→' : '?→', x, y - rr - 9, want ? 13 : 11, col, aa, 700);
     if (want && Math.hypot(tr.x - P.x, tr.y - P.y) < this.hr() && this.canShot())
-      label(isTouch() ? '◉!' : 'клик!', x, y + rr + 12, 13, GOLD, aa * (.7 + .3 * Math.sin(G.T * 10)), 800);
+      labelIn(isTouch() ? '◉!' : 'клик!', x, y + rr + 12, 13, GOLD, aa * (.7 + .3 * Math.sin(G.T * 10)), 800);
     else if (!tr.rec && !want && this.paidDec(tr.parent) && this.decSeen.has(tr.parent)) label(`+${this.decPay(tr.parent)} ✦`, x, y + rr + 11, 11, [140, 220, 255], aa, 700);
   },
   /** @param {number} alpha */
@@ -4429,7 +4433,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     for (const f of this.floats) {
       if (f.t < 0) continue;
       const [fx, fy] = W2S(f.x, f.y);
-      label(f.txt, fx, fy - 16 - f.t * 26, f.sz || 14, f.c || [140, 220, 255], clamp(1.6 - f.t, 0, 1), 700);
+      labelIn(f.txt, fx, fy - 16 - f.t * 26, f.sz || 14, f.c || [140, 220, 255], clamp(1.6 - f.t, 0, 1), 700);
     }
     ctx.globalAlpha = 1;
   },
@@ -4889,7 +4893,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (t > VOID_MIN) {
       const [sx, sy] = W2S(P.x, P.y), r = this.hr() * cam.z, ph = (G.T % 1.4) / 1.4;
       ring(sx, sy, r * (1 + .25 * ph), [255, 255, 255], .5 * (1 - ph) * alpha, 2);
-      label(isTouch() ? 'коснись и держи: тронуть поле' : 'зажать: тронуть поле', sx, sy + r + 36, 15, [255, 255, 255], (.7 + .25 * Math.sin(G.T * 4)) * smooth(VOID_MIN, VOID_MIN + .6, t) * alpha, 700);
+      labelIn(isTouch() ? 'коснись и держи: тронуть поле' : 'зажать: тронуть поле', sx, sy + r + 36, 15, [255, 255, 255], (.7 + .25 * Math.sin(G.T * 4)) * smooth(VOID_MIN, VOID_MIN + .6, t) * alpha, 700);
     }
   },
   /** @param {number} alpha */
@@ -4910,7 +4914,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const NM = /** @type {Record<string, string>} */ ({ move: 'вести круг', look: 'посмотреть', join: 'свести и ударить', drop: 'разжать без удара', sling: 'рогатка' });
     ctx.save(); ctx.globalAlpha = .95 * a; ctx.fillStyle = '#04060d'; ctx.fillRect(0, 0, G.W, G.H); ctx.restore(); // плотнее: «✓ шаг» прошлой сцены не просвечивает
     const n = L.length, cols = G.W < 620 ? 2 : n, rows = Math.ceil(n / cols), gx = 12;
-    const tw = Math.max(70, Math.min(170, (G.W - 40) / cols - gx, (G.H - 230) / rows - 46)), th = tw + 34, H0 = rows * th + (rows - 1) * gx, y0 = G.H / 2 - H0 / 2 + 24;
+    const gt = isTouch() ? 0 : 54; // под плиткой — значки мыши и какая кнопка (тестер: «а какой это клик?», автор 04.12, урок 185)
+    const tw = Math.max(70, Math.min(170, (G.W - 40) / cols - gx, (G.H - 230) / rows - 46 - gt)), th = tw + 34 + gt, H0 = rows * th + (rows - 1) * gx, y0 = G.H / 2 - H0 / 2 + 24;
     // подзаголовок: на узком экране — в две строки по точке (на 375 px строка обрезалась, REVIEW_NEON_6 «Частицы» №11)
     const sub = fin ? 'Теперь ты готов. Давай сформируем Вселенную!' : 'четырём жестам игры. Осталась рогатка: ей раскачивают поле';
     ctx.font = '700 15px system-ui, sans-serif';
@@ -4924,8 +4929,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 12); ctx.fill(); ctx.stroke();
       ctx.save(); ctx.beginPath(); ctx.roundRect(tx, ty, tw, tw, 12); ctx.clip(); schDemo(g, S.st + i * .5, tx + tw / 2, ty + tw / 2, tw * .42, a); ctx.restore();
       label(`✓ ${NM[g]}`, tx + tw / 2, ty + tw + 17, 14, [140, 235, 170], a, 800);
+      if (gt) { const [gs, s] = SCH_MOUSE[g]; gestRow(gs, tx + tw / 2, ty + tw + 50, 30, a); label(fitText(s, 12, 700, tw - 8), tx + tw / 2, ty + tw + 76, 12, SPOT_C, a, 700); }
     });
-    label(`${isTouch() ? 'касание' : 'клик'}: ${fin ? 'начать' : 'дальше'}`, G.W / 2, y0 + H0 + 32, 15, [238, 242, 250], a * smooth(.8, 1.2, S.st), 700);
+    labelIn(`${isTouch() ? 'касание' : 'клик'}: ${fin ? 'начать' : 'дальше'}`, G.W / 2, y0 + H0 + 32, 15, [238, 242, 250], a * smooth(.8, 1.2, S.st), 700);
   },
   // метрика вида: сколько его сейчас в мире (частица и античастица вместе; гаснущие — уже нет)
   /** @param {string} sp @returns {{ n: number }} */

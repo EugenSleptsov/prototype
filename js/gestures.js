@@ -61,3 +61,55 @@ function gestDraw(k, x, y, h, a) {
   const w = h * im.naturalWidth / im.naturalHeight;
   ctx.globalAlpha = a; ctx.drawImage(im, x - w / 2, y - h / 2, w, h); ctx.globalAlpha = 1;
 }
+
+// ---------- Слово действия → значок мыши (автор 04.12, урок 185: «везде где у нас сказано как-то выполнить действие,
+// типа кликни или нажми, там всегда нужно иконку мыши рисовать») ----------
+// Тестер не понял, какой кнопкой «клик»: на картинках школы правая была нарисована, левая нет. Теперь любая строка,
+// которая велит действие (стоп-кадр, карточка шага, подсказка, лента главы, плашка, строка управления), сама получает
+// значки по своим словам: клик, зажать, отпустить, правая кнопка, колесо, вести, клавиша. Порядок как в строке, не больше трёх.
+// На сенсоре значков нет: там палец и ◉.
+/** @type {[string, RegExp][]} */
+const GEST_WORDS = [
+  ['rclick', /^(?:(?:нажм[а-яё]*|нажать|кликни) )?прав(?:ая|ой|ую) кнопк[а-яё]*|^нажм[а-яё]* правую/],
+  ['wheel', /^колес[а-яё]*|^колёсик[а-яё]*/],
+  ['hold', /^не отпуска[а-яё]*/],
+  ['hold', /^(?:зажм[а-яё]*|зажат[а-яё]*|держи|держать|подержи|подержать|удерживай|удержать|прижми|прижать|оттян[а-яё]*)(?![а-яё])/],
+  ['release', /^(?:отпусти|отпустить|отпустите|отпускай)(?![а-яё])/],
+  ['click', /^(?:клик|кликни|кликнуть|кликните|щёлкни|щёлкнуть|щелкни|нажми|нажать|нажмите|сними|снять|снимай)(?![а-яё])/],
+  ['move', /^(?:наведи|навести|веди|вести|проведи|провести|води|двигай)(?![а-яё])(?! пал)|^за мышью/],
+  ['key', /^(?:клавиш[а-яё]*|или) ([A-Z]|[1-9](?:–[1-9])?|Shift|Esc|Q \/ E)(?![A-Za-zа-яё])/],
+];
+/** @type {Map<string, string[]>} */
+const gestMemo = new Map();
+/** значки, которых просит строка (для gestDraw) @param {string} t @returns {string[]} */
+function gestOf(t) {
+  if (!t || (typeof isTouch === 'function' && isTouch())) return [];
+  let r = gestMemo.get(t); if (r) return r;
+  r = []; const s = t.toLowerCase().replace(/<[^>]*>/g, ' '), S = t.replace(/<[^>]*>/g, ' ');
+  for (let i = 0; i < s.length && r.length < 3; i++) {
+    if (i && /[а-яёa-z]/.test(s[i - 1])) continue; // только с начала слова
+    for (const [k, re] of GEST_WORDS) {
+      const m = re.exec(k === 'key' ? S.slice(i).replace(/^(?:Клавиш|ИЛИ)/, w => w.toLowerCase()) : s.slice(i)); if (!m) continue;
+      const g = k === 'key' ? 'key:' + m[1] : k;
+      if (!r.includes(g)) r.push(g);
+      i += m[0].length - 1; break;
+    }
+  }
+  if (gestMemo.size > 500) gestMemo.clear();
+  gestMemo.set(t, r); return r;
+}
+/** ширина ряда значков высотой h @param {string[]} gs @param {number} h */
+const gestW = (gs, h) => gs.reduce((n, g) => n + (g.startsWith('key:') ? Math.max(40, 18 + (g.length - 4) * 9.5) / 48 : 1) * h, 0) + Math.max(0, gs.length - 1) * h * .12;
+/** ряд значков: x — середина ряда @param {string[]} gs @param {number} x @param {number} y @param {number} h @param {number} a */
+function gestRow(gs, x, y, h, a) {
+  let cx = x - gestW(gs, h) / 2;
+  for (const g of gs) { const w = (g.startsWith('key:') ? Math.max(40, 18 + (g.length - 4) * 9.5) / 48 : 1) * h; gestDraw(g, cx + w / 2, y, h, a); cx += w + h * .12; }
+}
+/** значки строки для страницы (окно «Управление», кодекс, полоса сообщения): '' — не нужны @param {string} t */
+function gestHtml(t) {
+  const gs = gestOf(t); if (!gs.length) return '';
+  const f = /** @type {Record<string, (t?: string) => string>} */ (/** @type {unknown} */ (GEST));
+  return `<span class="gi">${gs.map(g => { const [k, arg] = g.split(':'); return f[k] ? f[k](arg) : ''; }).join('')}</span>`;
+}
+/** блок страницы (лента главы, сцена, плашка закона): велит действие — ряд значков под текстом @param {string} html */
+const gestBlock = html => { const g = gestHtml(html); return g ? html + `<div class="cgi">${g}</div>` : html; };

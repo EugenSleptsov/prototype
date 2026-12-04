@@ -121,8 +121,11 @@ function tag(t, x, y, px, c = [255, 255, 255], a = 1, weight = 700) {
 // всплывающая надпись: целиком в экране, даже если источник у края
 function labelIn(t, x, y, px, c, a, weight) {
   ctx.font = `${weight} ${Math.max(8, px) | 0}px system-ui,sans-serif`;
-  const h = ctx.measureText(t).width / 2 + 8;
-  label(t, G.W > 2 * h ? clamp(x, h, G.W - h) : G.W / 2, y, px, c, a, weight);
+  // строка велит действие — слева значки мыши (урок 185)
+  const gs = typeof gestOf === 'function' ? gestOf(t) : [], ih = Math.round(px * 1.9), gw = gs.length ? gestW(gs, ih) + 8 : 0;
+  const h = (ctx.measureText(t).width + gw) / 2 + 8, cx = G.W > 2 * h ? clamp(x, h, G.W - h) : G.W / 2;
+  if (gw) gestRow(gs, cx - h + 8 + (gw - 8) / 2, y, ih, a);
+  label(t, cx + gw / 2, y, px, c, a, weight);
 }
 // нуклон с тремя кварками внутри — общий для этапов 0–2 (визуальная преемственность)
 const NUC_C = { p: [230, 80, 70], n: [170, 170, 185] };

@@ -113,8 +113,8 @@ const Codex = {
     if (it && it.k === w && G.stage.onCxPick) G.stage.onCxPick(w); // выбрал то, к чему вели
   },
   card(it) {
-    if (it.st === 'off') return `<div class="ch"><span class="cb off">?</span><div><b>Ещё не открыто</b><small>${it.how || ''}</small></div></div>`;
-    const rows = it.rows.filter(r => r[1] !== '' && r[1] != null).map(([a, b]) => `<div><span>${a}</span>${b}</div>`).join('');
+    if (it.st === 'off') return `<div class="ch"><span class="cb off">?</span><div><b>Ещё не открыто</b><small>${gestHtml(it.how || '')}${it.how || ''}</small></div></div>`;
+    const rows = it.rows.filter(r => r[1] !== '' && r[1] != null).map(([a, b]) => `<div><span>${a}</span>${gestHtml(String(b))}${b}</div>`).join('');
     return `<div class="ch"><span class="cb ${it.cls || ''}">${it.sym}</span><div><b>${it.name}</b><small>${it.kind}${it.st === 'old' ? ' · в прошлых забегах' : ''}</small></div></div>` +
       cxLooks(it.k) + `<div class="cr">${rows}</div>` + (it.fact ? `<div class="cfx">${it.fact}</div>` : '');
   },
@@ -432,7 +432,7 @@ function sprOf(k) {
 function showScene(html, dur = SCENE_T, slow = 0) {
   const el = document.getElementById('card');
   el.classList.remove('side'); el.classList.add('big'); cardBig = true;
-  el.style.top = ''; el.innerHTML = html; el.style.opacity = 1; cardT = dur; sceneAbove(el);
+  el.style.top = ''; el.innerHTML = gestBlock(html); el.style.opacity = 1; cardT = dur; sceneAbove(el);
   if (slow) G.slowT = Math.max(G.slowT || 0, slow);
 }
 // Закон сформирован: сцена стоит, пока игрок не закроет крестиком, игра идёт (игрок 03.12, урок 174: «либо продлить, либо
@@ -442,7 +442,7 @@ const LawPop = {
   /** @param {string} html */
   show(html) {
     const el = byId('law'); this.on = true; this.of = G.stage;
-    el.innerHTML = html + '<button class="lx" aria-label="Закрыть" title="Закрыть">✕</button>'; el.style.display = 'block'; sceneAbove(el);
+    el.innerHTML = gestBlock(html) + '<button class="lx" aria-label="Закрыть" title="Закрыть">✕</button>'; el.style.display = 'block'; sceneAbove(el);
     el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
     el.onclick = e => { if (/** @type {HTMLElement} */ (e.target).closest('.lx')) this.close(); };
   },
@@ -509,7 +509,7 @@ const Cine = {
     el.classList.toggle('free', it.free); const exam = it.html.includes('class="exam"'); el.classList.toggle('exam', exam);
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
-    document.getElementById('cinein').innerHTML = it.html +
+    document.getElementById('cinein').innerHTML = gestBlock(it.html) + // значки мыши, если лента велит действие (урок 185)
       (it.free ? '' : '<button class="cx" aria-label="Закрыть" title="Закрыть">✕</button>') + // пауза закрывается только крестиком (автор 01.12: иначе пропускают не читая)
       (exam ? '<button class="cx go">Начать проверку</button>' : ''); // проверка — ещё и явная кнопка старта (урок 111)
     document.getElementById('card').style.opacity = 0; cardT = 0; // маленькая сцена под лентой не нужна

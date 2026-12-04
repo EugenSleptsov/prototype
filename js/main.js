@@ -13,7 +13,7 @@ const GTOUCH = ['Палец на экране: вести детектор', 'Т
 /** @param {any} S */
 function gestRows(S) {
   const gs = S.gest ? S.gest() : null, mapT = gs && (gs.map ?? (!S.sling ? '' : isTouch() ? 'два пальца' : 'WASD или правая кнопка'));
-  const gRow = (/** @type {string} */ k, /** @type {string | undefined} */ v) => v ? `<div><b>${k}</b>${v}</div>` : '';
+  const gRow = (/** @type {string} */ k, /** @type {string | undefined} */ v) => v ? `<div><b>${k}</b><span>${gestHtml(v)}${v}</span></div>` : ''; // значки мыши по словам строки (урок 185)
   return gs ? gRow('на предмете', gs.obj) + gRow('на пустом месте', gs.empty) + gRow('карта', mapT || undefined) : '';
 }
 const Ctl = {
@@ -28,8 +28,8 @@ const Ctl = {
     /** @type {HTMLElement} */ (document.getElementById('ctlb')).innerHTML =
       (rows ? `<h4>Сейчас: ${S.name}</h4><div class="lv">${rows}</div>` : '') +
       (det ? `<h4>Детектор (уровень «Частицы»)</h4><div class="mo gests">${GDESK}</div><ul class="to gl">${GTOUCH.map(l => `<li>${l}</li>`).join('')}</ul>` : '') +
-      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b>зажать, оттянуть, отпустить: рогатка; в «Адронах» линию ведут через соседние кварки, в «Ядрах» летишь сам</div><div><b>по пустому</b>тянуть: карта</div></div>`) +
-      `<h4>Всегда</h4><ul class="gl">${keysL.filter(l => !det || t || !/^(M|Колесо|X или)/.test(l)).map(l => `<li>${l}</li>`).join('')}</ul>`; // у детектора M, колесо и X уже есть
+      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b><span>${gestHtml('зажать, отпустить')}зажать, оттянуть, отпустить: рогатка; в «Адронах» линию ведут через соседние кварки, в «Ядрах» летишь сам</span></div><div><b>по пустому</b>тянуть: карта</div></div>`) +
+      `<h4>Всегда</h4><ul class="gl">${keysL.filter(l => !det || t || !/^(M|Колесо|X или)/.test(l)).map(l => `<li>${gestHtml(l)}${l}</li>`).join('')}</ul>`; // у детектора M, колесо и X уже есть
     /** @type {HTMLElement} */ (document.getElementById('ctlm')).style.display = 'flex';
   },
   close() {
@@ -577,7 +577,7 @@ function hud() {
   const S = G.stage, pan = !S.sling ? '' : isTouch() ? 'два пальца: сдвинуть карту' : 'WASD или правая кнопка: сдвинуть карту';
   // словарь жестов — один на всю игру (разбор дизайна: 8 схем на 6 уровней): по предмету · по пустому · карта;
   // уровень меняет только смысл, строки и порядок те же
-  const ctlHtml = S.gest ? gestRows(S) : [S.controls, pan].filter(Boolean).join(' · ');
+  const ctlHtml = S.gest ? gestRows(S) : [S.controls, pan].filter(Boolean).map(s => gestHtml(s) + s).join(' · ');
   // строка управления внизу — только при первом визите на уровень и первые CTL_T секунд (потом игрок знает сам)
   const ctlOn = G.started && (!Known.has('ctl:' + S.key) && (S.clock ?? S.t ?? 0) < CTL_T || G.T < (G.ctlT || 0)); // ctlT — «?» вернул строку; до старта — пусто (лежала бы на уровнях заставки)
   const hb = document.getElementById('help'); if (hb) hb.style.display = G.started && !G.ended && !G.paused ? '' : 'none';
