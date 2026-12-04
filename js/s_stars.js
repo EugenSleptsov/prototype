@@ -36,6 +36,12 @@ const ST_FIRST = 1000, ST_TRIES = 3;
 // (ST_BLOWV — толчок, ST_BLOWT с яма держит слабо); масса звезды на полосе ST_M0 → ST_M1 M☉ (лог-шкала), mu 0…1;
 // тепловое давление — облачка ближе ST_PH расталкиваются (сила ST_PK); не зажёг за ST_AUTO с — облако схлопнулось само, лёгкой звездой
 const ST_NEAR = 2.6, ST_LO = 1, ST_HI = 1.6, ST_M0 = 8, ST_M1 = 100, ST_OVER = .35, ST_BLOWV = 10, ST_BLOWT = 1.6, ST_PH = 1.1, ST_PK = 3, ST_AUTO = 60;
+// Соперник (REVIEW_LEVELS_4_8 З4): с главы 2 в облаке своей звезды через ST_RIV_AT с растёт соседняя протозвезда — яма Вселенной
+// в другом месте кадра. Тянет газ ближе ST_RIV_R (сила ST_RIV_F, слабее твоей ямы); её дуга полнится за ST_RIV_T с, когда
+// в её комке ST_RIV_K × нижней границы полосы облачков (меньше газа — медленнее). Полна — зажглась и унесла газ своего комка.
+// Твоя яма ближе ST_RIV_R к ней — её газ твой, дуга тает. Пепел прошлой звезды она не берёт (луп сходится, урок 140).
+// Газа в кадре после неё не меньше ST_RIV_LEFT × нижней границы (подтягивается взамен): лёгкую собрать можно, тяжёлую — уже трудно
+const ST_RIV_AT = 3, ST_RIV_R = 6, ST_RIV_F = 3, ST_RIV_K = .5, ST_RIV_T = 12, ST_RIV_LEFT = 1.3;
 // звезда по mu: [лёгкая, тяжёлая] — сколько живёт до сверхновой (с), множитель барьера, ширина окна слияния, раз в сколько секунд 4p → ⁴He, ядер в недрах;
 // у лёгкой ¹²C + ⁴He → ¹⁶O ещё ×ST_OCOOL (в прохладных недрах гелий горит в углерод, кислород — у тяжёлых).
 // Срок жизни — настоящий цейтнот у тяжёлой (второе ревью: прежние 110 с никогда не наступали — цель берётся за 30–45 с,
@@ -111,6 +117,7 @@ const Stars = {
     // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; отсчёт, идущая проверка, итоги
     this.chap = 0; this.chPend = false; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exT = 0; this.exRun = null; this.exRes = {}; this.exShow = null;
     this.cl = []; this.lit1 = false; this.ownAt = null; this.frz = 0; this.readyAt = null; this.early = 0; // звёзды облака (глава 1), своя звезда с, часы стоят, цель взята, взорвана за N с до срока
+    this.riv = null; this.rivDone = false; this.rivN = 0; // соперник облака (З4): соседняя протозвезда, уже была в этом облаке, сколько газа унесли соседки
     this.thT = 0; this.thPre = 0; this.wave = null; this.hefT = 0; this.windFx = 0; this.lostW = 0; // угроза по массе: до следующей, предупреждение, волна вспышки, окно, ветер
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y }; this.ignT = null;
@@ -266,6 +273,7 @@ const Stars = {
       if (g.src && G.prev) { const [px, py] = toPrev(g.x, g.y); g.src.x = px; g.src.y = py; g.src.vx = g.src.vy = 0; } // ядро гаснет там, где проявляется облачко
     }
     this.pressure(dt);
+    if (live) this.tickRival(dt, w);
     this.near = near;
     this.gas = this.gas.filter(g => !g.dead);
     // перебор: держишь комок тяжелее полосы — протозвезда засветилась, и её свет сдувает газ
@@ -355,10 +363,87 @@ const Stars = {
     fxRing(x, y, .3, [170, 200, 255], 2.4, .6);
     return { x, y };
   },
+  // ---------- соперник (З4): соседняя протозвезда в облаке своей звезды ----------
+  // В природе соседние ядра облака и правда делят газ: кто быстрее набрал, тому и досталось. Правило игры — одна соседка на облако,
+  // её дуга и то, что газ у твоей ямы ей не достаётся. С главы 2 (глава 1 и «Коллапс» — учёба и счёт без помехи), не на проверке
+  rivOn() { return this.phase === 'gas' && this.chap >= 2 && this.doneAt === null && !this.exRun && !Exam.counting(this); },
+  // сколько облачков в её комке нужно, чтобы дуга полнилась в полную скорость
+  rivNeed() { return Math.max(1, Math.round(this.lo * ST_RIV_K)); },
+  /** @param {number} dt @param {{ x: number, y: number } | null} w твоя яма */
+  tickRival(dt, w) {
+    if (!this.rivOn()) return;
+    let R = this.riv;
+    if (!R) {
+      // одна на облако, через ST_RIV_AT с сбора и не посреди зажатия (понятие — пауза, а при зажатии стоп-кадр ждёт)
+      if (this.rivDone || w || this.clock - (this.gasAt || 0) < ST_RIV_AT) return;
+      const at = this.rivAt(); if (!at) return;
+      R = this.riv = at;
+      Spot.show(R, 'Соседняя звезда', 'рядом растёт ещё одна звезда и сгребает газ.\nДуга полна: она зажглась и унесла газ комка.\nЗажги свою раньше или сгреби её газ своей ямой', ST_RIV_R, () => this.riv === R);
+    }
+    const mine = !!w && Math.hypot(w.x - R.x, w.y - R.y) < ST_RIV_R; // твоя яма дотянулась: её газ — твой, дуга тает
+    let near = 0;
+    for (const g of this.gas) {
+      if (g.dead || g.m) continue; // пепел прошлой звезды — твой: соседка его не берёт
+      const dx = R.x - g.x, dy = R.y - g.y, d = Math.hypot(dx, dy) || 1e-6;
+      if (d >= ST_RIV_R) continue;
+      if (d < ST_NEAR) near++;
+      if (mine) continue;
+      const f = ST_RIV_F * (1 - d / ST_RIV_R) + .4; g.vx += dx / d * f * dt; g.vy += dy / d * f * dt;
+      if (d < ST_NEAR) { const k = Math.exp(-dt * 2.5); g.vx *= k; g.vy *= k; } // у неё газ вязнет, как у твоей ямы
+    }
+    R.near = near;
+    if (mine) {
+      R.p = Math.max(0, R.p - dt / ST_RIV_T);
+      if (!R.hit) { R.hit = true; this.float(R.x, R.y - 2, 'твоя яма отбирает её газ: дуга тает', [255, 200, 170], 14); }
+    } else R.p += dt / ST_RIV_T * Math.min(1, near / this.rivNeed());
+    if (R.p >= 1) this.rivLight(R);
+  },
+  // где встаёт соседка: в кадре (и в кадре-эталоне), не у середины и не у пальца, где газа гуще
+  rivAt() {
+    const [rw, rh] = halfView(refZ()), [vw, vh] = halfView(), m = Math.min(rw, rh, vw, vh), [mx, my] = S2W(mouse.x, mouse.y);
+    let best = null, bs = -1;
+    for (let k = 0; k < 12; k++) {
+      const a = Math.random() * TAU, d = m * rnd(.45, .7), x = cam.x + Math.cos(a) * d, y = cam.y + Math.sin(a) * d;
+      if (mouse.has && Math.hypot(x - mx, y - my) < ST_RIV_R + 1) continue;
+      const s = this.gas.reduce((n, g) => n + +(!g.m && Math.hypot(g.x - x, g.y - y) < ST_RIV_R), 0);
+      if (s > bs) { bs = s; best = { x, y }; }
+    }
+    return best && { x: best.x, y: best.y, p: 0, near: 0, hit: false, dead: false };
+  },
+  // дуга полна: соседняя звезда зажглась и унесла газ своего комка (ST_CLUMP, как у звезды облака); светит дальше
+  /** @param {{ x: number, y: number, dead: boolean }} R */
+  rivLight(R) {
+    const lump = this.gas.filter(g => !g.dead && !g.m && Math.hypot(g.x - R.x, g.y - R.y) < ST_CLUMP);
+    for (const g of lump) g.dead = true;
+    R.dead = true; this.riv = null; this.rivDone = true; this.rivN += lump.length;
+    const left = this.gas.filter(g => !g.dead && inRef(g.x, g.y)).length, floor = Math.ceil(this.lo * ST_RIV_LEFT);
+    if (left < floor) this.refill(R, floor - left); // нет тупика: облако подтягивает газ, звезда из полосы собирается
+    this.cl.push({ x: R.x, y: R.y, mu: 0, Ms: ST_M0, t: 0 });
+    fxFlash(R.x, R.y, 2.5, [255, 220, 200], .8); fxRing(R.x, R.y, .4, [255, 130, 150], ST_CLUMP * 2.2, .9); Sfx.play('fizzle');
+    this.float(R.x, R.y - 1.6, `соседняя звезда зажглась и унесла газ ×${lump.length}`, [255, 150, 150], 16);
+  },
+  // твоя звезда зажглась раньше: соседка не успела, её комок расплывается
+  rivBeat() {
+    const R = this.riv; if (!R) return;
+    R.dead = true; this.riv = null; this.rivDone = true;
+    fxRing(R.x, R.y, .4, [255, 210, 190], ST_RIV_R, .6); this.float(R.x, R.y - 1.6, 'ты успел раньше соседки', GOLD, 15);
+  },
+  // соседка на экране: пунктир — докуда тянет, дуга — сколько ей до зажигания (последняя четверть мигает), свечение растёт
+  /** @param {number} al */
+  drawRival(al) {
+    const R = this.riv; if (!R) return;
+    const z = cam.z, [sx, sy] = W2S(R.x, R.y), r = ST_NEAR * z + 8, hot = R.p > .75, pu = .5 + .5 * Math.sin(G.T * (hot ? 10 : 3)), c = [255, 130, 150];
+    ring(sx, sy, ST_RIV_R * z, c, .14 * al, 1, [4, 8]);
+    glow(sx, sy, ST_NEAR * z * (.6 + .7 * R.p), c, (.12 + .3 * R.p) * al);
+    arc(sx, sy, r, -Math.PI / 2, 1.5 * Math.PI, [255, 255, 255], .12 * al, 5);
+    arc(sx, sy, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(R.p, 0, 1), c, (hot ? .6 + .4 * pu : .8) * al, 5);
+    label(hot ? 'соседняя звезда: скоро зажжётся' : 'соседняя звезда', sx, sy + r + 14, 12, c, .85 * al, 700);
+  },
   // Звезда зажглась: камера ныряет в комок. Мир вокруг него растягивается в U раз (на экране — без скачка),
   // газ комка становится ядрами недр на тех же местах (твой — первым), остальной газ комка растворяется в свечении.
   // mu — масса звезды на полосе (0 — лёгкая, 1 — тяжёлая): сколько живёт, насколько горячи недра, сколько в них ядер
   ignite(x, y, mu = .5, auto = false) {
+    this.rivBeat(); // соседка не успела (З4)
     const ashIn = this.gas.filter(g => g.m && inRef(g.x, g.y)); // кадр-эталон — ещё облака: у недр он втрое уже, и пепел с краёв не падал в комок (урок 140)
     this.phase = 'core'; this.ignAt = this.clock; this.ignT = this.t; this.well = null;
     this.autoIgn = auto; this.mu = mu; this.Ms = this.massOf(mu); this.life = lerp(ST_LIFE[0], ST_LIFE[1], mu); this.bf = lerp(ST_BF[0], ST_BF[1], mu); this.hBurn = lerp(ST_HBURN[0], ST_HBURN[1], mu);
@@ -626,6 +711,7 @@ const Stars = {
     this.ignAt = null; this.ignT = null; this.he0 = null; this.warned = false; this.well = null; this.blown = false; this.near = 0; this.overT = 0; this.blowT = 0;
     this.Ms = null; this.mu = .5; this.hT = 0; this.beT = 2; this.deepT = 0; this.autoCd = 1; this.heP = he; this.gasAt = this.clock; this.starN++;
     this.frz = 0; this.readyAt = null; this.thPre = 0; this.wave = null; this.hefT = 0; this.windFx = 0;
+    this.riv = null; this.rivDone = false; // у нового облака — своя соседка
     this.C = { x: P.x, y: P.y }; Sfx.play('segment');
     this.gasFill(cam.z); // облако новой звезды — снова весь тор (выброс и газ вокруг), за кадром
     if (this.offKeep) { this.uniOff = this.offKeep; this.offKeep = null; } // выключенный закон — выключен и у новой звезды («Звёзды» №9)
@@ -831,7 +917,7 @@ const Stars = {
     return [
       { t: 'Зажечь звезду', h: 'зажми и веди: газ соберётся в комок. Отпусти в золотой полосе', p: [this.lit1 ? 100 : gasP, 100], s: 'звезда зажглась', d: this.lit1, ch: 1 },
       { t: `Коллапс: зажечь как можно больше звёзд за ${ST_COL_T} с`, h: 'сгребай кучки газа в комок и отпускай в золотой полосе. Из середины полосы звезда идёт за две', s: `«Коллапс»: счёт ${X.col ?? 0}`, d: X.col !== undefined, ch: 1.5, wait: true },
-      { t: 'Зажечь свою звезду', h: 'выбери массу: лёгкая живёт долго, тяжёлая горячее. Отпусти в золотой полосе, и ты нырнёшь в её недра', p: [gasP, 100], s: 'звезда горит', d: core, ch: 2 },
+      { t: 'Зажечь свою звезду', h: this.riv ? 'соседняя звезда тоже сгребает газ: зажги свою раньше или сгреби её газ своей ямой' : 'выбери массу: лёгкая живёт долго, тяжёлая горячее. Отпусти в золотой полосе, и ты нырнёшь в её недра', p: [gasP, 100], s: 'звезда горит', d: core, ch: 2 },
       { t: 'Сделать углерод', h: `брось гелий ⁴He в гелий, выйдет бериллий ⁸Be. Сразу брось в него ещё гелий${core && this.heCore() < .2 ? '. Гелия мало: подожди, водород выгорает в гелий' : ''}`, items: [['⁸Be', s.has('4,4')], ['¹²C', s.has('6,6')]], s: 'углерод', d: s.has('6,6'), ch: 2 },
       { t: 'Сделать кислород', h: 'брось гелий ⁴He в углерод ¹²C', s: 'кислород', d: s.has('8,8'), ch: 2 },
       { t: `Бериллий: углерод из бериллия за ${ST_BEX_T} с`, h: `брось гелий в бериллий ⁸Be, пока не распался. Не дольше ${ST_BEX_GAP} с между ними: комбо`, s: `«Бериллий»: счёт ${X.be ?? 0}`, d: X.be !== undefined, ch: 2.5, wait: true },
@@ -901,6 +987,7 @@ const Stars = {
       const k = clamp(c.t / .6, 0, 1) * al, tw = .85 + .15 * Math.sin(G.T * 3 + c.x * 7);
       glow(sx, sy, Math.max(10, (.9 + c.mu * 1.3) * z), this.col(1, c.mu), .55 * k * tw); ball(sx, sy, Math.max(2, (.16 + .12 * c.mu) * z), [255, 250, 235], .95 * k);
     }
+    if (this.phase === 'gas') this.drawRival(al);
     if (this.well) this.drawGauge(al);
     if (this.phase === 'core') this.drawThreat(al);
     for (const o of this.o) {
