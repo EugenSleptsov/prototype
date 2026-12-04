@@ -73,10 +73,13 @@ test('«Органика»: буква в букву отскакивает; с�
   assert.equal(g.ev(`G.stage.bodies().some(o => o.k === 'nt')`), false);
 });
 
-test('«Органика»: «Самосборка» — после первого ровного; лужа собирает только сделанные тобой буквы, подплывая; половина кривые', () => {
+test('«Органика»: «Самосборка» — с главы 2, после первого ровного; лужа собирает только сделанные тобой буквы, подплывая; половина кривые', () => {
   const g = org();
-  assert.equal(g.ev('G.stage.shopItems().length'), 0, 'до первого нуклеотида лавка пуста');
   g.ev('G.stage.made.add("A"); G.stage.kn = 100');
+  assert.equal(g.ev('G.stage.shopItems().length'), 0, 'глава 1 — только буквы: лавка пуста');
+  g.ev('G.stage.made.clear(); G.stage.chap = 2');
+  assert.equal(g.ev('G.stage.shopItems().length'), 0, 'до первого нуклеотида лавка пуста');
+  g.ev('G.stage.made.add("A")');
   assert.equal(g.ev('G.stage.shopItems()[0].k'), 'self');
   g.ev('G.stage.buy(0)');
   assert.equal(g.ev('G.stage.res.has("self")'), true);
@@ -97,6 +100,7 @@ test('«Органика»: «Самосборка» — после первог
 test('«Органика»: «Сахар» — когда букв без остовов много; варит остов дугой к букве и сам не соединяет: рукой и «Самосборкой» с ним ровно; выключенный молчит (урок 148)', () => {
   const g = org();
   g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; for (let i = 0; i < 30; i++) S.addPart('b', 'AUGC'[i % 4], (i % 8) * 4 - 14, Math.floor(i / 8) * 4 - 6).thrown = 9; })()`);
+  g.ev('G.stage.chap = 2');
   assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sugar")'), false, 'до первого нуклеотида — нет');
   g.ev('G.stage.made.add("A"); G.stage.kn = 100');
   assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sugar")'), true);
@@ -118,15 +122,15 @@ test('«Органика»: «Сахар» — когда букв без ост
   assert.equal(cnt(g, `o.k === 'nt' && o.cr`), 0, 'на остовах «Сахара» «Самосборка» собирает ровно');
 });
 
-test('«Органика»: время кончилось — бульон застыл: мир стоит, лавка и рогатка молчат, итог по буквам, кривые и остаток', () => {
+test('«Органика»: засуха кончилась — бульон застыл: мир стоит, лавка и рогатка молчат, итог по буквам, кривые и остаток', () => {
   const g = org();
   g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9;
     const put = (l, cr, k) => { for (let i = 0; i < k; i++) { const o = S.addNt(l, i, 0); o.cr = cr; } };
     put('A', false, 5); put('U', false, 3); put('G', false, 2); put('C', false, 1); put('A', true, 2); put('G', true, 1);
     for (let i = 0; i < 4; i++) S.addPart('b', 'U', 0, 5); for (let i = 0; i < 3; i++) S.addPart('s', '', 0, 9);
-    S.made.add('A'); S.clock = S.life - 31; })()`);
+    S.made.add('A'); S.dry(); S.clock = S.life - S_WARN - 1; })()`);
   g.step(2 * 60);
-  assert.equal(g.ev('G.stage.warned'), true, 'за 30 с — предупреждение');
+  assert.equal(g.ev('G.stage.warned'), true, 'за S_WARN с — предупреждение');
   assert.equal(g.ev('G.stage.doneAt'), null);
   g.ev('G.stage.clock = G.stage.life - .01'); g.step(2);
   assert.notEqual(g.ev('G.stage.doneAt'), null);
@@ -149,7 +153,7 @@ test('«Органика»: застывший бульон — сырьё «М�
   const g = org();
   g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9;
     for (const [l, k] of [['A', 6], ['U', 4], ['G', 3], ['C', 2]]) for (let i = 0; i < k; i++) S.addNt(l, i, 0);
-    S.addNt('C', 0, 3).cr = true; for (let i = 0; i < 5; i++) S.addPart('s', '', 0, 9); S.clock = S.life; })()`);
+    S.addNt('C', 0, 3).cr = true; for (let i = 0; i < 5; i++) S.addPart('s', '', 0, 9); S.dry(); S.clock = S.life; })()`);
   g.step(1);
   assert.notEqual(g.ev('G.stage.doneAt'), null);
   // клик до 1,5 с не уводит (не проскочить итог случайно), после — дальше
@@ -175,7 +179,7 @@ test('«Органика»: застывший бульон — сырьё «М�
 
 test('«Органика»: буквы без единого нуклеотида — бульон застыл с провалом; без бульона «Мир РНК» начинает с запаса', () => {
   const g = org();
-  g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; for (const l of 'AUG') S.addNt(l, 0, 0); S.clock = S.life; })()`);
+  g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; for (const l of 'AUG') S.addNt(l, 0, 0); S.dry(); S.clock = S.life; })()`);
   g.step(1);
   assert.equal(g.ev('G.stage.failed'), true);
   assert.equal(g.ev('G.stage.failWhy'), 'нуклеотидов C');
