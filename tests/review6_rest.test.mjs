@@ -16,7 +16,7 @@ const front = () => {
   const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
   g.ev(`(() => { ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z'].forEach(k => Codex.see(k)); const S = G.stage;
-    S.startEpoch(1); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[1].startT; S.epT = 9; Cine.clear(); Spot.clear(); Beat.clear(); S.chap = 7.5; })()`);
+    S.startEpoch(1); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[1].startT; S.epT = 9; Cine.clear(); Spot.clear(); Beat.clear(); S.chap = 7.5; G.stage.exCh = 7.5; G.stage.exT = 99; })()`);
   g.step(2); g.ev('Cine.clear(); Spot.clear()'); g.step(2); g.ev('Spot.clear()');
   assert.equal(g.ev('G.stage.frt.st'), 1);
   return g;
@@ -40,8 +40,8 @@ test('«Фронт»: его пары не гаснут сами и «Генер
 
 test('итог финала не проматывает счётчик назад: искры только у новых ✦', () => {
   const g = front();
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; Fly.of = S; Fly.seen = G.T; Fly.lag = 0; Fly.q = []; F.n = 30; F.t = FR_T; S.endFrt(); return JSON.stringify({ lag: Fly.lag, said: S.floats.some(f => /^Фронт: .*\\+30 ✦/.test(f.txt)) }); })()`));
-  assert.deepEqual(r, { lag: 0, said: true });
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; Fly.of = S; Fly.seen = G.T; Fly.lag = 0; Fly.q = []; F.n = 30; F.t = FR_T; S.endFrt(); return JSON.stringify({ lag: Fly.lag, said: Cine.q.some(c => /Фронт.*\\+30 ✦/s.test(c.html)) || /Фронт.*\\+30 ✦/s.test(document.getElementById('cinein').innerHTML) }); })()`));
+  assert.deepEqual(r, { lag: 0, said: true }, 'итог — экраном «Проверка пройдена» (урок 193)');
   const h = toStage('quarks');
   const s = JSON.parse(h.ev(`(() => { const S = G.stage; Fly.of = S; Fly.seen = G.T; Fly.lag = 0; Fly.q = []; S.sr.st = 1; S.sr.n = 20; S.endSr(); return JSON.stringify({ lag: Fly.lag, said: S.floats.some(f => /^Серия: .*\\+20 ✦/.test(f.txt)) }); })()`));
   assert.deepEqual(s, { lag: 0, said: true });

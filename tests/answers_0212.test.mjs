@@ -32,20 +32,25 @@ const toShower = () => {
   return g;
 };
 
-test('«Проверка» — через EXAM_T (5–10 с) после последнего задания, не раньше', () => {
+test('«Проверка» — через EXAM_FREE свободной игры после последнего задания, не раньше (уроки 143, 193)', () => {
   const g = toShower();
-  assert.ok(g.ev('EXAM_T') >= 5 && g.ev('EXAM_T') <= 10);
+  assert.ok(g.ev('EXAM_FREE') >= 10 && g.ev('EXAM_FREE') <= 20);
+  assert.equal(g.ev('(G.stage.steps().find(s => !s.d) || {}).t'), 'Свободный полёт: скоро проверка «Ливень»');
   const t0 = g.ev('G.T');
-  for (let k = 0; k < 60 * 15 && g.ev('G.stage.chap') < 4.5; k++) { g.step(1); g.ev('Spot.clear(); if (Cine.on && G.stage.chap < 4.5) Cine.clear()'); }
+  for (let k = 0; k < 60 * 25 && g.ev('G.stage.chap') < 4.5; k++) { g.step(1); g.ev('Spot.clear(); if (Cine.on && G.stage.chap < 4.5) Cine.clear()'); }
   const dt = g.ev('G.T') - t0;
-  assert.ok(dt >= 5 && dt <= 10, `проверка встала через ${dt.toFixed(1)} с`);
+  assert.ok(dt >= g.ev('EXAM_FREE') - .5 && dt <= g.ev('EXAM_FREE') + 2, `проверка встала через ${dt.toFixed(1)} с`);
+  // экран закрыт — отсчёт EXAM_GO с, мир живёт, потом старт (стоп-кадры понятий отсчёт держат)
+  const run = n => { for (let k = 0; k < n; k++) { g.ev('Cine.clear(); Spot.clear()'); g.step(1); } };
+  run(60 * 2); assert.equal(g.ev('G.stage.fc.st'), 0, 'идёт отсчёт'); assert.ok(g.ev('G.stage.exT') > 1.5);
+  run(60 * 3.2); assert.equal(g.ev('G.stage.fc.st'), 1, 'отсчёт кончился — ливень');
   assert.equal(g.ev('G.stage.examCh(4.5)'), true);
   assert.equal(g.ev('G.stage.examCh(5)'), false);
 });
 
 test('комбо «Ливня»: зазор не больше секунды — цепочка и множитель; зазор вышел — снова ×1', () => {
   const g = toShower();
-  g.ev('G.stage.chap = 4.5'); for (let k = 0; k < 3; k++) { g.ev('Cine.clear(); Spot.clear()'); g.step(1); } assert.equal(g.ev('G.stage.fc.st'), 1);
+  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99'); for (let k = 0; k < 3; k++) { g.ev('Cine.clear(); Spot.clear()'); g.step(1); } assert.equal(g.ev('G.stage.fc.st'), 1);
   g.ev('G.stage.p = G.stage.p.filter(o => o.sp !== "ph")');
   catchPh(g, 5); assert.equal(g.ev('G.stage.fc.s'), 5, 'первые пять — по одному');
   catchPh(g, 1); assert.equal(g.ev('G.stage.fc.s'), 7, 'шестой подряд — ×2');
@@ -72,11 +77,11 @@ test('лептонный закон: удар рукой родит вдвое �
   g.ev(L.replace(/S\./g, 'G.stage.')); assert.ok(Math.abs(g.ev('G.stage.lepX2P()') - 3 * g.ev('LEP_X2')) < 1e-9);
 });
 
-test('«Барьер»: сперва «Проверка» через EXAM_T, потом растёт стена; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
+test('«Барьер»: сперва «Проверка» через EXAM_FREE и отсчёт, потом растёт стена; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
   const g = start(7); g.ev(PREP.light); g.ev(PREP.hit);
-  g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
+  g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; G.stage.exCh = 5.5; G.stage.exT = 99; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
   let up = -1, exam = -1, live = -1, spot = false;
-  for (let k = 0; k < 60 * 20 && live < 0; k++) {
+  for (let k = 0; k < 60 * 32 && live < 0; k++) {
     g.step(1);
     if (exam < 0 && g.ev('G.stage.chap') === 5.7) { exam = k / 60; assert.equal(g.ev('G.stage.wall.st'), 0, 'до «Проверки» стены нет'); assert.equal(g.ev('Cine.on'), true); }
     if (up < 0 && g.ev('G.stage.wall.st') === .5) up = k / 60;
@@ -84,7 +89,7 @@ test('«Барьер»: сперва «Проверка» через EXAM_T, п�
     if (up >= 0 && /арьер/.test(g.ev('Spot.txt') || '') && g.ev('Spot.on')) spot = true;
     g.ev('Spot.clear(); Cine.clear()');
   }
-  assert.ok(exam >= 6.5 && up >= exam && live >= up + 1.5, `проверка ${exam}, стена ${up}, живая ${live}`);
+  assert.ok(exam >= 13 && up >= exam + 4.5 && live >= up + 1.5, `проверка ${exam}, стена ${up}, живая ${live}`);
   assert.equal(spot, false, 'стоп-кадра с тем же текстом нет');
 });
 

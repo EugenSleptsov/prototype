@@ -101,6 +101,8 @@ interface Stage {
   showLadder?(): boolean;
   renderUpg?(el: HTMLElement): void;
   renderShop?(el: HTMLElement): void;
+  /** игрок занят делом главы — лавка тускнеет (урок 193) */
+  shopBusy?(): boolean;
   /** сколько px над лавкой занимают строки уровня (часы, остаток, счёт): сводка законов встаёт выше (урок 134) */
   restH?(): number;
   /** «Частицы»: школа жестов в прологе (пока идёт) и её конец (done — пройдена, иначе пропущена) */
@@ -304,7 +306,7 @@ interface ParticlesState {
   spendFx: { k: number, t: number }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; decSeen: Set<string>; tries: Record<string, number>;
-  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; /** урок 192: первая аннигиляция ждёт спокойного момента; глава сделана и ждёт ленту; когда началась глава */ annMem?: AnnAt | null; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
+  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; annAt: AnnAt | null; /** урок 192: первая аннигиляция ждёт спокойного момента; глава сделана и ждёт ленту; когда началась глава */ annMem?: AnnAt | null; /** урок 193: глава проверки, чей отсчёт идёт; сколько отсчитано */ exCh: number; exT: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */
@@ -331,4 +333,4 @@ interface ParticlesState {
 /** аннигиляция в кадре: где и кто с кем (повтор в стоп-кадре) */
 interface AnnWho { sp: string; anti: boolean; c: RGB; lab: string }
 interface AnnAt { x: number; y: number; r: number; t: number; a: AnnWho; b: AnnWho; q: string; anim: (t: number, x: number, y: number, R: number) => void }
-interface Step { t: string; /** значки мыши у заголовка через пробел: 'hold release' */ g?: string; /** ключ шага, когда заголовок живой (счёт, заказ, время): лестница «как» и Known не по заголовку */ k?: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** какую частицу ждёт шаг (стоп-кадр новой частицы: «шаг пока другой») */ sp?: string; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean][]; p?: [number, number]; /** продвижение без полоски (счётчики, связи, доля): рост сбрасывает лестницу «как» */ pr?: number; /** свои пороги лестницы [строка, пауза] — шаг под часами */ ht?: [number, number]; rx?: Rx }
+interface Step { t: string; /** значки мыши у заголовка через пробел: 'hold release' */ g?: string; /** ключ шага, когда заголовок живой (счёт, заказ, время): лестница «как» и Known не по заголовку */ k?: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; /** свободная игра перед проверкой: карточка показывает шаг, а не «Задание выполнено» (урок 193) */ free?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** какую частицу ждёт шаг (стоп-кадр новой частицы: «шаг пока другой») */ sp?: string; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean][]; p?: [number, number]; /** продвижение без полоски (счётчики, связи, доля): рост сбрасывает лестницу «как» */ pr?: number; /** свои пороги лестницы [строка, пауза] — шаг под часами */ ht?: [number, number]; rx?: Rx }

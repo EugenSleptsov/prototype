@@ -949,13 +949,14 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const iw = W - pad * 2 - 30 - gw, tx = x0 + pad + 30;
   // задание сделано, «Проверка» ещё не встала: карточка говорит это и молчит о проверке: её экран сам всё скажет (уроки 143, 161)
   const SX = /** @type {any} */ (G.stage), soon = !!(cur && cur.ch && SX.examCh && SX.examCh(cur.ch) && SX.chap < cur.ch);
-  const title = wrapText(soon ? 'Задание выполнено' : cur ? symText(cur.t) : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
+  const fr = soon && !!cur.free; // уровень назвал свободную игру перед проверкой — её и показать (урок 193)
+  const title = wrapText(soon && !fr ? 'Задание выполнено' : cur ? symText(cur.t) : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
   // строка «как» — пока этот шаг ни разу не сделан: потом игрок знает сам (подсказок — к нулю)
   const [t1, t2] = cur && cur.ht || [HELP_T1, HELP_T2]; // шаг под часами — свои пороги
   const stuck = soon ? 0 : taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть
   if (cur && stuck >= t2) taskHelp(tk, cur);
   if (cur && open && tk.h1 !== tk.hk) { tk.h1 = tk.hk; Tel.ev('help1', { t: cur.t, stuck: telR(stuck) }); }
-  let hint = !soon && cur && cur.h && (open || !Known.has(stepKey(cur))) ? wrapText(symText(cur.h), 15, 500, iw) : [];
+  let hint = (!soon || fr) && cur && cur.h && (fr || open || !Known.has(stepKey(cur))) ? wrapText(symText(cur.h), 15, 500, iw) : [];
   if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
   /** @type {Chip[]} */
   const items = cur && cur.items && !soon ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];

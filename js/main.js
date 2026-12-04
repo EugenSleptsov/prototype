@@ -623,6 +623,7 @@ function hud() {
   touchBar();
   const shop = document.getElementById('shop');
   if (G.stage.renderShop) { G.stage.renderShop(shop); Shop.tick(shop); } else shop.style.display = 'none';
+  shop.classList.toggle('busy', !!(G.stage.shopBusy && G.stage.shopBusy())); // игрок занят делом главы — лавка тускнеет (урок 193)
   if (shop.style.display !== 'none' && isTouch()) document.getElementById('controls').style.display = 'none'; // лавка внизу — подсказку управления не накладываем
   Uni.render(byId('uni')); // после лавки: встаёт над ней
   h.laws.forEach(([, w], i) => { const el = document.getElementById('law' + i); if (el) el.style.width = (clamp(w, 0, 1) * 100).toFixed(0) + '%'; });

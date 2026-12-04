@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
+const exText = g => g.ev(`[...Cine.q.map(x => x.html), document.getElementById('cinein').innerHTML].join(' ')`); // итог проверки — экраном (урок 193)
+const hud = g => g.ev(`(() => { const H = G.stage.exHud(); return H ? (H.left == null ? '' : Math.ceil(H.left) + ' с · ') + H.items.join(' · ') : ''; })()`);
 
 // до «Ливня»: «Свет II» куплен, свет источника пойман
 const toShower = (storage) => {
@@ -19,21 +21,22 @@ const toShower = (storage) => {
 
 test('«Ливень»: шаг после света источника; идёт, когда прошла лента главы; вспышки кольцом в кадре', () => {
   const g = toShower();
-  assert.match(cur(g), /^Ливень: поймать как можно больше света за 30 с/);
+  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Ливень»', 'перед проверкой — свободная игра (урок 193)');
   assert.equal(g.ev('G.stage.fc.st'), 0, 'лента главы ещё не прошла — ливня нет');
   assert.equal(g.ev('G.stage.fieldOn()'), false);
-  g.ev('G.stage.chap = 4.5; Cine.clear(); Spot.clear()'); g.step(2);
+  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
   assert.equal(g.ev('G.stage.fc.st'), 1);
   assert.equal(g.ev('G.stage.p.filter(o => o.fcB != null).length'), g.ev('FC_N'), 'первая вспышка — кольцо из FC_N фотонов');
   g.step(60 * 3);
   assert.ok(g.ev('G.stage.p.filter(o => o.fcB != null && !o.dead).length') > g.ev('FC_N') * 2, 'вспышки идут раз в FC_CD с');
   assert.ok(g.ev('G.stage.p.filter(o => o.fcB != null && !o.dead).every(o => G.stage.t - o.fcB <= FC_LIFE + 1)'), 'кольцо живёт FC_LIFE с, не копится');
-  assert.match(cur(g), /^Ливень: поймано \d+ γ, счёт \d+, осталось \d+ с/);
+  assert.match(cur(g), /^Ливень: поймать как можно больше света за 30 с$/, 'строка задания не меняется (урок 193)');
+  assert.match(hud(g), /^2[67] с · γ \d+ · счёт \d+$/, 'время и счёт — плашкой');
 });
 
 test('«Ливень»: пойманное считается; в конце ✦ за каждые FC_PAY γ, рекорд в браузере, открывается соединение', () => {
   const g = toShower();
-  g.ev('G.stage.chap = 4.5; Cine.clear(); Spot.clear()'); g.step(2);
+  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
   g.ev(`(() => { const S = G.stage; for (let i = 0; i < 10; i++) { const o = S.mk('ph', false, P.x, P.y, 0, S.T); o.born = 1; S.absorb(o); } })()`);
   assert.equal(g.ev('G.stage.fc.n'), 10);
   const kn = g.ev('G.stage.kn');
@@ -41,17 +44,16 @@ test('«Ливень»: пойманное считается; в конце ✦
     S.fc.t = FC_T; update(1 / 60); S.float = f; return out; })()`);
   assert.equal(g.ev('G.stage.fc.st'), 2);
   assert.ok(g.ev('G.stage.kn') - kn >= 3, '10 γ подряд — счёт 15, не меньше 3 ✦ сверху');
-  assert.ok(said.some(t => /Ливень: 10 γ · счёт 15 · \+3 ✦/.test(t)), String(said));
-  assert.ok(said.some(t => /первый рекорд/.test(t)), String(said));
+  const ex = exText(g); assert.match(ex, /Проверка пройдена/); assert.match(ex, /поймано 10 γ, счёт 15: \+3 ✦/); assert.match(ex, /первый рекорд/); void said;
   assert.equal(g.ev(`LB.best('shower').s`), 15);
   assert.equal(g.ev('G.stage.fieldOn()'), true);
   assert.equal(cur(g), 'Соединить два фотона: электрон');
   // следующий забег: меньше — рекорд прежний, больше — новый
   const h = toShower(Object.fromEntries(g.store));
-  h.ev('G.stage.chap = 4.5; Cine.clear(); Spot.clear()'); h.step(2);
+  h.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); h.step(2);
   h.ev('G.stage.fc.n = 14; G.stage.fc.s = 20'); const s2 = h.ev(`(() => { const S = G.stage, out = [], f = S.float; S.float = (x, y, t, ...r) => { out.push(t); return f.call(S, x, y, t, ...r); }; S.fc.t = FC_T; update(1 / 60); S.float = f; return out; })()`);
-  assert.ok(s2.some(t => /новый рекорд, было 15/.test(t)), String(s2));
-  assert.doesNotMatch(s2.join(' '), /—/, 'без длинного тире');
+  void s2; assert.match(exText(h), /новый рекорд, было 15/);
+  assert.doesNotMatch(exText(h).replace(/<[^>]*>/g, ''), /—/, 'без длинного тире');
 });
 
 // до «Барьера»: электрон, мюон и тау сняты
@@ -73,14 +75,14 @@ test('глава 2: после электрона — мюон (2 ⚡) и тау
   assert.equal(cur(g), 'Удар в ⚡⚡⚡: тау-лептон');
   assert.equal(g.ev('G.stage.tgtLv("phph")'), 3, 'на круге заряда пульсирует ступень 3');
   g.ev(`Codex.see('ta')`);
-  assert.equal(cur(g), 'Пробить барьер лептонами');
+  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Барьер»', 'собрал три лептона — свободная игра (урок 193)');
   assert.equal(g.ev('G.stage.chapOf()'), 5.7);
 });
 
 test('«Барьер»: растёт в кадре после «Проверки»; лептон рядом летит в него; урон e 1 (по максимуму), μ 3, τ 6; зарастает', () => {
   const g = toWall(); g.ev(`Codex.see('ta')`);
   g.step(2); assert.equal(g.ev('G.stage.wall.st'), 0, 'лента главы ещё не прошла');
-  g.ev('G.stage.chap = 5.7; Cine.clear(); Spot.clear()'); g.step(1);
+  g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1);
   assert.equal(g.ev('G.stage.wall.st'), .5);
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'барьер в кадре');
   g.step(100); assert.equal(g.ev('G.stage.wall.st'), 1, 'вырос: барьер живой');
@@ -103,7 +105,7 @@ test('«Барьер»: растёт в кадре после «Проверки
 
 test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальше глава «Глюоны»; ушёл из кадра — барьер снова рядом', () => {
   const g = toWall(); g.ev(`Codex.see('ta')`);
-  g.ev('G.stage.chap = 5.7; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()');
+  g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()');
   // улетел далеко — через пару секунд барьер снова в кадре
   g.ev('P.x += 40; cam.x += 40'); g.step(60 * 3);
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true);
@@ -129,20 +131,21 @@ const toWhite = () => {
   g.ev(`(() => { const S = G.stage; Codex.see('ta'); Codex.see('g'); Codex.see('u'); Codex.see('d'); S.wall.st = 2; S.rs.g = 1; S.need0 = ['u', 'd', 'e']; Cine.clear(); Spot.clear(); })()`);
   return g;
 };
-const startWhite = g => { g.ev('G.stage.chap = 6.5; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()'); };
+const startWhite = g => { g.ev('G.stage.chap = 6.5; G.stage.exCh = 6.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()'); };
 const quarkIn = (g, sp, col, anti = false) => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${anti}, P.x, P.y, 0, .5); o.col = ${col}; o.born = 1; update(1 / 60); return JSON.stringify(S.wh.q.map(q => q.col)); })()`);
 
 test('«Белое»: шаг после первого поколения; идёт после ленты со стоп-кадром; часы WH_T с', () => {
   const g = toWhite();
-  assert.match(cur(g), /^Белое: собрать как можно больше белых троек за 60 с/);
+  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Белое»');
   assert.equal(g.ev('G.stage.chapOf()'), 6.5);
   g.step(2); assert.equal(g.ev('G.stage.wh.st'), 0, 'лента ещё не прошла');
-  g.ev('G.stage.chap = 6.5; Cine.clear(); Spot.clear()'); g.step(1);
+  g.ev('G.stage.chap = 6.5; G.stage.exCh = 6.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1);
   assert.equal(g.ev('G.stage.wh.st'), 1);
   assert.equal(g.ev('Spot.txt'), 'Белое', 'новое понятие — стоп-кадр');
   assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
   g.ev('Spot.clear()'); g.step(60 * 2);
-  assert.match(cur(g), /^Белое: троек 0, осталось 5[78] с/);
+  assert.match(cur(g), /^Белое: собрать как можно больше белых троек за 60 с$/);
+  assert.match(hud(g), /^5[78] с · троек 0$/);
 });
 
 test('«Белое»: кварк — в ячейку своего цвета, антикварк — нет; второй такой же отскакивает (тупика нет); три цвета — белое (урок 151)', () => {
@@ -193,7 +196,7 @@ const toEp = ep => {
   g.step(1);
   return g;
 };
-const startFin = (g, ch) => { g.ev(`G.stage.chap = ${ch}; Cine.clear(); Spot.clear()`); g.step(1); };
+const startFin = (g, ch) => { g.ev(`G.stage.chap = ${ch}; G.stage.exCh = ${ch}; G.stage.exT = 99; Cine.clear(); Spot.clear()`); g.step(1); }; // отсчёт проверки прошёл (урок 193)
 // частица и античастица у детектора навстречу друг другу, √s = 2p (p = 45,6 — резонанс Z)
 const smashAt = (g, p) => g.ev(`(() => { const S = G.stage, a = S.mk('e', false, P.x, P.y, 0, ${p}), b = S.mk('e', true, P.x, P.y, Math.PI, ${p});
   a.born = b.born = 1; const kn = S.kn; S.smash(a, b); return S.kn - kn; })()`);
@@ -203,7 +206,7 @@ const sides = g => JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => !o.dead
 
 test('«Фронт»: шаг после Z; после проверки — стоп-кадр; правило сторон — для всего вещества, каждый кадр (урок 163)', () => {
   const g = toEp(1);
-  assert.match(cur(g), /^Фронт: столкнуть как можно больше пар за 45 с/);
+  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Фронт»');
   assert.equal(g.ev('G.stage.chapOf()'), 7.5);
   assert.equal(g.ev('G.stage.frt.st'), 0, 'лента ещё не прошла');
   startFin(g, 7.5);
@@ -224,7 +227,8 @@ test('«Фронт»: шаг после Z; после проверки — ст�
     }
   }
   assert.ok(fr > 50 && fz > 50, `видели обе стороны: ${fr}, ${fz}`);
-  assert.match(cur(g), /^Фронт: \+0 ✦, осталось (34|35) с/);
+  assert.match(cur(g), /^Фронт: столкнуть как можно больше пар за 45 с$/);
+  assert.match(hud(g), /^3[45] с · \+0 ✦ · Z ×0$/);
 });
 
 test('«Фронт»: частица вернулась за линию — снова без массы; поле её не берёт и говорит почему', () => {
@@ -267,7 +271,7 @@ test('«Фронт»: аннигиляция пары — 1 ✦, Z — FR_Z ✦;
 
 test('«Каскад»: шаг после распадов; после ленты — стоп-кадр; Вселенная рождает тяжёлое в кадре', () => {
   const g = toEp(2);
-  assert.match(cur(g), /^Каскад: снять как можно больше звеньев за 45 с/);
+  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Каскад»');
   assert.equal(g.ev('G.stage.chapOf()'), 8.5);
   startFin(g, 8.5);
   assert.equal(g.ev('G.stage.cs.st'), 1);

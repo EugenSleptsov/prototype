@@ -63,7 +63,7 @@ test('обучение: закон «Свет» генерирует свет п
   // урок 97: финал главы 1 — «Ливень»; соединение открывает его конец
   assert.match(first(g), /^Ливень/);
   assert.equal(g.ev('G.stage.fieldOn()'), false, 'сначала ливень');
-  g.ev('G.stage.chap = 4.5; Cine.clear(); Spot.clear()'); g.step(2);
+  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
   g.ev('G.stage.fc.t = FC_T'); g.step(2);
   assert.equal(g.ev('G.stage.joinOk'), true);
   assert.equal(g.ev('G.stage.fieldOn()'), true, 'соединение открыто');

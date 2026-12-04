@@ -181,7 +181,7 @@ test('поле (соединение) включается после «Свет
   assert.equal(g.ev('G.stage.fieldOn()'), false, 'свет измерен и закон есть — соединять ещё рано');
   g.ev(`(() => { const S = G.stage; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); S.hzCaught = HZ_CATCH; })()`); g.step(2);
   assert.equal(g.ev('G.stage.fieldOn()'), false, 'источник пойман — сначала финал главы, «Ливень»');
-  g.ev('G.stage.chap = 4.5; Cine.clear(); Spot.clear()'); g.step(2);
+  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
   assert.equal(g.ev('G.stage.fc.st'), 1, 'ливень идёт');
   g.ev('G.stage.fc.t = FC_T'); g.step(2);
   assert.equal(g.ev('G.stage.fc.st'), 2);

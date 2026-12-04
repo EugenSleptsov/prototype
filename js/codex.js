@@ -510,7 +510,7 @@ const Cine = {
     if (!it) { this.on = false; el.classList.remove('show'); setTimeout(() => { if (!this.on) el.classList.remove('on'); }, 400); return; }
     this.on = true; this.free = it.free; this.t = 0; this.dur = it.dur; this.slow = it.slow; this.of = it.of;
     this.k = ((/class="cn">(.*?)<\/div>/.exec(it.html) || /class="ck">(.*?)<\/div>/.exec(it.html) || ['', ''])[1]).replace(/<[^>]*>/g, '').trim().slice(0, 60);
-    el.classList.toggle('free', it.free); const exam = it.html.includes('class="exam"'); el.classList.toggle('exam', exam);
+    el.classList.toggle('free', it.free); const exam = it.html.includes('class="exam"'), exd = it.html.includes('class="exam exd"'); el.classList.toggle('exam', exam || exd); // exd — итог проверки, без кнопки старта (урок 193)
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
     document.getElementById('cinein').innerHTML = gestBlock(it.html) + // значки мыши, если лента велит действие (урок 185)
