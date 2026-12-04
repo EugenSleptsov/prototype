@@ -21,7 +21,7 @@ export const LEVELS = [
   { key: 'rna', doc: 'design/8_rna.md', src: ['js/s5_rna.js'], min: 15 },
 ];
 // ещё не переписаны по схеме: их проверка пропущена (урок 186 переводит по уровню за коммит)
-const OPEN = new Set(['particles', 'nuclei']);
+const OPEN = new Set(['particles']);
 
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
