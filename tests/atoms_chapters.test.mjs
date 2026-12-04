@@ -21,7 +21,7 @@ const untilCine = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 // глава 1 сделана руками теста: улов, горсть, закон, H и He в счёте
 const CH1 = `(() => { const S = G.stage; S.st.scoop = 1; S.caps.hand = 1; S.rs.rec = 1; S.dressed[1] = S.need[1]; S.dressed[2] = S.need[2]; })()`;
-const CH2 = `(() => { const S = G.stage; S.st.kHand2 = 1; for (const Z of [6, 7, 8]) S.dressed[Z] = S.need[Z]; })()`;
+const CH2 = `(() => { const S = G.stage; S.st.kHand = 1; for (const Z of [6, 7, 8]) S.dressed[Z] = S.need[Z]; })()`;
 const CH3 = `(() => { const S = G.stage; for (const Z of [15, 16]) S.dressed[Z] = S.need[Z]; })()`;
 // сеть у лукошка: n электронов рядом, зажать на сек, отпустить
 const NET = n => `(() => { const S = G.stage; ${SKIP} for (let i = 0; i < ${n}; i++) S.el.push({ x: P.x + .4 + i * .05, y: P.y + .3, vx: 0, vy: 0, k: 0, slow: 0, brk: 0, by: null, age: 1 });

@@ -192,7 +192,7 @@ const Atoms = {
     this.offer = []; this.offerT = SHOP_CD; this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0, sense: 0 };
     this.fe = []; this.recT = 0; // электроны горсти, что летят к своему иону; накопитель закона
     // scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
-    this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, ups: 0, knocked: 0, kHand2: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set(); // kHand2 — ближний слой закрыт рукой с главы 2
+    this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, ups: 0, knocked: 0, kHand: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set(); // kHand — ближних слоёв тяжёлым закрыто рукой
     // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; отсчёт, идущая проверка, итоги;
     // frz — секунды, когда часы остывания стоят (свободная игра перед проверкой, её экран, отсчёт и сама проверка);
     // shut — закрытые счётчики глав (A_GRP); front — фронт ударной волны на финале; exW — волн «Волны», wvSv — уцелевшие на ней
@@ -569,7 +569,7 @@ const Atoms = {
       if (me) {
         pts += 2; txt = `${s} · ближний слой полон`;
         // шаг главы 2 и её понятие: щит K-оболочки (до главы 2 это ещё не урок: одно понятие за раз)
-        if (this.chap >= 2) { this.st.kHand2++; this.spot(io, 'Ближний слой', 'первые два электрона садятся ближе всех к ядру.\nЭто K-оболочка: её жёсткий свет и волна не выбивают.\nИон с ней уже не голый, остальное донеси горстью', 1.4, () => !io.dead && this.ions.includes(io)); }
+        this.st.kHand++; if (this.chap >= 2) this.kSpot(io);
       }
     }
     if (io.Z > 10 && io.ne === 11 && me) this.spot(io, 'Третья оболочка', `у ${s} полны два слоя электронов: 2 и 8.\nОстальные садятся в третий,\nдальше от ядра`);
@@ -771,7 +771,7 @@ const Atoms = {
     if (!this.caps.hand) L.push('рассыпать горсть на ион');
     if (miss.length) L.push(`одеть ещё ${miss.join(', ')}`);
     if (!this.rs.rec) L.push('закон «Рекомбинация»');
-    if (!this.st.kHand2) L.push('закрыть ближний слой тяжёлому иону');
+    if (!this.st.kHand) L.push('закрыть ближний слой тяжёлому иону');
     return L.join(' · ');
   },
   // нейтральные атомы среди тех, что в счёте доли
@@ -882,7 +882,7 @@ const Atoms = {
       { t: 'Сформировать закон «Рекомбинация»', h: `${touch ? 'в лавке' : 'клавиша 1'} за ${A_COST} ✦`, s: 'рекомбинация', d: this.rs.rec > 0, res: 'rec', ch: 1 }, // закон — до счётчиков: иначе он спрятан за шагом на 100–200 с («Атомы» №9)
       { t: 'Одеть водород и гелий', h: 'засчитан атом, если хотя бы половину электронов дал ему ты: закон одевает их сам, но такие не в счёт. Над лукошком видно, сколько сядет', ...grp(1), s: 'водород и гелий', ch: 1 },
       { t: `Улов: поймать как можно больше электронов за ${A_UL_T} с`, h: `сеть у облака, отпустить: улов в лукошке. Следующая сеть не позже ${A_UL_GAP} с: комбо. Пустая сеть сбивает его`, s: `«Улов»: счёт ${X.ul ?? 0}`, d: X.ul !== undefined, ch: 1.5, wait: true },
-      { t: 'Закрыть ближний слой тяжёлому иону', h: 'горсть на голый C, N или O: первые два электрона садятся в K-оболочку, её свет не выбивает', s: 'ближний слой', d: this.st.kHand2 > 0, ch: 2 },
+      { t: 'Закрыть ближний слой тяжёлому иону', h: 'горсть на голый C, N или O: первые два электрона садятся в K-оболочку, её свет не выбивает', s: 'ближний слой', d: this.st.kHand > 0, ch: 2 },
       { t: 'Одеть углерод, азот и кислород', h: `C 6, N 7, O 8 электронов; ${star(2)} · неполный атом теряет электроны: неси сразу на весь` + dust(2), ...grp(2), s: 'углерод, азот и кислород', ch: 2 }, // «Атомы» №3
       { t: `Волна: перечеркнуть лучи и сберечь атомы за ${A_WV_T} с`, h: 'лучи волны лови сетью, каждый очко. В конце каждый твой целый атом в кадре, кроме гелия, ещё очко', s: `«Волна»: счёт ${X.wv ?? 0}`, d: X.wv !== undefined, ch: 2.5, wait: true },
       { t: 'Одеть фосфор и серу', h: `P 15, S 16 электронов, третий слой; ${star(3)} · копи горсть: неполный атом теряет электроны` + dust(3), ...grp(3), s: 'фосфор и сера', ch: 3 },
@@ -918,7 +918,11 @@ const Atoms = {
     Known.add('chap:a' + ch); G.taught.push(learntK('chap:a' + ch));
     chapCine(n, A_CHN, C.exam ? ` · ${A_CH[n].n}` : '', C, C.exam ?? null, was);
     if (ch === 2 || ch === 3) { this.wave = null; this.waveAt = this.clock + UVW_T0; } // волны главы — вскоре после ленты, гуще с каждой главой
+    // ближний слой закрыт рукой ещё в главе 1 — понятие главы 2 на таком ионе в кадре (после ленты)
+    if (ch === 2 && this.st.kHand) { const io = this.ions.find(i => !i.dead && i.Z > 2 && i.ne >= 2 && (i.hN || 0) >= 2 && inView(i.x, i.y, -1)); if (io) this.kSpot(io); }
   },
+  // понятие главы 2: щит K-оболочки (до главы 2 это ещё не урок: одно понятие за раз) @param {any} io
+  kSpot(io) { this.spot(io, 'Ближний слой', 'первые два электрона садятся ближе всех к ядру.\nЭто K-оболочка: её жёсткий свет и волна не выбивают.\nИон с ней уже не голый, остальное донеси горстью', 1.4, () => !io.dead && this.ions.includes(io)); },
   // спокойный момент для понятий «по случаю» (Spot с calm): между главами или A_CALM с после ленты главы (урок 192)
   calm() { return this.chPend || G.T - this.chapAt < A_CALM; },
   // проверка главы сейчас: её лента показана и её шаг текущий; иначе 0
@@ -1021,7 +1025,7 @@ const Atoms = {
   },
   cheat() {
     this.cheated = true; for (const io of this.ions) { io.ne = io.Z; this.seenN.add(io.Z); } for (const Z of AT_NEED) { this.seenN.add(Z); this.dressed[Z] = Math.max(this.dressed[Z] || 0, this.need[Z]); }
-    this.st.scoop++; this.caps.hand++; this.rs.rec = 1; this.st.kHand2 ||= 1; for (const c of [1, 2, 3]) this.shut.add(c);
+    this.st.scoop++; this.caps.hand++; this.rs.rec = 1; this.st.kHand ||= 1; for (const c of [1, 2, 3]) this.shut.add(c);
     this.exRes.ul ??= 0; this.exRes.wv ??= 0; this.exRes.sh ??= 0; this.exRun = null; this.exCh = 0; this.front = null;
   },
 

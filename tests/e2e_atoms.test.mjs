@@ -22,7 +22,8 @@ const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {
   const aim = (x, y) => { const [sx, sy] = W2S(P.x + torD(x - P.x), P.y + torD(y - P.y)); mouse.x = clamp(sx, 10, G.W - 10); mouse.y = clamp(sy, 10, G.H - 10); };
   const free = r => S.el.filter(e => !e.dead && !e.net && e.fly === undefined && d(e) < r);
   // нужен: элемент ещё не набран, ион не одет и хотя бы половину электронов на него посадишь ты (иначе в счёт не пойдёт)
-  const want = () => S.ions.filter(i => !i.dead && !i.dn && i.Z in S.need && (S.dressed[i.Z] || 0) < S.need[i.Z] && i.ne + (i.pend || 0) < i.Z && ((i.hN || 0) + i.Z - i.ne) * 2 >= i.Z);
+  // на финале «Ударная волна» — любой ион перед фронтом (очки за целый атом)
+  const want = () => S.ions.filter(i => !i.dead && !i.dn && i.Z in S.need && ((S.dressed[i.Z] || 0) < S.need[i.Z] || (S.front && !S.hotAt(i.x, i.y))) && i.ne + (i.pend || 0) < i.Z && ((i.hN || 0) + i.Z - i.ne) * 2 >= i.Z);
   const heavyDone = () => AT_NEED.every(Z => Z < 3 || (S.dressed[Z] || 0) >= S.need[Z]);
   for (let i = 0; i < secs * 60 && S.doneAt === null; i++) {
     ${PAUSES}
