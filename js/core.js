@@ -634,7 +634,8 @@ const Exam = {
   /** рекорд проверки — в таблицу браузера (LB); строка для экрана итога @param {string} key @param {number} s @param {boolean} [cheated] */
   record(key, s, cheated = false) {
     const best = LB.best(key), rec = !cheated && s > 0 && LB.add(key, { n: LB.name(), s, t: null, d: Date.now() }).place === 0;
-    return { rec, best, line: rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд') : `рекорд: ${best ? best.s : s}` };
+    // без очков и без прошлого рекорда строки нет: «рекорд: 0» — не рекорд (урок 213)
+    return { rec, best, line: rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд') : best ? `рекорд: ${best.s}` : s > 0 ? `рекорд: ${s}` : '' };
   },
   /** плашка идущей проверки (H) или отсчёт: цифра в круге цели (sx, sy, r), плашка и «приготовься» — над ним (py)
    * @param {ExamStage} S @param {ExamHud | null} H @param {string} name @param {number} sx @param {number} sy @param {number} r @param {number} [py] */

@@ -878,7 +878,7 @@ u или d в запас `udRes` (потолок `udCap`: 6, +6 за второ�
   `Exam.free(S, steps, name)` («Свободный полёт: скоро проверка «X»», `free`, `wait`) → лента-экран `chapCine(…, key)` с правилом
   и рекордом (`examHtml`) → отсчёт `EX_GO` 5 с (`Exam.go`/`tickGo`/`counting`; стоит под лентой и стоп-кадром) → проверка →
   `Exam.end`: ✦ `pay` в `S.kn`, `S.exRes[k]`, рекорд `Exam.record(lb, s)` в `LB` (строка «новый рекорд, было N» / «твой первый
-  рекорд» / «рекорд: N»), `Tel.ev('fin', …)`, экран `Exam.done` (`.exam.exd`, до ✕); `hold` — экран уровень покажет сам
+  рекорд» / «рекорд: N»; без очков и без прошлого рекорда строки нет, урок 213), `Tel.ev('fin', …)`, экран `Exam.done` (`.exam.exd`, до ✕); `hold` — экран уровень покажет сам
   (`S.exShow`, например после выброса сверхновой).
 - Состояние в уровне (`ExamStage` в `types/game.d.ts`): `chap`, `exCh`, `exT`, `exRun` (`ExamRun`: `t`, `s`, `n`, `c`, `best`, `at`,
   `cd`, `m`), `exRes`, `exShow`, `examCh(ch)`. Описание — `ExamSpec`: `k`, `n` (имя), `lb` (ключ рекорда, единица в `EXAM_U`),

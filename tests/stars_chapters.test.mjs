@@ -151,3 +151,11 @@ test('звёзды: беда по массе с главы 3 — у тяжёло
   for (let i = 0; i < 600 && L.ev('G.stage.wave'); i++) { L.ev(SKIP); L.play(1); }
   assert.ok(L.ev('G.stage.hefT') > 0, 'после волны окно тройной альфы');
 });
+
+test('урок 213: итог проверки без очков и без прошлого рекорда — без строки «рекорд: 0»', () => {
+  const g = loadGame({ seed: 5 });
+  assert.equal(g.ev(`Exam.record('t.zero', 0).line`), '');
+  assert.equal(g.ev(`Exam.record('t.zero', 4).line`), 'твой первый рекорд');
+  assert.equal(g.ev(`Exam.record('t.zero', 0).line`), 'рекорд: 4');
+  assert.equal(g.ev(`Exam.record('t.zero', 2).line`), 'рекорд: 4');
+});
