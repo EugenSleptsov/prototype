@@ -225,7 +225,8 @@ interface Stored { fl: string; col: number; res?: boolean }
 interface Handoff { x: number; y: number; vx: number; vy: number; fl: string; col: number }
 /** Сгусток поля в школе жестов: k — проявление 0…1, look — его надо «посмотреть», cap — держит поле */
 interface FieldBlob { x: number; y: number; vx: number; vy: number; ph: number; k: number; look: boolean; cap: boolean; dead: boolean;
-  /** вид (урок 184): '' обычный, look, heavy/mid/light — каскад, ph, sq, circ, bit */ kd?: string; /** сколько ещё живёт и сколько жил всего, с */ life?: number; L?: number; /** летит своим ходом */ fly?: boolean; /** снят в «Распаде» (и квадрат-глюон) */ snap?: boolean; /** вершина (vtx, урок 187): чей распад и лучи осколков */ of?: string; angs?: number[] }
+  /** вид (урок 184): '' обычный, look, heavy/mid/light — каскад, ph, sq, circ, bit */ kd?: string; /** сколько ещё живёт и сколько жил всего, с */ life?: number; L?: number; /** летит своим ходом */ fly?: boolean; /** снят в «Распаде» (и квадрат-глюон) */ snap?: boolean; /** вершина (vtx, урок 187): чей распад и лучи осколков */ of?: string; angs?: number[];
+  /** частица исхода удара (pt, урок 188): символ, цвет, античастица, струя */ nm?: string; c?: RGB; anti?: boolean; jet?: boolean }
 /** Школа жестов (пролог): сцена i (SCHOOL), n — сгустков пройдено, press/hold — нажатие, at — когда взята пара, cap — пара в поле,
  *  lv — ступень силы, done — пауза после жеста, re — новая пара через, miss — промахов */
 interface School { i: number; t: number; /** время сцены */ st: number; idle: number; n: number; fl: FieldBlob[]; press: boolean; hold: number; at: number; ang: number; cap: FieldBlob[] | null; lv: number; done: number; re: number; miss: number;

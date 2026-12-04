@@ -172,7 +172,7 @@ test('школа «Удар» (урок 184): ступени по порядку
   assert.match(g.ev('G.stage.schoolHint()[0]'), /перебор/);
   g.ev('mouse.down = false'); g.step(2);
   assert.equal(g.ev('G.stage.school.n'), 0, '2 ⚡ вместо 1 — не засчитано');
-  assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'ph')`), 'исход 2 ⚡: вылетел свет');
+  assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'pt' && b.nm === 'μ')`), 'исход 2 ⚡: мюоны (урок 188)');
   g.step(100);
   assert.equal(g.ev(`G.stage.school.fl.filter(b => !b.dead && !b.fly).length`), 2, 'новая пара');
 });
@@ -251,7 +251,7 @@ test('школа «Рогатка» (урок 187): шарик вывалилс�
   g.ev(`mouse.x = G.stage.school.bw.p0[0] + slingFullPx()`); g.step(1); g.ev('mouse.down = false'); g.step(60);
   assert.equal(g.ev('G.stage.school.sp'), 3, 'вывалился: дальше поиграть');
   assert.equal(g.ev('G.stage.school.done'), 0, 'сцена не кончилась');
-  assert.equal(g.ev('G.stage.school.bw.stiff'), true, 'резинка снова тугая');
+  assert.equal(g.ev('G.stage.school.bw.stiff'), false, 'резинка обычная: бросай как хочешь (урок 188)');
   assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Шарик вывалился')`));
   g.ev('Spot.q = []'); g.step(60 * 2);
   for (let i = 0; i < 12 && !g.ev('G.stage.school.done'); i++) {
@@ -283,4 +283,34 @@ test('школа «Удар» (урок 187): четвёртый удар род
   assert.equal(g.ev(`G.stage.school.fl.find(b => b.kd === 'sq').snap`), true, 'снят в паузе');
   assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Это глюон g')`));
   assert.equal(g.ev('G.stage.school.wait'), true, 'сцена ждёт стоп-кадр глюона');
+});
+// Урок 188 (автор 04.12): «удары обычно дают что-то», «круги это фотоны»; «Разжать»: удар двух — их исход и тут же новые
+// у квадрата; счёт шага не висит на 2/2
+test('школа (урок 188): сгустки «Удара» — фотоны, ступени дают e, μ, τ и три струи с квадратом', () => {
+  const g = toSchool();
+  to(g, 'join'); g.ev('Spot.q = []');
+  assert.ok(g.ev(`G.stage.school.fl.every(b => b.kd === 'gam')`), 'пара — фотоны');
+  const out = lv => { g.ev(`G.stage.school.fl = []; G.stage.schOut(P.x, P.y, ${lv})`); return JSON.parse(g.ev(`JSON.stringify(G.stage.school.fl.map(b => b.kd === 'pt' ? b.nm + (b.anti ? '+' : '') : b.kd))`)); };
+  assert.deepEqual(out(1), ['e', 'e+']);
+  assert.deepEqual(out(2), ['μ', 'μ+']);
+  assert.deepEqual(out(3), ['τ', 'τ+']);
+  assert.deepEqual(out(4), ['u', 'u+', 'sq'], '4 ⚡: u, ū и квадрат-глюон');
+  assert.doesNotMatch(g.ev('HIT_TXT.join()'), /нового нет/);
+  g.ev('render()');
+});
+
+test('школа «Разжать» (урок 188): два фотона столкнулись — их исход, у квадрата сразу двое новых; шаг из трёх', () => {
+  const g = toSchool();
+  to(g, 'drop'); g.ev('Spot.q = []');
+  const st = () => JSON.parse(g.ev(`JSON.stringify(G.stage.schoolSteps()[3].p)`));
+  assert.deepEqual(st(), [0, 3]);
+  g.ev(`(() => { const S = G.stage.school, c = S.fl.filter(b => b.kd === 'circ').slice(0, 2); S.cap = c; c.forEach(b => b.cap = true); S.lv = 2; G.stage.schHit(); })()`);
+  assert.equal(g.ev(`G.stage.school.fl.filter(b => !b.dead && b.kd === 'circ').length`), 6, 'на место двух — двое новых');
+  assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'pt' && b.nm === 'μ')`), 'их обычный исход: мюоны');
+  assert.equal(g.ev('G.stage.school.n'), 0, 'не засчитано');
+  g.ev('G.stage.school.n = 2'); assert.deepEqual(st(), [2, 3], 'разжал дважды: ещё столкнуть');
+  g.ev(`(() => { const S = G.stage.school, q = S.fl.find(b => b.kd === 'sq'), c = S.fl.find(b => b.kd === 'circ' && !b.dead); S.cap = [q, c]; q.cap = c.cap = true; S.lv = 1; G.stage.schHit(); })()`);
+  assert.ok(g.ev('G.stage.school.done') > 0);
+  assert.deepEqual(st(), [3, 3]);
+  assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'pt' && b.nm === 'u')`), 'квадрат и фотон: кварки (γ + g)');
 });

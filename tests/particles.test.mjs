@@ -357,13 +357,15 @@ test('школа жестов: впервые пролог учит жесты �
   assert.ok(g.ev(`Spot.q.some(s => s.txt === '4 ⚡: новое')`));
   g.ev('Spot.q = []'); g.step(Math.ceil(60 * (g.ev('SCH_DONE') + g.ev('SCH_SQ'))) + 10, true); // квадрат можно рассмотреть: сцена ждёт дольше (урок 187)
   assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'drop');
-  // 4 — разжать: поле берёт два круга; отпустил — удар, нового нет; правая кнопка — круги улетают; дважды — потом квадрат с кругом
+  // 4 — разжать: поле берёт два фотона; отпустил — удар, их исход, у квадрата двое новых (урок 188); правая кнопка — улетают;
+  // дважды — потом квадрат с фотоном
   g.step(120, true);
   press(g, 30);
   assert.equal(g.ev('G.stage.school.miss'), 1, 'отпустил — это удар, а не отмена');
-  assert.equal(g.ev(`G.stage.school.fl.filter(b => !b.dead && b.kd === 'circ').length`), 6, 'два круга вернулись');
+  assert.equal(g.ev(`G.stage.school.fl.filter(b => !b.dead && b.kd === 'circ').length`), 6, 'у квадрата двое новых');
   for (let i = 1; i <= 2; i++) {
     g.step(90, true);
+    goTo(g, ...Object.values(mid2(near(g, `b.kd === 'circ' && !b.fly`))));
     g.ev('mouse.clicked = true; mouse.down = true'); g.step(30, true);
     assert.equal(g.ev(`G.stage.school.cap.every(b => b.kd === 'circ')`), true, 'поле взяло два круга');
     assert.equal(g.ev('stCanDrop()'), true, '✕ на сенсоре видна: есть что разжать');

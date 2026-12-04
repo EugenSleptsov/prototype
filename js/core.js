@@ -617,7 +617,7 @@ const Fly = {
   // первое знание в жизни долетело — стоп-кадр на счётчике: что это и почему важно (игрок 03.12, урок 174)
   first() {
     const S = /** @type {any} */ (G.stage); if (S.key !== 'particles' || Spot.had('Знания ✦')) return;
-    Spot.show({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'Знания ✦', 'это самое важное, что у тебя есть:\nвсё, что ты узнал о Вселенной.\nФотоны и открытия приносят знания,\nа за них ты дашь Вселенной законы');
+    Spot.show({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'Знания ✦', 'это самое важное, что у тебя есть:\nвсё, что ты узнал о Вселенной.\nФотоны и открытия приносят знания,\nа за них ты сформируешь законы Вселенной');
   },
   /** что показать на счётчике: баланс без того, что ещё летит @param {number} b */
   shown(b) { return Math.max(0, Math.round(b - this.lag)); },
@@ -883,6 +883,7 @@ function taskCard() {
     (cur && cur.rx ? rxHtml(cur.rx) : '') + how + its + pr + `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` + st;
   Cine.now(html);
 }
+const TASK_Y = 58; // верх карточки задания
 // Задание — одна карточка под часами (раньше — стопка: выполненные и следующий отвлекали). Шаг: {t: что сделать
 // словами, rx: рецепт значками, h: как (мелко), items: [[метка, есть]], p: [сколько, из], s: коротко — вспыхивает
 // «✓ s», d: сделано}. В шапке — полоска шагов; испытания ★ — фишками под карточкой.
@@ -901,7 +902,8 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   tk.ds = ds; tk.ss = ss;
   const i = ds.indexOf(false), n = steps.length, cur = i < 0 ? null : steps[i], a = alpha, small = G.H < 720 || G.W < 520;
   const W = Math.min(440, G.W - 24), x0 = (G.W - W) / 2, pad = 12, GOLD = [255, 210, 122], GREEN = [150, 240, 185];
-  let y = 46;
+  // TASK_Y: ниже плашки часов (её низ на 46) с зазором — строка уровня не липнет к часам и знаниям (автор 04.12, урок 188)
+  let y = TASK_Y;
   ctx.globalAlpha = 1;
   // шапка: эпоха и полоска шагов
   labelL(cur ? `${kicker} · ШАГ ${i + 1}/${n}` : `${kicker} · ✓ ВЫПОЛНЕНО`, x0 + 4, y + 8, 12, cur ? GOLD : GREEN, .9 * a, 800);
@@ -958,7 +960,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
     y += chipRows(st, x0, y + 1, W, 13, true, a) + 6;
   }
   G.taskY = y; G.taskAt = G.T; // низ панели — заголовок эпохи встаёт ниже
-  if (a > .3) { G.taskRect = [x0, 46, W, y - 46]; G.taskRectAt = performance.now(); G.taskCur = { kicker, steps, stars, i, after }; }
+  if (a > .3) { G.taskRect = [x0, TASK_Y, W, y - TASK_Y]; G.taskRectAt = performance.now(); G.taskCur = { kicker, steps, stars, i, after }; }
   ctx.globalAlpha = 1;
 }
 
