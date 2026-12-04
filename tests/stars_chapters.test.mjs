@@ -126,7 +126,7 @@ test('звёзды: беда по массе с главы 3 — у тяжёло
   for (let i = 0; i < 10 && !H.ev('Spot.had("Звёздный ветер")'); i++) run(H, 1);
   assert.ok(H.ev('Spot.had("Звёздный ветер")'), 'стоп-кадр понятия');
   assert.equal(H.ev('Spot.had("Гелиевая вспышка")'), false, 'у тяжёлой — только ветер');
-  const edge = `(() => { const S = G.stage, [rw, rh] = halfView(refZ()); const o = S.mk(6, 6, cam.x + rw * .93, cam.y); o.age = 1; globalThis.__c = o; })()`;
+  const edge = `(() => { const S = G.stage, [rw, rh] = halfView(refZ()); const o = S.mk(6, 6, cam.x + rw * .97, cam.y); o.age = 1; globalThis.__c = o; })()`; // у самого края: дрожь за ST_PRE не уводит его из-под ветра
   for (let i = 0; i < 1500 && !(H.ev('G.stage.thPre') > 0); i++) { H.ev(SKIP); H.play(1); } // предупреждение: удар через ST_PRE с
   assert.ok(H.ev('G.stage.thPre') > 0, 'перед ударом предупреждение');
   H.ev(edge);
