@@ -335,3 +335,18 @@ interface ParticlesState {
 interface AnnWho { sp: string; anti: boolean; c: RGB; lab: string }
 interface AnnAt { x: number; y: number; r: number; t: number; a: AnnWho; b: AnnWho; q: string; anim: (t: number, x: number, y: number, R: number) => void }
 interface Step { t: string; /** значки мыши у заголовка через пробел: 'hold release' */ g?: string; /** ключ шага, когда заголовок живой (счёт, заказ, время): лестница «как» и Known не по заголовку */ k?: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; /** свободная игра перед проверкой: карточка показывает шаг, а не «Задание выполнено» (урок 193) */ free?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** какую частицу ждёт шаг (стоп-кадр новой частицы: «шаг пока другой») */ sp?: string; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean][]; p?: [number, number]; /** продвижение без полоски (счётчики, связи, доля): рост сбрасывает лестницу «как» */ pr?: number; /** свои пороги лестницы [строка, пауза] — шаг под часами */ ht?: [number, number]; rx?: Rx }
+
+// ---------- проверка главы (core.js Exam, урок 193 и С1) ----------
+
+/** Идущая проверка: ключ, глава, секунды; счёт s, удач n, цепочка комбо c (лучшая best, последняя удача в at); cd, m — для уровня */
+interface ExamRun { k: string; ch: number; t: number; s: number; n: number; c: number; best: number; at: number; cd: number; m: number }
+/** Плашка проверки: сколько осталось (null — без срока) и счёт */
+interface ExamHud { left: number | null; items: string[] }
+/** Описание проверки уровня: имя, ключ рекорда LB, срок T (null — без срока: тогда left), что считается (hud, sum, pay) и как идёт
+ *  (start, tick, over); hold — экран итога уровень покажет сам (exShow) */
+interface ExamSpec { k: string; n: string; lb: string; T: number | null; left?: (R: ExamRun) => number | null;
+  start?: (R: ExamRun) => void; tick?: (dt: number, R: ExamRun) => void; over?: (R: ExamRun) => boolean;
+  hud: (R: ExamRun) => string[]; sum: (R: ExamRun, pay: number) => string; pay?: (R: ExamRun) => number; hold?: boolean }
+/** Уровень с проверками глав: какая глава — проверка, текущая глава и состояние потока (core.js Exam) */
+interface ExamStage { chap: number; exCh: number; exT: number; exRun?: ExamRun | null; exRes?: Record<string, number>;
+  exShow?: (() => void) | null; examCh(ch: number): boolean; kn?: number; cheated?: boolean }

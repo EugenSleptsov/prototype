@@ -590,6 +590,120 @@ const Beat = {
   clear() { this.q = []; this.since = {}; },
 };
 
+// ---------- Проверка главы: общий поток (урок 193, общий для уровней с урока С1) ----------
+// Автор 04.12: «перед проверкой надо дать игроку полетать, поиграть, пощёлкать, затем ненавязчивый отсчёт 5 секунд»,
+// «заголовок оставался, а все динамические вещи были в другом месте», «проверка завершена, это надо указать и не сразу
+// стартовать главу следующую». Поток одинаковый на всех уровнях:
+// 1. глава сделана — похвала, потом EX_FREE с свободной игры: шаг «Свободный полёт: скоро проверка «X»» (Exam.wait, Exam.free);
+// 2. экран правил с рекордом и кнопкой (chapCine с ключом рекорда, codex.js) — пауза;
+// 3. закрыл — отсчёт EX_GO с: цифра в круге цели и «приготовься», мир живёт, стоп-кадр отсчёт держит (Exam.go, Exam.tickGo);
+// 4. проверка: строка задания не меняется, время и счёт — плашкой над целью (Exam.draw), с 10 с оранжевые, с 5 красные;
+// 5. конец — экран «Проверка пройдена» с итогом и рекордом до крестика (Exam.done), следующая глава — через BEAT_T живого мира.
+// Состояние — в уровне (ExamStage): exCh — глава-проверка, чей отсчёт идёт или прошёл, exT — секунды отсчёта, exRun — идущая
+// проверка, exRes — итоги по ключам, exShow — экран итога, отложенный уровнем. Уровень отдаёт описание ExamSpec: что считается
+// (hud, sum, pay) и как идёт (start, tick, over, T); дальше Exam.tick сам ведёт отсчёт, старт, конец, рекорд и экран итога.
+// Нижний слой (wait, free, go, tickGo, done, record, draw, hit) — для уровня, который ведёт проверки сам («Частицы»).
+const EX_FREE = 15, EX_GO = 5;
+/** @type {RGB} */ const EX_C = [255, 226, 106];
+const Exam = {
+  /** сколько живому миру ждать до ленты главы ch: перед проверкой — свободная игра, иначе — пауза после успеха @param {ExamStage} S @param {number} ch */
+  wait(S, ch) { return S.examCh(ch) ? EX_FREE : BEAT_T; },
+  /** текущий шаг — проверка, а её экран ещё не показан: шаг «Свободный полёт» (карточка не молчит, урок 193)
+   * @param {ExamStage} S @param {Step[]} L @param {(ch: number) => string} name @param {string} [h] @returns {Step[]} */
+  free(S, L, name, h = 'глава пройдена. Поиграй, попробуй, что умеешь') {
+    const i = L.findIndex(s => !s.d), cur = L[i];
+    if (cur && cur.ch && S.examCh(cur.ch) && S.chap < cur.ch) L[i] = { ...cur, t: `Свободный полёт: скоро проверка «${name(cur.ch)}»`, h, hx: undefined, p: undefined, rx: undefined, items: undefined, wait: true, free: true };
+    return L;
+  },
+  /** экран правил закрыт — отсчёт; true — отсчёт кончился, проверке стартовать @param {ExamStage} S @param {number} ch */
+  go(S, ch) {
+    if (Cine.on || Spot.on) return false;
+    if (S.exCh !== ch) { S.exCh = ch; S.exT = 0; }
+    return S.exT >= EX_GO;
+  },
+  /** отсчёт идёт, пока нет ленты и стоп-кадра @param {ExamStage} S @param {number} dt */
+  tickGo(S, dt) { if (S.exCh && S.exT < EX_GO && !Cine.on && !Spot.on) S.exT += dt; },
+  /** идёт отсчёт перед стартом @param {ExamStage} S */
+  counting(S) { return !!S.exCh && S.exT < EX_GO && !S.exRun; },
+  /** экран итога до крестика: игрок видит, что прошёл, и собирается с мыслями @param {ExamStage} S @param {string} name @param {string} main @param {string} rec */
+  done(S, name, main, rec) {
+    S.exCh = 0;
+    Cine.show(`<div class="exam exd"><div class="exk">Проверка пройдена</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
+      (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', 8);
+  },
+  /** рекорд проверки — в таблицу браузера (LB); строка для экрана итога @param {string} key @param {number} s @param {boolean} [cheated] */
+  record(key, s, cheated = false) {
+    const best = LB.best(key), rec = !cheated && s > 0 && LB.add(key, { n: LB.name(), s, t: null, d: Date.now() }).place === 0;
+    return { rec, best, line: rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд') : `рекорд: ${best ? best.s : s}` };
+  },
+  /** плашка идущей проверки (H) или отсчёт: цифра в круге цели (sx, sy, r), плашка и «приготовься» — над ним (py)
+   * @param {ExamStage} S @param {ExamHud | null} H @param {string} name @param {number} sx @param {number} sy @param {number} r @param {number} [py] */
+  draw(S, H, name, sx, sy, r, py = sy - r - 34) {
+    if (H) {
+      const left = H.left, hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1;
+      const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : '';
+      const st = H.items.join('  ·  ');
+      ctx.font = '800 24px system-ui,sans-serif'; const w1 = tt ? ctx.measureText(tt).width + 16 : 0;
+      ctx.font = '700 14px system-ui,sans-serif'; const w2 = ctx.measureText(st).width, w = w1 + w2 + 24;
+      ctx.fillStyle = rgb([14, 12, 26], .78); ctx.beginPath(); ctx.roundRect(sx - w / 2, py - 18, w, 36, 18); ctx.fill();
+      ctx.strokeStyle = rgb(c, .55 * pu); ctx.lineWidth = red ? 2 : 1.2; ctx.stroke();
+      if (tt) labelL(tt, sx - w / 2 + 12, py + 1, 24, c, pu, 800);
+      labelL(st, sx - w / 2 + 12 + w1, py + 1, 14, [235, 235, 245], .95, 700);
+      return;
+    }
+    if (!this.counting(S)) return;
+    // отсчёт перед стартом: тихо, цифра в круге цели, мир живёт (урок 193)
+    const left = EX_GO - S.exT, n = Math.ceil(left), f = left - Math.floor(left);
+    label(String(n), sx, sy + 2, Math.max(28, r * .9) * (.9 + .15 * f), EX_C, .3 + .35 * f, 800);
+    label(`▸ приготовься: «${name}»`, sx, py + 4, 15, EX_C, .8, 700);
+  },
+  /** удача на проверке с комбо: следующая не позже gap с — цепочка растёт, каждые step подряд множитель +1 (до top).
+   * Возвращает очки этой удачи (они же прибавлены к R.s) @param {ExamRun} R @param {number} gap @param {number} step @param {number} top */
+  hit(R, gap, step, top) {
+    R.n++; R.c = R.t - R.at <= gap ? R.c + 1 : 1; R.at = R.t; R.best = Math.max(R.best, R.c);
+    const m = Math.min(top, 1 + Math.floor((R.c - 1) / step)); R.s += m; return m;
+  },
+  /** множитель живой цепочки: зазор вышел — снова ×1 @param {ExamRun | null | undefined} R @param {number} gap @param {number} step @param {number} top */
+  mul(R, gap, step, top) { return !R || !R.c || R.t - R.at > gap ? 1 : Math.min(top, 1 + Math.floor((R.c - 1) / step)); },
+  /** промах рукой: комбо с начала @param {ExamRun | null | undefined} R */
+  miss(R) { if (R) R.c = 0; },
+  /** Проверка по описанию. ch — глава-проверка, если сейчас её время (экран правил показан, шаг текущий), иначе 0: отсчёт,
+   * старт, ход, конец с рекордом и экраном итога. Возвращает идущую проверку
+   * @param {ExamStage} S @param {number} dt @param {number} ch @param {ExamSpec | null} sp @returns {ExamRun | null} */
+  tick(S, dt, ch, sp) {
+    if (!S.exRun && !ch) { if (S.exCh) S.exCh = 0; return null; } // время проверки ушло (звезда сгорела, шаг снова другой) — отсчёт снят
+    this.tickGo(S, dt);
+    const R = S.exRun;
+    if (!R) {
+      if (!sp || !this.go(S, ch)) return null;
+      const r = S.exRun = { k: sp.k, ch, t: 0, s: 0, n: 0, c: 0, best: 0, at: -99, cd: 0, m: 0 };
+      if (sp.start) sp.start(r);
+      Sfx.play('ignite'); Tel.ev('fin', { k: sp.k, st: 'go' });
+      return r;
+    }
+    if (!sp || sp.k !== R.k) return R;
+    R.t += dt; if (sp.tick) sp.tick(dt, R);
+    if ((sp.T != null && R.t >= sp.T) || (sp.over && sp.over(R))) this.end(S, sp);
+    return S.exRun || null;
+  },
+  /** конец проверки: ✦, итог, рекорд, экран итога (hold — экран покажет уровень сам: exShow) @param {ExamStage} S @param {ExamSpec} sp */
+  end(S, sp) {
+    const R = S.exRun; if (!R) return;
+    S.exRun = null;
+    const pay = sp.pay ? sp.pay(R) : 0; if (pay > 0) S.kn = (S.kn || 0) + pay;
+    (S.exRes ||= {})[sp.k] = R.s;
+    const r = this.record(sp.lb, R.s, !!S.cheated);
+    Sfx.play(r.rec ? 'star' : 'goal'); Tel.ev('fin', { k: sp.k, st: 'end', s: R.s, n: R.n, best: R.best, rec: r.rec });
+    const show = () => this.done(S, sp.n, sp.sum(R, pay), r.line);
+    if (sp.hold) S.exShow = show; else show();
+  },
+  /** время и счёт для плашки; null — проверка не идёт @param {ExamStage} S @param {ExamSpec | null} sp @returns {ExamHud | null} */
+  hud(S, sp) {
+    const R = S.exRun; if (!R || !sp || sp.k !== R.k) return null;
+    return { left: sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, items: sp.hud(R) };
+  },
+};
+
 // Попытка не удалась — в первый раз объяснить стоп-кадром, почему (просьба 28.11: «не хватило — объясняем»;
 // дальше по той же причине — только надпись на месте: Spot показывает заголовок один раз за жизнь)
 /** лавка: на покупку не хватает ✦ @param {{ x: number, y: number }} at @param {number} cost @param {number} bal */
