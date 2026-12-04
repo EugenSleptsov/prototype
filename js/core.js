@@ -683,7 +683,8 @@ const Exam = {
     }
     if (!sp || sp.k !== R.k) return R;
     R.t += dt; if (sp.tick) sp.tick(dt, R);
-    if ((sp.T != null && R.t >= sp.T) || (sp.over && sp.over(R))) this.end(S, sp);
+    // время вышло без единого очка — ждёт первое, как финалы «Частиц»: «пройдена» со счётом 0 и «рекорд: 0» — не проверка
+    if ((sp.T != null && R.t >= sp.T && R.s > 0) || (sp.over && sp.over(R))) this.end(S, sp);
     return S.exRun || null;
   },
   /** конец проверки: ✦, итог, рекорд, экран итога (hold — экран покажет уровень сам: exShow) @param {ExamStage} S @param {ExamSpec} sp */
@@ -700,7 +701,8 @@ const Exam = {
   /** время и счёт для плашки; null — проверка не идёт @param {ExamStage} S @param {ExamSpec | null} sp @returns {ExamHud | null} */
   hud(S, sp) {
     const R = S.exRun; if (!R || !sp || sp.k !== R.k) return null;
-    return { left: sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, items: sp.hud(R) };
+    const zero = sp.T != null && R.t >= sp.T && !(R.s > 0); // время вышло, очков нет: проверка ждёт первое — сказать об этом
+    return { left: zero ? null : sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, items: zero ? ['время вышло: нужно хотя бы одно очко'] : sp.hud(R) };
   },
 };
 
