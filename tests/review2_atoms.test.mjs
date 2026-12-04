@@ -55,7 +55,7 @@ test('№6: звезда выковала C, N, O — чужих нет, стр�
   assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×\d+, N ×\d+, O ×\d+, P ×\d+, S ×\d+ \(в туманности каждого ×2\)\./, 'сколько чего принесла звезда');
   const h = heavyShare(g);
   assert.ok(h > .08 && h < .12, `${h}`);
-  assert.doesNotMatch(g.ev('G.stage.steps()[3].h'), /пыль/);
+  assert.doesNotMatch(g.ev('G.stage.steps0().filter(s => s.items).map(s => s.h).join()'), /пыль/);
 });
 
 test('№6: выковал только C — N, O пылью; с титула (звезды не было) — набор по умолчанию, без строки и без задержки', () => {

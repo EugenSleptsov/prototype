@@ -148,7 +148,7 @@ test('«Атомы»: волна сбивает одетый атом из сч�
     const out = []; S.ionize(io, { vx: 1, vy: 0 }); out.push(S.dressed[6], io.dn, io.ne); return JSON.stringify(out); })()`));
   assert.deepEqual(r, [1, false, 5]);
   assert.equal(g.ev('ionE(2, 2)'), Infinity, 'гелий');
-  assert.ok(g.ev('UVW_T0') <= 60 && g.ev('UVW_N') >= 16 && g.ev('UVW_GAP[1]') <= 40);
+  assert.ok(g.ev('UVW_T0') <= 60 && g.ev('UVW_N[0]') >= 16 && g.ev('UVW_GAP[1]') <= 40); // волны по главам (REVIEW_LEVELS_4_8 А2): глава 2 — UVW_N[0]
 });
 
 test('«Адроны»: шар изнутри достаёт мёрзнущего за краем — тот летит в тепло и сам складывается с подходящим; чужих облетает (урок 149)', () => {

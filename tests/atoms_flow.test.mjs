@@ -8,7 +8,7 @@ function atoms(clean = true) {
   const g = loadGame({ had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
-  g.step(240);
+  g.step(240); g.ev('Cine.clear()'); // лента главы 1 — не про это
   if (clean) g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9;
     G.stage.tide = () => {}; G.stage.leak = () => 0; G.stage.clouds = []; G.stage.cloudT = 1e9; G.stage.waveAt = 1e9`);
   return g;
@@ -94,17 +94,17 @@ test('облака сверх обычного притока: электрон�
   assert.ok(g.ev('G.stage.el.filter(e => e.cl).length') >= 10);
 });
 
-test('волна УФ: после UVW_T0 — стоп-кадр и мигающий край, через UVW_WARN с — параллельные лучи; сбивает и одетых, недоодетый теряет', () => {
+test('волна УФ (с главы 2): в свой срок — стоп-кадр и мигающий край, через UVW_WARN с — параллельные лучи; сбивает и одетых, недоодетый теряет', () => {
   const g = atoms();
   g.ev('G.stage.vort = []');
-  g.ev('G.stage.clock = 59; G.stage.waveAt = 60');
+  g.ev('G.stage.chap = 2; G.stage.clock = 59; G.stage.waveAt = 60'); // волны — с главы 2 (А2)
   g.step(70);
   assert.ok(g.ev('!!G.stage.wave'), 'волна пошла');
   assert.equal(g.ev('Spot.q.some(s => s.txt === "Вспышка соседней звезды") || Spot.txt === "Вспышка соседней звезды"'), true);
   assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0, 'сначала предупреждение');
   g.ev('Spot.clear()');
   // все лучи — через лукошко: волну направим так, чтобы она шла по ионам
-  g.ev('G.stage.wave.a = Math.PI / 2');
+  g.ev('G.stage.wave.a = [Math.PI / 2]');
   g.step(60 * 4.4);
   // лучи вылетели: на пути каждого — ион, через один одетый целиком O и недоодетый C
   g.ev(`globalThis.__F = []; globalThis.__C = [];
@@ -121,7 +121,7 @@ test('волна УФ: после UVW_T0 — стоп-кадр и мигающи
 
 test('волна УФ: лучи параллельны и идут поперёк всего кадра', () => {
   const g = atoms();
-  g.ev('G.stage.vort = []; G.stage.clock = 80; G.stage.waveAt = 80; G.stage.spot = () => {}');
+  g.ev('G.stage.vort = []; G.stage.chap = 2; G.stage.clock = 80; G.stage.waveAt = 80; G.stage.spot = () => {}');
   g.step(60 * 4.6);
   const v = g.ev('G.stage.ph.filter(p => p.wv).map(p => [p.vx, p.vy, p.x, p.y])');
   assert.ok(v.length >= 8, 'лучей: ' + v.length);
@@ -134,7 +134,7 @@ test('волна УФ: лучи параллельны и идут поперё�
 
 test('волна УФ: первая ждёт своего стоп-кадра — зажата сеть, лучей нет; отпустил — объяснение, потом волна', () => {
   const g = atoms();
-  g.ev('G.stage.vort = []; G.stage.clock = 80; G.stage.waveAt = 80; mouse.down = true');
+  g.ev('G.stage.vort = []; G.stage.chap = 2; G.stage.clock = 80; G.stage.waveAt = 80; mouse.down = true');
   g.step(60 * 6);
   assert.ok(g.ev('G.stage.wave.t') < 1, 'стоп-кадр ждёт, волна ждёт его');
   assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0);

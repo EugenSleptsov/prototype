@@ -56,7 +56,7 @@ const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {
     tick(dt);
   }
   mouse.down = false;
-  return { done: S.doneAt !== null, failed: !!S.failed, t: Math.round(S.clock), steps: S.steps().map(s => +!!s.d).join(''),
+  return { done: S.doneAt !== null, failed: !!S.failed, t: Math.round(S.clock), age: Math.round(S.age()), ex: JSON.stringify(S.exRes), steps: S.steps().map(s => +!!s.d).join(''),
     dressed: AT_NEED.map(Z => atSym(Z) + (S.dressed[Z] || 0) + '/' + S.need[Z]).join(' '), ...log, left: S.left() };
 };`;
 
@@ -65,10 +65,10 @@ test('«Атомы» насквозь: бот с мышью (сеть, горс�
   for (const [seed, last] of [[3, false], [5, false], [7, false], [11, true]]) {
     const g = to('atoms', seed);
     g.ev(ABOT);
-    const r = g.ev(`__abot(420, .25, ${last})`);
+    const r = g.ev(`__abot(720, .25, ${last})`); // главы с проверками: свободная игра, экраны, отсчёты и проверки — часы остывания на них стоят
     won.push(`зерно ${seed}${last ? ', закон последним' : ''}: ${JSON.stringify(r)}`);
     assert.ok(r.done && !r.failed, won.join('\n'));
-    assert.ok(r.t < 240, `быстрее часов остывания (A_LATE): ${won.join('\n')}`);
+    assert.ok(r.age < 240, `быстрее часов остывания (A_LATE, без проверок): ${won.join('\n')}`);
   }
 });
 
