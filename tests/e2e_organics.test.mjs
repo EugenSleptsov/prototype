@@ -58,6 +58,7 @@ const SBOT = `globalThis.__sbot = (gap = .5) => {
   return { key: G.stage.key, frozen: S.frozen, failed: S.failed, steps: S.steps().map(s => +!!s.d).join(''), hand: S.st.ntHand, crook: S.st.crook, ...log };
 };`;
 
+const G_EX = g => g.ev('JSON.stringify(G.stage.exRes) + " глава " + G.stage.chap + " паразитов " + G.stage.st.pz + "/" + G.stage.st.pzKill');
 const OBOT = `globalThis.__obot = (secs, gap = .8, pre = true) => {
   const S = G.stage, dt = 1 / 60; let cd = 1; const log = { thr: 0, ok: 0, miss: {}, buys: [] };
   const free = k => S.n.filter(o => !o.dead && !o.held && o.age > .3 && o.k === k && (k !== 'nt' || o.thrown > 3));
@@ -86,7 +87,16 @@ const OBOT = `globalThis.__obot = (secs, gap = .8, pre = true) => {
       if (law >= 0 && S.bal() >= it[law].c) { S.buy(law); log.buys.push('pair@' + Math.round(S.clock)); }
       const miss = NT_L.filter(l => !S.made.has(l) && free('b').some(b => b.l === l));
       let done = false;
-      if (miss.length) done = assemble(miss[0]);
+      // паразит (глава 3 и дальше): взять и зажать связь — как игрок
+      const pz = S.pzOf();
+      if (pz.length) { const c = pz[0], [p, q] = [S.pos(c, 0), S.pos(c, 1)]; done = S.lp(c, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); log.pz = (log.pz || 0) + 1; }
+      if (!done && miss.length) done = assemble(miss[0]);
+      // «Длинная нить» (и глава 1 после матрицы): звенья — в самую длинную свою цепочку до O_MAX, нет такой — новая
+      if (!done && (S.exRun && S.exRun.k === 'long' || (S.chap < 2 && S.st.long >= O_TPL))) {
+        const grow = S.ch.filter(c => !c.dead && !c.cp && !c.pz && c.mine && c.s.length < O_MAX).sort((u, v) => v.s.length - u.s.length);
+        done = tryAll(grow.slice(0, 2), c => { const [ex, ey] = S.pos(c, c.s.length); return tryAll(nts().sort((u, v) => Math.hypot(u.x - ex, u.y - ey) - Math.hypot(v.x - ex, v.y - ey)).slice(0, 5), o => shoot(o, ex, ey, c.vx, c.vy, /^в цепочку/)); });
+        if (!done) { const N = nts(); done = tryAll(N.slice(0, 5), a => tryAll(N.filter(b => b !== a).sort((u, v) => D(u, a) - D(v, a)).slice(0, 3), b => shoot(a, b.x, b.y, b.vx, b.vy, /^связь/))); }
+      }
       // пара к своей матрице, ближайшая подходящая буква (точка пары — через вращение: пунктир это учитывает)
       if (!done && !S.warm) done = tryAll(mineTpl().filter(c => S.nextSlot(c) >= 0), c => {
         const j = S.nextSlot(c), need = PAIR[c.s[j]], [sx, sy] = S.slot(c, j);
@@ -95,7 +105,7 @@ const OBOT = `globalThis.__obot = (secs, gap = .8, pre = true) => {
       });
       // своя растущая цепочка — в конец, G и C вперёд; копий мало — строить вторую
       if (!done) {
-        const grow = S.ch.filter(c => !c.dead && !c.cp && c.mine && c.s.length < O_TPL);
+        const grow = S.ch.filter(c => !c.dead && !c.cp && !c.pz && c.mine && c.s.length < O_TPL);
         const want = mineTpl().length < 2 || (S.warm && grow.length);
         if (want && grow.length) done = tryAll(grow, c => {
           const [ex, ey] = S.pos(c, c.s.length);
@@ -128,8 +138,9 @@ test('«Органика» и «Мир РНК» насквозь: бот соб�
     assert.ok(!s.failed && f.done >= g.ev('S_POOL_N') && s.steps === '11111', won.join('\n'));
     g.ev('G.trans = 99');
     g.ev(OBOT);
-    const r = g.ev('__obot(510)');
-    won.push(`  мир РНК: ${JSON.stringify({ done: r.done, failed: r.failed, t: r.t, steps: r.steps, kin: r.kin, free: r.free })}`);
+    const r = g.ev('__obot(900)'); // часы лужи стоят на проверках (и перед ними): кадров больше, чем R_LIFE
+    won.push(`  мир РНК: ${JSON.stringify({ done: r.done, failed: r.failed, t: r.t, steps: r.steps, kin: r.kin, free: r.free, ex: G_EX(g), pz: r.pz })}`);
     assert.ok(r.done && !r.failed, won.join('\n'));
   }
+  if (process.env.BOT_LOG) console.log(won.join('\n'));
 });
