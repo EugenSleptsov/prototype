@@ -2,7 +2,8 @@
 // держат мир, бот «кликает дальше»).
 // «Органика» (три главы, REVIEW_LEVELS_4_8 О1–О3, О5): раз в 0,5 с бросок рогаткой — буква, которой ровных меньше всех
 // (на «Парах» — буква нужной пары), в ближайший остов так, чтобы пунктир сказал «нуклеотид» (со светлой дуги); в лавке —
-// первое, на что хватает ✦; шаг «Повернуть остов» — клик мышью по остову в кадре; в засуху — вмёрзшее броском к середине.
+// первое, на что хватает ✦; шаг «Повернуть остов» — клик мышью по остову в кадре; шаг «В тень камня» — ровный нуклеотид броском
+// в тень камня (пунктир «в тень камня»); в засуху — вмёрзшее броском к середине.
 // Проверки идут сами (экран закрывается, как закрыл бы игрок). Бульон застывает — клик дальше, «Мир РНК» берёт застывшие нуклеотиды.
 // «Мир РНК»: раз в 0,8 с один бросок — тот, чей пунктир (predict) обещает нужное: пару — к своей матрице (в прохладе);
 // нуклеотид — в конец своей цепочки (G и C вперёд: крепче в тепле); нет своей цепочки — сцепить два нуклеотида;
@@ -50,6 +51,19 @@ const SBOT = `globalThis.__sbot = (gap = .5) => {
       cd = gap; log.thr++;
       const it = S.shopItems();
       if (it.length && S.bal() >= it[0].c) { log.buys.push(it[0].k + '@' + Math.round(S.clock)); S.buy(0); }
+      // УФ (О4): шаг «В тень камня» — ровный нуклеотид броском в тень ближайшего камня, пока пунктир не скажет «в тень камня»
+      if (/^В тень камня/.test((S.steps().find(s => !s.d) || {}).t || '')) {
+        let sent = false;
+        for (const o of S.n.filter(o => S.idle(o) && o.k === 'nt' && !o.cr && !o.shd && !o.sh && o.age > .3).sort((u, v) => D(u, P) - D(v, P)).slice(0, 6)) {
+          for (const [mx, my] of S.rocks.map(r => S.shadeMid(r)).sort((u, v) => Math.hypot(u[0] - o.x, u[1] - o.y) - Math.hypot(v[0] - o.x, v[1] - o.y)).slice(0, 3)) {
+            const L = Math.hypot(mx - o.x, my - o.y) || 1;
+            for (let v = 3; v <= S.vmax() && !sent; v += 1) if (S.predict(o, (mx - o.x) / L * v, (my - o.y) / L * v).label === 'в тень камня') { S.hold(o); S.launch(o, (mx - o.x) / L * v, (my - o.y) / L * v); sent = true; }
+            if (sent) break;
+          }
+          if (sent) break;
+        }
+        if (sent) { log.shade = (log.shade || 0) + 1; tick(dt); continue; }
+      }
       // засуха: вмёрзшее — броском к середине лужи
       const ic = S.n.find(o => o.ice && !o.dead && !o.held);
       if (ic && S.dryAt !== null) { const dx = S.C.x - ic.x, dy = S.C.y - ic.y, L = Math.hypot(dx, dy) || 1; S.hold(ic); S.launch(ic, dx / L * 14, dy / L * 14); log.ice = (log.ice || 0) + 1; tick(dt); continue; }
@@ -145,7 +159,7 @@ test('«Органика» и «Мир РНК» насквозь: бот про�
     const g = toOrg(seed, soup, ph);
     g.ev(SBOT);
     const s = g.ev('__sbot()'), f = s.frozen;
-    won.push(`зерно ${seed}, фосфатов ${ph}: бульон ${JSON.stringify({ key: s.key, done: f && f.done, crn: f && f.crn, lost: f && f.lost, rest: f && f.rest, steps: s.steps, hand: s.hand, ex: s.ex, up: s.up, t: s.t, turn: s.turn, ice: s.ice, buys: s.buys })}`);
+    won.push(`зерно ${seed}, фосфатов ${ph}: бульон ${JSON.stringify({ key: s.key, done: f && f.done, crn: f && f.crn, lost: f && f.lost, rest: f && f.rest, steps: s.steps, hand: s.hand, ex: s.ex, up: s.up, t: s.t, turn: s.turn, ice: s.ice, shade: s.shade, buys: s.buys })}`);
     assert.equal(s.key, 'rna', won.join('\n'));
     assert.ok(!s.failed && f.done >= g.ev('S_POOL_N') && /^1+$/.test(s.steps), won.join('\n'));
     g.ev('G.trans = 99');
