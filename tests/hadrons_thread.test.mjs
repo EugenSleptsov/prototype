@@ -100,7 +100,8 @@ test('нить: антикварк рвёт тройку, пион его сни
   const g = thr(); g.ev(`board('0u1u1d2d'); S.bd.rows[0].q[2].anti = true; drag([[0, 1], [0, 2], [0, 3]])`);
   assert.equal(g.ev('S.left()'), 4, 'тройки через антикварк нет'); assert.ok(!g.ev('S.moves(S.bd.rows).some(m => m.length === 3)'));
   g.ev('S.chap = 1; drag([[0, 1], [0, 2]])'); g.step(60); assert.equal(g.ev('S.left()'), 2); assert.equal(g.ev('[S.st.meson, S.gl, S.st.glu].join()'), '1,0,0', 'в главе 1 без глюона');
-  g.ev(`board('0u1u1d2d'); S.bd.rows[0].q[2].anti = true; S.chap = 2; drag([[0, 1], [0, 2]])`); g.step(60); assert.equal(g.ev('[S.gl, S.st.glu].join()'), '1,1');
+  g.ev(`board('0u1u1d2d'); S.bd.rows[0].q[2].anti = true; S.chap = 2; drag([[0, 1], [0, 2]])`); g.step(60); assert.equal(g.ev('[S.gl, S.glIn()].join()'), '0,1', 'глюон ещё в пионе');
+  g.step(90); assert.equal(g.ev('[S.gl, S.st.glu, S.glIn()].join()'), '1,1,0', 'пион распался, глюон долетел до запаса');
   g.ev(`board('0u1d2u'); drag([[0, 0], [0, 1], [0, 2]])`); g.step(60); assert.equal(g.ev('S.gl'), 1, 'протон и нейтрон глюона не дают');
   g.ev('S.inf = true; for (let i = 0; i < 30; i++) { S.bd = null; S.nextBoard(); if (S.bd.rows.some(r => r.q.filter(q => q.anti).length > TH_AQM)) throw Error("много"); }');
 });
@@ -165,6 +166,23 @@ test('нить: кварки из «Частиц» приходят своими
   assert.equal(g.ev('[S.nSaved, S.nOwn, S.warmT].join()'), '13,26,2');
   g.ev('globalThis.L = Array.from({ length: 200 }, () => S.fresh())'); assert.equal(g.ev('L.filter(q => q.own).length'), 24); assert.ok(g.ev(`L.every(q => q.fl !== 's')`));
   g.ev(`S.buys.add('gen2')`); assert.equal(g.ev('Array.from({ length: 60 }, () => S.fresh()).filter(q => q.own).length'), 2);
+});
+
+test('нить: антинить ходит каждый ход — тройка видна за ход и складывается, сдвиг по кругу, пион через нити, новая через TH_AN (автор 04.12)', () => {
+  const g = thr(), A = s => s.match(/../g).map(x => ({ col: +x[0], fl: x[1].toLowerCase(), anti: x[1] !== x[1].toLowerCase() }));
+  g.ev(`for (const k of ['delta', 'row2', 'row3', 'link', 'anti']) S.buys.add(k); S.tickChapter = () => {}; S.teach = () => {}; S.inf = true; S.chap = 5;
+    S.setBoard(${JSON.stringify(['0u1d2u0d1u2d0u1d2u0d1u2d', '1u2d0u1d2u0d1u2d0u1d2u0d', '2u0d1u2d0u1d2u0d1u2d0u1d', '0U0D1U1D2U2D0U0D1U1D2U2D'].map(A))}); S.lock = 0; S.lay()`);
+  assert.equal(g.ev('S.anFind().length'), 0, 'готовых троек нет'); g.ev('S.sh = 1; Known.add("spot:Сдвиг")'); assert.equal(g.ev('[...new Set(S.knobs().map(k => k[0]))].join()'), '0,1,2', 'у антинити стрелок нет'); g.ev('S.sh = 0');
+  g.ev('drag([[1, 3], [2, 3], [3, 3]])'); // кварк второй нити прямо поперёк через третью до антикварка своего цвета
+  assert.equal(g.ev('[S.st.am, S.bd.rows[3].q.length, S.bd.rows[2].q.length].join()'), '1,11,12', 'пион через нити: средний кварк остался');
+  assert.equal(g.ev('S.st.anSh'), 1, 'после хода антинить сдвинулась'); g.step(60);
+  g.ev(`S.bd.rows[3].q.forEach((q, i) => { q.col = [0, 1, 2, 0, 0, 1, 1, 2, 2, 0, 0][i]; }); S.anRdy = S.anFind();
+    S.white.push({ kind: 'p', fl: ['u', 'u', 'd'], x: S.C.x, y: S.C.y + 4 * S.u, vx: 0, vy: 0, t: 9, id: 900 })`);
+  assert.equal(g.ev('S.anTxt()'), 'антинуклонов после хода: 1');
+  g.ev('S.turn()'); assert.equal(g.ev('S.mrg.at(-1).k'), 'anti'); assert.equal(g.ev('S.bd.rows[3].q.map(q => q.col).join("")'), '00011220', 'сложила тройку и сдвинулась');
+  g.step(300); assert.equal(g.ev('S.st.burn'), 1, 'антинуклон сжёг протон');
+  g.ev('S.bd.rows[3].q = S.bd.rows[3].q.slice(0, 2); for (let i = 1; i < TH_AN; i++) S.turn()'); assert.equal(g.ev('S.anTxt()'), 'новая антинить через 1');
+  g.ev('S.turn()'); assert.ok(g.ev('S.bd.rows[3].q.length === TH_LEN'), 'пришла новая антинить'); assert.equal(g.ev('S.anFind().length'), 0, 'новая без готовых троек');
 });
 
 // бот: линии мышью по решению (или первый ход), обмен, если троек нет, лавка, стрелка сдвига

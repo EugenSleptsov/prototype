@@ -92,7 +92,7 @@ test('№11 эпоха 4: Вселенная остывает за ~81 с без
 test('№11 эпоха 4: цель выполнена — бонус есть; поле Хиггса застывает за 3 с', () => {
   const g = field();
   g.ev(`(() => { const S = G.stage; S.udRes = []; S.startEpoch(3); S.T = EPOCHS[3].startT; S.stockQ = Array.from({ length: 15 }, (_, i) => ({ fl: i % 3 ? 'u' : 'd', col: i % 3 })); S.stock = 15;
-    S.rs.cp = 1; for (let k = 0; k < AUTO_TRIO; k++) S.addSafe(); Cine.clear(); Cine.tick(99); })()`);
+    S.rs.cp = 1; for (let k = 0; k < AUTO_TRIO; k++) S.addSafe(); S.aw.go = true; S.aw.st = 2; Cine.clear(); Cine.tick(99); })()`); // проверка «Волны» пройдена
   const r = g.ev(`(() => { const S = G.stage; let t = 0; while (!S.advanced && t < 120) { update(1 / 60); t += 1 / 60; } return { t, failed: S.failed, done: S.epDone }; })()`);
   assert.equal(r.done, true); assert.equal(r.failed, false);
   assert.ok(r.t < 30, `выполнил — догорает быстро: ${r.t.toFixed(1)} с`);

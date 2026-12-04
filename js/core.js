@@ -889,8 +889,8 @@ function taskHelp(tk, cur) {
   if (Cine.on || Spot.on || Spot.q.length || mouse.down) return;
   tk.help.push(k); Tel.ev('help2', { t: cur.t });
   const its = cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
-  Cine.show(`<div class="ck">Задание · как выполнить</div><div class="cn">${cur.t}</div>${cur.rx ? rxHtml(cur.rx) : ''}` +
-    `<div class="cp">${cur.hx || cur.h}</div>${its}<div class="cg">Строка «как» останется в карточке. Подсказки уровня снова: кнопка «?»${isTouch() ? '' : ' или H'}</div>`);
+  Cine.show(`<div class="ck">Задание · как выполнить</div><div class="cn">${symHtml(cur.t)}</div>${cur.rx ? rxHtml(cur.rx) : ''}` +
+    `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>${its}<div class="cg">Строка «как» останется в карточке. Подсказки уровня снова: кнопка «?»${isTouch() ? '' : ' или H'}</div>`);
 }
 // панель задания под точкой экрана (рисовалась только что, игра идёт): курсор над ней детектор не ведёт, как над лавкой
 /** @param {number} x @param {number} y */
@@ -907,10 +907,10 @@ function taskCard() {
   const { kicker, steps, stars, i, after } = c, cur = i < 0 ? null : steps[i], k0 = kicker.split(' · ').slice(1).join(' · ');
   const its = cur && cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
   const pr = cur && cur.p ? `<div class="cg">сделано ${cur.p[0]} из ${cur.p[1]}</div>` : '';
-  const how = cur ? (cur.hx || cur.h ? `<div class="cp">${cur.hx || cur.h}</div>` : '') : `<div class="cp">${after || 'Задание выполнено'}</div>`;
-  const list = steps.map((s, k) => `${s.d ? '✓' : k === i ? '▸' : '·'} ${k + 1}. ${s.t}`).join('<br>');
+  const how = cur ? (cur.hx || cur.h ? `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>` : '') : `<div class="cp">${after || 'Задание выполнено'}</div>`; // метки [b] — плашками, как на панели
+  const list = steps.map((s, k) => `${s.d ? '✓' : k === i ? '▸' : '·'} ${k + 1}. ${symHtml(s.t)}`).join('<br>');
   const st = stars.length ? `<div class="cg">${stars.map(s => (s.st === 1 ? '★ ' : s.st < 0 ? '✗ ' : '☆ ') + s.t).join('<br>')}</div>` : '';
-  const html = `<div class="ck">Задание${k0 ? ' · ' + k0.toLowerCase() : ''}</div><div class="cn">${cur ? `Шаг ${i + 1}: ${cur.t}` : 'Все шаги сделаны'}</div>` +
+  const html = `<div class="ck">Задание${k0 ? ' · ' + k0.toLowerCase() : ''}</div><div class="cn">${cur ? `Шаг ${i + 1}: ${symHtml(cur.t)}` : 'Все шаги сделаны'}</div>` +
     (cur && cur.rx ? rxHtml(cur.rx) : '') + how + its + pr + `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` + st;
   Cine.now(html);
 }
