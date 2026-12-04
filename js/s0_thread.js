@@ -1,5 +1,5 @@
 "use strict";
-/* Уровень 2. Адроны: «Нить» (автор 03.12, уроки 168–173; спецификация — design/2_hadrons_new.md §2–5).
+/* Уровень 2. Адроны: «Нить» (автор 03.12, уроки 168–173; правда уровня — design/2_hadrons.md: правила, числа, решения и устройство кода).
    Прежние «Адроны» (s0_quarks.js) — по адресу ?had=0, забег с ними в таблицы не идёт.
    Поле — нить кварков u/d трёх цветов, игра пошаговая. Ход:
    - линия через трёх соседей трёх разных цветов: белое. uud — протон, udd — нейтрон, с законом «Дельта» и uuu / ddd;
@@ -29,6 +29,7 @@ const TH_AQ = .12, TH_AQM = 2, TH_LIVES = 3; // антикварк на свое
 const TH_PAY = 3, TH_PAYD = 1, TH_CLEAN = 5, TH_DT = 2, TH_HAND = 18; // ✦ за нуклон, за Δ, за чистую доску; ходов живёт Δ; нуклонов в «Ядра» не больше
 const TH_LEAD = 14, TH_NEXT = .9, TH_IN = .9, TH_MRG = .55, TH_SH = 3; // подсказка хода через с; пауза между досками; въезд; слияние; сдвиг не дальше
 const TH_GOAL = 12, TH_TRY = 14, TH_LEN = 12;
+const TH_ALLW = 30, TH_FINP = [5, 2, 12]; // ✦ за всё белое в «Последней нити»; за проверку: TH_FINP[0] + TH_FINP[1] × счёт, счёт не больше TH_FINP[2]
 // проверки: белых в «Белой нити» не больше; ходов в «Заказе» и «Узле»; глюонов на старте проверки не меньше TH_GL0
 const TH_RUN = 15, TH_TURNS = 12;
 // тяжёлые: доля на нити, ✦ сверх нуклона, очки «Редких», сколько ходов живут на нити, во что переходят
@@ -332,7 +333,7 @@ const Thread = {
       for (const r of this.bd.rows) for (const q of r.q) { const a = Math.random() * TAU; this.away.push({ ...q, vx: Math.cos(a) * 7, vy: Math.sin(a) * 7, t: 0 }); }
     }
     this.bd = null; this.path = []; this.tip = null; this.nextT = TH_NEXT;
-    if (this.fin && this.fin.k === 'last' && clean) { this.kn += 30; this.st.allW = 1; this.float(this.C.x, this.C.y + 1, 'всё стало белым +30 ✦', [255, 255, 255], 22); }
+    if (this.fin && this.fin.k === 'last' && clean) { this.kn += TH_ALLW; this.st.allW = 1; this.float(this.C.x, this.C.y + 1, `всё стало белым +${TH_ALLW} ✦`, [255, 255, 255], 22); }
     const F = this.fin; if (F && F.k === 'white' && F.lives === TH_LIVES) this.st.pure = F.n;
     if (F && (F.k === 'last' || F.k === 'white' && --F.lives <= 0)) this.endFin(); // «Последняя нить» — до разрыва, «Белая» — до третьего
   },
@@ -358,7 +359,7 @@ const Thread = {
   endFin() {
     const F = this.fin; this.fins[F.k] = F.n; this.fin = null; this.nextT = Math.max(this.nextT, 1.6);
     if (F.k === 'white' && F.lives === TH_LIVES) this.st.pure = F.n;
-    const pay = 5 + 2 * Math.min(F.n, 12), best = LB.best('th.' + F.k), rec = !this.cheated && F.n > 0 && LB.add('th.' + F.k, { n: LB.name(), s: F.n, t: null, d: Date.now() }).place === 0; this.kn += pay; Sfx.play('star');
+    const pay = TH_FINP[0] + TH_FINP[1] * Math.min(F.n, TH_FINP[2]), best = LB.best('th.' + F.k), rec = !this.cheated && F.n > 0 && LB.add('th.' + F.k, { n: LB.name(), s: F.n, t: null, d: Date.now() }).place === 0; this.kn += pay; Sfx.play('star');
     if (rec) this.float(this.C.x, this.C.y - .8, best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд', [140, 235, 170], 15);
     Tel.ev('fin', { k: 'th.' + F.k, st: 'end', n: F.n, rec });
     this.float(this.C.x, this.C.y - 1.6, `${TH_CH[this.chap].n}: ${this.finTxt(F.k, F.n)} · +${pay} ✦`, GOLD, 20);
