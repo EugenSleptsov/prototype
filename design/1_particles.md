@@ -673,7 +673,8 @@ kinds, stay)` по `SCH_OUT` (`phph` e, μ, τ, u как `MATRIX.phph`; `gph` u,
 «Разогрев» (урок 189): самый первый свет (`I.made` пуст) — `heatSpots()`: `HEAT_SPOT.light` у дна чаши, `.scale` на шкале
 (`heatGeo()` — общая геометрия с `drawHeat`), `.clock` на часах поля (`infClockAt()` — у правого края чаши); `ok` — пока пролог.
 `drawInflaton` рисует чашу с прозрачностью `.45 + .55 f` (`f` — доля жизни поля), `drawInfDecay(f)` — искры распада (6 + 34 (1 − f),
-по `G.T`) и часы (круг 22 px, дуга `f`, белые → оранжевые с 10 с → красные с пульсом с 5 с).
+по `G.T`) и часы (круг 22 px, дуга `f`, белые → оранжевые с 10 с → красные с пульсом с 5 с). Строка управления в прологе
+не ложится на шкалу разогрева (урок 190): `ctlOff()` — `!lit && !ep && !inVoid && !school`, `hud` в main.js спрашивает уровень.
 
 **Удар.** `input` (тап — снимок, удержание — `focus`), `pickNext` (`PICK_T`, `PICK_HYS`), `tickFocus` (ступени, трата `E_FIELD`,
 `lvTop`), `Emax`, `eTop`, `lvE`, `ringA`, `tgtLv`, `cellsAt` по `MATRIX`, `cellWhy`/`coldWhy`, `pickCell`, `release`, `drop` (⚡ назад),
