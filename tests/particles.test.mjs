@@ -502,3 +502,15 @@ test('«Разогрев» (урок 189): первый свет — стоп-к
   g.ev('Spot.clear(); G.stage.inf.t = 22; render()'); // последние секунды: красные часы и искры рисуются без ошибок
   assert.ok(g.ev('G.stage.infClockAt()[0]') <= g.ev('G.W') - 30, 'часы на экране');
 });
+
+// Урок 216 (автор 04.12 со снимком: «Тут какая то пустота»; «квадрат это условность для обучения»)
+test('урок 216: заголовок стоп-кадра с ⚡ — нарисованные молнии; квадрат в текстах — метка, а не частица', () => {
+  const g = loadGame();
+  g.ev(PREP.start); g.ev('Spot.clear()'); g.step(1);
+  g.ev(`globalThis.__z = 0; const z0 = zapIcon; zapIcon = function (...a) { __z++; return z0(...a); };
+    Spot.show({ x: P.x, y: P.y }, '⚡⚡⚡⚡: новое', 'строка без молний', 3); Spot.t = 1; render()`);
+  assert.ok(g.ev('Spot.on && Spot.txt') === '⚡⚡⚡⚡: новое');
+  assert.equal(g.ev('__z'), 4, 'четыре молнии заголовка нарисованы');
+  assert.doesNotMatch(g.ev('HIT_TXT[4]'), /квадрат/);
+  assert.match(g.ev('HIT_TXT[4]'), /незнаком/);
+});

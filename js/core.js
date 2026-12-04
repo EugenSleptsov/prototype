@@ -537,7 +537,7 @@ const Spot = {
       ctx.fillStyle = rgb(SPOT_C, a); ctx.beginPath(); ctx.moveTo(ax1, ay1);
       ctx.lineTo(ax1 - Math.cos(an - .45) * 16, ay1 - Math.sin(an - .45) * 16); ctx.lineTo(ax1 - Math.cos(an + .45) * 16, ay1 - Math.sin(an + .45) * 16); ctx.fill();
     }
-    label(this.txt, tx, ty - 9, 22, [255, 255, 255], a, 800);
+    labelR(this.txt, tx, ty - 9, 22, [255, 255, 255], a, 800); // заголовок тоже через labelR: ⚡ нарисованная, на iPhone эмодзи в холсте пропадал (урок 216)
     L.forEach((s, i) => labelR(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
     // строка велит действие — значки мыши слева от заголовка, а нет места — над ним (автор 04.12, урок 185)
     const gs = this.o.ng ? [] : gestOf(this.txt + ' ' + this.sub);
