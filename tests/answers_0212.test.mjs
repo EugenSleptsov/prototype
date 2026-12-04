@@ -32,15 +32,15 @@ const toShower = () => {
   return g;
 };
 
-test('«Проверка» — через EXAM_FREE свободной игры после последнего задания, не раньше (уроки 143, 193)', () => {
+test('«Проверка» — через EX_FREE свободной игры после последнего задания, не раньше (уроки 143, 193)', () => {
   const g = toShower();
-  assert.ok(g.ev('EXAM_FREE') >= 10 && g.ev('EXAM_FREE') <= 20);
+  assert.ok(g.ev('EX_FREE') >= 10 && g.ev('EX_FREE') <= 20);
   assert.equal(g.ev('(G.stage.steps().find(s => !s.d) || {}).t'), 'Свободный полёт: скоро проверка «Ливень»');
   const t0 = g.ev('G.T');
   for (let k = 0; k < 60 * 25 && g.ev('G.stage.chap') < 4.5; k++) { g.step(1); g.ev('Spot.clear(); if (Cine.on && G.stage.chap < 4.5) Cine.clear()'); }
   const dt = g.ev('G.T') - t0;
-  assert.ok(dt >= g.ev('EXAM_FREE') - .5 && dt <= g.ev('EXAM_FREE') + 2, `проверка встала через ${dt.toFixed(1)} с`);
-  // экран закрыт — отсчёт EXAM_GO с, мир живёт, потом старт (стоп-кадры понятий отсчёт держат)
+  assert.ok(dt >= g.ev('EX_FREE') - .5 && dt <= g.ev('EX_FREE') + 2, `проверка встала через ${dt.toFixed(1)} с`);
+  // экран закрыт — отсчёт EX_GO с, мир живёт, потом старт (стоп-кадры понятий отсчёт держат)
   const run = n => { for (let k = 0; k < n; k++) { g.ev('Cine.clear(); Spot.clear()'); g.step(1); } };
   run(60 * 2); assert.equal(g.ev('G.stage.fc.st'), 0, 'идёт отсчёт'); assert.ok(g.ev('G.stage.exT') > 1.5);
   run(60 * 3.2); assert.equal(g.ev('G.stage.fc.st'), 1, 'отсчёт кончился — ливень');
@@ -77,7 +77,7 @@ test('лептонный закон: удар рукой родит вдвое �
   g.ev(L.replace(/S\./g, 'G.stage.')); assert.ok(Math.abs(g.ev('G.stage.lepX2P()') - 3 * g.ev('LEP_X2')) < 1e-9);
 });
 
-test('«Барьер»: сперва «Проверка» через EXAM_FREE и отсчёт, потом растёт стена; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
+test('«Барьер»: сперва «Проверка» через EX_FREE и отсчёт, потом растёт стена; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
   const g = start(7); g.ev(PREP.light); g.ev(PREP.hit);
   g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; G.stage.exCh = 5.5; G.stage.exT = 99; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
   let up = -1, exam = -1, live = -1, spot = false;

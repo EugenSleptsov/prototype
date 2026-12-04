@@ -571,12 +571,9 @@ const chOf = p => p < 5 ? 1 : p < 6 ? 2 : p < 7 ? 3 : p < 8 ? 4 : p < 9 ? 5 : 6;
 // финалы глав (урок 97): «Ливень» — FC_T с лови свет вспышек, вспышка раз в FC_CD с кольцом из FC_N фотонов, бонус ✦ за
 // каждые FC_PAY пойманных; «Барьер» — пробить лептонами: урон по массе (WALL_DMG за лептон, пара — два удара), затягивается
 // WALL_HEAL в секунду, лептоны ближе WALL_PULL летят в него
-// Поток проверки (автор 04.12: «перед проверкой надо дать игроку полетать, поиграть, пощёлкать, затем ненавязчивый отсчёт
-// 5 секунд», «заголовок оставался, а все динамические вещи были в другом месте», «проверка завершена, это надо указать и не
-// сразу стартовать главу следующую», урок 193): глава сделана — EXAM_FREE с свободной игры, потом экран правил; закрыл —
-// EXAM_GO с отсчёта у детектора, потом проверка. Время и счёт — плашкой над детектором (exHud), строка задания не меняется.
-// Конец — экран «Проверка пройдена» с итогом (exDone) до крестика, следующая глава — через BEAT_T живого мира после него
-const EXAM_FREE = 15, EXAM_GO = 5;
+// Поток проверки (урок 193) — общий нижний слой Exam в core.js: глава сделана — EX_FREE с свободной игры (Exam.wait, Exam.free),
+// потом экран правил; закрыл — EX_GO с отсчёта у детектора (Exam.go, Exam.tickGo), потом проверка. Время и счёт — плашкой над
+// детектором (exHud → Exam.draw), строка задания не меняется. Конец — экран «Проверка пройдена» (Exam.done) до крестика
 const FC_T = 30, FC_CD = .7, FC_N = 6, FC_PAY = 5, FC_LIFE = 4; // FC_LIFE — сколько живёт кольцо вспышки
 // комбо «Ливня» (автор 02.12, урок 143): свет с зазором не больше FC_GAP с — цепочка; каждые FC_STEP пойманных подряд множитель +1
 // (до FC_MUL). Счёт — с множителем: рекорд и ✦ по нему
@@ -799,7 +796,7 @@ const Particles = {
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.epClock = 0; this.epKn0 = 0; this.doneAt = null; this.lvlTotal = 0; this.cheated = false;
     this.school = null; this.chap = 1; this.inVoid = true; this.voidT = 0;
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
-    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { st: 0, t: 0, n: 0, cd: 0, s: 0, c: 0, best: 0, at: -9 }; this.lawWait = 0; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, max: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.frt = { st: 0, t: 0, n: 0, z: 0, cd: 0, s: 0, ox: 0, oy: 0, nx: 1, ny: 0, idle: 0 }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.aw = { st: 0, t: 0, n: 0, w: 0, lost: 0, go: false }; this.spendFx = []; // обучение эпохи 1
+    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { k: 'shower', ch: 4.5, st: 0, t: 0, n: 0, cd: 0, s: 0, c: 0, best: 0, at: -9, m: 0 }; this.lawWait = 0; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, max: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.frt = { st: 0, t: 0, n: 0, z: 0, cd: 0, s: 0, ox: 0, oy: 0, nx: 1, ny: 0, idle: 0 }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.aw = { st: 0, t: 0, n: 0, w: 0, lost: 0, go: false }; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
@@ -1529,11 +1526,11 @@ const Particles = {
   tickChapter() {
     const go = !(this.epDone || this.advanced || (this.ep ? this.epT < 4.5 : !this.lit || this.litT < 4)), ch = go ? this.chapOf() : 0;
     // финал главы эпох 2–3 (7.5, 8.5) — тоже по сделанному шагу, через паузу; первая часть эпохи — после плашки, сразу
-    // финал — через EXAM_FREE свободной игры («игрок понял, что задание выполнено», урок 143; «дать полетать, поиграть», урок 193)
-    const exam = this.examCh(ch), n = ch ? chOf(ch) : 0, n0 = this.chap ? chOf(this.chap) : 0, was = n0 && n > n0 ? `Глава ${n0} «${CH_NAME[n0]}»` : '';
+    // финал — через EX_FREE свободной игры («игрок понял, что задание выполнено», урок 143; «дать полетать, поиграть», урок 193)
+    const n = ch ? chOf(ch) : 0, n0 = this.chap ? chOf(this.chap) : 0, was = n0 && n > n0 ? `Глава ${n0} «${CH_NAME[n0]}»` : '';
     if (ch > this.chap) chapPraise(this, ch, was);
     this.chPend = ch > this.chap; // между главами: сделанное видно, следующая ещё не началась — время для понятий (урок 192)
-    if (!Beat.held('chap', ch > this.chap, (this.ep ? ch > 6 + this.ep : ch > 2) ? exam ? EXAM_FREE : BEAT_T : 0)) return; // перед проверкой — свободная игра (урок 193)
+    if (!Beat.held('chap', ch > this.chap, (this.ep ? ch > 6 + this.ep : ch > 2) ? Exam.wait(this, ch) : 0)) return; // перед проверкой — свободная игра (урок 193)
     this.chap = ch; this.chapAt = G.T; this.chPend = false; const C = CHAPTERS[ch]; if (!C) return;
     Known.add('chap:' + ch); G.taught.push(learntK('chap:' + ch));
     const sub = C.n === CH_NAME[n] ? '' : ` · ${CH_NAME[n]}`; // часть главы — с именем главы: «Глава 1 из 6 · Свет» / «Закон»
@@ -2889,7 +2886,7 @@ const Particles = {
       if (this.ep === 3 && !this.advanced) this.annihilateAll(); else if (this.ep < 3) this.annihilateMet();
       if (!this.advanced) this.populate(dt);
       if (this.lawWait > 0 && !Cine.on && !Spot.on && !Beat.q.some(b => b.of === this)) this.lawWait -= dt; // закон показан — счёт нового света
-      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.tickExGo(dt); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickFrt(dt); this.tickCs(dt); this.tickAw(dt); this.tickExplain(dt); this.tickCx();
+      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); Exam.tickGo(this, dt); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickFrt(dt); this.tickCs(dt); this.tickAw(dt); this.tickExplain(dt); this.tickCx();
       if (!this.advanced && this.ep === 3 && this.T < T_END4) {
         // аннигиляция догорает: антивещество вспыхивает, неспасённое гаснет; в детекторе — только твои кварки.
         // Цель не выполнена (Вселенная остыла раньше) — сбережённое всё равно уходит дальше, но без бонуса уровня
@@ -3372,12 +3369,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // Шаг финала стал текущим и его лента прошла: финал начинается. ch — часть главы из CHAPTERS
   /** @param {number} ch */
   finOn(ch) {
-    const cur = this.steps().find(s => !s.d); if (!cur || cur.ch !== ch || this.chap < ch || Cine.on || Spot.on) return false;
-    if (this.exCh !== ch) { this.exCh = ch; this.exT = 0; } // экран правил закрыт — отсчёт EXAM_GO с (tickExGo), потом старт (урок 193)
-    return this.exT >= EXAM_GO;
+    const cur = this.steps().find(s => !s.d); if (!cur || cur.ch !== ch || this.chap < ch) return false;
+    return Exam.go(this, ch); // экран правил закрыт — отсчёт EX_GO с (Exam.tickGo), потом старт (урок 193)
   },
-  /** @param {number} dt */
-  tickExGo(dt) { if (this.exCh && this.exT < EXAM_GO && !Cine.on && !Spot.on) this.exT += dt; },
   // проверка идёт: время и счёт для плашки над детектором (строка задания не меняется, урок 193); null — не идёт
   /** @returns {{ left: number | null, items: string[] } | null} */
   exHud() {
@@ -3391,35 +3385,22 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (this.ep === 3 && A.st === 1) return { left: A.t < AW_T ? AW_T - A.t : null, items: [`отбито ${A.n}`, `волн ✓ ${A.w}`, ...(A.lost ? [`−${A.lost} ◉`] : [])] };
     return null;
   },
-  // проверка кончилась: экран итога до крестика — игрок видит, что прошёл, и собирается с мыслями (урок 193)
-  /** @param {string} name @param {string} main @param {string} rec */
-  exDone(name, main, rec) {
-    this.exCh = 0;
-    Cine.show(`<div class="exam exd"><div class="exk">Проверка пройдена</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
-      (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', 8);
+  // проверка кончилась: экран итога до крестика (Exam.done) с рекордом в LB (Exam.record); строка рекорда — со своим словом:
+  // «твой первый рекорд ливня», у «Фронта» и «Каскада» — в ✦ (u)
+  /** @param {string} name @param {string} main @param {string} key @param {number} s @param {string} word @param {string} [u] */
+  exEnd(name, main, key, s, word, u = '') {
+    const { rec, best } = Exam.record(key, s, !!this.cheated);
+    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
+    Exam.done(this, name, main, rec ? (best ? `новый рекорд, было ${best.s}${u}` : `твой первый рекорд ${word}`) : `рекорд: ${best ? best.s : s}${u}`);
+    return rec;
   },
   /** плашка проверки и отсчёт — на месте строки цели (её заменяют) @param {number} sx @param {number} sy @param {number} r */
   drawEx(sx, sy, r) {
     if (!G.started || G.paused || this.school || Spot.on || Cine.stop) return;
-    // над кругом, а если там карточка задания и испытания ★ (G.taskY — её низ) — под кругом, ниже подписей щита и ⚡
-    const up = sy - r - 34 - 20 > (G.taskY || 0), H = this.exHud(), y = up ? sy - r - 34 : sy + r + 58;
-    if (H) {
-      const left = H.left, hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1;
-      const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : '';
-      const st = H.items.join('  ·  ');
-      ctx.font = '800 24px system-ui,sans-serif'; const w1 = tt ? ctx.measureText(tt).width + 16 : 0;
-      ctx.font = '700 14px system-ui,sans-serif'; const w2 = ctx.measureText(st).width, w = w1 + w2 + 24;
-      ctx.fillStyle = rgb([14, 12, 26], .78); ctx.beginPath(); ctx.roundRect(sx - w / 2, y - 18, w, 36, 18); ctx.fill();
-      ctx.strokeStyle = rgb(c, .55 * pu); ctx.lineWidth = red ? 2 : 1.2; ctx.stroke();
-      if (tt) labelL(tt, sx - w / 2 + 12, y + 1, 24, c, pu, 800);
-      labelL(st, sx - w / 2 + 12 + w1, y + 1, 14, [235, 235, 245], .95, 700);
-      return;
-    }
-    if (!this.exCh || this.exT >= EXAM_GO) return;
-    // отсчёт перед стартом: тихо, над детектором, мир живёт (урок 193)
-    const left = EXAM_GO - this.exT, n = Math.ceil(left), f = left - Math.floor(left), C = CHAPTERS[this.exCh];
-    label(String(n), sx, sy + 2, Math.max(28, r * .9) * (.9 + .15 * f), GOLD, .3 + .35 * f, 800); // цифра в круге: видна, не мешает
-    label(`▸ приготовься: «${C ? C.n : ''}»`, sx, up ? sy - r - 30 : sy + r + 58, GOAL_PX, GOLD, .8, 700);
+    // над кругом, а если там карточка задания и испытания ★ (G.taskY — её низ) — под кругом, ниже подписей щита и ⚡ (урок 196);
+    // под кругом плашка на sy + r + 58, «приготовься» (Exam.draw: py + 4) — там же
+    const up = sy - r - 34 - 20 > (G.taskY || 0), H = this.exHud(), C = CHAPTERS[this.exCh];
+    Exam.draw(this, H, C ? C.n : '', sx, sy, r, up ? sy - r - 34 : H ? sy + r + 58 : sy + r + 54);
   },
   // «Ливень», финал главы 1: FC_T с Вселенная вспыхивает светом в кадре, каждые FC_CD с кольцо из FC_N фотонов.
   // Поймано — счёт (absorb), каждые FC_PAY γ — 1 ✦; лучший счёт — рекорд в браузере ('shower'). Конец открывает соединение
@@ -3438,21 +3419,16 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   },
   // пойман фотон «Ливня»: зазор не больше FC_GAP — цепочка, множитель растёт раз в FC_STEP; он же — цена фотона в счёте
   fcCatch() {
-    const F = this.fc, m0 = this.fcMul();
-    F.n++; F.c = F.t - F.at <= FC_GAP ? F.c + 1 : 1; F.at = F.t; F.best = Math.max(F.best, F.c);
-    const m = this.fcMul(); F.s += m;
+    const F = this.fc, m0 = this.fcMul(), m = Exam.hit(F, FC_GAP, FC_STEP, FC_MUL);
     if (m === 2 && m0 === 1) Spot.show({ x: 0, y: 0, scr: () => { const [x, y] = W2S(P.x, P.y); return [x, y, this.hr() * cam.z + 16]; } }, 'Комбо: зачем оно', `ты поймал ${FC_STEP + 1} фотонов подряд, и теперь каждый идёт за два.\nЕщё ${FC_STEP} подряд: за три, и так до ${FC_MUL}.\nОчки ливня станут знаниями ✦: ${FC_PAY} очков это 1 ✦.\nГолубая дуга у круга: сколько осталось до обрыва`, 0, () => this.fc.st === 1);
     if (m > m0) { this.float(P.x, P.y - this.hr() - .5, `комбо ×${m}: фотон за ${m}`, GOLD, 15 + m); fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 1.5, .4); Sfx.play('star'); }
   },
   // множитель живой цепочки: зазор вышел — снова ×1
-  fcMul() { const F = this.fc; return F.st !== 1 || !F.c || F.t - F.at > FC_GAP ? 1 : Math.min(FC_MUL, 1 + Math.floor((F.c - 1) / FC_STEP)); },
+  fcMul() { const F = this.fc; return F.st !== 1 ? 1 : Exam.mul(F, FC_GAP, FC_STEP, FC_MUL); },
   endFc() {
-    const F = this.fc, pay = Math.floor(F.s / FC_PAY), extra = pay - Math.floor(F.n / FC_PAY), best = LB.best('shower');
+    const F = this.fc, pay = Math.floor(F.s / FC_PAY), extra = pay - Math.floor(F.n / FC_PAY);
     F.st = 2; this.kn += pay; this.joinOk = true;
-    const rec = !this.cheated && F.n > 0 && LB.add('shower', { n: LB.name(), s: F.s, t: null, d: Date.now() }).place === 0;
-    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    this.exDone('Ливень', `поймано ${F.n} γ, счёт ${F.s}: +${pay} ✦${extra > 0 ? `, из них за комбо ${extra}` : ''}`,
-      rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд ливня') : `рекорд: ${best ? best.s : F.s}`);
+    const rec = this.exEnd('Ливень', `поймано ${F.n} γ, счёт ${F.s}: +${pay} ✦${extra > 0 ? `, из них за комбо ${extra}` : ''}`, 'shower', F.s, 'ливня');
     Tel.ev('fin', { k: 'shower', st: 'end', n: F.n, s: F.s, best: F.best, rec });
   },
   // «Барьер», финал главы 2: стена поля в кадре. Лептон рядом с ней (WALL_PULL) поворачивает в неё и бьёт: e 1, μ 3, τ 6.
@@ -3533,7 +3509,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     fxFlash(W.x, W.y, WALL_R, WALL_C, .7); fxRing(W.x, W.y, WALL_R, WALL_C, WALL_R * 4, 1.1); Sfx.play('star');
     for (const c of W.cps || []) { fxFlash(c.x, c.y, WALL_R, WALL_C, .5); fxRing(c.x, c.y, WALL_R, WALL_C, WALL_R * 3, .9); } // пробит — гаснут и копии
     W.cps = [];
-    const h = W.hits; this.exDone('Барьер', `барьер пробит: +${WALL_PAY} ✦`, `удары: e ×${h.e} · μ ×${h.mu} · τ ×${h.ta}`);
+    const h = W.hits; Exam.done(this, 'Барьер', `барьер пробит: +${WALL_PAY} ✦`, `удары: e ×${h.e} · μ ×${h.mu} · τ ×${h.ta}`);
     Tel.ev('fin', { k: 'wall', st: 'end', ...h });
   },
   // «Белое», финал главы 3: WH_T с мимо летят кварки трёх цветов, круг ловит их. Ячеек три, по одной на цвет:
@@ -3591,13 +3567,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     this.float(P.x, P.y - this.hr() - .3, `белое! +${WH_PAY} ✦`, [255, 255, 255], 16);
   },
   endWh() {
-    const W = this.wh, best = LB.best('white');
+    const W = this.wh;
     W.st = 2; W.q = [];
     for (const o of this.p) if (o.whQ && !o.dead) { o.whQ = false; o.fade = 1; }
-    const rec = !this.cheated && LB.add('white', { n: LB.name(), s: W.n, t: null, d: Date.now() }).place === 0;
-    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    this.exDone('Белое', `белых троек ${W.n}: +${W.n * WH_PAY} ✦`,
-      rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд белого') : `рекорд: ${best ? best.s : W.n}`);
+    const rec = this.exEnd('Белое', `белых троек ${W.n}: +${W.n * WH_PAY} ✦`, 'white', W.n, 'белого');
     Tel.ev('fin', { k: 'white', st: 'end', n: W.n, rec });
   },
   /** @param {number} alpha */
@@ -3703,13 +3676,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     this.float(x, y - .5, z ? `Z! +${v} ✦` : `+${v} ✦`, z ? GOLD : FR_C, z ? 17 : 13, -.4);
   },
   endFrt() {
-    const F = this.frt, best = LB.best('front');
+    const F = this.frt;
     F.st = 2;
     this.frtClear();
-    const rec = !this.cheated && LB.add('front', { n: LB.name(), s: F.n, t: null, d: Date.now() }).place === 0;
-    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    this.exDone('Фронт', `Z ×${F.z}${F.a ? `, аннигиляций ×${F.a}` : ''}: +${F.n} ✦`,
-      rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд фронта') : `рекорд: ${best ? best.s : F.n} ✦`);
+    const rec = this.exEnd('Фронт', `Z ×${F.z}${F.a ? `, аннигиляций ×${F.a}` : ''}: +${F.n} ✦`, 'front', F.n, 'фронта', ' ✦');
     Tel.ev('fin', { k: 'front', st: 'end', n: F.n, z: F.z, a: F.a || 0, rec });
   },
   // «Каскад», финал главы 5: CS_T с Вселенная рождает в кадре тяжёлое начало цепочки (t, b, τ — что уже создано),
@@ -3750,12 +3720,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (k > 1) fxRing(tr.x, tr.y, .1, GOLD, .5 + .3 * k, .6);
   },
   endCs() {
-    const C = this.cs, best = LB.best('cascade');
+    const C = this.cs;
     C.st = 2;
-    const rec = !this.cheated && LB.add('cascade', { n: LB.name(), s: C.n, t: null, d: Date.now() }).place === 0;
-    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    this.exDone('Каскад', `звеньев ${C.v}, цепочка до ×${C.k}: +${C.n} ✦`,
-      rec ? (best ? `новый рекорд, было ${best.s} ✦` : 'твой первый рекорд каскада') : `рекорд: ${best ? best.s : C.n} ✦`);
+    const rec = this.exEnd('Каскад', `звеньев ${C.v}, цепочка до ×${C.k}: +${C.n} ✦`, 'cascade', C.n, 'каскада', ' ✦');
     Tel.ev('fin', { k: 'cascade', st: 'end', n: C.n, v: C.v, len: C.k, rec });
   },
   // ---------- «Волны», финал главы 6 (автор 04.12: «в конце ~30 с волны антивещества как проверка») ----------
@@ -3784,12 +3751,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (A.t >= AW_T && A.n > 0) this.endAw();
   },
   endAw() {
-    const A = this.aw, best = LB.best('anti'), pay = Math.floor(A.n / AW_PAY);
+    const A = this.aw, pay = Math.floor(A.n / AW_PAY);
     A.st = 2; this.kn += pay;
-    const rec = !this.cheated && LB.add('anti', { n: LB.name(), s: A.n, t: null, d: Date.now() }).place === 0;
-    fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    this.exDone('Волны', `отбито антикварков ${A.n}, волн ✓ ${A.w}${A.lost ? `, съедено кварков ${A.lost}` : ''}: +${pay} ✦`,
-      rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд волн') : `рекорд: ${best ? best.s : A.n}`);
+    const rec = this.exEnd('Волны', `отбито антикварков ${A.n}, волн ✓ ${A.w}${A.lost ? `, съедено кварков ${A.lost}` : ''}: +${pay} ✦`, 'anti', A.n, 'волн');
     Tel.ev('fin', { k: 'anti', st: 'end', n: A.n, w: A.w, lost: A.lost, rec });
   },
   /** @param {number} alpha */
@@ -4080,12 +4044,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // Глава сделана, следующая — проверка, но её экран ещё не показан: шаг говорит «свободный полёт» (урок 193)
   /** @returns {Step[]} */
   steps() {
-    const L = this.steps0(), i = L.findIndex(s => !s.d), cur = L[i];
-    if (cur && cur.ch && this.examCh(cur.ch) && this.chap < cur.ch && !this.school) {
-      const C = CHAPTERS[cur.ch];
-      L[i] = { ...cur, t: `Свободный полёт: скоро проверка «${C.n}»`, h: 'глава пройдена. Полетай, поиграй, попробуй, что умеешь', p: undefined, rx: undefined, items: undefined, wait: true, free: true };
-    }
-    return L;
+    const L = this.steps0();
+    return this.school ? L : Exam.free(this, L, ch => CHAPTERS[ch].n, 'глава пройдена. Полетай, поиграй, попробуй, что умеешь');
   },
   /** @returns {Step[]} */
   steps0() {
@@ -5099,7 +5059,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {number} sx @param {number} sy @param {number} r */
   drawGoal(sx, sy, r) {
     if (!G.started || G.paused || this.school || !this.lit || this.advanced || this.inVoid || (this.focus && this.focus.cap.length) || Spot.on || Cine.stop) return;
-    if (this.exHud() || this.exCh && this.exT < EXAM_GO) return; // проверка: на этом месте её плашка или отсчёт (урок 193)
+    if (this.exHud() || Exam.counting(this)) return; // проверка: на этом месте её плашка или отсчёт (урок 193)
     const cur = this.steps().find(g => !g.d); if (!cur) return;
     const p = cur.p ? ` · ${Math.min(cur.p[0], cur.p[1])}/${cur.p[1]}` : '';
     const t = fitText(cur.t, GOAL_PX, 700, Math.min(460, G.W - 40) - (p ? 60 : 0)) + p;
