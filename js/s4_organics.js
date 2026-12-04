@@ -158,7 +158,7 @@ const Orgs = {
     if (this.sunAt !== null) return;
     this.sunAt = this.clock; Sfx.play('ignite');
     const me = this, at = { get x() { return me.uvSpot()[0]; }, get y() { return me.uvSpot()[1]; } };
-    Spot.show(at, 'Ультрафиолет', 'взошла молодая звезда. Озона ещё нет, и её ультрафиолет рвёт основания: ровный нуклеотид на свету бледнеет и выцветает в кривой. В тени камня он цел и не уплывает. Ровный нуклеотид теперь можно оттянуть и отпустить в тень', 7, () => this.doneAt === null);
+    Spot.show(at, 'Ультрафиолет', 'взошла молодая звезда. Озона ещё нет: её ультрафиолет рвёт основания, ровный нуклеотид на свету выцветает в кривой. В тени камня он цел. Оттяни ровный и отпусти в тень', 7, () => this.doneAt === null);
   },
   // куда смотрит стоп-кадр «Ультрафиолет»: тень камня в кадре, иначе ровный нуклеотид в кадре, иначе середина кадра
   uvSpot() {
@@ -170,7 +170,7 @@ const Orgs = {
   },
   /** ровный выцвел на свету: теперь кривой @param {any} o */
   fade(o) {
-    o.cr = true; o.uv = 0; this.st.faded++;
+    o.cr = true; o.uvd = true; o.uv = 0; this.st.faded++; // uvd: выцвел, а не мимо дуги — не цель кадра «Кривой нуклеотид»
     fxRing(o.x, o.y, 1, [190, 150, 255], 2.5, .5);
     if (inView(o.x, o.y, 0)) { Sfx.play('fizzle'); if (this.st.faded <= 3) this.float(o.x, o.y - 1.5, `${o.l} выцвел на свету: теперь кривой`, [200, 170, 255], 13); }
   },
@@ -365,7 +365,7 @@ const Orgs = {
     if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; }
     // первый стоп-кадр — после ленты главы 1 (она первая)
     if (live && !this.shown && !G.prev && this.chap >= 1) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot(this.near(), 'Основания и остовы', 'буквы A, U, G, C сами не сцепляются, им нужен остов. Брось букву прямо в светлую дугу остова: выйдет нуклеотид'); }
-    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'буква села мимо светлой дуги. Кривой тоже в счёт, но он слабее. В итоге ровные и кривые посчитают отдельно'); } }
+    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && !o.uvd && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'буква села мимо светлой дуги. Кривой тоже в счёт, но он слабее. В итоге ровные и кривые посчитают отдельно'); } }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (this.doneAt !== null) { // застыл: ничего не движется, итог на экране; клик — дальше

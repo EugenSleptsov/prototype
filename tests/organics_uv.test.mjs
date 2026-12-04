@@ -51,6 +51,7 @@ test('органика УФ: до восхода доз нет; восход в 
   const f0 = g.ev('G.stage.st.faded');
   run(g, 2);
   assert.equal(g.ev('__a.cr'), true, 'на свету выцвел в кривой');
+  assert.equal(g.ev('__a.uvd'), true, 'выцветший помечен: кадр «Кривой нуклеотид» (про дугу) не о нём');
   assert.equal(g.ev('G.stage.st.faded'), f0 + 1);
   assert.equal(g.ev('G.stage.bodies().includes(__a)'), false, 'кривой рогаткой не берётся: он уже не испортится');
   assert.equal(g.ev('__s.cr'), false, 'в тени цел');
