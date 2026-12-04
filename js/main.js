@@ -492,7 +492,7 @@ function update(dt) {
   if (G.prev) {
     G.trans += dt / TRANS_DUR;
     G.prev.update(dt, false);
-    if (G.trans >= 1) { G.prev = null; G.trans = 1; }
+    if (G.trans >= 1) { G.prev = null; G.trans = 1; G.ladEnd = G.T; } // путь всей игры повисит ещё LAD_HOLD с
   }
   tickCard(dt); LawPop.tick();
   for (const f of G.fx) f.t += dt;
@@ -508,33 +508,60 @@ function stageProgress(s) {
   if (s.steps && G.started) { const st = s.steps(); return st.length ? st.filter(g => g.d).length / st.length : 0; }
   return 0;
 }
-// Шкала эволюции внизу — прогресс-бар всей игры: заполнена до места, где ты сейчас
+// Шкала внизу (автор 04.12, урок 189: «нижний трекер надо показывать между уровнями, когда происходит переход… А постоянно
+// надо показывать лишь локальный прогресс растянутый на весь экран, то есть частицы — адроны»). Обычно — свой уровень на
+// всю ширину: от его имени к имени следующего, засечки шагов задания. На переходе — путь всей игры: бегунок едет к новому
+// уровню и висит ещё LAD_HOLD с, потом шкала снова своя
+const LAD_HOLD = 3;
 function drawLadder(k) {
-  const x0 = 24, x1 = G.W - 24, y = G.H - 22, n = LADDER.length - 1;
-  line(x0, y, x1, y, [255, 255, 255], .22, 2);
+  // бегунок всей игры считается всегда: на переходе он едет от места, где был, а не прыгает
   const tgt = G.prev ? G.stageI : G.stageI + stageProgress(G.stage);
   const ldt = clamp(G.T - (G.ladT ?? G.T), 0, .05); G.ladT = G.T;
   G.ladP = G.ladP == null || tgt < G.ladP - .5 ? tgt : G.ladP + (tgt - G.ladP) * Math.min(1, ldt * 3);
-  const pos = G.ladP, mx = lerp(x0, x1, pos / n);
+  const all = G.prev ? 1 : 1 - smooth(LAD_HOLD, LAD_HOLD + 1, G.T - (G.ladEnd ?? -99));
   ctx.globalAlpha = 1;
+  if (all < .99) drawLadderLocal(1 - all);
+  if (all > .01) drawLadderAll(all);
+}
+// свой уровень: от имени уровня к имени следующего, заполнено на долю пройденного
+/** @param {number} a */
+function drawLadderLocal(a) {
+  const x0 = 24, x1 = G.W - 24, y = G.H - 22, i = G.stageI, S = G.stage, p = stageProgress(S), mx = lerp(x0, x1, p);
+  line(x0, y, x1, y, [255, 255, 255], .22 * a, 2);
   const gr = ctx.createLinearGradient(x0, 0, Math.max(x0 + 1, mx), 0);
-  gr.addColorStop(0, 'rgba(90,150,255,.35)'); gr.addColorStop(1, 'rgba(160,230,255,.95)');
+  gr.addColorStop(0, `rgba(90,150,255,${.35 * a})`); gr.addColorStop(1, `rgba(160,230,255,${.95 * a})`);
+  ctx.strokeStyle = gr; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(mx, y); ctx.stroke();
+  // засечки шагов задания (доля уровня считается по ним, если у уровня нет своего progress)
+  const st = !S.progress && S.steps && G.started ? S.steps() : [];
+  st.forEach((g, j) => { if (j) { const x = lerp(x0, x1, j / st.length); ctx.fillStyle = g.d || j / st.length <= p ? `rgba(200,240,255,${.7 * a})` : `rgba(255,255,255,${.25 * a})`; ctx.fillRect(x - 1, y - 4, 2, 8); } });
+  ctx.font = '600 11px system-ui,sans-serif'; ctx.textBaseline = 'bottom';
+  ctx.textAlign = 'left'; ctx.fillStyle = `rgba(200,240,255,${.9 * a})`; ctx.fillText(`Уровень ${i + 1} · ${LADDER[i]}`, x0, y - 8);
+  const nx = LADDER[i + 1];
+  if (nx) { ctx.textAlign = 'right'; ctx.fillStyle = `rgba(255,255,255,${.55 * a})`; ctx.fillText(`дальше: ${nx}${i + 1 < STAGES.length ? '' : ' · скоро'}`, x1, y - 8); }
+  glow(mx, y, 12, [140, 220, 255], .8 * a); ball(mx, y, 4, [200, 240, 255], a);
+  if (G.started) { ctx.font = '600 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = `rgba(190,235,255,${.85 * a})`; ctx.fillText(Math.round(p * 100) + ' %', clamp(mx, x0 + 12, x1 - 12), y + 6); }
+}
+// путь всей игры: заполнен до места, где ты сейчас (на переходе бегунок плавно едет к новому уровню)
+/** @param {number} a */
+function drawLadderAll(a) {
+  const x0 = 24, x1 = G.W - 24, y = G.H - 22, n = LADDER.length - 1;
+  line(x0, y, x1, y, [255, 255, 255], .22 * a, 2);
+  const pos = /** @type {number} */ (G.ladP), mx = lerp(x0, x1, pos / n);
+  const gr = ctx.createLinearGradient(x0, 0, Math.max(x0 + 1, mx), 0);
+  gr.addColorStop(0, `rgba(90,150,255,${.35 * a})`); gr.addColorStop(1, `rgba(160,230,255,${.95 * a})`);
   ctx.strokeStyle = gr; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(mx, y); ctx.stroke();
   const narrow = G.W < 700;
   LADDER.forEach((name, i) => {
     const x = lerp(x0, x1, i / n), active = i < STAGES.length, near = 1 - Math.min(1, Math.abs(pos - i) / 2);
-    ctx.fillStyle = `rgba(255,255,255,${active ? .3 + .6 * near : .15})`; ctx.fillRect(x - 1, y - 5, 2, 10);
+    ctx.fillStyle = `rgba(255,255,255,${(active ? .3 + .6 * near : .15) * a})`; ctx.fillRect(x - 1, y - 5, 2, 10);
     // на узком экране — только ближайшая ступень (у краёв — прижата к краю)
     if (!narrow || i === Math.min(n, Math.round(pos))) {
       ctx.font = '11px system-ui,sans-serif'; ctx.textAlign = narrow && i === 0 ? 'left' : narrow && i === n ? 'right' : 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillStyle = `rgba(255,255,255,${active ? .35 + .55 * near : .2})`;
+      ctx.fillStyle = `rgba(255,255,255,${(active ? .35 + .55 * near : .2) * a})`;
       ctx.fillText(active ? name : name + ' · скоро', x, y - 8);
     }
   });
-  glow(mx, y, 12, [140, 220, 255], .8); ball(mx, y, 4, [200, 240, 255]);
-  // доля текущего уровня — над бегунком
-  const pct = Math.round(stageProgress(G.stage) * 100);
-  if (G.started && !G.prev) { ctx.font = '600 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = 'rgba(190,235,255,.85)'; ctx.fillText(pct + ' %', mx, y + 6); }
+  glow(mx, y, 12, [140, 220, 255], .8 * a); ball(mx, y, 4, [200, 240, 255], a);
 }
 
 function render() {

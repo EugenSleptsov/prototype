@@ -128,7 +128,7 @@ test('круг заряда пары квантов: ступень 1 — пус
 
 test('новое понятие — пауза и объяснение: первый горячий источник в кадре ставит стоп-кадр с его описанием (раз за игру), не поверх ленты; до «Света II» источников нет', () => {
   const g = loadGame();
-  g.ev(PREP.start); g.ev("Known.add('done:light'); Known.add('spot:Энергия ⚡')"); g.ev(PREP.pump()); g.ev('Cine.clear(); Cine.tick(99)'); // свет объяснён (урок 69)
+  g.ev(PREP.start); g.ev("Known.add('done:light'); Known.add('spot:Энергия ⚡')"); g.ev(PREP.pump()); g.ev('Cine.clear(); Cine.tick(99); Spot.clear()'); // свет объяснён (урок 69); стоп-кадры первого света сняты (урок 189)
   g.ev('G.stage.tickChapter = () => {}'); g.step(60 * 5);
   assert.equal(g.ev('G.stage.chap'), 1); assert.equal(g.ev('G.stage.hz.length'), 0, 'до закона источников нет');
   g.ev('G.stage.chap = 3; G.stage.rs.ph = 1; G.stage.hzCd = 0'); g.step(60 * 5);
@@ -485,4 +485,18 @@ test('частицы: удару не хватает на массу — сло�
   assert.equal(g.ev(`G.stage.cellWhy({ c: 't' }, G.stage.lvE(${k}), false)`), '', `на ${k}⚡ уже рождается`);
   assert.notEqual(g.ev(`G.stage.cellWhy({ c: 't' }, G.stage.lvE(${k - 1}), false)`), '', `на ${k - 1}⚡ ещё нет`);
   assert.equal(g.ev(`G.stage.cellWhy({ c: 't' }, G.stage.lvE(4), false)`), '');
+});
+
+// Урок 189 (автор 04.12): «когда создали свет об этом надо сообщить игроку… всегда рассказывать зачем»; «подсветить нижнюю
+// шкалу и зачем она нужна. Особенно покажи время. Распад поля надо визуально как-то показывать»
+test('«Разогрев» (урок 189): первый свет — стоп-кадры «Создан свет», «Качество разогрева», «Поле распадается», по одному; часы рисуются', () => {
+  const g = loadGame();
+  g.ev(PREP.start); g.ev('Spot.clear()'); g.step(2);
+  g.ev('G.stage.inf.go = true; G.stage.infBounce(.6)');
+  const all = () => JSON.parse(g.ev('JSON.stringify((Spot.on ? [Spot.txt] : []).concat(Spot.q.map(s => s.txt)))'));
+  assert.deepEqual(all(), ['Создан свет', 'Качество разогрева', 'Поле распадается']);
+  for (const k of ['light', 'scale', 'clock']) assert.match(g.ev(`HEAT_SPOT.${k}[1]`), /Зачем|время/, k);
+  g.ev('G.stage.infBounce(.6)'); assert.equal(all().length, 3, 'второй свет — без новых стоп-кадров');
+  g.ev('Spot.clear(); G.stage.inf.t = 22; render()'); // последние секунды: красные часы и искры рисуются без ошибок
+  assert.ok(g.ev('G.stage.infClockAt()[0]') <= g.ev('G.W') - 30, 'часы на экране');
 });

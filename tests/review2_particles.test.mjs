@@ -60,7 +60,7 @@ test('№8b разогрев — оценка качества, а не выбо
   assert.ok(bar.some(t => /КАЧЕСТВО РАЗОГРЕВА|чем больше света, тем лучше/.test(t)), String(bar));
   assert.ok(!bar.some(t => /холодный|тёплый|горячий/.test(t)), `без «профилей»: ${bar}`);
   assert.ok(g.ev('PROF.every((p, i) => !i || (p.k[0] > PROF[i - 1].k[1]))'), 'каждая следующая оценка — строго горячее и светлее');
-  g.ev(PREP.pump(.9)); g.ev('Cine.clear(); Cine.tick(99); G.stage.banner = 1');
+  g.ev(PREP.pump(.9)); g.ev('Cine.clear(); Cine.tick(99); Spot.clear(); G.stage.banner = 1'); // стоп-кадры первого света (урок 189)
   const ban = drawn(g, 'G.stage.drawBanner(1)');
   assert.ok(ban.some(t => /^Разогрев (слабый|хороший|отличный): /.test(t)), String(ban));
   assert.ok(g.ev(`G.stage.starPool(0).some(s => s.t === 'отличный разогрев')`));

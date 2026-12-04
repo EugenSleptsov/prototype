@@ -15,7 +15,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
   zoom: 1, runT0: 0, run: 0, ctlT: 0, /** «Жесты» на пути уровней: в этом забеге — школа жестов, хоть и пройдена */ gest: false,
   /** очки каждого уровня этого забега (индекс — уровень; матрица рекордов в конце) */ lv: /** @type {(number | null)[]} */ ([]),
-  ladP: /** @type {number | null} */ (null), ladT: /** @type {number | undefined} */ (undefined),
+  ladP: /** @type {number | null} */ (null), ladT: /** @type {number | undefined} */ (undefined), /** конец перехода: путь всей игры висит ещё LAD_HOLD с (урок 189) */ ladEnd: /** @type {number | undefined} */ (undefined),
   /** единицы уходящего этапа: x_prev = x·s + ox (на переходе со сменой масштаба, см. rescale) */
   prevU: { s: 1, ox: 0, oy: 0 },
   /** когда игрок последний раз касался, жал клавишу или крутил колесо (законы платят, пока он здесь) */ inT: /** @type {number | undefined} */ (undefined) };
@@ -428,6 +428,7 @@ const Spot = {
     return G.started && !G.paused && !G.ended && !G.prev && !Cine.on && !mouse.down && !(S.sl && S.sl.held) && (!S.spotOk || S.spotOk());
   },
   pump() {
+    if (this.on && this.cur && this.cur.of !== G.stage) this.end(); // кадр ушедшего уровня не держит новый (урок 189)
     if (this.on) return;
     for (const s of this.q) for (let n = 0; s.o.dead && s.o.into && n < 8; n++) s.o = s.o.into; // цель поглощена — кадр на поглотившем (урок 127)
     this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()));
@@ -438,6 +439,7 @@ const Spot = {
   /** время стоит, пока true @param {number} dt */
   tick(dt) {
     if (!this.on) { this.pump(); return this.on; }
+    if (this.cur && this.cur.of !== G.stage) { this.end(); this.pump(); return this.on; } // кадр ушедшего уровня не держит новый (урок 189)
     if (Cine.on && this.cur) { const s = this.cur; Known.forget(s.k); this.q.unshift(s); this.on = false; this.o = this.cur = null; this.dim(false); return false; } // лента поверх — покажется после неё
     if (this.cur && this.cur.ok && !this.cur.ok()) { this.end(); return false; } // уже не нужно (сделал то, о чём он: нажал кнопку закона)
     this.t += dt; // без срока: снимает только игрок (skip)
@@ -457,7 +459,7 @@ const Spot = {
     for (const el of document.querySelectorAll('.spot-tgt')) el.classList.remove('spot-tgt');
     const sel = on && this.o && this.o.sel; if (sel) for (const q of sel.split(',')) { const el = document.querySelector(q.trim()); if (el) el.classList.add('spot-tgt'); }
   },
-  clear() { this.q = []; this.end(); },
+  clear() { const s = G.slowT; this.q = []; this.end(); G.slowT = s; }, // сброс без игрока — без замедления после кадра (урок 189)
   // цель видна: элемент страницы — на экране; точка мира — в кадре (иначе пятно светило за краем, а затемнение — на всё;
   // REVIEW_NEON_6 тема А, урок 127). Экранные (scr) — всегда
   /** @param {SpotAt} o */

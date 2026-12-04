@@ -288,6 +288,13 @@ const schTxt = tc => ({
 // поле»): перед первой сценой — экран, перед рогаткой (и прологом, если школы не было) — стоп-кадр
 const SCH_WHY = '<div class="ck">Школа жестов</div><div class="cn">Зачем она</div><div class="cp">Впереди пустота, и Вселенную в ней создашь ты: поймаешь первый свет, столкнёшь частицы, дашь миру законы. Для этого нужны всего пять движений. Попробуй их здесь по одному: дальше они понадобятся на каждом шагу</div>';
 const INF_WHY = /** @type {[string, string]} */ (['Зачем качать поле', 'поле спит: в нём нет ни света, ни событий.\nСообщи ему возмущение: качни шарик.\nКачание затихнет и станет фотонами, частицами света.\nС каждым фотоном придут энергия ⚡ и знания ✦']);
+// «Разогрев» (автор 04.12, урок 189: «когда создали свет об этом надо сообщить игроку… Очень важно при объяснении всегда
+// рассказывать зачем»; «подсветить нижнюю шкалу и зачем она нужна. Особенно покажи время»): первый свет, шкала, часы поля
+const HEAT_SPOT = /** @type {Record<string, [string, string]>} */ ({
+  light: ['Создан свет', 'качание прошло дно,\nи поле отдало фотоны γ.\nЗачем свет? Из него вся глава:\nпоймал фотон, и есть ⚡ на удар\nи ✦ знания, а удар двух фотонов\nрождает частицы.\nСильнее качаешь, больше света'],
+  scale: ['Качество разогрева', 'сколько света ты уже набрал.\nЗачем: чем больше, тем горячее\nначнётся Вселенная и тем больше\nсвета в ней всю главу,\nа значит больше ⚡ и ✦'],
+  clock: ['Поле распадается', `время ограничено: поле живёт ${INF.life} с,\nпотом распадётся,\nи разогрев кончится.\nЧасы у чаши: сколько осталось.\nУспей раскачать посильнее`],
+});
 // картинки «Ты научился» и «Обучение пройдено»: значки мыши под плиткой жеста и какая кнопка (урок 185)
 /** @type {Record<string, [string[], string]>} */
 const SCH_MOUSE = { move: [['move'], 'веди мышь'], look: [['click'], 'левая кнопка'], join: [['hold', 'release'], 'левая кнопка'],
@@ -942,6 +949,7 @@ const Particles = {
     for (let k = 0; k < n; k++) {
       const c = Math.random() < .3 ? Math.max(0, c0 - 1) : c0, C = PH_CLS[c], hi = phHi(c);
       if (!I.made[c]) this.float(P.x, P.y - this.hr() * 3, `создан свет: ${C.n} γ`, C.c, 15); // новый класс — его будет рождать Вселенная
+      if (!I.made[0] && !I.made[1]) this.heatSpots(); // самый первый свет — что это и зачем, потом шкала и часы
       I.made[c]++;
       const a = Math.random() * TAU, p = this.T * rnd(Math.max(.6, C.x + .2), hi - .2);
       for (const s of [0, Math.PI]) { const o = this.mk('ph', false, B.bx + Math.cos(a + s) * R, B.by + Math.sin(a + s) * R, a + s, p); o.cd = .6; }
@@ -949,6 +957,16 @@ const Particles = {
     const C = PH_CLS[c0]; this.kn += .5;
     fxRing(B.bx, B.by, R * .5, C.c, R + this.hr() * (.6 + A), .5); Sfx.play('pert', c0);
   },
+  // Стоп-кадры «Разогрева» (урок 189): свет у дна чаши, шкала качества, часы поля — каждый один раз за жизнь
+  heatSpots() {
+    const ok = () => !this.lit && !this.ep && !this.school, bot = { x: 0, y: 0, scr: () => { const G0 = this.infBowl(), [x, y] = W2S(G0.bx, G0.by); return /** @type {[number, number, number]} */ ([x, y, 70]); } };
+    Spot.show(bot, ...HEAT_SPOT.light, 0, ok);
+    Spot.show({ x: 0, y: 0, scr: () => { const H = this.heatGeo(); return /** @type {[number, number, number]} */ ([H.cx, H.y + 7, 70]); } }, ...HEAT_SPOT.scale, 0, ok);
+    Spot.show({ x: 0, y: 0, scr: () => { const c = this.infClockAt(); return /** @type {[number, number, number]} */ ([c[0], c[1], 44]); } }, ...HEAT_SPOT.clock, 0, ok);
+  },
+  // где часы поля на экране: у правого края чаши, на высоте края (над чашей — карточка задания); узкий экран — внутри
+  /** @returns {[number, number]} */
+  infClockAt() { const G0 = this.infBowl(), [x, y] = W2S(G0.bx + G0.w, G0.by - G0.d); return [Math.min(x + 48, G.W - 34), y + 8]; },
   // Перетянул: размах за край — шарик вывалился из чаши, его энергия пропала (новый — на дне через INF.outT)
   infSnap() { this.bowlOut(this.inf); this.float(P.x, P.y - this.hr() * 2.2, 'перетянул: шарик вывалился', [255, 120, 110], 15); },
   /** @param {Bowl} B */
@@ -4541,9 +4559,29 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   },
   // Пролог: чаша потенциала V(φ) с шариком-полем (та же чаша — «Рогатка» школы).
   /** @param {number} sx @param {number} sy */
+  // Поле распадается на глазах (урок 189: «распад поля надо визуально как-то показывать, а то там микротаймер»): чаша
+  // тускнеет с жизнью поля, с неё летят искры, чем ближе конец, тем гуще; над чашей — часы, последние 5 с красные
   drawInflaton(sx, sy) {
     if (this.lit || this.ep || this.inVoid || this.school) return;
-    this.drawBowl(this.inf, PH_CLS[this.inf.A < PH_HARD_A ? 0 : 1].c, 1);
+    const I = this.inf, f = I.go ? clamp(1 - I.t / INF.life, 0, 1) : 1;
+    this.drawBowl(I, PH_CLS[I.A < PH_HARD_A ? 0 : 1].c, .45 + .55 * f);
+    if (I.go) this.drawInfDecay(f);
+  },
+  /** @param {number} f доля жизни поля */
+  drawInfDecay(f) {
+    const z = cam.z, G0 = this.infBowl(), w = G0.w * z, d = G0.d * z, [bx, by] = W2S(G0.bx, G0.by), n = Math.round(6 + 34 * (1 - f));
+    const fr = (/** @type {number} */ v) => v - Math.floor(v), col = mixc([200, 215, 255], [255, 120, 90], 1 - f);
+    for (let j = 0; j < n; j++) { // искра: точка чаши, взлёт и угасание; свой ритм у каждой
+      const v = fr(Math.sin(j * 12.9898) * 43758.5) * 2 - 1, ph = fr(G.T * (.5 + .3 * fr(j * .618)) + fr(Math.sin(j * 7.1) * 9e3));
+      const x = bx + w * v + Math.sin(j + G.T * 2) * 6 * ph, y = by - d * v * v - 46 * ph;
+      ball(x, y, 1.6 + 1.4 * (1 - ph), col, .75 * (1 - ph) * Math.min(1, ph * 6));
+    }
+    const left = Math.max(0, INF.life - this.inf.t), [cx, cy] = this.infClockAt(), end = left <= 5, pu = end ? 1 + .08 * Math.sin(G.T * 12) : 1, r = 22 * pu;
+    const cc = left > 10 ? [220, 230, 255] : end ? [255, 100, 90] : [255, 190, 110];
+    glow(cx, cy, r * 2, cc, end ? .35 : .15); ctx.fillStyle = 'rgba(8,8,16,.6)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+    ring(cx, cy, r, [255, 255, 255], .18, 4); arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + TAU * f, cc, .95, 4);
+    label(`${Math.ceil(left)}`, cx, cy - 1, 17 * pu, cc, 1, 800); label('с', cx, cy + 12, 9, cc, .8, 700);
+    label(end ? 'поле вот-вот распадётся' : 'поле распадается', cx, cy + r + 12, 12, cc, .9, 700);
   },
   // Чаша до края, золотом — участок «почти у края» (туда и надо довести размах); риски — нынешний размах.
   // Тянешь — резинка от шарика к пальцу, дуга — доля резинки, стрелка броска и прицел: риски на чаше — докуда долетит,
@@ -4892,12 +4930,16 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     hudBanner(this.banner, `УРОВЕНЬ 1 · ${E.when}`, E.name, this.ep ? E.line : `Разогрев ${this.inf.pick ? this.inf.pick.n : ''}: ${fmtGeV(this.T0)}, света ×${this.heat.toFixed(1)}`, alpha);
   },
   // Шкала разогрева внизу: сколько света набрано; три оценки — слабый, хороший, отличный (лучше — правее); над ней — сколько живёт поле
+  // шкала разогрева: ширина, центр, высота полосы
+  heatGeo() {
+    const pad = document.body.classList.contains('touch') ? 124 : 0; // справа — кнопка действия
+    const W = Math.min(440, G.W - (pad ? 48 : 120) - pad); return { W, cx: (G.W - pad) / 2, y: G.H - 110 };
+  },
   /** @param {number} alpha */
   drawHeat(alpha) {
     const fade = this.lit ? 1 - smooth(1, 2.5, this.litT) : 1, a = alpha * fade;
     if (a <= .01 || this.ep || !G.started || this.inVoid || this.school) return;
-    const pad = document.body.classList.contains('touch') ? 124 : 0; // справа — кнопка действия
-    const I = this.inf, W = Math.min(440, G.W - (pad ? 48 : 120) - pad), narrow = W < 330, cx = (G.W - pad) / 2, x0 = cx - W / 2, y = G.H - 110, h = 14, cur = this.inf.pick || this.profOf(I.H);
+    const I = this.inf, { W, cx, y } = this.heatGeo(), narrow = W < 330, x0 = cx - W / 2, h = 14, cur = this.inf.pick || this.profOf(I.H);
     ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(x0 - 14, y - 34, W + 28, 86, 10); ctx.fill();
     PROF.forEach((p, i) => {
       const hi = i < 2 ? PROF[i + 1].h : 1, xa = x0 + W * p.h, xb = x0 + W * hi, on = cur.i === i, mid = ((p.k[0] + p.k[1]) / 2) ** 1.5;
@@ -4917,7 +4959,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     label(I.go ? `≈ ${Tn} ГэВ${B ? ` · рекорд ${B.s} ГэВ` : ''}${Wd}` : B ? `рекорд разогрева ${B.s} ГэВ${Wd}` : HW ? `рекорд в мире ${HW.score} ГэВ` : '', cx, y + h + 30, 11, B && I.go && Tn > B.s ? GOLD : [215, 220, 235], .85, 700);
     // сколько ещё живёт поле
     const left = I.go ? Math.max(0, INF.life - I.t) : INF.life;
-    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x0, y - 8, W * left / INF.life, 2);
+    ctx.fillStyle = left > 10 || !I.go ? 'rgba(255,255,255,.45)' : left > 5 ? 'rgba(255,190,110,.85)' : 'rgba(255,100,90,.95)'; ctx.fillRect(x0, y - 9, W * left / INF.life, 4);
     label(narrow ? (I.go ? `РАЗОГРЕВ · поле живёт ${Math.ceil(left)} с` : 'РАЗОГРЕВ · чем больше света, тем лучше') : I.go ? `КАЧЕСТВО РАЗОГРЕВА · поле распадётся через ${Math.ceil(left)} с` : 'КАЧЕСТВО РАЗОГРЕВА · чем больше света, тем лучше', cx, y - 20, 11, [235, 240, 250], .85, 700);
     ctx.globalAlpha = 1;
   },
