@@ -17,8 +17,22 @@ const lump = n => `(() => { const S = G.stage; S.gas = S.gas.filter(q => !inView
   S.gasTide = () => {}; mouse.x = 400; mouse.y = 300; mouse.has = true; return [wx, wy]; })()`;
 const nearAt = ([x, y]) => `G.stage.gas.filter(q => Math.hypot(q.x - ${x}, q.y - ${y}) < ST_NEAR).length`;
 
-test('звёзды: отпустил в золотой полосе — звезда массы комка', () => {
+test('звёзды: глава 1 — отпустил в золотой полосе — звезда облака, в недра не ныряешь', () => {
   const g = toStage('stars');
+  assert.equal(g.ev('G.stage.chap'), 1, 'глава 1 «Облако»');
+  const n = g.ev('Math.round((G.stage.lo + G.stage.hi) / 2)');
+  g.ev(lump(n));
+  g.ev('mouse.down = true; update(1 / 60); mouse.down = false; update(1 / 60)');
+  assert.equal(g.ev('G.stage.phase'), 'gas', 'звезда облака — не своя');
+  assert.equal(g.ev('G.stage.cl.length'), 1);
+  assert.equal(g.ev('G.stage.lit1'), true, 'шаг «Зажечь звезду» сделан');
+  assert.ok(g.ev(`G.stage.floats.some(f => /звезда массой [0-9]+/.test(f.txt))`), 'масса видна над звездой');
+  assert.ok(g.ev('G.stage.gas.filter(q => inRef(q.x, q.y)).length') >= g.ev('G.stage.lo'), 'газ подтянулся: собирать снова есть из чего');
+});
+
+test('звёзды: своя звезда (глава 2) — отпустил в золотой полосе — звезда массы комка', () => {
+  const g = toStage('stars');
+  g.ev('G.stage.chap = 2');
   const n = g.ev('Math.round((G.stage.lo + G.stage.hi) / 2)');
   g.ev(lump(n));
   g.ev('mouse.down = true; update(1 / 60)');
@@ -87,7 +101,7 @@ test('звёзды: лёгкая живёт дольше, но недра про
 
 test('звёзды: не зажёг — облако схлопнулось само лёгкой звездой (позже прежнего)', () => {
   const g = toStage('stars');
-  g.ev('G.stage.clock = ST_AUTO - 1'); g.step(30);
+  g.ev('G.stage.chap = 2; G.stage.gasAt = 0; G.stage.clock = ST_AUTO - 1'); g.step(30);
   assert.equal(g.ev('G.stage.phase'), 'gas');
   g.step(60);
   assert.equal(g.ev('G.stage.phase'), 'core');

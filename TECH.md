@@ -870,3 +870,24 @@ u или d в запас `udRes` (потолок `udCap`: 6, +6 за второ�
   `Tally.show` (пауза держит переход); `endGame` → `Lore.end` и `Lore.wait` перед экраном конца. Меню: `#gm-lore`
   «История Вселенной» вставляет `lore.js`.
 - Тесты: `loadGame` выключает серии (`Lore.off`), `lore: true` включает; `tests/lore.test.mjs`.
+
+## Проверка главы: общий поток `Exam` (урок 202)
+- `core.js`: поток урока 193 вынесен из «Частиц» в `Exam` — уровень даёт только «что считается и как идёт», остальное общее.
+  Шаги: глава сделана → `chapPraise`, живой мир `Exam.wait(S, ch)` с (`EX_FREE` 15 перед проверкой, иначе `BEAT_T`), карточка —
+  `Exam.free(S, steps, name)` («Свободный полёт: скоро проверка «X»», `free`, `wait`) → лента-экран `chapCine(…, key)` с правилом
+  и рекордом (`examHtml`) → отсчёт `EX_GO` 5 с (`Exam.go`/`tickGo`/`counting`; стоит под лентой и стоп-кадром) → проверка →
+  `Exam.end`: ✦ `pay` в `S.kn`, `S.exRes[k]`, рекорд `Exam.record(lb, s)` в `LB` (строка «новый рекорд, было N» / «твой первый
+  рекорд» / «рекорд: N»), `Tel.ev('fin', …)`, экран `Exam.done` (`.exam.exd`, до ✕); `hold` — экран уровень покажет сам
+  (`S.exShow`, например после выброса сверхновой).
+- Состояние в уровне (`ExamStage` в `types/game.d.ts`): `chap`, `exCh`, `exT`, `exRun` (`ExamRun`: `t`, `s`, `n`, `c`, `best`, `at`,
+  `cd`, `m`), `exRes`, `exShow`, `examCh(ch)`. Описание — `ExamSpec`: `k`, `n` (имя), `lb` (ключ рекорда, единица в `EXAM_U`),
+  `T` (срок или `null`), `left(R)`, `start(R)`, `tick(dt, R)`, `over(R)`, `hud(R)` → строки плашки, `sum(R, pay)` → строка итога,
+  `pay(R)`, `hold`. Уровень зовёт каждый кадр `Exam.tick(S, dt, ch, spec)` (`ch` — глава-проверка, если её экран показан и её шаг
+  текущий, иначе 0: отсчёт снимается) и рисует `Exam.draw(S, Exam.hud(S, spec), name, sx, sy, r, py)` — плашка «N с · …»
+  (≤ 10 с оранжевая, ≤ 5 с красная), на отсчёте цифра в (sx, sy) и «▸ приготовься» на `py`. Комбо — `Exam.hit/mul/miss`.
+- Первый пользователь — «Звёзды» (`exSpec`, design/4_stars.md §5.1). «Частицы» пока ведут поток своим кодом; переход без смены
+  поведения: `EXAM_FREE`/`EXAM_GO` → `EX_FREE`/`EX_GO`, `finOn` → `Exam.go`, `tickExGo` → `Exam.tickGo`, `exDone` → `Exam.done`,
+  `drawEx` → `Exam.draw` (с `py` своей карточки), `fcCatch`/`fcMul` → `Exam.hit`/`Exam.mul`, свободный шаг в `steps()` →
+  `Exam.free(this, L, ch => CHAPTERS[ch].n, 'глава пройдена. Полетай, поиграй, попробуй, что умеешь')`; строки рекорда со своим
+  словом («рекорд ливня») — свои поверх `Exam.record(...).rec/best`. Финалы с особым ходом (`fin*`) остаются у уровня или
+  переезжают в `ExamSpec` по одному.

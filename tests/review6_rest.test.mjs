@@ -108,7 +108,7 @@ test('«Звёзды»: пепел прошлой звезды весь в не�
 test('«Звёзды»: цель одними словами — C, N, O, P', () => {
   const g = toStage('stars');
   g.ev('G.stage.phase = "core"');
-  assert.match(g.ev('G.stage.steps()[6].h'), /^C, N, O, P/);
+  assert.match(g.ev('G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").h'), /^C, N, O, P/);
   const src = readFileSync(new URL('../js/s_stars.js', import.meta.url), 'utf8');
   const L = strings(src).map(x => x.s).filter(s => /C, N, O(?!, P)/.test(s));
   assert.deepEqual(L, []);
