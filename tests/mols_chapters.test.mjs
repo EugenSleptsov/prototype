@@ -67,8 +67,11 @@ test('молекулы: «Точный удар» — кратность по м
   run(g, 3);
   g.ev('G.stage.st.bonds = 1; G.stage.found.push("H₂O", "O₂", "N₂"); G.stage.exRes.water = 0');
   run(g, 3);
+  // урок 214: стоп-кадр метки — на видимом атоме (только что поданный прозрачен, а стоп-кадр держит время)
+  g.ev('globalThis.__sa = []; const sh = Spot.show; Spot.show = function (o, t, ...r) { if (t === "Метка кратности") __sa.push(o.age); return sh.call(this, o, t, ...r); }');
   toExam(g, 'mult');
   assert.ok(g.ev('G.stage.m.some(m => m.mk)'), 'в кадре меченый атом');
+  assert.ok(g.ev('__sa.length > 0 && __sa.every(a => a >= 1)'), `меченый атом виден в стоп-кадре: ${g.ev('JSON.stringify(__sa)')}`);
   assert.ok(g.ev('Spot.had("Метка кратности")'), 'стоп-кадр понятия');
   g.step(2, true); // метки рисуются
   assert.equal(g.ev(THROW('O', 'O', 2, 48)), 'двойная связь O=O'); assert.equal(fly(g), true);

@@ -1028,6 +1028,7 @@ const Mols = {
       sum: (R, pay) => `воды рукой ${R.n}: счёт ${R.s}, +${pay} ✦` };
     if (k === 'mult') return { k, n: 'Точный удар', lb: 'm.mult', T: MX_HIT_T,
       start: R => { R.cd = 0; this.mkT = 0; this.exFeed(0, R); const o = this.m.find(m => m.mk);
+        if (o) o.age = Math.max(o.age, 1); // только что подан и ещё прозрачен, а стоп-кадр держит время: показать сразу (урок 214)
         if (o) this.spot(o, 'Метка кратности', `метка просит связь: «=» двойную, «≡» тройную.\nБрось тяжёлый атом и тяни до засечки той же кратности.\nВерно подряд, не дольше ${MX_HIT_GAP} с между ними: комбо.\nНе та кратность или отскок: комбо с начала`); },
       tick: (dt, R) => this.exFeed(dt, R),
       hud: R => [`точных ${R.n}`, `комбо ×${Exam.mul(R, MX_HIT_GAP, MX_HIT_STEP, MX_HIT_MUL)}`, `счёт ${R.s}`], pay: R => R.s,
