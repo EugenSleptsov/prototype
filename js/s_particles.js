@@ -1550,7 +1550,8 @@ const Particles = {
   zooAt(sp, anti) {
     const s = ZOO_ROWS.findIndex(r => r.includes(sp)); if (s < 0) return null;
     const i = ZOO_ROWS[s].indexOf(sp), side = s ? 1 : -1, ax = clamp(G.W / 2 - 300, Math.min(150, G.W / 2 - 50), 480), rh = clamp((G.H - 300) / 6, 34, 70);
-    return [G.W / 2 + side * (ax + (anti ? ZOO_GAP : -ZOO_GAP) / 2), G.H / 2 + (i - 2.5) * rh];
+    const y0 = Math.max(G.H / 2 - 2.5 * rh, (G.taskY || 0) + 40); // верхняя стая с плашкой — ниже карточки задания
+    return [G.W / 2 + side * (ax + (anti ? ZOO_GAP : -ZOO_GAP) / 2), y0 + i * rh];
   },
   /** @param {Q} o */
   zooKey(o) { return o.sp + (o.anti ? '-' : '+'); },
@@ -1589,7 +1590,7 @@ const Particles = {
       if (n[k] > bn) { bn = n[k]; big = k; }
       const an = o.ph + this.t * ZOO_SPIN * (o.anti ? -1 : 1), r = this.zooR(n[k]) * (.3 + .6 * ((o.ph * 7) % 1)) / cam.z;
       const ex = torD(cx + Math.cos(an) * r - o.x, L), ey = torD(cy + Math.sin(an) * r - o.y, L), d = Math.hypot(ex, ey);
-      o.v = 0; // движет стая, а не импульс
+      o.v = 0; if (o.trail) o.trail.length = 0; // движет стая, а не импульс; хвоста нет: иначе от стаи тянется линия к месту рождения
       if (d < 1e-6) continue;
       const st = Math.min(d, Math.min(d * ZOO_K, ZOO_V) * dt);
       o.x += ex / d * st; o.y += ey / d * st; o.dx = ex / d; o.dy = ey / d;
@@ -3400,7 +3401,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** плашка проверки и отсчёт — на месте строки цели (её заменяют) @param {number} sx @param {number} sy @param {number} r */
   drawEx(sx, sy, r) {
     if (!G.started || G.paused || this.school || Spot.on || Cine.stop) return;
-    const H = this.exHud(), y = sy - r - 34;
+    // над кругом, а если там карточка задания и испытания ★ (G.taskY — её низ) — под кругом, ниже подписей щита и ⚡
+    const up = sy - r - 34 - 20 > (G.taskY || 0), H = this.exHud(), y = up ? sy - r - 34 : sy + r + 58;
     if (H) {
       const left = H.left, hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1;
       const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : '';
@@ -3417,7 +3419,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     // отсчёт перед стартом: тихо, над детектором, мир живёт (урок 193)
     const left = EXAM_GO - this.exT, n = Math.ceil(left), f = left - Math.floor(left), C = CHAPTERS[this.exCh];
     label(String(n), sx, sy + 2, Math.max(28, r * .9) * (.9 + .15 * f), GOLD, .3 + .35 * f, 800); // цифра в круге: видна, не мешает
-    label(`▸ приготовься: «${C ? C.n : ''}»`, sx, sy - r - 30, GOAL_PX, GOLD, .8, 700);
+    label(`▸ приготовься: «${C ? C.n : ''}»`, sx, up ? sy - r - 30 : sy + r + 58, GOAL_PX, GOLD, .8, 700);
   },
   // «Ливень», финал главы 1: FC_T с Вселенная вспыхивает светом в кадре, каждые FC_CD с кольцо из FC_N фотонов.
   // Поймано — счёт (absorb), каждые FC_PAY γ — 1 ✦; лучший счёт — рекорд в браузере ('shower'). Конец открывает соединение
