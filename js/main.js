@@ -146,7 +146,7 @@ const Laws = {
 // Переход: старый этап продолжает жить и гаснет, новый проявляется и забирает его частицы.
 function advance() {
   if (G.stageI >= STAGES.length - 1) return;
-  Tally.show(G.stage);
+  Tally.show(G.stage); Lore.end(G.stage); // серия итога: что случилось, что сделал, что дальше (lore.js, урок 196)
   const carry = carryOf(G.stage); mouse.clicked = false; // нажатие прошлого уровня — не в новый
   G.heir = heirOf(G.stage); G.carry = carry; // наследство — в сохранение (до enter: новый уровень может сдвинуть мир)
   if (G.stage.key === 'particles') G.eRes = G.stage.eRes || 0; // электроны кузницы ждут «Атомов»
@@ -161,7 +161,7 @@ function advance() {
 function endGame(text) {
   if (G.ended) return;
   payMilestones(G.stage); // вехи последнего кадра — тоже в очки
-  G.ended = true;
+  G.ended = true; Lore.end(G.stage); // серия итога последнего уровня — до экрана конца
   document.getElementById('endtext').textContent = text;
   // финал: заголовок и портрет последнего уровня (бульон), рекорд, портрет забега по уровням
   const art = G.stage.endArt ? G.stage.endArt() : null;
@@ -179,7 +179,7 @@ function endGame(text) {
   endBoard(document.getElementById('endon'), run, cheated);
   // итоги уровня — внутрь экрана конца (раньше они 8 с висели поверх него); сбоку они видны, пока экран конца не открылся
   const tl = document.getElementById('tally'); document.getElementById('endtl').innerHTML = tl.innerHTML;
-  setTimeout(() => { tl.classList.remove('on'); Tally.t = 0; document.getElementById('end').style.display = 'flex'; }, 1500);
+  setTimeout(() => Lore.wait(() => { tl.classList.remove('on'); Tally.t = 0; document.getElementById('end').style.display = 'flex'; }), 1500);
 }
 // портрет забега: по уровню — очки, ★ и доля сделанного руками (у кого она есть)
 function runPortrait() {
@@ -458,7 +458,7 @@ function startRun() {
   const sv = G.cont; // продолжить: очки, очки уровней, законы и время забега — как на начале уровня
   G.eRes = 0;
   if (sv) { G.score = sv.score || 0; G.lv = sv.lv || []; G.laws = sv.laws || {}; G.runT0 = Date.now() - (sv.secs || 0) * 1000; G.eRes = sv.eRes || 0; } // наследство уровня — в jumpTo
-  jumpTo(G.fromI, sv);
+  jumpTo(G.fromI, sv); if (!G.fromI && !sv) Lore.prolog(); // пролог — один раз, до пустоты и школы жестов
   Tel.run(); Tel.ev('run', { from: G.fromI, gest: !!G.gest, touch: isTouch(), cont: !!sv }); Tel.level('start');
 }
 document.getElementById('go').onclick = startRun;
