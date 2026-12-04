@@ -117,7 +117,7 @@ test('молекулы: в задании — органика с каркасо
   assert.ok(g2.ev(`G.stage.steps().filter(s => !s.t.startsWith('Первичный бульон')).every(s => s.d)`), 'чит закрывает и органику');
 });
 
-// бот-игрок: целится по пунктиру (перебирает угол и натяжение, бьёт в середину удачного), строит открытое и органику,
+// бот-игрок (update без tick: ленты глав и стоп-кадры его не держат): целится по пунктиру (перебирает угол и натяжение, бьёт в середину удачного), строит открытое и органику,
 // а после двух законов варит бульон — и открытым тяжёлым (раньше строил только новое и шёл к бульону вдвое дольше)
 const BOT = `globalThis.__mbot = (secs) => { const S = G.stage; let cd = 0;
   const sum = (a, b) => { const c = S.counts(a), d = S.counts(b); for (const k in d) c[k] = (c[k] || 0) + d[k]; return c; };
@@ -153,6 +153,9 @@ test('молекулы: бот с прицелом проходит уровен
   const g = toMols(3);
   g.ev(BOT);
   g.ev('G.stage.inSoup = () => 99'); // фосфат и сера (урок 93) — отдельным тестом: бот строит открытое и органику, HPO₃ не ищет
+  // главы (REVIEW_LEVELS_4_8 М1): проверки бот не играет — их итоги стоят (тест mols_chapters); кратные связи (глава 2) он не бьёт —
+  // O₂ и N₂ открыты (их держит тест «кратные связи»)
+  g.ev(`(() => { const S = G.stage; Object.assign(S.exRes, { water: 0, mult: 0, order: 0 }); S.found.push('O₂', 'N₂'); })()`);
   const r = g.ev('__mbot(400)');
   assert.equal(r.done, true, `не сварил бульон до коллапса облака: ${JSON.stringify(r)}`);
   assert.ok(r.t < g.ev('M_LIFE'), r.t);
@@ -209,7 +212,7 @@ test('молекулы: фосфор — пять связей, сера — д�
     S.newMol('S', P.x - 40, P.y);
     for (let k = 0; k < 2; k++) { const hs = find('S'); out.push(S.merge(hs, 0, free(hs, 0), S.newMol('H', P.x - 60, P.y), 0, 0, 'hand', 1)); }
     const st = S.steps().find(s => s.t.startsWith('Первичный бульон'));
-    return JSON.stringify({ out, p: S.ident(find('P')).f, s: S.ident(find('S')).f, soup: S.soupList.map(x => x.f), items: st.items.slice(1), d: st.d, spot: Spot.had('Фосфор и сера') }); })()`));
+    return JSON.stringify({ out, p: S.ident(find('P')).f, s: S.ident(find('S')).f, soup: S.soupList.map(x => x.f), items: st.items.slice(1), d: st.d, spot: Spot.had('Фосфор и сера') || Spot.q.some(q => q.txt === 'Фосфор и сера') }); /* под лентой главы пауза ждёт в очереди */ })()`));
   assert.deepEqual(r.out, [true, true, true, true, true, true]);
   assert.equal(r.p, 'HPO₃'); assert.equal(r.s, 'H₂S');
   assert.deepEqual(r.soup, ['HPO₃', 'H₂S']);

@@ -120,12 +120,12 @@ test('финал один: десять без фосфата не закрыв�
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'molecules') g.ev('advance(); G.trans = 99');
   g.step(120);
-  assert.equal(g.ev('G.stage.steps().length'), 6);
+  assert.equal(g.ev('G.stage.steps().length'), 10, 'четыре главы: десять шагов, последний — бульон');
   g.ev(`(() => { const S = G.stage; S.cheat(); S.cheated = false; S.st.soupV = 300; S.soupList = []; })()`);
-  assert.equal(g.ev('G.stage.steps()[5].d'), false, 'десять без фосфата и серы');
+  assert.equal(g.ev('G.stage.steps()[9].d'), false, 'десять без фосфата и серы');
   g.ev(`(() => { const S = G.stage, g0 = { a: [['C', 0, 0, 0], ['O', 20, 0, 0]], b: [[0, 1, 2]] };
     for (const f of ['HPO₃', 'HPO₃', 'H₂S', 'CH₃OH']) S.soupList.push({ f, n: f === 'CH₃OH' ? 'метанол' : f, v: 150, src: 'hand', star: false, g: g0 }); })()`);
-  assert.equal(g.ev('G.stage.steps()[5].d'), true);
+  assert.equal(g.ev('G.stage.steps()[9].d'), true);
   g.step(2);
   assert.equal(g.ev('G.stage.key'), 'organics');
   const h = g.ev(`document.getElementById('tally').innerHTML`);
