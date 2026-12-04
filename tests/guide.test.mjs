@@ -105,7 +105,7 @@ test('лавка: закон поколения — только когда ег
   g.ev(`G.stage.handSp.add('c'); G.stage.handSp.add('mu')`);
   assert.ok(list().includes('q2') && list().includes('mu'), list().join());
   // пометка — в collide у удара игрока (не spont)
-  assert.ok(g.ev('G.stage.collide.toString()').includes('if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; this.handSp.add(o.sp); }'));
+  assert.ok(g.ev('G.stage.collide.toString()').includes('if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; o.own = true; this.handSp.add(o.sp); }'));
 });
 
 // Просьбы 28.11: полоса сообщения — 6,5 с; цель — строкой у детектора; квантов на треть меньше

@@ -575,6 +575,11 @@ const WALL_UP = 1.6;
 const WALL_HP = 48, WALL_R = 1.1, WALL_D = 3.4, WALL_PULL = 4.5, WALL_HEAL = .6, WALL_PAY = 15, WALL_C = [196, 150, 255];
 /** @type {Record<string, number>} */
 const WALL_DMG = { e: 1, mu: 3, ta: 6 };
+// Барьер опасен (автор 04.12: «копии начинают потихоньку появляться вокруг… пул здоровья у него один и тот же, бить его можно
+// везде, урон наносят только СВОИ частицы, а то игра сама может его уничтожить», урок 194): раз в WALL_CP_T с у детектора встаёт
+// копия (до WALL_CP_MAX), ползёт к нему со скоростью WALL_CP_V; коснулась — забирает WALL_DRAIN ⚡ и отскакивает. Прочность одна на
+// все: бей любую. Каждая копия ускоряет зарастание на WALL_CP_HEAL. Бьют только лептоны твоего удара (own)
+const WALL_CP_T = 6, WALL_CP_MAX = 4, WALL_CP_V = .35, WALL_CP_HEAL = .5, WALL_DRAIN = 1;
 // финалы глав 4–5 (урок 99). «Фронт»: FR_T с линия застывания делит кадр надвое (урок 163): за ней всё вещество тяжёлое и
 // его можно взять, перед ней всё без массы и летит со скоростью света. Линия ползёт вперёд (FR_V), но из кадра не выходит
 // (FR_IN доли края). Z — FR_Z ✦, аннигиляция — 1 ✦
@@ -2018,7 +2023,7 @@ const Particles = {
     }
     fxFlash(x, y, .7, [255, 250, 220], .35);
     for (let i = 0; i < 8; i++) { const an = i * TAU / 8; fxRing(x + Math.cos(an) * .25, y + Math.sin(an) * .25, .02, [255, 240, 200], .06, .35); }
-    if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; this.handSp.add(o.sp); } this.tried(made); this.spotNew(made, r.k, veil); } // твоё — несколько секунд на виду
+    if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; o.own = true; this.handSp.add(o.sp); } this.tried(made); this.spotNew(made, r.k, veil); } // твоё — несколько секунд на виду
     Sfx.play(spont ? 'pop' : 'collide');
     this.event(made, x, y, undefined, this.rx([a, b], made.slice(0, n1), r.k));
     return true;
@@ -3279,7 +3284,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   exHud() {
     const F = this.fc, W = this.wall, H = this.wh, R = this.frt, C = this.cs;
     if (this.ep === 0 && F.st === 1) return { left: FC_T - F.t, items: [`γ ${F.n}`, `счёт ${F.s}`] };
-    if (this.ep === 0 && W.st > 0 && W.st < 2) return { left: null, items: [`барьер ${Math.ceil(Math.max(0, W.hp))}`, `удары: e ${W.hits.e} · μ ${W.hits.mu} · τ ${W.hits.ta}`] };
+    if (this.ep === 0 && W.st > 0 && W.st < 2) return { left: null, items: [`барьер ${Math.ceil(Math.max(0, W.hp))}`, ...(W.cps && W.cps.length ? [`копий ${W.cps.length}`] : []), `удары: e ${W.hits.e} · μ ${W.hits.mu} · τ ${W.hits.ta}`] };
     if (this.ep === 0 && H.st === 1) return { left: H.t < WH_T ? WH_T - H.t : null, items: [`троек ${H.n}`] };
     if (this.ep === 1 && R.st === 1) return { left: R.t < FR_T ? FR_T - R.t : null, items: [`+${R.n} ✦`, `Z ×${R.z}`] };
     if (this.ep === 2 && C.st === 1) return { left: C.t < CS_T ? CS_T - C.t : null, items: [`звеньев ${C.v}`, `+${C.n} ✦`] };
@@ -3367,18 +3372,42 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const vis = onScreen(...W2S(W.x, W.y), 0);
     if (vis) W.off = 0; else if ((W.off = (W.off || 0) + dt) > 2.5) { this.placeWall(); fxRing(W.x, W.y, .2, WALL_C, WALL_R * 1.6, .8); } // улетел — барьер снова в кадре
     if (W.st < 1) return;
-    const top = W.max ?? WALL_HP; if (W.hp < top) W.hp = Math.min(top, W.hp + WALL_HEAL * dt); // зарастает до своего максимума: электрон его снижает
+    const cps = W.cps || (W.cps = []);
+    const top = W.max ?? WALL_HP; if (W.hp < top) W.hp = Math.min(top, W.hp + WALL_HEAL * (1 + WALL_CP_HEAL * cps.length) * dt); // зарастает до своего максимума: электрон его снижает; копии — быстрее
+    this.tickWallCp(dt);
+    const nodes = [{ x: W.x, y: W.y }, ...cps];
     for (const o of this.p) {
-      if (o.dead || o.cap || o.born < .5 || o.fade >= 0 || !(o.sp in WALL_DMG)) continue;
-      const dx = W.x - o.x, dy = W.y - o.y, d = Math.hypot(dx, dy);
+      if (o.dead || o.cap || o.born < .5 || o.fade >= 0 || !(o.sp in WALL_DMG) || !o.own) continue; // бьют только твои (урок 194)
+      let n = nodes[0], d = 1e9; for (const q of nodes) { const e = Math.hypot(q.x - o.x, q.y - o.y); if (e < d) { d = e; n = q; } }
+      const dx = n.x - o.x, dy = n.y - o.y;
       if (d > WALL_PULL) continue;
-      if (d < WALL_R) { this.wallHit(o); if (W.st === 2) return; continue; }
+      if (d < WALL_R) { /** @type {any} */ (n).hitT = G.T; this.wallHit(o); if (W.st === 2) return; continue; }
       o.calm = true; o.wallC = true; // в барьер, а не в аннигиляцию и не в поле
       const ux = dx / d, uy = dy / d, er = Math.atan2(o.dx * uy - o.dy * ux, o.dx * ux + o.dy * uy), w = Math.sign(er) * Math.min(Math.abs(er), 6 * dt), c = Math.cos(w), sn = Math.sin(w), x = o.dx;
       o.dx = x * c - o.dy * sn; o.dy = x * sn + o.dy * c;
     }
     // не бьёт 20 с — подсказка у барьера, где бить
     if ((W.idle || 0) > 20 && this.explain({ x: W.x, y: W.y, r: WALL_R * 1.3 }, 'Бей рядом с барьером', `${isTouch() ? 'держи ◉' : 'зажми'} у двух фотонов рядом с барьером:\nлептоны сами полетят в него.\nМюон и тау бьют сильнее`)) W.idle = 0;
+  },
+  // копии барьера: встают у детектора, ползут к нему; касание — −WALL_DRAIN ⚡ и отскок (урок 194)
+  /** @param {number} dt */
+  tickWallCp(dt) {
+    const W = this.wall, cps = W.cps || (W.cps = []), r = this.hr();
+    if (cps.length < WALL_CP_MAX && (W.cpT = (W.cpT ?? 0) + dt) >= WALL_CP_T) {
+      W.cpT = 0; const a = Math.random() * TAU, d = WALL_D * rnd(1.1, 1.5), c = { x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, t: 0, cd: 0 };
+      cps.push(c); fxRing(c.x, c.y, WALL_R * 2.2, WALL_C, .2, WALL_UP); Sfx.play('segment');
+    }
+    for (const c of cps) {
+      c.t += dt; c.cd -= dt;
+      if (c.t >= WALL_UP && c === cps[0]) Spot.show(c, 'Барьер множится', `копии барьера ползут к тебе: коснулась, забрала ${WALL_DRAIN} ⚡.\nКаждая копия лечит барьер быстрее.\nПрочность у всех одна: бей любую`, WALL_R * 1.6); // выросла — видно, о чём речь
+      const dx = P.x - c.x, dy = P.y - c.y, d = Math.hypot(dx, dy) || 1, k = smooth(0, WALL_UP, c.t);
+      if (d > r + WALL_R * .8) { c.x += dx / d * WALL_CP_V * k * dt; c.y += dy / d * WALL_CP_V * k * dt; continue; }
+      if (c.cd > 0) continue;
+      c.cd = 1; const lost = Math.min(WALL_DRAIN, this.en); this.en -= lost; // коснулась: забрала ⚡ и отскочила
+      c.x = P.x - dx / d * (r + WALL_R * 3); c.y = P.y - dy / d * (r + WALL_R * 3);
+      fxRing(P.x, P.y, r, WALL_C, r * 1.4, .5); Sfx.play('pop');
+      this.float(P.x, P.y - r - .4, lost > 0 ? `барьер забрал −${lost} ⚡` : 'барьер коснулся', WALL_C, 14);
+    }
   },
   placeWall() {
     // место — не под карточкой задания и не под лавкой (проход 02.12: стена вставала под карточку, рассказ о ней не читался)
@@ -3400,6 +3429,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     W.st = 2; W.fx = 0; this.kn += WALL_PAY;
     for (const q of this.p) if (q.wallC) { q.calm = false; q.wallC = false; }
     fxFlash(W.x, W.y, WALL_R, WALL_C, .7); fxRing(W.x, W.y, WALL_R, WALL_C, WALL_R * 4, 1.1); Sfx.play('star');
+    for (const c of W.cps || []) { fxFlash(c.x, c.y, WALL_R, WALL_C, .5); fxRing(c.x, c.y, WALL_R, WALL_C, WALL_R * 3, .9); } // пробит — гаснут и копии
+    W.cps = [];
     const h = W.hits; this.exDone('Барьер', `барьер пробит: +${WALL_PAY} ✦`, `удары: e ×${h.e} · μ ×${h.mu} · τ ×${h.ta}`);
     Tel.ev('fin', { k: 'wall', st: 'end', ...h });
   },
@@ -3685,6 +3716,15 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (this.ep === 2) { this.drawCs(alpha); return; }
     if (this.ep !== 0) return;
     if (W.st > 0 && !(W.st === 2 && W.fx > 1.6)) {
+      // копии: тот же шестигранник, меньше и прозрачнее; прочность общая — трещины те же (урок 194)
+      for (const c of W.cps || []) {
+        const [cx, cy] = W2S(c.x, c.y), ch = clamp(1 - (G.T - (c.hitT ?? -9)) / .3, 0, 1), cr = WALL_R * cam.z * .8 * Math.max(.05, smooth(0, WALL_UP, c.t)) * (1 + .04 * ch);
+        if (!onScreen(cx, cy, cr * 1.5)) continue;
+        const pu = .75 + .25 * Math.sin(G.T * 4 + c.x);
+        ctx.fillStyle = rgb(WALL_C, (.1 + .18 * ch) * alpha * pu); ctx.beginPath();
+        for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + Math.PI / 6, x = cx + Math.cos(a) * cr, y = cy + Math.sin(a) * cr; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        ctx.fill(); ctx.strokeStyle = rgb(WALL_C, (.45 + .4 * ch) * alpha); ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+      }
       const [sx, sy] = W2S(W.x, W.y), R = WALL_R * cam.z, k = alpha * (W.st === 2 ? 1 - W.fx / 1.6 : 1), q = clamp(W.hp / WALL_HP, 0, 1), hit = clamp(1 - (G.T - (W.hitT ?? -9)) / .3, 0, 1);
       const Rr = R * (W.st === 2 ? 1 + W.fx * .8 : W.st < 1 ? Math.max(.05, smooth(0, WALL_UP, W.fx)) * (1 + .06 * Math.sin(G.T * 14) * (1 - smooth(0, WALL_UP, W.fx))) : 1 + .04 * hit);
       if (onScreen(sx, sy, Rr * 1.5) && k > 0) {
