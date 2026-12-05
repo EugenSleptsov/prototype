@@ -474,7 +474,7 @@ function sceneAbove(el) {
 // экраном паузы. Нужно обозначить, что сейчас будет проверка»): свой облик (золотая рамка, «ПРОВЕРКА» крупно), правила,
 // рекорд игрока и кнопка «Начать проверку» — пауза, как и прежде, снимается только явной кнопкой
 /** @type {Record<string, string>} */
-const EXAM_U = { shower: 'γ', white: 'троек', front: '✦', cascade: '✦', anti: 'отбитых', series: '✦', order: '✦', 'th.white': 'белых', 'th.order': 'заказов', 'th.knot': 'очков', 'th.rare': 'очков', 'th.zoo': 'очков', 'th.last': 'белых кварков', 'n.meet': 'пар', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
+const EXAM_U = { shower: 'γ', white: 'троек', 'higgs.t': 'с', cascade: '✦', anti: 'отбитых', series: '✦', order: '✦', 'th.white': 'белых', 'th.order': 'заказов', 'th.knot': 'очков', 'th.rare': 'очков', 'th.zoo': 'очков', 'th.last': 'белых кварков', 'n.meet': 'пар', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
 /** @param {string} head «Глава M из K · имя» @param {string} name @param {string} line @param {string} key ключ рекорда ('' — без) */
 function examHtml(head, name, line, key) {
   const b = key ? LB.best(key) : null;

@@ -144,11 +144,12 @@ const LB = {
   /** @param {string} key @returns {LBEntry | null} */
   best(key) { const l = this.load()[key]; return l && l.length ? l[0] : null; },
   // добавляет результат, возвращает список и место (0 — первое)
-  /** @param {string} key @param {LBEntry} e @returns {{ list: LBEntry[], place: number }} */
-  add(key, e) {
+  // low — меньше лучше (время «Хиггса», урок 248)
+  /** @param {string} key @param {LBEntry} e @param {boolean} [low] @returns {{ list: LBEntry[], place: number }} */
+  add(key, e, low = false) {
     /** @type {Record<string, LBEntry[]>} */
     const all = this.load(), l = all[key] || [];
-    l.push(e); l.sort((a, b) => b.s - a.s || (a.t ?? 1e9) - (b.t ?? 1e9));
+    l.push(e); l.sort((a, b) => (low ? a.s - b.s : b.s - a.s) || (a.t ?? 1e9) - (b.t ?? 1e9));
     all[key] = l.slice(0, 20);
     try { localStorage.setItem(LB_KEY, JSON.stringify(all)); } catch (err) { /* без хранилища таблица живёт до перезагрузки */ }
     return { list: l, place: l.indexOf(e) };
@@ -536,7 +537,7 @@ const CHAPTERS = {
   6.5: { n: 'Белое', line: 'Кварк бывает красный, зелёный или синий. Три цвета вместе дают белое. 60 секунд кварки летят мимо. У круга три ячейки: веди его на кварк нужного цвета. Все три: белая тройка, +3 ✦', exam: 'white' }, // 60 — WH_T
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Стало холоднее. Что теперь родит самый сильный удар двух глюонов? Узнай сам' },
-  7.5: { n: 'Хиггс', line: 'Поле Хиггса растекается быстрее: за 75 секунд оно заполнит всю Вселенную. Помоги ему. Рождай бозоны Хиггса там, где поля нет: каждый даёт новый круг. Чем быстрее, тем больше ✦', exam: 'higgs' }, // 75 — HGX_T
+  7.5: { n: 'Хиггс', line: 'Поле Хиггса растекается быстрее. Само оно заполнит Вселенную за 75 секунд. Помоги ему: рождай бозоны Хиггса там, где поля нет, каждый даёт новый круг. Часы идут с нуля. Рекорд: за сколько секунд поле займёт всё', exam: 'higgs.t' }, // 75 — HGX_T
   8: { n: 'Распады', line: 'Тяжёлое живёт миг. [t] становится [b], [b] становится [c], тау становится мюоном. Где частица распалась, горит золото: сними его' }, // символы — плашками (автор 04.12: «тут отсутствуют картинки у частиц», урок 195)
   8.5: { n: 'Каскад', line: 'Тяжёлое распадается цепочкой: [t] → [b] → [c] → [s], [τ] → [μ] → [e⁻]. 45 секунд снимай вершины подряд, веди круг за осколком. Каждое звено дороже: ×2, ×3, ×4', exam: 'cascade' }, // 45 — CS_T
   9: { n: 'Аннигиляция', line: 'Остывает. Кварки и антикварки гасят друг друга. Зажми: щит оттолкнёт антикварки. Уцелеет тройка трёх цветов: красный, зелёный, синий' },
@@ -598,7 +599,8 @@ const WALL_DMG = { e: 1, mu: 3, ta: 6 };
 const FV_D = 4.6, FV_R0 = 1.2, FV_V = .22, FV_RMAX = 6.5, FV_CD = 1, FV_DRAIN = 1, FV_PUSH = .12;
 // Поле Хиггса кругами (автор 05.12, урок 244): круг встаёт там, где рукой рождён бозон Хиггса, радиусом HG_R0 и растёт на HG_V
 // ед./с; доля тора в поле — по сетке HG_GRID × HG_GRID, стрелка вызова — к месту не ближе HG_GAP к полю. Шагу нужно вещество, а детектор вне поля HG_OUT с — надпись «вернись». Вызов «Хиггс»: круги растут так, что поле будет везде
-// без бозонов ровно за HGX_T с (hgNeed); раз в HGX_CD с Вселенная подбрасывает пару глюонов туда, где поля нет; счёт — секунды в запасе, каждые HGX_PAY с — 1 ✦
+// без бозонов ровно за HGX_T с (hgNeed); раз в HGX_CD с Вселенная подбрасывает пару глюонов туда, где поля нет. Часы идут с нуля
+// (автор 05.12, урок 248); рекорд 'higgs.t' — секунды до поля везде, меньше лучше; ✦ — каждые HGX_PAY с быстрее HGX_T, не меньше 1
 const HG_R0 = 4, HG_V = .04, HG_GRID = 24, HG_GAP = 5, HG_OUT = 6, HGX_T = 75, HGX_CD = 3, HGX_IDLE = 15, HGX_PAY = 2;
 // «Каскад»: CS_T с Вселенная рождает в кадре тяжёлое раз в CS_CD с; снимок вершины — звено, звено цепочки после снятого — ×k ✦
 const CS_T = 45, CS_CD = 4, CS_IDLE = 20, CS_HEADS = ['t', 'b', 'ta'];
@@ -3443,23 +3445,23 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     return Exam.go(this, ch); // экран правил закрыт — старт сразу: отсчёт был до экрана (урок 228)
   },
   // проверка идёт: время и счёт для плашки над детектором (строка задания не меняется, урок 193); null — не идёт
-  /** @returns {{ left: number | null, items: string[] } | null} */
+  /** @returns {ExamHud | null} */
   exHud() {
     const F = this.fc, W = this.wall, H = this.wh, R = this.hg, C = this.cs;
     if (this.ep === 0 && F.st === 1) return { left: FC_T - F.t, items: [`γ ${F.n}`, `счёт ${F.s}`] };
     if (this.ep === 0 && W.st > 0 && W.st < 2) return { left: null, items: [`пузырь ${Math.ceil(Math.max(0, W.hp))}`, `удары: e ${W.hits.e} · μ ${W.hits.mu} · τ ${W.hits.ta}`] };
     if (this.ep === 0 && H.st === 1) return { left: H.t < WH_T ? WH_T - H.t : null, items: [`троек ${H.n}`] };
-    if (this.ep === 1 && R.st === 1) return { left: Math.max(0, HGX_T - R.t), items: [`поле ${Math.floor(R.cov * 100)} %`, `бозонов ${R.n}`] };
+    if (this.ep === 1 && R.st === 1) return { left: null, up: R.t, items: [`поле ${Math.floor(R.cov * 100)} %`, `бозонов ${R.n}`] }; // часы с нуля (урок 248)
     if (this.ep === 2 && C.st === 1) return { left: C.t < CS_T ? CS_T - C.t : null, items: [`звеньев ${C.v}`, `+${C.n} ✦`] };
     const A = this.aw;
     if (this.ep === 3 && A.st === 1) return { left: A.t < AW_T ? AW_T - A.t : null, items: [`отбито ${A.n}`, `волн ✓ ${A.w}`, ...(A.lost ? [`−${A.lost} ◉`] : [])] };
     return null;
   },
   // проверка кончилась: экран итога до крестика (Exam.done) с рекордом в LB (Exam.record); строка рекорда — со своим словом:
-  // «твой первый рекорд ливня», у «Хиггса» — в секундах, у «Каскада» — в ✦ (u)
-  /** @param {string} name @param {string} main @param {string} key @param {number} s @param {string} word @param {string} [u] */
-  exEnd(name, main, key, s, word, u = '') {
-    const { rec, best } = Exam.record(key, s, !!this.cheated);
+  // «твой первый рекорд ливня», у «Хиггса» — в секундах, у «Каскада» — в ✦ (u); low — меньше лучше (время «Хиггса», урок 248)
+  /** @param {string} name @param {string} main @param {string} key @param {number} s @param {string} word @param {string} [u] @param {boolean} [low] */
+  exEnd(name, main, key, s, word, u = '', low = false) {
+    const { rec, best } = Exam.record(key, s, !!this.cheated, low);
     fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
     Exam.done(this, name, main, rec ? (best ? `новый рекорд, было ${best.s}${u}` : `твой первый рекорд ${word}`) : best ? `рекорд: ${best.s}${u}` : s > 0 ? `рекорд: ${s}${u}` : ''); // «рекорд: 0» — не рекорд (урок 213)
     return rec;
@@ -3685,7 +3687,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // Масса приходит не сразу везде: поле растекается кругом от места, где рукой рождён бозон Хиггса (hgAdd из collide), медленно,
   // HG_V ед./с; бозон в другом месте — новый круг. Внутри у вещества масса: медленное, яркое, поле детектора берёт. Снаружи
   // массы нет: тусклое, летит со скоростью света, не взять (fzF, calm). Вызов главы 4 «Хиггс»: круги растут так, что один
-  // заполнит весь тор за HGX_T с; каждый бозон — ещё круг. Счёт — секунды в запасе, рекорд 'higgs'
+  // заполнит весь тор за HGX_T с; каждый бозон — ещё круг. Часы с нуля, рекорд 'higgs.t' — время до поля везде, меньше лучше
   /** круги живы: эпоха 1, поле проснулось, а Вселенная ещё не вся в поле */
   hgLive() { return this.ep === 1 && this.higT >= 0 && this.hg.st < 2; },
   /** точка в поле (по тору) @param {number} x @param {number} y */
@@ -3784,8 +3786,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const H = this.hg;
     H.st = 2; H.doneT = G.T;
     this.hgClear();
-    const s = Math.max(0, Math.round(HGX_T - H.t)), pay = Math.max(1, Math.ceil(s / HGX_PAY)); this.kn += pay;
-    const rec = this.exEnd('Хиггс', `поле везде за ${Math.round(H.t)} с, бозонов ${H.n}: в запасе ${s} с, +${pay} ✦`, 'higgs', s, 'Хиггса', ' с');
+    const s = Math.max(1, Math.round(H.t)), pay = Math.max(1, Math.ceil((HGX_T - s) / HGX_PAY)); this.kn += pay;
+    const rec = this.exEnd('Хиггс', `поле везде за ${s} с, бозонов ${H.n}: +${pay} ✦`, 'higgs.t', s, 'Хиггса', ' с', true);
     Tel.ev('fin', { k: 'higgs', st: 'end', n: H.n, s, rec });
   },
   // «Каскад», финал главы 5: CS_T с Вселенная рождает в кадре тяжёлое начало цепочки (t, b, τ — что уже создано),
@@ -3879,7 +3881,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     // до вызова: детектор вне поля, а круг за кадром — стрелка к ближайшему кругу
     if (H.st !== 1) { const z = this.hgNear(); if (z && !this.hgIn(P.x, P.y)) arrow(z, 'поле Хиггса'); return; }
     if (H.gap) arrow(H.gap, 'поля нет');
-    if (H.t < HGX_T) arc(px, py, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - H.t / HGX_T), HGX_T - H.t < 5 ? [255, 170, 140] : GOLD, .7 * alpha, 3);
+    arc(px, py, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * H.cov, GOLD, .7 * alpha, 3); // дуга вокруг круга — доля Вселенной в поле (урок 248)
   },
   /** @param {number} alpha */
   drawCs(alpha) {

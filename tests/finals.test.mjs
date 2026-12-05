@@ -7,7 +7,7 @@ import { loadGame, PREP } from './harness.mjs';
 
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 const exText = g => g.ev(`[...Cine.q.map(x => x.html), document.getElementById('cinein').innerHTML].join(' ')`); // итог проверки — экраном (урок 193)
-const hud = g => g.ev(`(() => { const H = G.stage.exHud(); return H ? (H.left == null ? '' : Math.ceil(H.left) + ' с · ') + H.items.join(' · ') : ''; })()`);
+const hud = g => g.ev(`(() => { const H = G.stage.exHud(); return H ? (H.left != null ? Math.ceil(H.left) + ' с · ' : H.up != null ? Math.floor(H.up) + ' с · ' : '') + H.items.join(' · ') : ''; })()`);
 
 // до «Ливня»: «Свет II» куплен, свет источника пойман
 const toShower = (storage) => {
@@ -274,7 +274,7 @@ test('«Хиггс»: шаг после Z; поле — кругами: в кр�
   startFin(g, 7.5);
   assert.equal(g.ev('G.stage.hg.st'), 1);
   assert.equal(cur(g), 'Хиггс: заполнить Вселенную полем как можно быстрее');
-  assert.match(hud(g), /^7[45] с · поле \d+ % · бозонов 0$/);
+  assert.match(hud(g), /^0 с · поле \d+ % · бозонов 0$/, 'часы с нуля (урок 248)');
 });
 
 test('«Хиггс»: вне поля поле детектора не берёт и говорит почему; бозон рукой там, где поля нет, — новый круг; в поле — не нужен', () => {
@@ -289,7 +289,7 @@ test('«Хиггс»: вне поля поле детектора не берё�
   assert.deepEqual(r, [true, true, true, 1, 1, true, 1, 2, true]);
 });
 
-test('«Хиггс»: без бозонов поле везде ровно к HGX_T, в запасе 0; бозоны там, где поля нет, — быстрее, секунды в ✦; рекорд higgs; после — масса везде', () => {
+test('«Хиггс»: часы с нуля; без бозонов поле везде за HGX_T — первый рекорд; бозоны там, где поля нет, — быстрее, рекорд меньше и лучше; после — масса везде (урок 248)', () => {
   const run = boson => {
     const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
     for (let i = 0; i < 60 * 90 && g.ev('G.stage.hg.st') === 1; i += 60) {
@@ -301,12 +301,14 @@ test('«Хиггс»: без бозонов поле везде ровно к HG
   const a = run(false);
   assert.equal(a.ev('G.stage.hg.st'), 2);
   assert.ok(Math.abs(a.ev('G.stage.hg.t') - a.ev('HGX_T')) < 1.5, `без бозонов — к концу отсчёта: ${a.ev('G.stage.hg.t')}`);
-  assert.equal(a.ev(`LB.best('higgs')`), null, '0 с в запасе — не рекорд (урок 213)');
+  assert.equal(a.ev(`LB.best('higgs.t').s`), a.ev('HGX_T'), 'рекорд — секунды до поля везде');
+  assert.match(a.ev(`document.getElementById('cinein').innerHTML + Cine.q.map(c => c.html).join('')`), /твой первый рекорд Хиггса/);
   assert.ok(a.ev('G.stage.epDone'), 'эпоха 2 сделана: вызов — последний шаг');
   const b = run(true);
   assert.equal(b.ev('G.stage.hg.st'), 2);
-  const s = b.ev(`LB.best('higgs').s`);
-  assert.ok(s >= 15, `бозоны сберегли время: ${s} с`);
+  const s = b.ev(`LB.best('higgs.t').s`);
+  assert.ok(s <= b.ev('HGX_T') - 15, `бозоны сберегли время: ${s} с`);
+  assert.equal(b.ev(`LB.add('higgs.t', { n: 'x', s: 99, t: null, d: 0 }, true).place`), 1, 'меньше — лучше: 99 с ниже в таблице');
   assert.ok(b.ev('G.stage.hg.n') >= 3);
   assert.ok(b.ev('G.stage.p.every(o => !o.fzF)'), 'после вызова массы нет только у света');
   assert.equal(b.ev('G.stage.hgLive()'), false);

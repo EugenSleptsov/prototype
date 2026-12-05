@@ -714,9 +714,10 @@ const Exam = {
     Cine.show(`<div class="exam exd"><div class="exk">Вызов пройден</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
       (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', EXD_T, 0, true);
   },
-  /** рекорд проверки — в таблицу браузера (LB); строка для экрана итога @param {string} key @param {number} s @param {boolean} [cheated] */
-  record(key, s, cheated = false) {
-    const best = LB.best(key), rec = !cheated && s > 0 && LB.add(key, { n: LB.name(), s, t: null, d: Date.now() }).place === 0;
+  /** рекорд проверки — в таблицу браузера (LB); строка для экрана итога; low — меньше лучше (урок 248)
+   * @param {string} key @param {number} s @param {boolean} [cheated] @param {boolean} [low] */
+  record(key, s, cheated = false, low = false) {
+    const best = LB.best(key), rec = !cheated && s > 0 && LB.add(key, { n: LB.name(), s, t: null, d: Date.now() }, low).place === 0;
     // без очков и без прошлого рекорда строки нет: «рекорд: 0» — не рекорд (урок 213)
     return { rec, best, line: rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд') : best ? `рекорд: ${best.s}` : s > 0 ? `рекорд: ${s}` : '' };
   },
@@ -725,7 +726,7 @@ const Exam = {
   draw(S, H, name, sx, sy, r, py = sy - r - 34) {
     if (H) {
       const left = H.left, hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1;
-      const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : '';
+      const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : H.up != null ? `${Math.floor(H.up)} с` : ''; // up — часы с нуля (урок 248)
       const st = H.items.join('  ·  ');
       ctx.font = '800 24px system-ui,sans-serif'; const w1 = tt ? ctx.measureText(tt).width + 16 : 0;
       ctx.font = '700 14px system-ui,sans-serif'; const w2 = ctx.measureText(st).width, w = w1 + w2 + 24;
