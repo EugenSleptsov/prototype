@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
+import { readFileSync } from 'node:fs';
 
 const lit = (storage) => {
   const g = loadGame({ storage });
@@ -117,7 +118,7 @@ test('пауза и стоп-кадр закрываются только кно
   assert.equal(g.ev('Spot.on'), false, '✕ закрыл стоп-кадр');
 });
 
-test('экран главы проявляется по строкам; экран вслед за экраном — заново, не подменой (урок 241)', () => {
+test('экран главы: плашка проявляется, текст сразу (урок 245); экран вслед за экраном — заново, не подменой (урок 241)', () => {
   const g = lit({});
   g.ev(`Cine.clear(); document.getElementById('cine').classList.remove('show')`);
   g.ev(`Cine.show('<div class="ck">Тест</div>', 6)`);
@@ -128,4 +129,8 @@ test('экран главы проявляется по строкам; экра
   assert.match(cls(), /chap/, 'экран главы — класс chap');
   assert.match(cls(), /fresh/, 'вслед за другим экраном — проявление заново');
   assert.match(html(g), /Глава 2 из 4/);
+  // урок 245 (автор 05.12: «текст не надо так долго фейдить… саму плашку фейд иним»): плашка — прозрачностью, строки без очереди
+  const css = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(css, /#cine\.chap \.band\{transform:translateY\(-50%\);opacity:0;transition:opacity \.45s/);
+  assert.doesNotMatch(css, /cinUp|nth-child\(\d\)\{animation-delay/, 'строки не проявляются по очереди');
 });

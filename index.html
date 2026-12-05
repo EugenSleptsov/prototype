@@ -327,28 +327,11 @@
   #cine .in{opacity:0;transition:opacity .35s .35s}
   #cine.show .in{opacity:1}
   #cine .in.fresh{animation:cinIn .55s ease-out both}
-  #cine.chap{transition:opacity .7s}
-  #cine.chap .band{transition:transform .7s cubic-bezier(.2,.8,.2,1) .2s}
+  #cine.chap{transition:opacity .45s}
+  #cine.chap .band{transform:translateY(-50%);opacity:0;transition:opacity .45s ease-out}
+  #cine.chap.show .band{opacity:1}
   #cine.chap .in{transition:none;opacity:1}
-  #cine.chap .in>*{opacity:0}
-  #cine.chap.show .in>*{animation:cinUp .7s ease-out both}
-  #cine.chap.show .in>:nth-child(1){animation-delay:.45s}
-  #cine.chap.show .in>:nth-child(2){animation-delay:.75s}
-  #cine.chap.show .in>:nth-child(3){animation-delay:1.05s}
-  #cine.chap.show .in>:nth-child(4){animation-delay:1.35s}
-  #cine.chap.show .in>:nth-child(5){animation-delay:1.65s}
-  #cine.chap.show .in>:nth-child(n+6){animation-delay:1.95s}
-  #cine.chap.show .in>.exam{animation:none;opacity:1}
-  #cine.chap .exam>*{opacity:0}
-  #cine.chap.show .exam>*{animation:cinUp .7s ease-out both}
-  #cine.chap.show .exam>:nth-child(1){animation-delay:.75s}
-  #cine.chap.show .exam>:nth-child(2){animation-delay:1.05s}
-  #cine.chap.show .exam>:nth-child(3){animation-delay:1.35s}
-  #cine.chap.show .exam>:nth-child(4){animation-delay:1.65s}
-  #cine.chap.show .exam>:nth-child(n+5){animation-delay:1.95s}
-  #cine.chap .cx{transition:opacity .4s 2.1s,background .15s}
   @keyframes cinIn{from{opacity:0}to{opacity:1}}
-  @keyframes cinUp{from{opacity:0;transform:translateY(10px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
   #cine .ck{font-size:15px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:#ffd27a}
   #cine .rx{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:28px;font-weight:700;margin:10px 0 6px}
   #cine .rx .cs{min-width:40px;padding:2px 8px;border-radius:9px}
@@ -698,27 +681,27 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/util.js?v=375"></script>
-<script src="js/gestures.js?v=375"></script>
-<script src="js/audio.js?v=375"></script>
-<script src="js/core.js?v=375"></script>
-<script src="js/universe.js?v=375"></script>
-<script src="js/codex.js?v=375"></script>
-<script src="js/sling.js?v=375"></script>
-<script src="js/s0_quarks.js?v=375"></script>
-<script src="js/s0_thread.js?v=375"></script>
-<script src="js/s_particles.js?v=375"></script>
-<script src="js/s1_nuclei.js?v=375"></script>
-<script src="js/s1_evo.js?v=375"></script>
-<script src="js/s_stars.js?v=375"></script>
-<script src="js/s2_atoms.js?v=375"></script>
-<script src="js/s3_molecules.js?v=375"></script>
-<script src="js/s3_table.js?v=375"></script>
-<script src="js/s4_organics.js?v=375"></script>
-<script src="js/s5_rna.js?v=375"></script>
-<script src="js/online.js?v=375"></script>
-<script src="js/telemetry.js?v=375"></script>
-<script src="js/lore.js?v=375"></script>
-<script src="js/main.js?v=375"></script>
+<script src="js/util.js?v=376"></script>
+<script src="js/gestures.js?v=376"></script>
+<script src="js/audio.js?v=376"></script>
+<script src="js/core.js?v=376"></script>
+<script src="js/universe.js?v=376"></script>
+<script src="js/codex.js?v=376"></script>
+<script src="js/sling.js?v=376"></script>
+<script src="js/s0_quarks.js?v=376"></script>
+<script src="js/s0_thread.js?v=376"></script>
+<script src="js/s_particles.js?v=376"></script>
+<script src="js/s1_nuclei.js?v=376"></script>
+<script src="js/s1_evo.js?v=376"></script>
+<script src="js/s_stars.js?v=376"></script>
+<script src="js/s2_atoms.js?v=376"></script>
+<script src="js/s3_molecules.js?v=376"></script>
+<script src="js/s3_table.js?v=376"></script>
+<script src="js/s4_organics.js?v=376"></script>
+<script src="js/s5_rna.js?v=376"></script>
+<script src="js/online.js?v=376"></script>
+<script src="js/telemetry.js?v=376"></script>
+<script src="js/lore.js?v=376"></script>
+<script src="js/main.js?v=376"></script>
 </body>
 </html>
