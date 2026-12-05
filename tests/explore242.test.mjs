@@ -59,3 +59,12 @@ test('эпоха 3: «Снять разные распады тяжёлых ча
   g.ev(`G.stage.decSeen.add('W')`);
   assert.notEqual(st().t, 'Снять разные распады тяжёлых частиц', 'четыре разных — шаг сделан');
 });
+
+test('«Исследовать максимальный удар»: строка не называет итог — ни «три частицы», ни глюон (урок 246)', () => {
+  const g = loadGame({ seed: 3 });
+  g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light); g.ev(PREP.hit);
+  const h = g.ev(`(() => { const S = G.stage; return S.steps0().find(s => s.t === 'Исследовать максимальный удар').h; })()`);
+  assert.doesNotMatch(h, /три частицы|глюон/);
+  assert.match(h, /Что родится\? Исследуй/);
+  assert.doesNotMatch(g.ev('String(G.stage.drawHint)'), /держать до \$\{zap\(LV_N\)\}: три частицы|кварк излучит глюон/);
+});

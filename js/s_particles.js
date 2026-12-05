@@ -4204,7 +4204,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
           s: 'удары исследованы', d: (mu && ta) || ((mu || ta) && strongL <= 0), rx: mu && ta ? undefined : { l: [['γ', 'boson'], ['γ', 'boson']], r: [['?', 'lepton']], k: mu ? 3 : 2 }, ch: 5.5 },
         // финал главы 2 «Барьер» (урок 97): лептоны, рождённые рядом, летят в барьер; тяжелее лептон — сильнее бьёт
         { k: 'Барьер', t: 'Пробить барьер лептонами', h: `${hold} у двух фотонов рядом с барьером: лептоны полетят в него, каждый бьёт по-своему. Барьер зарастает, но не до конца: каждый удар оставляет след`, s: this.wall.st === 2 ? `барьер пробит: e ×${this.wall.hits.e}, μ ×${this.wall.hits.mu}, τ ×${this.wall.hits.ta}` : 'барьер пробит', d: this.wall.st === 2, ch: 5.7 },
-        { t: 'Исследовать максимальный удар', k: 'Максимальный удар', g: 'hold release', h: `${touch ? 'держи ◉' : 'зажми'} у двух фотонов до самой высокой ступени ${zap(LV_N)} и отпусти. Родятся три частицы, одна из них тебе незнакома: ${tap} по ней, снимок`, s: 'глюон создан', d: has('g'), rx: { l: G4.l, r: [['?', 'boson']], k: LV_N }, sp: 'g', ch: 6 },
+        { t: 'Исследовать максимальный удар', k: 'Максимальный удар', g: 'hold release', h: `${touch ? 'держи ◉' : 'зажми'} у двух фотонов до самой высокой ступени ${zap(LV_N)} и отпусти. Что родится? Исследуй: незнакомое — ${tap} по нему, снимок`, s: 'глюон создан', d: has('g'), rx: { l: G4.l, r: [['?', 'boson']], k: LV_N }, sp: 'g', ch: 6 },
         // и это — исследование (автор 05.12, урок 242): чем бить, подсказано, что родится — узнать самому
         { t: 'Исследовать удары глюонов', k: 'Удары глюонов', h: `столкни фотон с глюоном или два глюона: родятся новые частицы. Глюон родит удар в ${zap(LV_N)} по двум фотонам. ${tap[0].toUpperCase() + tap.slice(1)} по новой, чтобы её узнать`,
           items: this.need0.map(sp => [has(sp) ? sym(sp) : '?', has(sp)]), s: 'частицы открыты', d: this.need0.every(has), rx: rx0 && next0 ? { ...rx0, r: [['?', SM[next0].kind]] } : undefined, ch: 6 },
@@ -5298,7 +5298,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     else if (!this.learn.snap) [t, g] = [isTouch() ? 'тап ◉: снимок' : 'клик: снимок', 'click'];
     else if (this.focus && this.focus.cap.length === 2 && !this.learn.smash) [t, g] = ['отпустить: столкнуть', 'release'];
     else if (this.ep === 0 && this.pairs > 0 && !Codex.has('g') && this.focus && this.focus.cap.length === 2 && this.focus.cap.every(o => o.sp === 'ph'))
-      [t, g] = (this.focus.lv || 0) < LV_N ? [`держать до ${zap(LV_N)}: три частицы`, 'hold'] : ['отпустить: кварк излучит глюон', 'release'];
+      [t, g] = (this.focus.lv || 0) < LV_N ? [`держать до ${zap(LV_N)}: что родится?`, 'hold'] : ['отпустить: что родится?', 'release']; // исследование: итог не называем (урок 245)
     else if (this.focus && this.focus.cap.length === 2 && this.isQ(this.focus.cap[0]) && !this.learn.lv) [t, g] = ['чем дольше держать, тем сильнее удар', 'hold'];
     else if (this.focus && this.focus.cap.length === 1 && !this.isQ(this.focus.cap[0]) && !this.learn.ann) t = `тяжёлое тянется медленно. Нужна античастица ${this.lab({ ...this.focus.cap[0], anti: !this.focus.cap[0].anti })}`;
     else if (this.focus && this.focus.cap.length === 2 && !this.isQ(this.focus.cap[0]) && !this.learn.ann) [t, g] = [this.band(this.focus) ? 'отпустить в золотой полосе' : 'отпустить: аннигиляция', 'release'];
