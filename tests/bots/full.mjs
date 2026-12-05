@@ -9,11 +9,11 @@ import { FRAME, novice } from './common.mjs';
 const MODS = ['particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules', 'organics', 'rna'];
 const NAMES = { particles: 'Частицы', quarks: 'Адроны', nuclei: 'Ядра', stars: 'Звёзды', atoms: 'Атомы', molecules: 'Молекулы', organics: 'Органика', rna: 'Мир РНК' };
 const bots = {};
-for (const k of MODS) bots[k] = (await import(`./${k}.mjs`)).BOT;
+for (const k of MODS) bots[k] = (await import(`./${k === 'molecules' ? 'table' : k}.mjs`)).BOT; // уровень 6 — стол элементов (бот урока 239)
 
 /** @param {number} seed */
 export function runFull(seed, maxSec = 1800) {
-  const g = loadGame({ seed, lore: true, mol0: true }); // уровень 6 — прежние «Молекулы»: бота стола (урок 235) ещё нет
+  const g = loadGame({ seed, lore: true });
   g.ev(FRAME);
   for (const k of MODS) g.ev(bots[k]);
   const res = [];

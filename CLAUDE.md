@@ -58,7 +58,8 @@
   - `step(n)` — n кадров мира по 1/60 с (только механика); `play(n)` — как в игре, через `tick`: ленты и стоп-кадры
     держат мир;
   - `PREP` — готовые куски кода для «Частиц» (`start`, `pump`, `light`, `hit`…), передавать в `ev`.
-- Сквозные боты: `tests/e2e_bots.test.mjs`, `e2e_atoms.test.mjs`, `e2e_organics.test.mjs`.
+- Сквозные боты: `tests/e2e_bots.test.mjs`, `e2e_atoms.test.mjs`, `e2e_organics.test.mjs`, `e2e_bot_table.test.mjs` (стол «Молекул»).
+  Боты уровней — `tests/bots/<уровень>.mjs` (стол — `table.mjs`), вся игра — `node tests/bots/full.mjs [зёрна]`.
 - **Как написать бота прохождения уровня:** дойти до уровня (`G.started = true; advance(); G.trans = 99` —
   см. `toOrg` в `e2e_organics`), затем цикл внутри `ev`: каждый кадр снять паузы
   `if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip();`, выбрать действие **мышью** — `mouse.x/y`,
