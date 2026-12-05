@@ -213,6 +213,8 @@ interface Track {
   /** след, где родился распавшийся (звено цепочки) */ src?: Track;
   /** номер звена снятой вершины: 1 + звено снятого родителя */ dep?: number;
 }
+/** надпись без паузы (урок 227): цель, текст, цвет, возраст */
+interface Capt { o: { x: number; y: number; r?: number; dead?: boolean; scr?: () => number[] }; txt: string; c: RGB; t: number }
 interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: number }
 interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */
@@ -242,7 +244,7 @@ interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2
 /** Освоенные жесты (подсказки гаснут) */
 interface Learn {
   absorb?: boolean; pert?: boolean; snap?: boolean; snapNew?: boolean; hold?: boolean; smash?: boolean; lv?: boolean; throw?: boolean; drop?: boolean;
-  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean;
+  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean; vtx?: boolean;
   /** первая покупка в лавке показана сценой обучения */
   taught?: boolean;
 }
@@ -294,7 +296,7 @@ interface ParticlesState {
   /** энергия детектора ⚡ */
   en: number; enFx: number; enGain?: number;
   shotCd: number; shotFx: number;
-  tracks: Track[]; floats: Float[];
+  tracks: Track[]; floats: Float[]; capts: Capt[]; captAt: Record<string, number>;
   seenN: Record<string, number>;
   ejected: number;
   /** эпоха 0…3 */

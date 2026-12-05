@@ -147,7 +147,7 @@ test('новое понятие — пауза и объяснение: перв
   assert.match(g.ev('Spot.sub'), /возмущение за 1 ⚡\sродит глюоны/);
 });
 
-test('новое понятие — пауза и объяснение: аннигиляция, масса, вершина распада, щит и ядро, волна антивещества, перекраска — по одному, не посреди зажатия и не до ленты главы', () => {
+test('новое понятие — пауза и объяснение: аннигиляция, масса, перекраска — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()');
   const ex = js => g.ev(`(() => { const S = G.stage; Spot.clear(); Cine.clear(); ${js}; S.tickExplain(1 / 60); return Spot.on ? Spot.txt : null; })()`);
@@ -163,15 +163,16 @@ test('новое понятие — пауза и объяснение: анни
   assert.equal(ex(e2 + '; S.chap = 6'), null, 'не до ленты главы эпохи');
   assert.equal(ex(e2 + '; S.chap = 7'), 'Масса');
   assert.match(g.ev('Spot.sub'), /Зажми у частицы/);
-  // эпоха 3: вершина распада в кадре
-  assert.equal(ex(`S.ep = 2; S.chap = 8; S.tracks = []; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), 'Вершина распада');
-  // эпоха 4: щит и ядро — сразу после ленты; волна; глюон, который достроит тройку
-  assert.equal(ex('S.ep = 3; S.chap = 9; S.learn.shield = false'), 'Щит и ядро');
-  assert.ok(g.ev('Spot.r') >= g.ev('G.stage.coreR()') - 1e-9, 'пятно — на ядре');
-  assert.equal(ex(`S.learn.shield = true; const w = S.mk('u', true, P.x + 1.5, P.y, Math.PI, .1); w.wave = true`), 'Волна антивещества');
-  assert.equal(ex(`S.p.forEach(o => { if (o.wave) o.dead = true; }); S.stock = 2; S.stockQ = [{ fl: 'u', col: 0 }, { fl: 'd', col: 0 }]; const q = S.mk('g', false, P.x + 1.2, P.y, 0, 1); q.col = 1; q.col2 = 0`), 'Глюон перекрашивает');
+  // эпоха 3: вершина распада — без кадра, о ней лента «Распады» (урок 227)
+  assert.equal(ex(`S.ep = 2; S.chap = 8; S.tracks = []; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), null);
+  // эпоха 4: щит и ядро — лента «Аннигиляция» (урок 227); волна — надпись у неё; глюон, который достроит тройку — кадр
+  assert.equal(ex('S.ep = 3; S.chap = 9; S.learn.shield = false'), null);
+  assert.equal(ex(`S.learn.shield = true; const w = S.mk('u', true, P.x + 1.5, P.y, Math.PI, .1); w.wave = true`), null);
+  assert.match(g.ev('G.stage.capts.map(q => q.txt).join()'), /антивещество/, 'волна — надпись у неё');
+  const glu = `S.p.forEach(o => { if (o.wave) o.dead = true; }); S.stock = 2; S.stockQ = [{ fl: 'u', col: 0 }, { fl: 'd', col: 0 }]; const q = S.mk('g', false, P.x + 1.2, P.y, 0, 1); q.col = 1; q.col2 = 0`;
+  assert.equal(ex(glu), 'Глюон перекрашивает');
   // каждое — раз за игру
-  assert.equal(ex('S.learn.shield = false'), null, 'во второй раз — без паузы');
+  assert.equal(ex(glu), null, 'во второй раз — без паузы');
 });
 
 test('поле (соединение) включается после «Света II», пойманного света источника и «Ливня» (урок 97)', () => {
@@ -331,7 +332,7 @@ test('школа жестов: впервые пролог учит жесты �
   next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'move9', 'три собраны — второй заход: девять');
   for (let t = 0; t < 200 && !g.ev('G.stage.school.done'); t++) { const b = near(g, '!b.fly')[0]; goTo(g, b.x, b.y, 5); }
   assert.equal(g.ev('G.stage.school.n'), 8, 'девятый не собран');
-  assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Не успел')`), 'стоп-кадр: не всё успеешь');
+  assert.match(g.ev('G.stage.capts.map(q => q.txt).join()'), /всё успеть нельзя/, 'надпись: не всё успеешь (урок 227)');
   next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'look');
   // 2 — посмотреть: клик мимо — «пусто», клик с кругом на сгустке — снимок: это фотон; потом каскад распада
   const far = sch(g, 'G.stage.school.fl[0]');
@@ -356,7 +357,7 @@ test('школа жестов: впервые пролог учит жесты �
     g.step(100, true);
   }
   assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'sq' && !b.dead)`), 'на 4 ⚡ вылетел квадрат');
-  assert.ok(g.ev(`Spot.q.some(s => s.txt === '⚡⚡⚡⚡: новое')`));
+  assert.ok(g.ev(`G.stage.capts.some(q => /квадрат/.test(q.txt))`), 'о квадрате — надпись у него (урок 227)');
   g.ev('Spot.q = []'); g.step(Math.ceil(60 * (g.ev('SCH_DONE') + g.ev('SCH_SQ'))) + 10, true); // квадрат можно рассмотреть: сцена ждёт дольше (урок 187)
   assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'drop');
   // 4 — разжать: поле берёт два фотона; отпустил — удар, их исход, у квадрата двое новых (урок 188); правая кнопка — улетают;
@@ -491,15 +492,18 @@ test('частицы: удару не хватает на массу — сло�
 
 // Урок 189 (автор 04.12): «когда создали свет об этом надо сообщить игроку… всегда рассказывать зачем»; «подсветить нижнюю
 // шкалу и зачем она нужна. Особенно покажи время. Распад поля надо визуально как-то показывать»
-test('«Разогрев» (урок 189): первый свет — стоп-кадры «Создан свет», «Качество разогрева», «Поле распадается», по одному; часы рисуются', () => {
+test('«Разогрев» (урок 189): первый свет — стоп-кадр «Создан свет», у шкалы и часов надписи без паузы (урок 227); часы рисуются', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev('Spot.clear()'); g.step(2);
   g.ev('G.stage.inf.go = true; G.stage.infBounce(.6)');
   const all = () => JSON.parse(g.ev('JSON.stringify((Spot.on ? [Spot.txt] : []).concat(Spot.q.map(s => s.txt)))'));
-  assert.deepEqual(all(), ['Создан свет', 'Качество разогрева', 'Поле распадается']);
-  for (const k of ['light', 'scale', 'clock']) assert.match(g.ev(`HEAT_SPOT.${k}[1]`), /Зачем|время/, k);
-  g.ev('G.stage.infBounce(.6)'); assert.equal(all().length, 3, 'второй свет — без новых стоп-кадров');
-  g.ev('Spot.clear(); G.stage.inf.t = 22; render()'); // последние секунды: красные часы и искры рисуются без ошибок
+  assert.deepEqual(all(), ['Создан свет']);
+  const caps = () => g.ev('G.stage.capts.map(q => q.txt).join("|")');
+  assert.match(caps(), /качество разогрева[\s\S]*\|часы поля/, 'шкала и часы — надписи');
+  assert.match(g.ev('HEAT_SPOT.light[1]'), /Зачем/); assert.match(g.ev('HEAT_SPOT.scale[1]'), /горячее/); assert.match(g.ev('HEAT_SPOT.clock[1]'), /распадётся/);
+  g.ev('G.stage.capts = []; G.stage.captAt = {}; G.stage.infBounce(.6)'); assert.equal(all().length, 1, 'второй свет — без новых стоп-кадров');
+  assert.equal(caps(), '', '…и без надписей: они раз за забег');
+  g.ev('Spot.clear(); G.stage.inf.t = 22; G.stage.caption(atP(), "x"); render()'); // последние секунды: красные часы и искры рисуются без ошибок (и надписи)
   assert.ok(g.ev('G.stage.infClockAt()[0]') <= g.ev('G.W') - 30, 'часы на экране');
 });
 
@@ -521,4 +525,5 @@ test('урок 218: стоп-кадр «Мягкий и жёсткий свет�
   const t = g.ev('PH_DIFF[1]');
   assert.doesNotMatch(t, /раскачаешь/i);
   assert.match(t, /Лови жёсткий/);
+  assert.doesNotMatch(t, /—/);
 });

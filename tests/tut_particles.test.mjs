@@ -100,21 +100,21 @@ function toHz() {
   return g;
 }
 
-test('источник (урок 66): шаг стоит HZ_HELP с — стоп-кадр «Лови здесь» на источнике в кадре; увёл экран — компас у круга и «Источник там»', () => {
+test('источник (урок 66): шаг стоит HZ_HELP с — надпись «заведи круг в пятно» у источника в кадре; увёл экран — компас у круга и надпись (урок 227)', () => {
   const g = toHz();
   assert.equal(first(g), 'Поймать 20 γ у горячего источника');
   assert.equal(g.ev('G.stage.hzTask()'), true);
   // источник в кадре, круг не в нём, ничего не ловим
   g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; cam.x = P.x; cam.y = P.y; })()`);
-  for (let i = 0; i < 60 * 16 && !g.ev('Spot.on'); i++) g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; update(1 / 60); })()`);
-  assert.equal(g.ev('Spot.txt'), 'Лови здесь');
-  g.ev('Spot.t = 1; Spot.skip()');
+  const capt = re => g.ev(`G.stage.capts.some(q => ${re}.test(q.txt))`);
+  for (let i = 0; i < 60 * 16 && !capt('/оранжевое пятно/'); i++) g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; Spot.clear(); update(1 / 60); })()`);
+  assert.ok(capt('/оранжевое пятно/'), 'надпись у источника');
   // увёл экран: источников в кадре нет — компас
   g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); P.x = z.x + 11; P.y = z.y; cam.x = P.x; cam.y = P.y; })()`);
   assert.ok(g.ev('G.stage.hzCompassAt()'), 'компас у круга');
-  for (let i = 0; i < 60 * 16 && !g.ev('Spot.on'); i++) g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); P.x = z.x + 11; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; update(1 / 60); })()`);
-  assert.equal(g.ev('Spot.txt'), 'Источник там');
-  assert.doesNotMatch(g.ev('Spot.sub'), /справа|слева|внизу|сверху|—/);
+  for (let i = 0; i < 60 * 16 && !capt('/по стрелке/'); i++) g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); P.x = z.x + 11; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; Spot.clear(); update(1 / 60); })()`);
+  assert.ok(capt('/по стрелке/'), 'надпись у компаса');
+  assert.doesNotMatch(g.ev('G.stage.capts.map(q => q.txt).join()'), /справа|слева|внизу|сверху|—/);
 });
 
 test('электрон аннигилировал до снимка — шаг сам говорит, что случилось, и метит 1 ⚡ на круге заряда', () => {

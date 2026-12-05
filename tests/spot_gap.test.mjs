@@ -49,7 +49,7 @@ test('урок 226: игра не повторяет школу — прошёл
     ${js}; (() => { const S = G.stage; S.ep = 0; S.teachCard('ph'); return Spot.q.map(s => s.txt).concat(Spot.on ? [Spot.txt] : []).join('|'); })()`);
   const fresh = shown(`Known.forget('spot:Это фотон γ'); Known.forget('spot:Круг: это ты')`);
   assert.match(fresh, /Фотон γ: частица света/, 'без школы — кадр игры на месте');
-  assert.match(fresh, /Лови свет кругом/);
+  assert.doesNotMatch(fresh, /Лови свет кругом/, 'урок 227: кадра нет, лента «Свет» говорит то же');
   const sch = shown(`Known.add('spot:Это фотон γ'); Known.add('spot:Круг: это ты')`);
   assert.doesNotMatch(sch, /Фотон γ: частица света/, 'школа сняла фотон — повтора нет');
   assert.doesNotMatch(sch, /Лови свет кругом/, '«Круг: это ты» уже сказал, что круг ловит');

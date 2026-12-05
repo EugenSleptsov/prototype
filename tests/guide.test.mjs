@@ -22,20 +22,27 @@ test('детектор: что поймано — словами («γ фото�
   assert.equal(t[2], 'в детекторе: γ фотон + g глюон');
 });
 
-test('неудача: ⚡ не хватило, клетка закрыта, ✦ не хватает — стоп-кадр с объяснением, по каждой причине один раз', () => {
+// урок 227 (автор 05.12: «давай попробуем по твоему списку как ты предлагаешь с паузами»): неудача — надпись у места, без паузы, каждый раз
+test('неудача: ⚡ не хватило, клетка закрыта, ✦ не хватает — надпись с причиной, без паузы; та же — не чаще CAP_CD', () => {
   const g = lit();
+  const caps = () => g.ev('G.stage.capts.map(q => q.txt).join("|")');
   g.ev('G.stage.noEnergy()'); g.play(1);
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Не хватило энергии ⚡');
-  g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.noEnergy()'); g.play(1);
-  assert.equal(g.ev('Spot.on'), false, 'второй раз — только надпись');
+  assert.equal(g.ev('Spot.on'), false, 'без паузы');
+  assert.match(caps(), /не хватило ⚡/);
   g.ev(`G.stage.whySpot('c: сначала s', P.x, P.y)`); g.play(1);
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Это ещё нельзя создать');
-  assert.match(g.ev('Spot.sub'), /c: сначала s/);
-  g.ev(`Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.whySpot('t: нужен удар сильнее: 3⚡', P.x, P.y)`); g.play(1);
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Нужен удар сильнее');
-  assert.match(g.ev('Spot.sub'), /3⚡ на кольце/);
-  g.ev(`Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.kn = G.stage.spent; G.stage.buy(0)`); g.play(1);
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Не хватает знаний ✦');
+  assert.match(caps(), /c: сначала s[\s\S]*по порядку/);
+  g.ev(`G.stage.whySpot('t: нужен удар сильнее: 3⚡', P.x, P.y)`); g.play(1);
+  assert.match(caps(), /t тяжелее этого удара[\s\S]*3⚡ на кольце/);
+  assert.equal(g.ev('G.stage.capts.length'), 2, 'на экране не больше двух надписей');
+  g.ev(`G.stage.kn = G.stage.spent; G.stage.buy(0)`); g.play(1);
+  assert.match(caps(), /не хватает ✦: нужно/);
+  assert.equal(g.ev('Spot.on || Spot.q.length > 0'), false, 'ни одного кадра');
+  assert.equal(g.ev(`G.stage.whySpot('слабый удар', P.x, P.y)`), true);
+  assert.equal(g.ev(`G.stage.whySpot('слабый удар', P.x, P.y)`), false, 'та же надпись сразу — нет (CAP_CD)');
+  g.ev('G.T += CAP_CD + .1');
+  assert.equal(g.ev(`G.stage.whySpot('слабый удар', P.x, P.y)`), true, 'через CAP_CD — снова');
+  g.step(Math.ceil(60 * (g.ev('CAP_T') + .1)));
+  assert.equal(g.ev('G.stage.capts.some(q => /^слабый удар/.test(q.txt))'), false, 'надпись живёт CAP_T с');
 });
 
 test('кодекс: у частицы — рецепт; у поколения II до открытия сила удара не названа', () => {

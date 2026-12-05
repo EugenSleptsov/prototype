@@ -17,17 +17,14 @@ const until = (g, t, n = 60 * 8) => {
   return false;
 };
 
-test('первый свет: вместо ленты «Новое знание» — стоп-кадры: фотон, как ловить свет, кодекс', () => {
+test('первый свет: вместо ленты «Новое знание» — стоп-кадры: фотон, кодекс (как ловить — лента «Свет», урок 227)', () => {
   const g = lit();
   assert.ok(until(g, 'Фотон γ: частица света'), 'стоп-кадр на фотоне: ' + spots(g));
   assert.ok(g.ev('Codex.has("ph")'), 'фотон в кодексе');
   assert.doesNotMatch(g.ev(`document.getElementById('cinein').innerHTML`), /Новое знание/, 'ленты «Новое знание» нет');
   g.ev('render()');
-  for (const t of ['Лови свет кругом', 'Кодекс: всё, что открыто']) assert.ok(spots(g).includes(t), t);
-  g.ev('Spot.t = 1; Spot.skip()');
-  assert.ok(until(g, 'Лови свет кругом'));
-  g.play(30, true); g.ev('render()'); // сценка «круг ловит свет» рисуется без ошибок
-  assert.match(g.ev('Spot.sub'), /⚡/); assert.match(g.ev('Spot.sub'), /✦/);
+  assert.ok(spots(g).includes('Кодекс: всё, что открыто'));
+  assert.ok(!spots(g).includes('Лови свет кругом'), 'кадра «Лови свет кругом» нет (урок 227)');
   const q = JSON.parse(g.ev('JSON.stringify(Spot.q.filter(s => /Кодекс/.test(s.txt)).map(s => s.sub))'));
   assert.ok(q.some(s => /поле → γ γ/.test(s) && /два фотона/.test(s)), 'кодекс объясняет запись «поле → γ γ»');
   for (const s of [g.ev('Spot.sub'), ...q]) { assert.doesNotMatch(s, /—/); assert.doesNotMatch(s, /справа|слева|внизу|сверху/); }

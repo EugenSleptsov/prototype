@@ -161,7 +161,8 @@ test('новое родилось и не снято: строка «навес�
   g.ev(`G.stage.unsnapHits = 0; G.stage.unsnapHit()`);
   assert.equal(g.ev('Spot.q.length + (Spot.on ? 1 : 0)'), 0, 'первый удар — без остановки');
   g.ev(`G.stage.unsnapHit()`);
-  assert.ok(g.ev(`Spot.q.some(it => it.txt === 'Сначала сними новое') || Spot.txt === 'Сначала сними новое'`), 'второй удар, а новое не снято — стоп-кадр');
+  assert.equal(g.ev('Spot.q.length + (Spot.on ? 1 : 0)'), 0, 'второй удар — тоже без остановки (урок 227)');
+  assert.ok(g.ev(`G.stage.capts.some(q => /не снят: задание ждёт снимка/.test(q.txt))`), 'второй удар, а новое не снято — надпись у частицы');
   g.ev(`Spot.clear(); __u.dead = true`);
   assert.doesNotMatch(hint(), /новая частица/);
 });

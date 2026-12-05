@@ -96,14 +96,12 @@ test('«Звёзды»: стоп-кадр ждёт, пока камера дое
   assert.equal(g.ev('G.stage.spotOk()'), false);
 });
 
-test('«Частицы»: «Щит и ядро» объясняется и тому, кто уже зажал по ленте главы 9; вершина распада — только золотая', () => {
+// урок 227: «Щит и ядро» и «Вершина распада» говорят ленты глав 9 и 8 («Аннигиляция», «Распады») — кадров нет
+test('«Частицы»: щит и вершина распада — без кадра, о них ленты глав (урок 227)', () => {
   const g = started();
   const ex = js => g.ev(`(() => { const S = G.stage; Spot.clear(); Cine.clear(); ${js}; S.tickExplain(1 / 60); return Spot.on ? Spot.txt : null; })()`);
-  assert.equal(ex('S.ep = 3; S.chap = 9; S.epDone = false; S.learn.shield = true'), 'Щит и ядро');
-  // эпоха 3: распад того, что уже не нужно снимать (не золотой) — не объясняется
-  g.ev('globalThis.__w = G.stage.wanted');
-  assert.equal(ex(`S.ep = 2; S.chap = 8; S.tracks = []; S.wanted = () => false; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), null);
-  assert.equal(ex(`S.wanted = __w; S.tracks = []; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), 'Вершина распада');
+  assert.equal(ex('S.ep = 3; S.chap = 9; S.epDone = false; S.learn.shield = true'), null);
+  assert.equal(ex(`S.ep = 2; S.chap = 8; S.tracks = []; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), null);
 });
 
 test('пауза ждёт игрока (урок 63): стоп-кадр и кадр-пауза сами не уходят — только клик/клавиша', () => {
