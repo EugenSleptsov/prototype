@@ -66,17 +66,29 @@ const toWall = () => {
 const shoot = (g, sp, own = true) => g.ev(`(() => { const S = G.stage, W = S.wall, a = Math.atan2(W.y - P.y, W.x - P.x) + .9;
   const o = S.mk('${sp}', false, W.x - Math.cos(a) * 3, W.y - Math.sin(a) * 3, a, 3); o.born = 1; o.own = ${own}; return S.p.length; })()`); // own — рождён твоим ударом (урок 194)
 
-test('глава 2: после электрона — мюон (2 ⚡) и тау (3 ⚡); удар не сильнее 3 ⚡, пока барьер цел', () => {
+test('глава 2: «Исследовать удары посильнее» (урок 242): оба из двух — дальше сразу; удар не сильнее 3 ⚡, пока барьер цел', () => {
   const g = toWall();
   g.ev(`Codex.run.delete('mu'); Codex.known.delete('mu')`);
-  assert.equal(cur(g), 'Удар в ⚡⚡: мюон');
+  assert.equal(cur(g), 'Исследовать удары посильнее');
   assert.equal(g.ev('G.stage.lvTop()'), 3);
+  assert.equal(g.ev('G.stage.steps().find(s => !s.d).items.map(i => i[0]).join()'), '?,?', 'что родится — не сказано');
   g.ev(`Codex.see('mu')`);
-  assert.equal(cur(g), 'Удар в ⚡⚡⚡: тау-лептон');
+  assert.equal(cur(g), 'Исследовать удары посильнее', 'одно нашлось — ещё ищем');
   assert.equal(g.ev('G.stage.tgtLv("phph")'), 3, 'на круге заряда пульсирует ступень 3');
   g.ev(`Codex.see('ta')`);
-  assert.equal(cur(g), 'Задание выполнено', 'собрал три лептона — свободная игра (урок 193)');
+  assert.equal(cur(g), 'Задание выполнено', 'оба нашлись — свободная игра (урок 193)');
   assert.equal(g.ev('G.stage.chapOf()'), 5.7);
+});
+
+test('глава 2: нашёл одно из двух — через STRONG_T с всё равно дальше', () => {
+  const g = toWall();
+  g.ev(`Codex.run.delete('mu'); Codex.known.delete('mu'); G.stage.handSp.add('ta')`);
+  assert.equal(cur(g), 'Исследовать удары посильнее');
+  assert.match(g.ev('G.stage.steps().find(s => !s.d).h'), /Дальше через \d+ с/);
+  assert.equal(g.ev('G.stage.steps().find(s => !s.d).rx.k'), 2, 'тау есть — пульсирует вторая ступень');
+  const T = g.ev('STRONG_T'); assert.ok(T >= 30 && T <= 40);
+  g.ev('G.stage.t += STRONG_T - 1'); assert.equal(cur(g), 'Исследовать удары посильнее');
+  g.ev('G.stage.t += 1.5'); assert.equal(cur(g), 'Задание выполнено');
 });
 
 test('«Барьер»: растёт в кадре после «Проверки»; лептон рядом летит в него; урон e 1 (по максимуму), μ 3, τ 6; зарастает', () => {
@@ -104,7 +116,7 @@ test('«Барьер»: растёт в кадре после «Проверки
   g.step(60 * 60); assert.equal(g.ev('G.stage.wall.hp'), g.ev('WALL_HP') - scar, 'след ударов не зарос');
 });
 
-test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальше глава «Глюоны»; ушёл из кадра — барьер снова рядом', () => {
+test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальше глава «Предел»; ушёл из кадра — барьер снова рядом', () => {
   const g = toWall(); g.ev(`Codex.see('ta')`);
   g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()');
   // улетел далеко — через пару секунд барьер снова в кадре
@@ -116,7 +128,7 @@ test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальш�
   assert.equal(g.ev('G.stage.wall.st'), 2);
   assert.ok(g.ev('G.stage.kn') - kn >= 15);
   assert.equal(g.ev('G.stage.lvTop()'), 4);
-  assert.equal(cur(g), 'Удар в ⚡⚡⚡⚡: глюон');
+  assert.equal(cur(g), 'Исследовать максимальный удар');
   assert.equal(g.ev('G.stage.chapOf()'), 6);
 });
 
@@ -224,7 +236,7 @@ const toEp = ep => {
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
   g.ev(`(() => { ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 't', 'mu', 'ta'].forEach(k => Codex.see(k)); const S = G.stage;
     S.startEpoch(${ep}); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[${ep}].startT; S.epT = 9;
-    for (const sp of S.need2) S.decSeen.add(sp); Cine.clear(); Spot.clear(); Beat.clear(); })()`);
+    for (const sp of [...S.need2, ...CHAINS.flat()].slice(0, DEC_GOAL + 3)) S.decSeen.add(sp); Cine.clear(); Spot.clear(); Beat.clear(); })()`);
   g.step(1);
   return g;
 };

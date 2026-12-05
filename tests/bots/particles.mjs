@@ -158,6 +158,9 @@ globalThis.__bot_particles = (maxSec = 3600) => {
   const makeAndSnap = sp => {
     const o = findSp(sp); if (o && D(o, P) < 8) return snapAt(o);
     const r = sp === 'g' ? { pair: ['ph', 'ph'], k: LV_N } : recipe(sp); if (!r) return catchLight();
+    // глюонов в мире не хватает (закон глюонов не обязателен, урок 242) — родить глюон ударом по фотонам
+    const ng = S.p.filter(o => o.sp === 'g' && live(o) && !o.calm).length, needG = r.pair.filter(x => x === 'g').length;
+    if (needG && ng < needG && !(S.focus && S.focus.cap.some(o => o.sp === 'g'))) return collide('ph', 'ph', LV_N);
     collide(r.pair[0], r.pair[1], r.k);
   };
   // взять полем частицу и её античастицу (после Хиггса у них масса); z — отпустить в золотой полосе (Z), иначе — подержать и отпустить
@@ -207,16 +210,14 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       if (/^Соединить два фотона/.test(t)) return collide('ph', 'ph', 1);
       if (/^Снять электрон/.test(t)) { const o = findSp('e'); return o ? snapAt(o) : catchLight(); }
       if (/^Электрон исчез/.test(t)) { const o = findSp('e'); return o ? snapAt(o) : collide('ph', 'ph', 1); }
-      if (/^Удар в .*мюон/.test(t)) return makeAndSnap('mu');
-      if (/^Удар в .*тау/.test(t)) return makeAndSnap('ta');
+      if (/^Исследовать удары посильнее/.test(t)) return !(S.handSp.has('mu') || Codex.has('mu')) ? makeAndSnap('mu') : !(S.handSp.has('ta') || Codex.has('ta')) ? makeAndSnap('ta') : catchLight();
       if (st.k === 'Барьер') return barrier();
-      if (/: глюон$/.test(t)) return makeAndSnap('g');
-      if (/^Сформировать закон глюонов/.test(t)) return catchLight();
-      if (st.k === 'Белое') return S.wh.st === 1 ? white() : catchLight();
-      if (st.items && st.rx !== undefined || /Генерация|первое поколение/.test(t)) { const sp = S.need0.find(sp => !Codex.has(sp)); return sp ? makeAndSnap(sp) : catchLight(); }
+      if (/^Исследовать максимальный удар/.test(t)) return makeAndSnap('g');
+            if (st.k === 'Белое') return S.wh.st === 1 ? white() : catchLight();
+      if (st.items && st.rx !== undefined || /Генерация|первое поколение|^Исследовать удары глюонов/.test(t)) { const sp = S.need0.find(sp => !Codex.has(sp)); return sp ? makeAndSnap(sp) : catchLight(); }
     }
     if (S.ep === 1) {
-      if (/бозон Хиггса/.test(t)) return makeAndSnap('H');
+      if (/бозон Хиггса|максимальный удар глюонов/.test(t)) return makeAndSnap('H');
       if (/^Удержать вещество/.test(t)) return matter(o => o.sp === 'e', false);
       if (/новая частица Z/.test(t)) { const o = findSp('Z'); if (o && D(o, P) < 6) return snapAt(o); return matter(o => SM[o.sp].kind === 'lepton', true); }
       if (st.k === 'Фронт') return S.frt.st === 1 ? matter(o => o.frz, false) : catchLight();
@@ -224,9 +225,9 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     if (S.ep === 3) return ep4(st);
     if (S.ep === 2) {
       if (st.k === 'Каскад') { const v = vtx(() => true); if (v) return snapAt(v); const o = near(S.p.filter(o => o.csL && !o.dead)); return o ? lead(o, .3) : catchLight(); }
-      const sp = S.need2.find(sp => !S.decSeen.has(sp));
+      const sp = S.decNext(); // разные распады, любые (урок 242)
       if (sp) {
-        const v = vtx(tr => tr.parent === sp); if (v) return snapAt(v);
+        const v = vtx(tr => !S.decSeen.has(tr.parent)); if (v) return snapAt(v); // любой новый распад в счёт
         const o = findSp(sp); if (o && D(o, P) < 10) return lead(o, .2);
         const pre = genOpen(sp) ? null : genNeed(sp)[0];
         if (pre) return makeAndSnap(pre);

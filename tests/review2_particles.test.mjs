@@ -42,7 +42,7 @@ test('№7c эпоха 3: у шагов нет плашки «для задан�
   const g = field();
   g.ev(`(() => { ['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 'mu', 'ta'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); }); const S = G.stage; S.rs.coll = 1;
     S.startEpoch(2); S.hig = 1; S.T = 40; S.need2 = ['c', 'mu', 'b']; S.hot = []; Cine.clear(); Cine.tick(99); })()`);
-  assert.equal(g.ev('JSON.stringify(G.stage.steps().map(s => s.res))'), '[null,null,null,null]'); // четвёртый — финал «Каскад» (урок 99)
+  assert.equal(g.ev('JSON.stringify(G.stage.steps().map(s => s.res))'), '[null,null]'); // разные распады одним шагом (урок 242), второй — финал «Каскад» (урок 99)
   assert.equal(g.ev('G.stage.taskRes()'), null);
   assert.ok(g.ev(`G.stage.steps()[0].h.includes('закон')`), 'закон по-прежнему назван как вариант');
   // t создан, но остыло: удару не хватает — горячая точка родит его и без закона, поэтому плашки нет и тут
@@ -98,7 +98,7 @@ test('№11 эпоха 4: цель выполнена — бонус есть; �
   assert.ok(r.t < 30, `выполнил — догорает быстро: ${r.t.toFixed(1)} с`);
   assert.equal(g.ev('HIG_T'), 3);
   const g2 = field();
-  g2.ev(`(() => { const S = G.stage; S.startEpoch(1); S.T = EPOCHS[1].startT; })()`);
+  g2.ev(`(() => { const S = G.stage; S.startEpoch(1); S.T = EPOCHS[1].startT; Codex.see('H'); Cine.clear(); })()`); // застывает, когда снят бозон Хиггса (урок 242)
   g2.step(60 * 3 + 2);
   assert.equal(g2.ev('G.stage.hig'), 1, 'поле застыло за 3 с');
 });

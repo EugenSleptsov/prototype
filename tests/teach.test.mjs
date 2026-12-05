@@ -63,7 +63,7 @@ test('стоп-кадр новой частицы: что родилось и о
   const g = lit();
   // урок 97: после электрона шаг ждёт мюон (глава 2); удар в полную силу — уже после барьера (lit его пробивает)
   g.ev(`G.stage.pairs = 1; Codex.see('e'); Known.add('spot:Горячий источник'); Known.add('spot:Удар стоит энергии'); Known.add('done:light'); Spot.clear()`);
-  assert.equal(g.ev('G.stage.steps().find(s => !s.d).sp'), 'mu', 'шаг ждёт мюон');
+  assert.equal(g.ev('G.stage.steps().find(s => !s.d).t'), 'Исследовать удары посильнее', 'шаг ждёт мюон или тау (урок 242)');
   const r = g.ev(`__hit('ph', 'ph', LV_N)`);
   assert.ok(r.born.includes('g'), `родилось: ${r.born}`);
   assert.equal(g.ev('Spot.on'), true);
@@ -79,11 +79,14 @@ test('шаг «Соединить два фотона: электрон» — с
   assert.notEqual(g.ev('G.stage.steps().find(s => !s.d).t'), 'Соединить два фотона: электрон');
 });
 
-test('мюон: на круге заряда ступень шага пульсирует (tgtLv), у фотонов — 2', () => {
+test('удары посильнее: на круге заряда пульсирует ступень, которую ещё не пробовал (tgtLv), у фотонов — 2, потом 3', () => {
   const g = lit();
   g.ev(`(() => { const S = G.stage; S.pairs = 1; Codex.see('e'); Codex.see('g'); S.handSp.add('e'); })()`);
-  assert.equal(g.ev('G.stage.steps().find(s => !s.d).t'), 'Удар в ⚡⚡: мюон');
+  assert.equal(g.ev('G.stage.steps().find(s => !s.d).t'), 'Исследовать удары посильнее');
   assert.equal(g.ev(`G.stage.tgtLv('phph')`), 2);
+  g.ev(`G.stage.handSp.add('mu')`);
+  assert.equal(g.ev(`G.stage.tgtLv('phph')`), 3, 'мюон есть — пульсирует третья ступень');
+  g.ev(`G.stage.handSp.delete('mu')`);
   assert.equal(g.ev(`G.stage.tgtLv('gg')`), 0, 'другая пара — без метки');
 });
 

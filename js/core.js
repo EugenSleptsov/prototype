@@ -957,7 +957,7 @@ const colOf = s => QCOL['кзс'.indexOf(s[0].toLowerCase())];
 const symHtml = t => symText(t).replace(new RegExp(COLW, 'gi'), s => `<b style="color:${rgb(colOf(s))}">${s}</b>`).replace(/ \[([^\]]+)\]/g, (m, s) => SYM_K[s] ? `&nbsp;<span class="cs ${SYM_K[s]}">${s}</span>` : m);
 /** строка с метками [μ]: метка — плашкой @param {string} t @param {number} x @param {number} y @param {number} px @param {RGB} c @param {number} a @param {number | string} w @param {'left' | 'center'} [al] */
 function labelR(t, x, y, px, c, a, w, al = 'center') {
-  const P0 = t.split(/(\[[^\]\s]+\])/).flatMap(s => s.split(COLW)).flatMap(s => s.split(/(⚡)/)).filter(s => s); if (P0.length < 2) return al === 'left' ? labelL(t, x, y, px, c, a, Number(w)) : label(t, x, y, px, c, a, Number(w));
+  const P0 = t.split(/(\[[^\]\s]+\])/).flatMap(s => s.split(COLW)).flatMap(s => s.split(/(⚡)/)).filter(s => s); if (P0.length < 2 && !/^(\[[^\]\s]+\]|⚡)$/.test(t)) return al === 'left' ? labelL(t, x, y, px, c, a, Number(w)) : label(t, x, y, px, c, a, Number(w));
   ctx.font = `${w} ${px}px system-ui,sans-serif`;
   const tk = P0.map(s => { const z = s === '⚡', k = /^\[(.+)\]$/.exec(s), s1 = k && SYM_K[k[1]] ? k[1] : ''; return { s: s1 || s, k: s1 ? SYM_K[s1] : '', z, q: !s1 && COLW.test(s), w: z ? px * .8 : ctx.measureText(s1 || s).width + (s1 ? 10 : 0) }; });
   let cx = al === 'left' ? x : x - tk.reduce((n, p) => n + p.w, 0) / 2;
@@ -979,7 +979,9 @@ function zapIcon(x, y, px, a) {
 function wrapText(t, px, weight, maxW) {
   ctx.font = `${weight} ${px}px system-ui,sans-serif`;
   const out = []; let line = '';
-  for (const w of t.split(' ')) {
+  // метка частицы [g] держится за своё слово: одна на строке, она рисовалась текстом «[g]» (автор 05.12, урок 242)
+  const W = t.split(' ').reduce((/** @type {string[]} */ a, w) => { if (a.length && /^\[[^\]\s]+\]/.test(w)) a[a.length - 1] += ' ' + w; else a.push(w); return a; }, []);
+  for (const w of W) {
     const s = line ? line + ' ' + w : w;
     if (line && ctx.measureText(s).width > maxW) { out.push(line); line = w; } else line = s;
   }

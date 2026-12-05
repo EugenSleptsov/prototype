@@ -32,7 +32,9 @@ const Codex = {
     // открылось следующее поколение — сказать на той же карточке, кто теперь может родиться
     const nx = Object.keys(GEN_PREV).filter(sp => GEN_PREV[sp].includes(k) && !this.run.has(sp) && genOpen(sp));
     const then = G.stage && G.stage.seeNext ? G.stage.seeNext(k) : ''; // уровень подсказывает, что дальше
-    showCard(k, first, nx.length ? `Открыто ${GEN_N[SM[nx[0]].gen]} поколение: можно генерировать ${nx.map(sp => SM[sp].sym).join(' и ')}` : then || '', rx);
+    // не встречал ни разу — не называть: что родится, игрок узнаёт сам (автор 05.12, урок 242)
+    const nxT = nx.every(sp => this.known.has(sp)) ? `можно генерировать ${nx.map(sp => SM[sp].sym).join(' и ')}` : 'удары посильнее родят новое';
+    showCard(k, first, nx.length ? `Открыто ${GEN_N[SM[nx[0]].gen]} поколение: ${nxT}` : then || '', rx);
 
     return first ? 'new' : 'run';
   },
