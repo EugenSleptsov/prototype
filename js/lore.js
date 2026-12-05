@@ -5,7 +5,7 @@
 // Серия — театр строк поверх игры (урок 205, ниже «Показ»), время стоит. Пролог — один раз за жизнь имени (Known 'lore:prolog') перед пустотой «Частиц»;
 // серия итога — в advance() и endGame() (main.js) до перехода; повтор — меню → «История Вселенной».
 
-/** @typedef {{ k: string, t: string, p: string | ((d: any) => string) }} LoreFrame */
+/** @typedef {{ k: string, t: string, p: string | ((d: any) => string), fx?: string, np?: { p: number, n: number } | null }} LoreFrame */
 /** n и слово по-русски: loreN(3, ['кварк', 'кварка', 'кварков']) → «3 кварка» @param {number} n @param {string[]} f */
 const loreN = (n, f) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? f[0] : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? f[1] : f[2]}`;
 /** значение или запасное, если уровень устроен иначе (или его поле сменили) @param {() => any} fn @param {any} dflt */
@@ -40,7 +40,7 @@ const LORE_END = {
   ],
   quarks: [
     { k: LK.what, t: 'Кварки заперты', p: 'Кварковый суп застыл.\nКаждый кварк заперт в протоне или нейтроне. Пионы распались почти сразу.' },
-    { k: LK.you, t: 'Твой вклад', p: d => {
+    { k: LK.you, t: 'Твой вклад', fx: 'np', p: d => { // фон: твои протоны и нейтроны двумя кучками (автор 05.12)
       const np = loreGet(() => d.st.np(), null); if (!np) return loreFail(d).trim();
       const own = loreGet(() => d.st.st.own, 0);
       return `Ты собрал ${loreN(np.p, ['протон', 'протона', 'протонов'])} и ${loreN(np.n, ['нейтрон', 'нейтрона', 'нейтронов'])}.` +
@@ -115,11 +115,23 @@ const LORE_END = {
 const LORE_LN = 44, LORE_IN = .9, LORE_CPS = 22, LORE_MIN = 1.3, LORE_MAX = 3.5, LORE_READ = 15, LORE_HOLD = 2.2, LORE_OUT = 1.1, LORE_FADE = .9;
 // фон кадра пролога — по заголовку; кадры итога — по подписи
 /** @type {Record<string, string>} */
-const LORE_FX = { 'До начала': 'void', 'Дрожь': 'quiver', 'Инфляция': 'inflate', 'Разогрев': 'warm', 'Первая микросекунда': 'decay', 'Вещество победило': 'battle', [LK.you]: 'you', [LK.next]: 'next' };
+const LORE_FX = { 'До начала': 'void', 'Дрожь': 'quiver', 'Инфляция': 'inflate', 'Разогрев': 'warm', 'Первая микросекунда': 'decay', 'Вещество победило': 'battle',
+  'Кварки заперты': 'confine', 'Дальше: Ядра': 'fuse', 'Почему надо спешить': 'ndecay', [LK.you]: 'you', [LK.next]: 'next' };
 // «Частицы», что случилось (автор 05.12, урок 243): распады по краям кадра — тяжёлых LORE_DEC_N; бой — LORE_BAT_N пар, перевес вещества LORE_BAT_WIN
 const LORE_DEC_N = 26, LORE_BAT_N = 360, LORE_BAT_WIN = 10;
+// «Адроны», итог (автор 05.12: «итог адрорнов тоже надо какой-то последовательностью анимаций, например распад пионов показать или
+// как кварки все объединились в протоны и нейтроны»): «Кварки заперты» — LORE_CF_N троек кварков сходятся в протоны и нейтроны,
+// LORE_CF_PI пионов распадаются; «Твой вклад» (fx кадра 'np') — протоны и нейтроны игрока двумя кучками, рисуется не больше
+// LORE_NP_MAX в кучке, без данных — LORE_NP_P и LORE_NP_N; «Дальше: Ядра» — пара p⁺ n⁰ слипается и ещё LORE_FUSE_N пар по
+// краям, свет LORE_FUSE_G штрихов гаснет; «Почему надо спешить» — LORE_ND_N нейтронов по краям распадаются по одному
+const LORE_CF_N = 16, LORE_CF_PI = 8, LORE_NP_MAX = 90, LORE_NP_P = 6, LORE_NP_N = 2, LORE_FUSE_N = 4, LORE_FUSE_G = 26, LORE_ND_N = 9;
+// цвета кварков (красный, зелёный, синий) и белых частиц — как в «Адронах» (QCOL, NP_C)
+/** @type {RGB[]} */
+const LORE_QC = [[255, 60, 90], [70, 235, 120], [80, 140, 255]];
+/** @type {Record<string, RGB>} */
+const LORE_NPC = { p: [255, 125, 105], n: [180, 190, 215] };
 
-/** @typedef {{ k: string, t: string, ln: string[], fx: string, at: number[], all: number, end: number }} LoreShot */
+/** @typedef {{ k: string, t: string, ln: string[], fx: string, at: number[], all: number, end: number, np?: { p: number, n: number } | null }} LoreShot */
 const Lore = {
   off: false, // тесты (harness: lore = false) — без серий: они держали бы ленты и стоп-кадры остальных тестов
   /** @type {{ head: string, fr: LoreShot[], i: number, t: number, out: number, shown: number, seed: number } | null} */ run: null,
@@ -136,7 +148,8 @@ const Lore = {
     const i = STAGES.indexOf(st), L = LORE_END[st && st.key];
     if (this.off || i < 0 || !L) return;
     const d = { st, h: loreGet(() => heirOf(st), {}), failed: !!st.failed };
-    this.show(`Итог уровня ${i + 1} · ${LADDER[i]}`, L.map(f => ({ k: f.k, t: f.t, p: typeof f.p === 'function' ? loreGet(() => /** @type {Function} */ (f.p)(d), '') : f.p })));
+    const np = typeof st.np === 'function' ? loreGet(() => st.np(), null) : null; // числа игрока для фона кадра 'np' («Адроны»)
+    this.show(`Итог уровня ${i + 1} · ${LADDER[i]}`, L.map(f => ({ k: f.k, t: f.t, fx: f.fx, np, p: typeof f.p === 'function' ? loreGet(() => /** @type {Function} */ (f.p)(d), '') : f.p })));
     Tel.ev('lore', { k: st.key });
   },
   // меню → «История Вселенной»: пролог и «что случилось» каждого пройденного уровня
@@ -159,7 +172,7 @@ const Lore = {
       const ln = /** @type {string} */ (f.p).split('\n').flatMap(l => l.length > LORE_LN ? l.split(/(?<=[.:!?])\s+/) : [l]), at = []; let t = LORE_IN;
       for (const l of ln) { at.push(t); t += Math.max(LORE_MIN, Math.min(LORE_MAX, l.length / LORE_CPS)); }
       const all = at[at.length - 1], read = LORE_IN + ln.join('').length / LORE_READ; // кадр стоит, пока его можно дочитать
-      return { k: f.k, t: f.t, ln, fx: LORE_FX[f.t] || LORE_FX[f.k] || 'drift', at, all, end: Math.max(all + LORE_HOLD, read) };
+      return { k: f.k, t: f.t, ln, fx: f.fx || LORE_FX[f.t] || LORE_FX[f.k] || 'drift', at, all, end: Math.max(all + LORE_HOLD, read), np: f.np };
     });
     this.run = { head: s.head, fr, i: 0, t: 0, out: 0, shown: -1, seed: 1 + this.q.length * 7 + fr.length };
     this.dom();
@@ -228,6 +241,29 @@ const Lore = {
       const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
       c.globalAlpha = Math.max(0, Math.min(1, a)) * fade; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
     };
+    // помощники фона «Адронов» (автор 05.12): под строками тише; место в полосе у края (сверху, снизу, слева, справа); кварк
+    // формой и цветом «Адронов» (quark из util.js рисует на ctx игры: на миг подставляем свой холст); подпись; белая частица
+    const hush = (/** @type {number} */ x, /** @type {number} */ y) => Math.abs(x - cx) < W * .34 && Math.abs(y - H * .42) < H * .17 ? .3 : 1;
+    const edge = (/** @type {number} */ side, /** @type {number} */ u0, /** @type {number} */ r1) => [
+      side < .6 ? u0 * W : side < .8 ? W * (.03 + .14 * r1) : W * (.83 + .14 * r1),
+      side < .3 ? H * (.04 + .14 * r1) : side < .6 ? H * (.8 + .16 * r1) : u0 * H];
+    const qk = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {RGB} */ col, /** @type {string} */ fl, /** @type {boolean} */ anti, /** @type {number} */ a) => {
+      if (!(a > 0)) return;
+      const g0 = ctx; ctx = c; c.globalAlpha = fade;
+      try { quark(x, y, r, col, fl, anti, Math.min(1, a)); } finally { ctx = g0; }
+    };
+    const say = (/** @type {string} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ px, /** @type {string} */ col, /** @type {number} */ a) => {
+      if (!(a > 0)) return;
+      c.globalAlpha = Math.min(1, a) * fade; c.fillStyle = col; c.font = `700 ${px}px system-ui,sans-serif`; c.textAlign = 'center'; c.fillText(s, x, y);
+    };
+    // протон или нейтрон, как в «Адронах»: светлое ядро, кольцо своего цвета, внутри три кварка трёх цветов (u u d или u d d)
+    const had = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {string} */ kind, /** @type {number} */ a, /** @type {number} */ rot) => {
+      if (!(a > 0) || !(r > 0)) return;
+      const cs = `rgb(${LORE_NPC[kind]})`, fl = kind === 'p' ? 'uud' : 'udd';
+      glow(x, y, r * 2, cs, .3 * a); dot(x, y, r * .8, '#eef2ff', .5 * a);
+      c.globalAlpha = Math.min(1, a) * fade; c.strokeStyle = cs; c.lineWidth = Math.max(1, r * .16); c.beginPath(); c.arc(x, y, r, 0, 6.283); c.stroke();
+      if (r >= 6) for (let j = 0; j < 3; j++) { const b = rot + j * 2.094; qk(x + Math.cos(b) * r * .45, y + Math.sin(b) * r * .45, r * .17, mixc(LORE_QC[j], [255, 255, 255], .55), fl[j], false, a); }
+    };
     if (F.fx === 'quiver') for (let i = 0; i < 220; i++) { const x = rnd() * W, y = rnd() * H, ph = rnd() * 9, q = Math.sin(t * (6 + ph) + ph); dot(x + q * 1.5, y + Math.cos(t * 7 + ph) * 1.5, .8 + rnd(), '#9fb4ff', smooth(0, 2, t) * (.15 + .35 * Math.max(0, q))); }
     else if (F.fx === 'inflate') {
       const k = Math.pow(Math.min(t, 6) / 6, 2.2); // точки разлетаются от середины всё быстрее
@@ -295,6 +331,108 @@ const Lore = {
       }
       c.globalAlpha = .85 * fade; c.fillStyle = '#c8d2f0'; c.font = '600 14px system-ui,sans-serif'; c.textAlign = 'center';
       c.fillText(`вещество ${m}   ·   антивещество ${an}`, cx, H - Math.max(28, H * .06));
+    } else if (F.fx === 'confine') {
+      // «Кварки заперты» (автор 05.12): суп остывает; кварки трёх цветов мечутся, потом сходятся тройками разных цветов, вспышка,
+      // и тройка уже белая: протон p⁺ или нейтрон n⁰ с подписью. LORE_CF_PI пар кварк + антикварк (пионы) слипаются, вспыхивают и
+      // распадаются на две лёгких со следом. Все случайные числа частицы — сразу и в одном порядке (ряд пересевается каждый кадр)
+      const end = Math.max(3, F.end * .8), T1 = end * .3, sz = Math.max(4, Math.min(7, M * .005)), R = sz * 2.3, show = smooth(0, 1, t);
+      glow(cx, cy, M * .7, 'rgba(255,110,130,.45)', .5 * (1 - smooth(0, end * .7, t))); // суп остывает
+      const roam = (/** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ ph, /** @type {number} */ sp) =>
+        [sx + Math.sin(t * sp + ph) * 30 + Math.sin(t * sp * 2.7 + ph * 2) * 10, sy + Math.cos(t * sp * .8 + ph) * 30 + Math.cos(t * sp * 3.1 + ph) * 10]; // мечется
+      for (let i = 0; i < LORE_CF_N; i++) {
+        const side = rnd(), u0 = rnd(), r1 = rnd(), kind = rnd() < .55 ? 'p' : 'n', ti = T1 + (end - T1) * (.1 + .8 * rnd()), rot = rnd() * 6.283 + t * .8;
+        const [hx, hy] = edge(side, u0, r1), fl = kind === 'p' ? 'uud' : 'udd', born = smooth(ti, ti + .3, t), go = smooth(Math.max(.3, ti - 1.6), ti, t);
+        for (let j = 0; j < 3; j++) { // кварк j — цвет j: в тройке все три цвета, вместе белые
+          const [wx, wy] = roam(rnd() * W, rnd() * H, rnd() * 6.283, 1.6 + rnd() * 2.2), b = rot + j * 2.094;
+          const x = wx + (hx + Math.cos(b) * R * .45 - wx) * go, y = wy + (hy + Math.sin(b) * R * .45 - wy) * go;
+          qk(x, y, sz * (1 - .6 * go), LORE_QC[j], fl[j], false, .95 * show * (1 - born) * hush(x, y));
+        }
+        if (t >= ti) {
+          const h = hush(hx, hy);
+          if (t < ti + .6) glow(hx, hy, R * (1.5 + 4 * (t - ti)), '#ffffff', .85 * (1 - (t - ti) / .6) * h); // вспышка: тройка стала белой
+          had(hx, hy, R, kind, born * h, rot);
+          say(kind === 'p' ? 'p⁺' : 'n⁰', hx, hy - R - 6, 12, `rgb(${LORE_NPC[kind]})`, .9 * born * h);
+        }
+      }
+      for (let i = 0; i < LORE_CF_PI; i++) { // пион: кварк и антикварк (полый, того же цвета) сходятся в пару, вспышка, распад со следом
+        const side = rnd(), u0 = rnd(), r1 = rnd(), col = LORE_QC[Math.floor(rnd() * 3)], up = rnd() < .5, ti = T1 * .6 + (end - T1 * .6) * rnd(), a0 = rnd() * 6.283, d0 = rnd();
+        const [wx, wy] = roam(rnd() * W, rnd() * H, rnd() * 6.283, 1.6 + rnd() * 2.2), [vx, vy] = roam(rnd() * W, rnd() * H, rnd() * 6.283, 1.6 + rnd() * 2.2);
+        const [px, py] = edge(side, u0, r1), h = hush(px, py);
+        if (t < ti) {
+          const go = smooth(Math.max(.2, ti - 1.4), ti - .3, t), b = t * 4 + a0, o = sz * 1.2;
+          const x1 = wx + (px + Math.cos(b) * o - wx) * go, y1 = wy + (py + Math.sin(b) * o - wy) * go, x2 = vx + (px - Math.cos(b) * o - vx) * go, y2 = vy + (py - Math.sin(b) * o - vy) * go;
+          qk(x1, y1, sz * .9, col, up ? 'u' : 'd', false, .9 * show * hush(x1, y1));
+          qk(x2, y2, sz * .9, col, up ? 'd' : 'u', true, .9 * show * hush(x2, y2));
+          if (go >= 1) say(up ? 'π⁺' : 'π⁻', px, py - o - 9, 11, '#c8d2f0', .8 * h);
+        } else { // распад: вспышка вершины, две лёгких разлетаются, след тает дольше них
+          const k = smooth(ti, ti + 1, t), d = k * (45 + 30 * d0), tr = .5 * (1 - smooth(ti + .6, ti + 2.4, t)) * h, pa = (1 - smooth(ti + .8, ti + 1.6, t)) * h;
+          if (t < ti + .3) glow(px, py, 8 + 40 * (t - ti), '#ffffff', .8 * (1 - (t - ti) / .3) * h);
+          for (let j = 0; j < 2; j++) {
+            const b = a0 + j * 3.1416 + .4 * Math.sin(i + j), ex = px + Math.cos(b) * d, ey = py + Math.sin(b) * d;
+            c.globalAlpha = tr * fade; c.strokeStyle = j ? '#dfe8ff' : '#c9a0ff'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(px, py); c.lineTo(ex, ey); c.stroke();
+            dot(ex, ey, 2.2, j ? '#dfe8ff' : '#c9a0ff', pa);
+          }
+        }
+      }
+      for (let i = 0; i < 60; i++) dot(rnd() * W, rnd() * H, .6 + rnd(), '#c8d2f0', .06 + .16 * rnd());
+    } else if (F.fx === 'np') {
+      // «Твой вклад» «Адронов» (автор 05.12): твои протоны и нейтроны слетаются в две кучки, p⁺ и n⁰, по одному; счёт под кучкой
+      // растёт до твоего числа (np() уровня, без данных LORE_NP_P и LORE_NP_N); в кучке рисуется не больше LORE_NP_MAX
+      const np = F.np || { p: LORE_NP_P, n: LORE_NP_N }, end = Math.max(3, F.end * .7), gy = H * .75, Rm = Math.min(W * .15, H * .11), sz = Math.max(4, Math.min(9, M * .007));
+      glow(cx, gy, M * .35, 'rgba(255,210,122,.3)', .5 * smooth(0, 2, t));
+      for (const g of [{ kind: 'p', all: np.p, gx: cx - W * .2 }, { kind: 'n', all: np.n, gx: cx + W * .2 }]) {
+        const all = Math.max(0, Math.round(+g.all || 0)), N = Math.min(all, LORE_NP_MAX), s = N ? Math.min(sz * 2.3, Rm / Math.sqrt(N)) : sz, r = s * .46, cs = `rgb(${LORE_NPC[g.kind]})`;
+        let got = 0;
+        for (let i = 0; i < N; i++) {
+          const a = rnd() * 6.283, far = M * (.55 + .2 * rnd()), ai = 1 + (end - 1) * (N > 1 ? i / (N - 1) : 0), k = smooth(ai - .9, ai, t);
+          if (k <= 0) continue;
+          const sa = i * 2.39996, sr = s * Math.sqrt(i + .5), x0 = g.gx + Math.cos(sa) * sr, y0 = gy + Math.sin(sa) * sr; // место в кучке: подсолнух
+          const sx = g.gx + Math.cos(a) * far, sy = gy + Math.sin(a) * far, e = 1 - (1 - k) * (1 - k), x = sx + (x0 - sx) * e, y = sy + (y0 - sy) * e;
+          if (k >= 1) { got++; if (t < ai + .35) glow(x0, y0, r * 4 + 6, cs, .6 * (1 - (t - ai) / .35)); }
+          had(x, y, r, g.kind, (.3 + .7 * k) * hush(x, y), t * .8 + i);
+        }
+        say(`${g.kind === 'p' ? 'p⁺' : 'n⁰'} ${N ? Math.round(all * got / N) : all}`, g.gx, gy + Rm + 26, 16, cs, .9 * smooth(0, 1, t));
+      }
+    } else if (F.fx === 'fuse') {
+      // «Дальше: Ядра» (автор 05.12): свет (волнистые штрихи) тускнеет; протон и нейтрон сходятся, слипаются со вспышкой и дрожат
+      // вместе, свет их больше не разбивает; ещё LORE_FUSE_N пар поменьше по краям, каждая в своё время
+      const end = Math.max(3, F.end * .75), cool = smooth(0, end * .7, t);
+      for (let i = 0; i < LORE_FUSE_G; i++) {
+        const y = rnd() * H, v = 60 + rnd() * 90, x = ((rnd() * (W + 80) + t * v) % (W + 80)) - 40, ph = rnd() * 6;
+        c.globalAlpha = .35 * (1 - .7 * cool) * hush(x, y) * fade; c.strokeStyle = '#ffe9a8'; c.lineWidth = 1.2; c.beginPath();
+        for (let j = 0; j <= 8; j++) { const xx = x - j * 3, yy = y + Math.sin(j * 1.3 + ph + t * 8) * 3; if (j) c.lineTo(xx, yy); else c.moveTo(xx, yy); }
+        c.stroke();
+      }
+      const pair = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ tc, /** @type {number} */ d0, /** @type {boolean} */ lab) => {
+        const k = smooth(.3, tc, t), gap = d0 + (r * .75 - d0) * k, stuck = t >= tc, wob = stuck ? Math.sin(t * 5) * r * .06 : 0, h = hush(x, y);
+        if (stuck) { glow(x, y, r * 3, 'rgba(255,210,122,.8)', .35 * h); if (t < tc + .6) glow(x, y, r * (2 + 5 * (t - tc)), '#ffffff', .9 * (1 - (t - tc) / .6) * h); }
+        had(x - gap + wob, y, r, 'p', h, t * .8); had(x + gap - wob, y, r, 'n', h, -t * .8);
+        if (lab) { say('p⁺', x - gap, y - r - 8, 13, `rgb(${LORE_NPC.p})`, .9 * h); say('n⁰', x + gap, y - r - 8, 13, `rgb(${LORE_NPC.n})`, .9 * h); }
+      };
+      pair(cx, H * .76, Math.max(10, Math.min(20, M * .016)), end * .55, W * .3, true);
+      for (let i = 0; i < LORE_FUSE_N; i++) { // по краям: сверху, слева, справа (полосу снизу держит главная пара)
+        const side = rnd(), u0 = rnd(), r1 = rnd(), tc = end * (.35 + .55 * rnd()), d0 = 40 + 30 * rnd(), [x, y] = edge(side < .5 ? side * .6 : .6 + (side - .5) * .8, u0, r1);
+        pair(x, y, Math.max(6, M * .007), tc, d0, false);
+      }
+    } else if (F.fx === 'ndecay') {
+      // «Почему надо спешить» (автор 05.12): LORE_ND_N нейтронов по краям; каждый в своё время дрожит, вспыхивает и становится
+      // протоном, электрон e⁻ улетает голубой точкой со следом, антинейтрино полым колечком, след пунктиром
+      const end = Math.max(3, F.end * .85), show = smooth(0, 1, t), r = Math.max(8, Math.min(14, M * .011));
+      for (let i = 0; i < LORE_ND_N; i++) {
+        const side = rnd(), u0 = rnd(), r1 = rnd(), td = 1 + (end - 1) * rnd(), a0 = rnd() * 6.283, da = 2 + rnd() * 1.2, rot = rnd() * 6.283 + t * .8;
+        const [x, y] = edge(side, u0, r1), h = hush(x, y) * show, gone = t >= td, sh = smooth(td - 1.5, td, t), q = gone ? 0 : Math.sin(t * (12 + 20 * sh) + i) * 1.5 * sh;
+        if (gone) {
+          const d = smooth(td, td + 1.2, t) * 70, tr = .5 * (1 - smooth(td + 1, td + 3, t)) * h, pa = (1 - smooth(td + 1, td + 2, t)) * h;
+          if (t < td + .5) glow(x, y, r * (2 + 5 * (t - td)), '#ffffff', .9 * (1 - (t - td) / .5) * h);
+          const ex = x + Math.cos(a0) * d, ey = y + Math.sin(a0) * d, vx = x + Math.cos(a0 + da) * d * 1.3, vy = y + Math.sin(a0 + da) * d * 1.3;
+          c.globalAlpha = tr * fade; c.strokeStyle = '#8fd0ff'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+          c.setLineDash([3, 4]); c.strokeStyle = '#c9a0ff'; c.beginPath(); c.moveTo(x, y); c.lineTo(vx, vy); c.stroke(); c.setLineDash([]);
+          dot(ex, ey, 2.6, '#8fd0ff', pa); say('e⁻', ex, ey - 7, 11, '#8fd0ff', .8 * pa);
+          c.globalAlpha = Math.max(0, pa) * fade; c.beginPath(); c.arc(vx, vy, 2.4, 0, 6.283); c.stroke();
+        }
+        had(x + q, y, r, gone ? 'p' : 'n', h, rot);
+        say(gone ? 'p⁺' : 'n⁰', x, y - r - 7, 12, `rgb(${LORE_NPC[gone ? 'p' : 'n']})`, .85 * h);
+      }
     } else if (F.fx !== 'void') for (let i = 0; i < 120; i++) dot((rnd() * W + t * (4 + rnd() * 8)) % W, rnd() * H, .6 + rnd(), '#c8d2f0', .1 + .3 * rnd()); // drift — медленные звёзды
     c.globalAlpha = 1;
   },

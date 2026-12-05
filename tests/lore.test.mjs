@@ -99,3 +99,29 @@ test('«Частицы», что случилось (урок 243): фон ка�
   g.ev(`Lore.show('Частицы', LORE_END.particles.slice(0, 2))`);
   assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Lore.run.fr.map(f => f.fx))')), ['decay', 'battle']);
 });
+
+test('«Адроны», итог: свои фоны кадров (кварки сходятся в p⁺ n⁰, твои кучки, слипание, распад нейтрона); отрисовка не бросает и не крадёт ctx игры', () => {
+  const g = loadGame({ lore: true });
+  g.ev(`Known.add('lore:prolog'); { const st = STAGES.find(s => s.key === 'quarks'); st.np = () => ({ p: 21, n: 4 }); Lore.end(st); }`);
+  assert.equal(g.ev('Lore.run.head'), 'Итог уровня 2 · Адроны');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Lore.run.fr.map(f => f.fx))')), ['confine', 'np', 'fuse', 'ndecay']);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Lore.run.fr[1].np)')), { p: 21, n: 4 }, 'кучки — из того же np(), что текст кадра');
+  // холст театра: подписи собираем, ctx игры после кадра — прежний (quark рисует на ctx: подставляем на миг)
+  g.ev(`globalThis.__txt = []; { const cv = Lore.el().querySelector('canvas'), k = cv.getContext('2d'); k.fillText = s => __txt.push(String(s)); cv.getContext = () => k; globalThis.__k = k; }`);
+  for (let i = 0; i < 4; i++) for (const t of [0, .4, 1.5, 3, 5, 8, 12, 30]) {
+    g.ev(`__txt.length = 0; Lore.run.i = ${i}; Lore.run.t = ${t}; Lore.draw()`);
+    assert.equal(g.ev('ctx === __k'), false, `кадр ${i}, t ${t}: ctx игры вернулся`);
+    if (t === 30) {
+      const txt = JSON.parse(g.ev('JSON.stringify(__txt)'));
+      if (i === 0) assert.ok(txt.includes('p⁺') && txt.includes('n⁰'), `тройки стали протонами и нейтронами: ${txt}`);
+      if (i === 1) assert.ok(txt.includes('p⁺ 21') && txt.includes('n⁰ 4'), `счёт кучек: ${txt}`);
+      if (i === 3) assert.ok(!txt.includes('n⁰'), `нейтроны распались: ${txt}`);
+    }
+  }
+  // без данных уровня — небольшие кучки по умолчанию
+  g.ev(`Lore.run.fr[1].np = null; __txt.length = 0; Lore.run.i = 1; Lore.run.t = 30; Lore.draw()`);
+  assert.ok(g.ev(`__txt.includes('p⁺ ' + LORE_NP_P) && __txt.includes('n⁰ ' + LORE_NP_N)`));
+  // пионы в середине кадра успевают распасться: к t 30 подписей π нет, раньше были
+  g.ev(`__txt.length = 0; Lore.run.i = 0; Lore.run.t = 30; Lore.draw()`);
+  assert.ok(!g.ev(`__txt.some(s => s.startsWith('π'))`));
+});
