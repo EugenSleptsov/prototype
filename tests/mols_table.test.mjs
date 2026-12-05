@@ -166,3 +166,12 @@ test('мышь: зажать атом, отпустить на другом — 
   assert.equal(JSON.parse(v2)[0], 'связь H–N → ·NH');
   assert.ok(g.ev(`fk('·NH') >= 0`));
 });
+
+test('стол прямо над лавкой: ниже середины, низ у места лавки, с лавкой и без неё — на одном месте (урок 236)', () => {
+  const g = table();
+  run(g, 30);
+  const r = JSON.parse(g.ev(`JSON.stringify((() => { const a = Table.geo(), y0 = a.y; Table.chap = 3; Table.found.push('H₂O'); Table.renderShop(byId('shop')); const b = Table.geo(); return { y0, y1: b.y, bot: a.y + a.h, H: G.H, place: G.H - TB_SHOP_H }; })())`));
+  assert.ok(r.y0 > r.H / 2 - 200 && r.bot > r.H / 2, `стол ниже середины: низ ${r.bot} из ${r.H}`);
+  assert.ok(r.place - r.bot <= 60 && r.place - r.bot >= 0, `низ стола у места лавки: ${r.bot} и ${r.place}`);
+  assert.equal(r.y1, r.y0, 'лавка появилась — стол не прыгнул');
+});

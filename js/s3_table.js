@@ -21,6 +21,8 @@ const TB_HEAVY = /** @type {[string, number][]} */ ([['C', 2], ['N', 1], ['O', 2
 // ввод: дальше TB_DRAG px — перетаскивание, а не клик; задержать палец на связи TB_LP с — разорвать (сенсор);
 // сваренное законом плывёт к котлу со скоростью TB_POT_V
 const TB_DRAG = 8, TB_LP = .5, TB_POT_V = 40;
+// место под лавкой от низа экрана, px: стол встаёт над ним и не прыгает, когда лавка появляется
+const TB_SHOP_H = 100;
 // главы (как у уровней 1–4: похвала, BEAT_T, лента «Глава M из K»), без проверок (ответ автора 05.12)
 const TB_CHN = 4;
 /** @type {Record<number, { n: string, line: string }>} */
@@ -396,8 +398,9 @@ const Table = {
     const narrow = G.W < 700, cols = narrow ? 4 : 6, rows = TB_SLOTS / cols, gap = 8, rail = narrow && isTouch() ? 80 : 0;
     const cw = narrow ? Math.min(86, (G.W - 32 - rail - (cols - 1) * gap) / cols) : 96, ch = Math.round(cw * .9);
     const w = cols * cw + (cols - 1) * gap, h = rows * ch + (rows - 1) * gap, potW = narrow ? w : 150, potH = narrow ? 64 : h;
-    const top = Math.max((G.taskY || 160) + 34, G.H * .26), botY = Math.min(aboveShop(), G.H - 70) - 34;
-    const full = h + (narrow ? potH + 40 : 26), y = clamp((top + botY - full) / 2, top, Math.max(top, botY - full));
+    // стол стоит прямо над лавкой (автор 05.12): низ — по месту лавки, даже пока её нет (стол не прыгает, когда она появится)
+    const top = Math.max((G.taskY || 160) + 34, G.H * .2), botY = G.H - TB_SHOP_H - 30;
+    const full = h + (narrow ? potH + 40 : 26), y = Math.max(top, botY - full);
     const x = narrow ? Math.max(16, (G.W - rail - w) / 2) : (G.W - w - potW - 18) / 2;
     const pot = narrow ? [x, y + h + 34, potW, potH] : [x + w + 18, y, potW, potH];
     return { x, y, w, h, cw, ch, gap, cols, pot, narrow };
@@ -691,6 +694,7 @@ const Table = {
     ctx.fillStyle = rgb([10, 16, 30], .72 * a); ctx.beginPath(); ctx.roundRect(g.x - 10, g.y - 22, g.w + 20, g.h + 32, 14); ctx.fill();
     ctx.strokeStyle = rgb([150, 205, 255], .25 * a); ctx.lineWidth = 1; ctx.stroke();
     labelL(`стол · ${this.slots.filter(Boolean).length} из ${TB_SLOTS}`, g.x, g.y - 11, 12, [170, 190, 220], .8 * a, 700);
+    if (!G.prev && this.res.size) labelL(`законы: работают ${this.lawsOn().length} из ${TB_LAWS}`, g.x + g.w, g.y - 11, 12, [170, 205, 255], .85 * a, 700, 'right');
     for (let s = 0; s < TB_SLOTS; s++) {
       const c = /** @type {number[]} */ (this.cardAt(s)), S = this.slots[s], hov = this.hov && this.hov.s === s;
       ctx.fillStyle = rgb([255, 255, 255], (S ? .06 : .025) * a); ctx.beginPath(); ctx.roundRect(c[0], c[1], g.cw, g.ch, 9); ctx.fill();
@@ -740,7 +744,6 @@ const Table = {
     const end = this.doneAt !== null;
     hudClock(al, (end ? '✓ ' : '') + fmtClock(this.doneAt ?? this.clock), end ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
     if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, this.chap)} ИЗ ${TB_CHN}`, this.steps(), this.stars, 'Первичный бульон готов');
-    if (!G.prev && this.res.size) label(`законы: работают ${this.lawsOn().length} из ${TB_LAWS}`, G.W / 2, Math.min(aboveShop(), G.H - 70) - 12, 13, [170, 205, 255], .85 * al, 700);
     hudBanner(this.banner, 'УРОВЕНЬ 6 · миллиард лет после Большого взрыва', 'Молекулы', 'стол элементов: сцепляй атомы в молекулы', al, 'атомы → молекулы → первые кирпичики жизни');
     ctx.globalAlpha = 1;
   },
