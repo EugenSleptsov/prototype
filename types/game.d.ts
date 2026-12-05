@@ -352,5 +352,5 @@ interface ExamSpec { k: string; n: string; lb: string; T: number | null; left?: 
   start?: (R: ExamRun) => void; tick?: (dt: number, R: ExamRun) => void; over?: (R: ExamRun) => boolean;
   hud: (R: ExamRun) => string[]; sum: (R: ExamRun, pay: number) => string; pay?: (R: ExamRun) => number; hold?: boolean }
 /** Уровень с проверками глав: какая глава — проверка, текущая глава и состояние потока (core.js Exam) */
-interface ExamStage { chap: number; exCh: number; exT: number; exRun?: ExamRun | null; exRes?: Record<string, number>;
+interface ExamStage { chap: number; exCh: number; exT: number; exPreAt?: number; exRun?: ExamRun | null; exRes?: Record<string, number>;
   exShow?: (() => void) | null; examCh(ch: number): boolean; kn?: number; cheated?: boolean }

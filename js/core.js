@@ -658,37 +658,55 @@ const Beat = {
 // Автор 04.12: «перед проверкой надо дать игроку полетать, поиграть, пощёлкать, затем ненавязчивый отсчёт 5 секунд»,
 // «заголовок оставался, а все динамические вещи были в другом месте», «проверка завершена, это надо указать и не сразу
 // стартовать главу следующую». Поток одинаковый на всех уровнях:
-// 1. глава сделана — похвала, потом EX_FREE с свободной игры: шаг «Свободный полёт: скоро проверка «X»» (Exam.wait, Exam.free);
-// 2. экран правил с рекордом и кнопкой (chapCine с ключом рекорда, codex.js) — пауза;
-// 3. закрыл — отсчёт EX_GO с: цифра в круге цели и «приготовься», мир живёт, стоп-кадр отсчёт держит (Exam.go, Exam.tickGo);
+// 1. глава сделана — похвала, потом EX_FREE с свободной игры: карточка — «Задание выполнено», о проверке ни слова (Exam.wait, Exam.free);
+// 2. последние EX_GO с свободной игры — отсчёт 5 · 4 · 3 · 2 · 1 крупной цифрой посреди кадра, мир живёт (Exam.preLeft, Exam.drawPre);
+// 3. экран «Проверка»: правила с рекордом и кнопкой (chapCine с ключом рекорда, codex.js) — пауза; закрыл — проверка сразу (Exam.go).
+//    Автор 05.12: «убираем упоминание что сейчас free play и скоро проверка», «сперва делаем отсчет 5 - 4 - 3 - 2 - 1, потом
+//    показываем ПРОВЕРКА, а не как сейчас наоборот» (урок 228; было: «Свободный полёт: скоро проверка», экран, потом отсчёт);
 // 4. проверка: строка задания не меняется, время и счёт — плашкой над целью (Exam.draw), с 10 с оранжевые, с 5 красные;
 // 5. конец — экран «Проверка пройдена» с итогом и рекордом до крестика (Exam.done), следующая глава — через BEAT_T живого мира.
-// Состояние — в уровне (ExamStage): exCh — глава-проверка, чей отсчёт идёт или прошёл, exT — секунды отсчёта, exRun — идущая
-// проверка, exRes — итоги по ключам, exShow — экран итога, отложенный уровнем. Уровень отдаёт описание ExamSpec: что считается
-// (hud, sum, pay) и как идёт (start, tick, over, T); дальше Exam.tick сам ведёт отсчёт, старт, конец, рекорд и экран итога.
+// Состояние — в уровне (ExamStage): exCh — глава-проверка, чей экран закрыт, exT — не меньше EX_GO, когда экран закрыт, exRun — идущая
+// проверка, exRes — итоги по ключам, exShow — экран итога, отложенный уровнем, exPreAt — когда уровень последний раз ждал проверку
+// (Exam.wait). Уровень отдаёт описание ExamSpec: что считается (hud, sum, pay) и как идёт (start, tick, over, T); дальше Exam.tick
+// сам ведёт старт, конец, рекорд и экран итога.
 // Нижний слой (wait, free, go, tickGo, done, record, draw, hit) — для уровня, который ведёт проверки сам («Частицы»).
 const EX_FREE = 15, EX_GO = 5;
 /** @type {RGB} */ const EX_C = [255, 226, 106];
 const Exam = {
-  /** сколько живому миру ждать до ленты главы ch: перед проверкой — свободная игра, иначе — пауза после успеха @param {ExamStage} S @param {number} ch */
-  wait(S, ch) { return S.examCh(ch) ? EX_FREE : BEAT_T; },
-  /** текущий шаг — проверка, а её экран ещё не показан: шаг «Свободный полёт» (карточка не молчит, урок 193)
-   * @param {ExamStage} S @param {Step[]} L @param {(ch: number) => string} name @param {string} [h] @returns {Step[]} */
-  free(S, L, name, h = 'глава пройдена. Поиграй, попробуй, что умеешь') {
+  /** сколько живому миру ждать до ленты главы ch: перед проверкой — свободная игра (в её конце отсчёт), иначе — пауза после успеха
+   * @param {ExamStage} S @param {number} ch */
+  wait(S, ch) { if (!S.examCh(ch)) return BEAT_T; S.exPreAt = G.T; return EX_FREE; },
+  /** до экрана «Проверка»: сколько секунд отсчёта осталось (последние EX_GO с свободной игры), 0 — отсчёта нет. Свободная игра —
+   * ожидание Beat.held('chap') уровня, Exam.wait его срок; уровень его зовёт каждый кадр, пока ждёт @param {ExamStage} S */
+  preLeft(S) {
+    if (!S || S.exPreAt == null || G.T - S.exPreAt > .25 || Beat.of !== G.stage || !('chap' in Beat.since)) return 0;
+    const left = EX_FREE - (G.T - Beat.since.chap);
+    return left > 0 && left <= EX_GO ? left : 0;
+  },
+  /** текущий шаг — проверка, а её экран ещё не показан: шаг «Задание выполнено», о проверке и свободной игре — ни слова (урок 228)
+   * @param {ExamStage} S @param {Step[]} L @param {(ch: number) => string} [_name] @param {string} [_h] @returns {Step[]} */
+  free(S, L, _name, _h) {
     const i = L.findIndex(s => !s.d), cur = L[i];
-    if (cur && cur.ch && S.examCh(cur.ch) && S.chap < cur.ch) L[i] = { ...cur, t: `Свободный полёт: скоро проверка «${name(cur.ch)}»`, h, hx: undefined, p: undefined, rx: undefined, items: undefined, wait: true, free: true };
+    if (cur && cur.ch && S.examCh(cur.ch) && S.chap < cur.ch) L[i] = { ...cur, t: 'Задание выполнено', h: undefined, hx: undefined, p: undefined, rx: undefined, items: undefined, wait: true };
     return L;
   },
-  /** экран правил закрыт — отсчёт; true — отсчёт кончился, проверке стартовать @param {ExamStage} S @param {number} ch */
+  /** экран правил закрыт — проверке стартовать (отсчёт был до экрана, урок 228) @param {ExamStage} S @param {number} ch */
   go(S, ch) {
     if (Cine.on || Spot.on) return false;
-    if (S.exCh !== ch) { S.exCh = ch; S.exT = 0; }
-    return S.exT >= EX_GO;
+    if (S.exCh !== ch) { S.exCh = ch; S.exT = EX_GO; }
+    return true;
   },
-  /** отсчёт идёт, пока нет ленты и стоп-кадра @param {ExamStage} S @param {number} dt */
+  /** прежний отсчёт после экрана — его нет (урок 228); оставлен, чтобы exT дотягивал до EX_GO @param {ExamStage} S @param {number} dt */
   tickGo(S, dt) { if (S.exCh && S.exT < EX_GO && !Cine.on && !Spot.on) S.exT += dt; },
-  /** идёт отсчёт перед стартом @param {ExamStage} S */
-  counting(S) { return !!S.exCh && S.exT < EX_GO && !S.exRun; },
+  /** идёт отсчёт перед экраном «Проверка» @param {ExamStage} S */
+  counting(S) { return this.preLeft(S) > 0; },
+  /** отсчёт 5…1 крупной цифрой посреди кадра (main.js render, поверх уровня); тихо пульсирует, мир живёт @param {ExamStage | null} S */
+  drawPre(S) {
+    const left = S ? this.preLeft(S) : 0; if (!left || Spot.on || Cine.stop || G.paused) return;
+    const n = Math.ceil(left), f = left - Math.floor(left), y = Math.max(G.H * .42, (G.taskY || 0) + 70);
+    ctx.save(); ctx.globalAlpha = .55 * f; ring(G.W / 2, y, 46 + 14 * (1 - f), EX_C, 1, 3); ctx.restore();
+    label(String(n), G.W / 2, y + 2, 64 * (.92 + .12 * f), EX_C, .45 + .5 * f, 800);
+  },
   /** экран итога до крестика: игрок видит, что прошёл, и собирается с мыслями @param {ExamStage} S @param {string} name @param {string} main @param {string} rec */
   done(S, name, main, rec) {
     S.exCh = 0;
@@ -701,7 +719,7 @@ const Exam = {
     // без очков и без прошлого рекорда строки нет: «рекорд: 0» — не рекорд (урок 213)
     return { rec, best, line: rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд') : best ? `рекорд: ${best.s}` : s > 0 ? `рекорд: ${s}` : '' };
   },
-  /** плашка идущей проверки (H) или отсчёт: цифра в круге цели (sx, sy, r), плашка и «приготовься» — над ним (py)
+  /** плашка идущей проверки (H) над целью (sx, sy, r) на высоте py; без H — ничего
    * @param {ExamStage} S @param {ExamHud | null} H @param {string} name @param {number} sx @param {number} sy @param {number} r @param {number} [py] */
   draw(S, H, name, sx, sy, r, py = sy - r - 34) {
     if (H) {
@@ -716,11 +734,7 @@ const Exam = {
       labelL(st, sx - w / 2 + 12 + w1, py + 1, 14, [235, 235, 245], .95, 700);
       return;
     }
-    if (!this.counting(S)) return;
-    // отсчёт перед стартом: тихо, цифра в круге цели, мир живёт (урок 193)
-    const left = EX_GO - S.exT, n = Math.ceil(left), f = left - Math.floor(left);
-    label(String(n), sx, sy + 2, Math.max(28, r * .9) * (.9 + .15 * f), EX_C, .3 + .35 * f, 800);
-    label(`▸ приготовься: «${name}»`, sx, py + 4, 15, EX_C, .8, 700);
+    // отсчёт — до экрана «Проверка», посреди кадра: drawPre (урок 228)
   },
   /** удача на проверке с комбо: следующая не позже gap с — цепочка растёт, каждые step подряд множитель +1 (до top).
    * Возвращает очки этой удачи (они же прибавлены к R.s) @param {ExamRun} R @param {number} gap @param {number} step @param {number} top */

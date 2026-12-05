@@ -83,7 +83,7 @@ test('органика УФ: рогаткой ровный — в тень ка�
   }
   assert.equal(g.ev('G.stage.st.shaded'), 3);
   run(g, 1);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Пары»/, 'шаг «В тень» сделан');
+  assert.match(cur(g), /^Задание выполнено$/, 'шаг «В тень» сделан');
   // мимо тени: пунктир предупреждает
   g.ev(`globalThis.__o = ${OPEN}`); g.play(20);
   assert.equal(g.ev('G.stage.predict(__o, 0, 0).label'), 'на свету: выцветет');

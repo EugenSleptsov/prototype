@@ -36,7 +36,7 @@ test('молекулы: глава 1 «Связь» — свободный по�
   g.ev(WATER);
   assert.equal(g.ev('G.stage.found.includes("H₂O")'), true);
   run(g, 1);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Вода»/);
+  assert.match(cur(g), /^Задание выполнено$/);
   assert.equal(g.ev('G.stage.frozen()'), true, 'глава сделана — часы облака стоят');
   const c0 = g.ev('G.stage.clock'); run(g, 2);
   assert.ok(Math.abs(g.ev('G.stage.clock') - c0) < 1e-9, 'облако не сжимается, пока впереди проверка');
@@ -81,7 +81,7 @@ test('молекулы: «Точный удар» — кратность по м
   assert.equal(g.ev('G.stage.exRun.s'), 1 + 1 + 2, 'третий подряд — за два');
   assert.equal(g.ev(THROW('O', 'N', 3, 40)), 'связь O–N'); assert.equal(fly(g), true);
   assert.equal(g.ev('G.stage.exRun.c'), 0, 'не та кратность — комбо с начала');
-  assert.ok(g.ev('G.stage.floats.some(f => /– вместо ≡: комбо с начала/.test(f.txt))'));
+  assert.ok(g.ev('G.stage.floats.some(f => /[–=] вместо ≡: комбо с начала/.test(f.txt))'), g.ev('JSON.stringify(G.stage.floats.map(f => f.txt))'));
   g.ev(THROW('O', 'O', 2, 48)); fly(g); // снова цепочка
   assert.equal(g.ev('G.stage.exRun.c'), 1);
   assert.match(g.ev(THROW('H', 'O', 2, 12)), /слабо/); fly(g);

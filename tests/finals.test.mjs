@@ -21,7 +21,7 @@ const toShower = (storage) => {
 
 test('«Ливень»: шаг после света источника; идёт, когда прошла лента главы; вспышки кольцом в кадре', () => {
   const g = toShower();
-  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Ливень»', 'перед проверкой — свободная игра (урок 193)');
+  assert.equal(cur(g), 'Задание выполнено', 'перед проверкой — свободная игра (урок 193)');
   assert.equal(g.ev('G.stage.fc.st'), 0, 'лента главы ещё не прошла — ливня нет');
   assert.equal(g.ev('G.stage.fieldOn()'), false);
   g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
@@ -75,7 +75,7 @@ test('глава 2: после электрона — мюон (2 ⚡) и тау
   assert.equal(cur(g), 'Удар в ⚡⚡⚡: тау-лептон');
   assert.equal(g.ev('G.stage.tgtLv("phph")'), 3, 'на круге заряда пульсирует ступень 3');
   g.ev(`Codex.see('ta')`);
-  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Барьер»', 'собрал три лептона — свободная игра (урок 193)');
+  assert.equal(cur(g), 'Задание выполнено', 'собрал три лептона — свободная игра (урок 193)');
   assert.equal(g.ev('G.stage.chapOf()'), 5.7);
 });
 
@@ -162,7 +162,7 @@ const quarkIn = (g, sp, col, anti = false) => g.ev(`(() => { const S = G.stage, 
 
 test('«Белое»: шаг после первого поколения; идёт после ленты, правило на экране; часы WH_T с', () => {
   const g = toWhite();
-  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Белое»');
+  assert.equal(cur(g), 'Задание выполнено');
   assert.equal(g.ev('G.stage.chapOf()'), 6.5);
   g.step(2); assert.equal(g.ev('G.stage.wh.st'), 0, 'лента ещё не прошла');
   g.ev('G.stage.chap = 6.5; G.stage.exCh = 6.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1);
@@ -232,7 +232,7 @@ const sides = g => JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => !o.dead
 
 test('«Фронт»: шаг после Z; правило на экране «Проверка»; правило сторон — для всего вещества, каждый кадр (урок 163)', () => {
   const g = toEp(1);
-  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Фронт»');
+  assert.equal(cur(g), 'Задание выполнено');
   assert.equal(g.ev('G.stage.chapOf()'), 7.5);
   assert.equal(g.ev('G.stage.frt.st'), 0, 'лента ещё не прошла');
   startFin(g, 7.5);
@@ -297,7 +297,7 @@ test('«Фронт»: аннигиляция пары — 1 ✦, Z — FR_Z ✦;
 
 test('«Каскад»: шаг после распадов; правило на экране; Вселенная рождает тяжёлое в кадре', () => {
   const g = toEp(2);
-  assert.equal(cur(g), 'Свободный полёт: скоро проверка «Каскад»');
+  assert.equal(cur(g), 'Задание выполнено');
   assert.equal(g.ev('G.stage.chapOf()'), 8.5);
   startFin(g, 8.5);
   assert.equal(g.ev('G.stage.cs.st'), 1);

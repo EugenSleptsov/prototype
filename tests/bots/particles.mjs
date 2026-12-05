@@ -199,7 +199,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     const st = cur(); if (!st) return S.ep === 3 ? ep4(null) : catchLight();
     const t = st.t;
     if (st.res && !st.d) { if (buyRes(st.res)) return; }
-    if (/^Свободный полёт/.test(t)) return catchLight();
+    if (/^Задание выполнено$/.test(t)) return catchLight();
     if (S.ep === 0) {
       if (/^Собрать весь свет|^Поймать \\d+ γ нового|^Закон «Свет» работает|^Сформировать закон «Свет»|^Ещё больше света/.test(t)) return catchLight();
       if (/у горячего источника/.test(t)) return hotLight();

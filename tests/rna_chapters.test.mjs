@@ -35,7 +35,7 @@ test('мир РНК: глава 1 без пар и тепла; «Длинная 
   assert.equal(g.ev(`G.stage.nextSlot(G.stage.ch[${i}])`), -1, 'в главе 1 пар ещё нет');
   assert.equal(g.ev('G.stage.kin()'), 0, 'цепочка рукой — ещё не род');
   g.play(60);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Длинная нить»/);
+  assert.match(cur(g), /^Задание выполнено$/);
   const clock = g.ev('G.stage.clock'); run(g, 3);
   assert.equal(g.ev('G.stage.clock'), clock, 'перед проверкой лужа не сохнет');
   assert.equal(g.ev('G.stage.warm'), false);
@@ -79,8 +79,8 @@ test('мир РНК: глава 2 — копия и тепло делят нит
   assert.equal(g.ev('G.stage.st.split'), 1, 'тепло развело нити');
   assert.equal(g.ev('G.stage.kin()'), 2, '1 → 2');
   assert.equal(g.ev('__m.hp'), hp, 'в главе 2 тепло не жжёт');
-  for (let k = 0; k < 10 && !/Свободный полёт/.test(cur(g)); k++) run(g, 1);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Без ошибки»/);
+  for (let k = 0; k < 10 && !/^Задание выполнено$/.test(cur(g)); k++) run(g, 1);
+  assert.match(cur(g), /^Задание выполнено$/);
   for (let k = 0; k < 8 && g.ev('G.stage.warm'); k++) run(g, 1);
   const cyc = g.ev('G.stage.cyc'), clock = g.ev('G.stage.clock'); run(g, 5);
   assert.equal(g.ev('G.stage.warm'), false); assert.equal(g.ev('G.stage.cyc'), cyc, 'тепло ждёт');

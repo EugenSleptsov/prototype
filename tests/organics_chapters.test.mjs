@@ -22,14 +22,13 @@ const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 // буква l рукой в остов: дуга к букве — ровный, от неё — кривой
 const HIT = (l, cr = false) => `(() => { const S = G.stage, x = P.x + 3, y = P.y, a = S.addPart('b', '${l}', x - 3, y), s = S.addPart('s', '', x, y);
   s.a = ${cr ? 0 : 'Math.PI'}; s.w = 0; a.vx = 30; S.hit(a, { t: 'nt', o: s, x, y, bx: x - 3, by: y, tt: 0 }); })()`;
-// дойти до проверки главы ch (экран закрыт, отсчёт прошёл): проверка идёт
+// дойти до проверки главы ch (отсчёт прошёл до экрана, экран закрыт, урок 228): проверка идёт
 function toExam(g, k) {
   const screen = untilCine(g, 25);
   assert.match(screen, /class="exam"/, 'экран правил проверки');
-  g.ev(SKIP); g.play(60);
-  assert.equal(g.ev('Exam.counting(G.stage)'), true, 'закрыл — отсчёт');
-  g.play(60 * 5); g.ev(SKIP);
-  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), k, 'отсчёт кончился — проверка идёт');
+  g.ev(SKIP); g.play(2); g.ev(SKIP);
+  assert.equal(g.ev('Exam.counting(G.stage)'), false, 'закрыл — без отсчёта');
+  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), k, 'проверка идёт сразу');
   return screen;
 }
 
@@ -41,7 +40,7 @@ test('органика: глава 1 «Буквы» — шапка главы, �
   g.ev('G.stage.kn = 100');
   assert.equal(g.ev('G.stage.shopItems().length'), 0, 'глава 1: законов ещё нет');
   g.play(30);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Ровно»/);
+  assert.match(cur(g), /^Задание выполнено$/);
   assert.match(toExam(g, 'even'), /Ровно/);
   for (let i = 0; i < 4; i++) g.ev(HIT('A'));
   assert.equal(g.ev('G.stage.exRun.n'), 4);
@@ -96,7 +95,7 @@ test('органика: глава 2 «Законы» — «Самосборка
   g.ev(SKIP); g.play(2); assert.match(cur(g), /^В тень камня/); assert.notEqual(g.ev('G.stage.sunAt'), null);
   g.ev('G.stage.st.shaded = S_SHADE');
   g.play(30);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Пары»/);
+  assert.match(cur(g), /^Задание выполнено$/);
   toExam(g, 'pairs');
   const m0 = g.ev('G.stage.exRun.m'), [p, q] = m0 ? ['G', 'C'] : ['A', 'U'], [r] = m0 ? ['A'] : ['G'];
   g.ev(HIT(r));

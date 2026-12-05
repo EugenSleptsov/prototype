@@ -586,6 +586,7 @@ function render() {
   if (pv && pv.overlay) withPrevCam(() => pv.overlay && pv.overlay(1 - k));
   if (G.stage.overlay) G.stage.overlay(k);
   ctx.globalAlpha = 1;
+  if (!pv) Exam.drawPre(/** @type {any} */ (G.stage)); // отсчёт 5…1 до экрана «Проверка» (урок 228)
   if (!G.stage.showLadder || G.stage.showLadder()) drawLadder(k); // путь Вселенной — когда он уже что-то значит
   Talk.draw(); // вспышка шага — в очереди реплик, не поверх стоп-кадра и сообщения
   if (!Spot.on) Hint.draw(); // под стоп-кадром плашка подсказки не просвечивает сквозь его текст

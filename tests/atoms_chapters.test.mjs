@@ -32,14 +32,13 @@ test('атомы: глава 1 — лента главы, «Свободный �
   run(g, 3);
   assert.equal(g.ev('G.stage.chap'), 1);
   g.ev(SKIP); g.ev(CH1); g.play(60);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Улов»/);
+  assert.match(cur(g), /^Задание выполнено$/);
   assert.equal(g.ev('G.stage.frozen()'), true, 'часы остывания стоят перед проверкой');
   const screen = untilCine(g, 20);
   assert.match(screen, /class="exam"/); assert.match(screen, /Улов/);
-  g.ev(SKIP); g.play(60);
-  assert.equal(g.ev('Exam.counting(G.stage)'), true, 'закрыл — отсчёт');
-  g.play(60 * 5); g.ev(SKIP);
-  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'ul', 'отсчёт кончился — проверка идёт');
+  g.ev(SKIP); g.play(60); g.ev(SKIP);
+  assert.equal(g.ev('Exam.counting(G.stage)'), false, 'закрыл — без отсчёта: он был до экрана (урок 228)');
+  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'ul', 'проверка идёт сразу');
   assert.ok(g.ev('G.stage.clouds.some(c => c.res >= A_UL_RES - 20 && inView(c.x, c.y, 0))'), 'облако с запасом рядом');
   g.ev('G.stage.el = G.stage.el.filter(e => Math.hypot(e.x - P.x, e.y - P.y) > 8); G.stage.clouds = []; G.stage.vort = []');
   g.ev(NET(3)); g.ev(NET(3)); g.ev(NET(3));
@@ -102,7 +101,7 @@ test('атомы: «Волна» — волна за волной, перечё�
   g.ev('G.stage.clock = A_EARLY + 1; G.stage.neutral = () => .9'); run(g, 1);
   assert.notEqual(g.ev('G.stage.coolAt'), null, 'часы остывания пошли');
   g.ev(CH2); run(g, 1);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Волна»/);
+  assert.match(cur(g), /^Задание выполнено$/);
   const age = g.ev('G.stage.age()');
   for (let i = 0; i < 40 && !g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun.k'), 'wv');
@@ -127,7 +126,7 @@ test('атомы: финал «Ударная волна» — фронт идё
   const g = toAtoms();
   toChap(g, 3);
   g.ev(CH3); run(g, 1);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Ударная волна»/);
+  assert.match(cur(g), /^Задание выполнено$/);
   for (let i = 0; i < 40 && !g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun.k'), 'sh');
   assert.ok(g.ev('!!G.stage.front'), 'фронт');

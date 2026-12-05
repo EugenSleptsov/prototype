@@ -37,16 +37,14 @@ test('звёзды: глава 1 — звезда облака, свободны
   g.ev(LUMP(.5));
   assert.equal(g.ev('G.stage.phase'), 'gas'); assert.equal(g.ev('G.stage.lit1'), true);
   g.play(60);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Коллапс»/, 'глава сделана — свободная игра перед проверкой');
+  assert.match(cur(g), /^Задание выполнено$/, 'глава сделана — свободная игра перед проверкой');
   assert.equal(g.ev('G.stage.ignAt'), null, 'своей звезды ещё нет: часам звезды нечего держать');
   const screen = untilCine(g, 20);
   assert.match(screen, /class="exam"/, 'экран правил проверки');
   assert.match(screen, /Коллапс/);
   g.ev(SKIP); g.play(60);
-  assert.equal(g.ev('Exam.counting(G.stage)'), true, 'закрыл — отсчёт');
-  assert.equal(g.ev('G.stage.exRun'), null);
-  g.play(60 * 5);
-  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'col', 'отсчёт кончился — проверка идёт');
+  assert.equal(g.ev('Exam.counting(G.stage)'), false, 'закрыл — без отсчёта: он был до экрана (урок 228)');
+  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'col', 'проверка идёт сразу');
   g.ev(SKIP);
   for (let k = 0; k < 4; k++) { g.ev(LUMP(k % 2 ? .5 : .05)); g.ev(SKIP); g.play(30); }
   const R = g.ev('JSON.stringify(G.stage.exRun)');
@@ -70,7 +68,7 @@ test('звёзды: «Бериллий» — часы звезды стоят, �
   run(g, 3); toCore(g, .5);
   g.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8")');
   run(g, 2);
-  assert.match(cur(g), /Свободный полёт: скоро проверка «Бериллий»/);
+  assert.match(cur(g), /^Задание выполнено$/);
   assert.equal(g.ev('G.stage.frozen()'), true, 'часы звезды стоят от конца главы');
   const r0 = g.ev('G.stage.rest()'); run(g, 3);
   assert.ok(Math.abs(g.ev('G.stage.rest()') - r0) < .1, 'срок не тает');
