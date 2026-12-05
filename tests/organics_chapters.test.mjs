@@ -142,7 +142,7 @@ test('органика: глава 3 «Засуха» — берег насту�
   assert.equal(g.ev('G.stage.st.saved'), 1);
   // брошенная часть выбивает вмёрзший нуклеотид к середине
   g.ev(`(() => { const S = G.stage, R = S.poolR(), o = S.addNt('G', S.C.x, S.C.y + R - .5); S.iceIn(o); globalThis.__o = o;
-    const a = S.addPart('s', '', o.x, o.y - 3); a.vx = 0; a.vy = 30; a.thrown = 0; S.hit(a, S.touch(a, o.x, o.y - 1.9)); })()`);
+    const a = S.addPart('s', '', o.x, o.y - 3); a.vx = 0; a.vy = 30; a.thrown = 0; S.hit(a, S.touch(a, o.x, o.y - 1.9, 0, [o])); })()`); // касание только с ним: рядом у берега может стоять другое вмёрзшее (ряд случайных чисел)
   assert.equal(g.ev('__o.ice'), false, 'выбит');
   assert.ok(g.ev('__o.vy') < 0, 'летит к середине');
   assert.equal(g.ev('G.stage.st.saved'), 2);

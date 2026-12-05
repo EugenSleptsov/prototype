@@ -41,6 +41,15 @@ const TH_ICE2 = 2, TH_THAW = 2, TH_HEAT = 6, TH_WARM = 6, TH_OWN = 45, TH_SEE = 
 // на шаг по кругу. Бесконечная, как твои нити: погашенное приходит с концов (автор 05.12, урок 249); осталось меньше трёх (холод «Последней
 // нити») — новая через TH_AN ходов
 const TH_ANM = 3;
+// поле по местам (автор 05.12, урок 252): протоны, нейтроны и тяжёлые (Δ, гипероны) плывут каждый к своему месту у нитей,
+// пружина TH_HOME в секунду (дальше 1,5 — как с 1,5); на широком экране p слева, n справа, тяжёлые над нитями левее середины (там кнопка линий и заказ);
+// на высоком нити во всю высоту: p в левой колонке сверху, n в ней же снизу, тяжёлые в правой сверху (заказ — там же, столбиком)
+const TH_HOME = 1.2;
+// ноты выбора (автор 05.12, урок 252): каждый взятый кварк — нота выше прежней на шаг его аромата (полутона от TH_ROOT Гц): u — большая
+// терция, d — малая, тяжёлый — кварта, антикварк — квинта. Последняя нота протона (uud в любом порядке) — 11, нейтрона (udd) — 10.
+// Взял — аккорд по тому, что вышло (TH_CHORD): протон мажорный, нейтрон минорный, Δ⁺⁺ увеличенный, Δ⁻ уменьшённый
+const TH_ROOT = 262, TH_NOTE = /** @type {Record<string, number>} */ ({ u: 4, d: 3, s: 5, c: 5, b: 5, anti: 7 });
+const TH_CHORD = /** @type {Record<string, number[]>} */ ({ p: [0, 4, 7, 11], n: [0, 3, 7, 10], uuu: [0, 4, 8, 12], ddd: [0, 3, 6, 9], hyp: [0, 5, 7, 12], meson: [0, 7, 12], tetra: [0, 7, 12, 19], penta: [0, 4, 7, 12, 16], hexa: [0, 4, 7, 11, 14, 19], anti: [0, 1, 6] });
 const TH_AN = 6, TH_EX =/** @type {Record<string, [string, number, number]>} */ ({ meson: ['π пион', 2, 1], tetra: ['тетракварк', 8, 3], penta: ['пентакварк', 10, 4], hexa: ['гексакварк', 6, 2] }); // имя, ✦, очки «Экзотики»
 // что приходит само по шагу главы
 const TH_NEW = /** @type {Record<string, string>} */ ({ row2: '≡ Вторая нить', delta: 'Δ Одинаковые формы', row3: '☰ Третья нить', link: '╳ Связь нитей', gen2: '▲ ■ Второе поколение', shift: '⇄ Сдвиг нити', gen3: '⬢ Третье поколение', anti: '○ Антинить', exo: '✺ Экзотика', warm: '♨ Тепло пионов' });
@@ -512,7 +521,7 @@ const Thread = {
     this.shOld = null;
     if (last) { const n = Math.min(this.cap.s, this.sh + hv.length) - this.sh; this.sh += n; if (n > 0) this.float(last.q.x, last.q.y - this.u * 1.3, n < 2 ? '+1 сдвиг' : `+${n} сдвига`, [190, 220, 255], 15); }
     if (['p', 'n', 'hyp'].includes(J.k) && this.st.sw3 > 0 && this.rp < this.cap.r && ++this.rpN >= TH_RP) { this.rpN = 0; this.rp++; this.float(this.C.x, this.C.y - 1.6, '+1 замена нити', [160, 235, 190], 16); }
-    this.finTurn(J.k, cross, m.map(c => c.q)); this.take(m, J.k); Sfx.play('bond', J.k === 'delta' ? 1 : 3); this.turn(); this.lay(0);
+    this.finTurn(J.k, cross, m.map(c => c.q)); this.take(m, J.k); Sfx.chord(this.chordOf(J.k, m), TH_ROOT); this.turn(); this.lay(0);
   },
   // снять с нитей и слить @param {any[]} m @param {string} k
   take(m, k) {
@@ -592,15 +601,16 @@ const Thread = {
     this.gf = this.gf.filter(g => !g.done);
   },
   // поле не бесконечно: самые старые нуклоны уходят за край, в счёте остаются
+  // кучка своего места не больше TH_SEE / 4 и четырёх на единицу ширины свободной полосы (band), не меньше 5; на узком ×0,6, чтобы не наползала на нити (урок 252); счёт под кучкой — все
   crowd() {
-    while (this.white.length > TH_SEE * (G.W < 520 ? .6 : 1)) {
-      const i = this.white.findIndex(w => w.kind === 'p' || w.kind === 'n'); if (i < 0) return;
-      const w = this.white.splice(i, 1)[0]; this.far[w.kind]++; fxFlash(w.x, w.y, .4, NP_C[w.kind], .4);
+    const N = Math.round(clamp(this.band() * 4, 5, TH_SEE / 4) * (G.W < 520 ? .6 : 1)); // узкая свободная полоса — кучка меньше
+    for (const k of ['p', 'n']) while (this.white.filter(w => w.kind === k).length > N) {
+      const i = this.white.findIndex(w => w.kind === k), w = this.white.splice(i, 1)[0]; this.far[k]++; fxFlash(w.x, w.y, .4, NP_C[k], .4);
     }
   },
   /** тело в поле: kind '' — нуклон по формам @param {string} kind @param {any} m @param {string[]} fl */
   body(kind, m, fl) {
-    const a = Math.atan2(m.y - this.C.y, m.x - this.C.x) + rnd(-.5, .5), w = { kind: kind || (fl.filter(f => f === 'u').length >= 2 ? 'p' : 'n'), x: m.x, y: m.y, vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5, t: 0, dl: kind === 'delta' ? TH_DT : 0, fl, id: this.id++, dead: false, c: null };
+    const k0 = kind || (fl.filter(f => f === 'u').length >= 2 ? 'p' : 'n'), h = this.bd ? this.home({ kind: k0 }) : { x: m.x * 2 - this.C.x, y: m.y * 2 - this.C.y }, a = Math.atan2(h.y - m.y, h.x - m.x) + rnd(-.5, .5), w = { kind: k0, x: m.x, y: m.y, vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5, t: 0, dl: kind === 'delta' ? TH_DT : 0, fl, id: this.id++, dead: false, c: null };
     if (!kind) w.fl = w.kind === 'p' ? ['u', 'u', 'd'] : ['u', 'd', 'd'];
     if (kind === 'hyp') w.c = HYP_C[fl.includes('b') ? 'b' : fl.includes('c') ? 'c' : 's'];
     this.white.push(w); return w;
@@ -803,6 +813,30 @@ const Thread = {
     return best;
   },
   chip() { return this.has('link') && !this.has('exo') && this.bd ? [G.W / 2, W2S(this.C.x, this.C.y)[1] - (this.tall() ? this.bd.n / 2 + 1.2 : 2.6) * this.u * cam.z] : null; },
+  /** нота линии: сумма шагов ароматов взятых кварков, полутона @param {any[]} L */
+  semis(L) { return L.reduce((s, c) => s + (c.q.anti ? TH_NOTE.anti : TH_NOTE[c.q.fl] || TH_NOTE.u), 0); },
+  /** аккорд взятого: по тому, что вышло; Δ — по ароматам @param {string} k @param {any[]} m */
+  chordOf(k, m) { return k === 'delta' ? TH_CHORD[m.every(c => c.q.fl === 'u') ? 'uuu' : 'ddd'] : TH_CHORD[k] || TH_CHORD.p; },
+  /** место тела в поле (урок 252): группа p, n или тяжёлые; середина свободной полосы между нитями и краем кадра @param {any} w */
+  home(w) {
+    const g = w.kind === 'p' || w.kind === 'n' ? w.kind : 'h', B = this.bd, [hw, hh] = halfView(refZ()), tall = this.tall(), z = refZ();
+    const L = B ? (B.n / 2 + .9) * this.u : 2, T = B ? (B.rows.length / 2 * 1.3 + .6) * this.u : .8, bx = tall ? T : L, by = tall ? L : T;
+    const top = cam.y - hh + Math.min((G.taskY || 120) + 34, G.H * .4) / z, bot = cam.y + hh - (G.H - Math.min(aboveShop(), G.H - 84)) / z - .75, lf = cam.x - hw + .6, rt = cam.x + hw - .6;
+    const up = { x: this.C.x - bx * .6, y: (top + this.C.y - by) / 2 }, l = { x: (lf + this.C.x - bx) / 2, y: this.C.y }, r = { x: (this.C.x + bx + rt) / 2, y: this.C.y };
+    if (tall) return { x: g === 'h' ? r.x : l.x, y: this.C.y + by * (g === 'n' ? .35 : -.45) }; // нити во всю высоту: полос над и под ними нет, кучки в колонках сбоку
+    return g === 'p' ? l : g === 'n' ? r : up;
+  },
+  /** ширина свободной полосы, где стоят кучки p и n (между стрелками нитей и краем кадра), в мировых единицах */
+  band() {
+    const B = this.bd, [hw] = halfView(refZ()); if (!B) return 9;
+    return hw - (this.tall() ? B.rows.length / 2 * 1.3 + .6 : B.n / 2 + .9) * this.u - .6; // колонка сбоку (на высоком) или полоса у конца нитей
+  },
+  /** заказ и линия (урок 252): ячейки рецепта заполняются взятыми кварками; лишнее и повтор цвета — мимо */
+  orderFit() {
+    const F = this.fin, want = F && F.want === 'n' ? ['u', 'd', 'd'] : ['u', 'u', 'd'], fill = /** @type {any[]} */ ([null, null, null]), extra = /** @type {any[]} */ ([]), cols = new Set();
+    for (const c of this.path) { const q = c.q, i = want.findIndex((f, k) => !fill[k] && f === q.fl && !q.anti); if (i >= 0 && !cols.has(q.col)) { fill[i] = q; cols.add(q.col); } else extra.push(q); }
+    return { want, fill, extra, ok: !extra.length && fill.every(Boolean) };
+  },
   input() {
     const [x, y] = S2W(mouse.x, mouse.y), free = this.bd && this.lock <= 0 && this.doneAt === null && !this.pend && !this.allD;
     this.hov = free && !isTouch() && mouse.has && !mouse.idle ? this.pickAt(x, y, .55) : null;
@@ -813,7 +847,7 @@ const Thread = {
         const c = this.chip(); if (c && Math.abs(mouse.x - c[0]) < 90 && Math.abs(mouse.y - c[1]) < 18) { this.straight = !this.straight; this.tip = null; Sfx.play('pop'); return; }
         const kb = this.knobs().find(k => Math.hypot(k[2] - x, k[3] - y) < this.u * .5);
         if (kb) { this.shift(kb[0], kb[1]); return; }
-        const o = this.pickAt(x, y, .62); if (o) { this.path = [o]; this.idle = 0; Sfx.play('grab'); }
+        const o = this.pickAt(x, y, .62); if (o) { this.path = [o]; this.idle = 0; Sfx.play('note', this.semis(this.path)); }
       }
     }
     if (!this.path.length) return;
@@ -821,10 +855,10 @@ const Thread = {
       const o = this.pickAt(x, y, .5); if (!o) return;
       const L = this.path, i = L.findIndex(c => c.q === o.q);
       if (i >= 0) { if (i === L.length - 2) L.pop(); return; } // назад по линии
-      if (L.every(c => c.x === o.x) && this.farPi(this.bd.rows, L[0], o)) { L.length = 1; L.push(o); Sfx.play('pert', 2); return; } // пион через нити: средние перепрыгнуть
+      if (L.every(c => c.x === o.x) && this.farPi(this.bd.rows, L[0], o)) { L.length = 1; L.push(o); Sfx.play('note', this.semis(L)); return; } // пион через нити: средние перепрыгнуть
       if (L.length >= (this.has('exo') ? 6 : 3) || !this.near(L[L.length - 1], o)) return;
       if (L.length === 2 && !this.has('exo') && !this.lineOk(L[0], L[1], o)) return;
-      L.push(o); Sfx.play('pert', L.length);
+      L.push(o); Sfx.play('note', this.semis(L));
     } else this.act();
   },
   teach(dt) {
@@ -904,11 +938,21 @@ const Thread = {
     for (const w of this.white) {
       w.t += dt; w.vx += randn() * .35 * Math.sqrt(dt); w.vy += randn() * .35 * Math.sqrt(dt);
       const dx = w.x - this.C.x, dy = w.y - this.C.y, ox = bx + .4 - Math.abs(dx), oy = by + .4 - Math.abs(dy);
-      if (ox > 0 && oy > 0) { if (ox < oy || w.t < .6 && bx < by) w.vx += Math.sign(dx || 1) * 6 * dt * (1 + ox); else w.vy += Math.sign(dy || 1) * 6 * dt * (1 + oy); }
+      const h = this.home(w), hx = h.x - this.C.x, hy = h.y - this.C.y, inX = Math.abs(dx) < bx + .6, inY = Math.abs(dy) < by + .6; // своё место (урок 252); в полосе нитей по x и по y
+      // на высоком нити во всю высоту, прохода в другую колонку нет: не с той стороны — переплыть поперёк нитей
+      const cross = tall && w.t > .4 && Math.abs(hx) > bx && dx * hx < 0;
+      if (ox > 0 && oy > 0 && !cross) { if (ox < oy || w.t < .6 && bx < by) w.vx += Math.sign(tall && Math.abs(hx) > bx ? hx : dx || 1) * 6 * dt * (1 + ox); else w.vy += Math.sign(!tall && Math.abs(hy) > by ? hy : dy || 1) * 6 * dt * (1 + oy); } // из нитей — в сторону своего места
       const px = w.x - cam.x, py = w.y - cam.y;
       if (px > hw - .6) w.vx -= 8 * dt; if (px < -hw + .6) w.vx += 8 * dt; if (py > bot) w.vy -= 8 * dt; if (py < top) w.vy += 8 * dt;
       if (isTouch() && px > hw - 84 / z && py > hh - 390 / z) { w.vy -= 10 * dt; w.vx -= 2 * dt; } // не под столбцом кнопок
       if (this.poolOn()) { const gx = w.x - this.gp.x, gy = w.y - this.gp.y, gd = Math.hypot(gx, gy) || 1e-6; if (gd < this.u * 1.3) { w.vx += gx / gd * 6 * dt; w.vy += gy / gd * 6 * dt; } } // не на запасе глюонов
+      if (w.t > .4) { // к своему месту; место за нитями — сперва обойти их (на широком есть полосы над и под ними), тяга та же
+        let ex = h.x - w.x, ey = h.y - w.y;
+        if (cross) { /* прямо */ } else if (inX && !inY && Math.abs(hy) > by && dy * hy < 0) { ex = Math.sign(dx || 1) * 2; ey = 0; } // место по ту сторону: к ближнему концу
+        else if (inY && !inX && Math.abs(hx) > bx && dx * hx < 0) { ex = 0; ey = Math.sign(dy || 1) * 2; } // место за другим концом: выйти из полосы
+        else if (inY && !inX && Math.abs(hy) > by && Math.abs(hx) < bx) { ex = 0; ey = Math.sign(hy) * 2; } // место над или под нитями: выйти из полосы
+        const ed = Math.hypot(ex, ey), cap = Math.min(1, 1.5 / (ed || 1)); w.vx += ex * cap * TH_HOME * dt; w.vy += ey * cap * TH_HOME * dt; // тяга не больше, чем с 1,5: плывёт, а не летит (антинуклон догоняет)
+      }
       const k = Math.exp(-dt * .8); w.vx *= k; w.vy *= k; w.x += w.vx * dt; w.y += w.vy * dt;
     }
     for (let i = 0; i < this.white.length; i++) for (let j = i + 1; j < this.white.length; j++) {
@@ -954,6 +998,7 @@ const Thread = {
   draw(al) {
     ctx.globalAlpha = 1; const z = cam.z, B = this.bd, r = this.u * z * .3;
     for (const w of this.white) this.drawW(w, al);
+    this.drawHomes(al);
     for (const o of this.pi) { const [x, y] = W2S(o.x, o.y), a = (1 - o.t / 1.2) * al; glow(x, y, 14, PI_C[o.pk], .6 * a); label(HSYM[o.pk], x, y - 12, 12, PI_C[o.pk], a, 800); }
     for (const o of this.an) if (o.w && !o.w.dead) { const [x, y] = W2S(o.x, o.y), [tx, ty] = W2S(o.w.x, o.w.y); line(x, y, tx, ty, [255, 140, 210], (.25 + .15 * Math.sin(G.T * 8)) * al, 1.5); } // видно, чей нуклон сгорит
     for (const o of this.an) { const [x, y] = W2S(o.x, o.y);glow(x, y, 26, [255, 120, 200], .35 * al); ring(x, y, .3 * z, [255, 160, 220], .95 * al, 2); label(o.k === 'p' ? 'p̄' : 'n̄', x, y, 15, [255, 200, 235], al, 800); }
@@ -1014,6 +1059,37 @@ const Thread = {
     for (const g of this.gf) { const [x, y] = W2S(...this.gluAt(g)); glow(x, y, 14, Y, .7 * al); ball(x, y, 4, [255, 245, 210], al); }
     ctx.globalAlpha = 1;
   },
+  // подписи мест в поле: сколько всего (с ушедшими за край), под кучкой своего цвета (урок 252)
+  drawHomes(al) {
+    if (!this.white.length || this.advanced) return;
+    const { p, n } = this.np(), hv = this.white.filter(w => w.kind !== 'p' && w.kind !== 'n');
+    /** @type {[string, any[], number[]][]} */
+    const G3 = [[`p⁺ ${p}`, this.white.filter(w => w.kind === 'p'), NP_C.p], [`n⁰ ${n}`, this.white.filter(w => w.kind === 'n'), NP_C.n], [`${hv.some(w => w.kind === 'hyp') ? 'Δ и гипероны' : 'Δ'} ${hv.length}`, hv, [255, 200, 130]]];
+    for (const [t, L, c] of G3) { // подпись у самого места: под теми, кто уже доплыл (отставшие не тянут её на нити)
+      if (!L.length) continue;
+      const h = this.home(L[0]), near = L.filter(w => Math.hypot(w.x - h.x, w.y - h.y) < 2.6), [x, hy] = W2S(h.x, h.y), y = Math.max(hy, ...near.map(w => W2S(w.x, w.y)[1])) + .3 * cam.z + 22;
+      const B = this.bd, e = B && !this.tall() ? (B.n / 2 + .9) * this.u : 0, k = L[0].kind, lx = !e ? x : k === 'p' ? Math.min(x, W2S(this.C.x - e, 0)[0] - 30) : k === 'n' ? Math.max(x, W2S(this.C.x + e, 0)[0] + 30) : x; // не на стрелках нитей
+      const ly = e && k !== 'p' && k !== 'n' ? y : e ? Math.max(y, W2S(0, this.C.y + (B.rows.length / 2 * 1.3 + .6) * this.u)[1] + 16) : y; // сбоку — ниже нижних стрелок
+      if (ly < G.H - 20) tag(t, clamp(lx, 40, G.W - 40), ly, 13, c, .85 * al, 800);
+    }
+  },
+  // заказ над нитями (автор 05.12, урок 252): что заказано — нуклон и ячейки рецепта; что ведёшь — сразу в ячейках, лишнее красным
+  drawOrder(al) {
+    const F = this.fin; if (!F || F.k !== 'order' || !this.bd) return;
+    const O = this.orderFit(), J = this.judge(), c0 = NP_C[F.want], s = 13, n = O.extra.length, tall = this.tall(), B = this.bd, cz = W2S(this.C.x, this.C.y);
+    const done = this.path.length >= 3 && J && J.ok, hit = done && J.k === F.want, edge = !this.path.length ? c0 : n || done && !hit ? Q_NO : O.ok || hit ? Q_OK : [235, 235, 245];
+    // на широком — строкой над нитями; на высоком нити во всю высоту — столбиком в правой колонке
+    const step = 34, len = 46 + (3 + n) * step - step / 2, cx = tall ? (cz[0] + (B.rows.length / 2 * 1.3 + .6) * this.u * cam.z + G.W) / 2 : G.W / 2;
+    const yb = cz[1] - (tall ? B.n / 2 + .9 : B.rows.length / 2 * 1.3 + .6) * this.u * cam.z, y = tall ? yb + 34 : Math.max((G.taskY || 120) + 30, yb - 44 - (this.chip() ? 40 : 0));
+    const at = /** @param {number} i */ i => tall ? [cx, y + 46 + i * step] : [cx - len / 2 + 22 + 46 + i * step, y], ic = tall ? [cx, y] : [cx - len / 2 + 22, y];
+    ctx.fillStyle = `rgba(20,16,36,${.78 * al})`; ctx.beginPath(); if (tall) ctx.roundRect(cx - 28, y - 26, 56, len + 30, 14); else ctx.roundRect(cx - len / 2 - 12, y - 26, len + 24, 52, 14);
+    ctx.fill(); ctx.strokeStyle = rgb(edge, .8 * al); ctx.lineWidth = 2; ctx.stroke();
+    glow(ic[0], ic[1], 26, c0, .25 * al); ring(ic[0], ic[1], 18, c0, .9 * al, 2); label(HSYM[F.want], ic[0], ic[1], 14, c0, al, 800); label('ЗАКАЗ', ic[0], ic[1] - 32, 10, c0, .8 * al, 800);
+    O.want.forEach((f, i) => { const [x, yy] = at(i), q = O.fill[i]; if (q) { glow(x, yy, s * 2, QCOL[q.col], .3 * al); quark(x, yy, s, QCOL[q.col], f, false, al); } else quark(x, yy, s, [200, 200, 215], f, true, .55 * al); });
+    O.extra.forEach((q, i) => { const [x, yy] = at(3 + i); quark(x, yy, s, QCOL[q.col], q.fl, !!q.anti, al); ring(x, yy, s * 1.4, Q_NO, .9 * al, 2); });
+    const t = !this.path.length ? '' : hit ? 'подходит ✓' : done ? `это ${HSYM[J.k] || 'не нуклон'}` : n ? 'не подходит' : '';
+    if (t) { const [tx, ty] = tall ? [cx, y + len + 22] : [cx, y + 40]; tag(t, clamp(tx, 60, G.W - 60), ty, 14, hit ? Q_OK : Q_NO, al, 800); }
+  },
   drawW(w, al) {
     const z = cam.z, [x, y] = W2S(w.x, w.y), r = .3 * z * popIn(appear(w.t * 2)), c = w.c || (w.kind === 'delta' ? [255, 200, 130] : NP_C[w.kind]); if (!onScreen(x, y, r * 3)) return;
     glow(x, y, r * 1.8, c, .22 * al); ball(x, y, r * .8, mixc(c, [255, 255, 255], .25), .5 * al); ring(x, y, r, c, .8 * al, 2);
@@ -1045,9 +1121,10 @@ const Thread = {
       if (this.wk && this.bd) { const [wx, wy] = W2S(this.wk.x, this.wk.y); ring(wx, wy, this.u * cam.z * .5, GOLD, al, 2.5); tag(`ещё раз: станет ${this.wk.fl === 'u' ? '◆' : '●'}, 1 глюон`, clamp(wx, 110, G.W - 110), wy - this.u * cam.z * .9, 15, GOLD, al, 800); }
       const tx = [s, rt, G.W < 520 && (this.has('anti') || s) ? '' : `в поле ${p} p⁺ ${n} n⁰`, this.has('anti') ? this.anTxt() : ''].filter(Boolean).join(' · ');
       if (p + n) label(tx, G.W / 2, y, G.W < 520 ? 13 : 15, [225, 220, 240], .9 * al, 700);
-      const F = this.fin; if (F && this.bd) label(F.k === 'last' ? `белых ${F.n} из ${TH_LEN * 4}${this.warmT ? ` · тепла на ${this.warmT}` : ''}` : F.k === 'white' ? `белых ${F.n} из ${TH_RUN} · нитей ${F.lives}` : F.k === 'order' ? `заказ: ${F.want === 'p' ? 'протон ● ● ◆' : 'нейтрон ● ◆ ◆'} · ходов ${F.left}` : `очков ${F.n} · ходов ${F.left}`, G.W / 2, y - 26, 16, F.k === 'order' ? NP_C[F.want] : GOLD, .95 * al, 800);
+      const F = this.fin; if (F && this.bd) label(F.k === 'last' ? `белых ${F.n} из ${TH_LEN * 4}${this.warmT ? ` · тепла на ${this.warmT}` : ''}` : F.k === 'white' ? `белых ${F.n} из ${TH_RUN} · нитей ${F.lives}` : F.k === 'order' ? `заказ: ${F.want === 'p' ? 'протон' : 'нейтрон'} · ходов ${F.left}` : `очков ${F.n} · ходов ${F.left}`, G.W / 2, y - 26, 16, F.k === 'order' ? NP_C[F.want] : GOLD, .95 * al, 800);
       const c = this.chip(); if (c) { ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.roundRect(c[0] - 90, c[1] - 15, 180, 30, 15); ctx.fill(); label(`линии: ${this.straight ? 'только прямые' : 'любые'}`, c[0], c[1], 13, GOLD, .9 * al, 700); }
     }
+    if (!G.prev && this.doneAt === null) this.drawOrder(al);
     hudBanner(this.banner, 'УРОВЕНЬ 2 · 10⁻⁶ с', 'Адроны', 'нить кварков: всё должно стать белым', al, 'поодиночке кварки не уцелеют: собирай их по три в белое');
     ctx.globalAlpha = 1;
   },

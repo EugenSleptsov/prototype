@@ -53,7 +53,7 @@ test('«Ядра»: γ приходят из-за края кадра-этало
   const g = to('nuclei');
   for (const z of [g.ev('ZOOM_MIN'), 1, g.ev('ZOOM_MAX')]) {
     zoom(g, z);
-    g.ev('G.stage.g = []; G.stage.gT = 1.5'); g.step(1);
+    g.ev('G.stage.g = []; G.stage.gT = 4.5'); g.step(1); // четыре луча: один может сразу попасть в частицу у края и погаснуть (ряд случайных чисел)
     const ds = g.ev('G.stage.g.map(q => Math.hypot(q.x - P.x, q.y - P.y))'), R = g.ev('refRadius() * 1.05');
     assert.ok(ds.length > 0);
     for (const d of ds) assert.ok(Math.abs(d - R) < 1, `зум ${z}: γ в ${d.toFixed(1)}, эталон ${R.toFixed(1)}`);

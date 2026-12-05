@@ -129,6 +129,7 @@ test('мир РНК: паразит с главы 3 — приплывает, т
   // стоп-кадр — когда паразит уже в кадре, не у края (урок 215)
   const pzSpot = 'Spot.had("Паразит") || Spot.q.some(s => s.txt === "Паразит") || (Spot.on && Spot.txt === "Паразит")';
   g.ev(`globalThis.__pzIn = null; const sh = Spot.show; Spot.show = function (o, t, ...r) { if (t === "Паразит") __pzIn = onScreen(...W2S(o.x, o.y), -90); return sh.call(this, o, t, ...r); }`);
+  g.ev('{ const c = G.stage.pzOf()[0]; c.x = cam.x + 3; c.y = cam.y + 4; }'); // доплыл в кадр: в одном ряду случайных чисел он стоит у самого края
   for (let k = 0; k < 12 && !g.ev(pzSpot); k++) { g.ev('if (Cine.on) { Cine.t = 9; Cine.skip(); }'); g.play(30); }
   assert.ok(g.ev(pzSpot), 'новое — стоп-кадр');
   assert.equal(g.ev('__pzIn'), true, 'стоп-кадр на паразите в кадре');

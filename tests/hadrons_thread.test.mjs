@@ -220,3 +220,36 @@ for (const smart of [1, 0]) test(`нить: бот (${smart ? 'по решени
   for (const k of ['Нить кварков', 'Белое', 'Протон', 'Нейтрон', 'Антикварк', 'Белая нить', 'Глюон', 'Обмен цветом', 'Вторая нить', 'Заказ', 'Третья нить', 'Связь нитей', 'Сдвиг', 'Странный кварк', 'Гиперон', 'Прелестный кварк', 'Антинить', 'Пион', 'Экзотика', 'Застывание', 'Тепло пионов', 'Последняя нить']) assert.ok(r.lines.includes(k), `пауза «${k}» не показана: ${r.lines}`);
   g.play(300); assert.equal(g.ev('G.stage.key'), 'nuclei'); g.ev('render()'); assert.ok(g.ev('G.stage.o.some(o => o.mine)'), 'нуклоны дошли до «Ядер»');
 });
+
+test('поле по местам: p к своему месту, n к своему, Δ и гипероны к своему; на широком p слева, n справа, тяжёлые над нитями; на высоком — в колонках сбоку (урок 252)', () => {
+  for (const [w, h] of [[1280, 720], [375, 812]]) {
+    const g = thr(); g.ev(`G.W = ${w}; G.H = ${h}; board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.white = [];
+      for (let i = 0; i < 24; i++) { const k = ['p', 'n', 'delta', 'hyp'][i % 4]; S.body(k === 'p' || k === 'n' ? k : k, { x: S.C.x + rnd(-1, 1), y: S.C.y + rnd(-.3, .3) }, k === 'hyp' ? ['u', 'd', 's'] : k === 'delta' ? ['u', 'u', 'u'] : k === 'p' ? ['u', 'u', 'd'] : ['u', 'd', 'd']); }`);
+    g.step(600);
+    const r = JSON.parse(g.ev(`JSON.stringify((() => { const m = k => { const L = S.white.filter(w => k === 'h' ? w.kind === 'delta' || w.kind === 'hyp' : w.kind === k); return [L.reduce((s, w) => s + w.x - S.C.x, 0) / L.length, L.reduce((s, w) => s + w.y - S.C.y, 0) / L.length]; }; return { p: m('p'), n: m('n'), h: m('h'), tall: S.tall() }; })())`));
+    if (!r.tall) { assert.ok(r.p[0] < -3 && r.n[0] > 3, `${w}×${h}: p слева, n справа ${JSON.stringify(r)}`); assert.ok(r.h[1] < -1 && r.h[0] < -1, `тяжёлые над нитями, левее середины ${JSON.stringify(r)}`); }
+    else { assert.ok(r.p[0] < -1 && r.n[0] < -1 && r.p[1] < r.n[1] - 2, `${w}×${h}: p и n в левой колонке, p выше ${JSON.stringify(r)}`); assert.ok(r.h[0] > 1, `тяжёлые в правой колонке ${JSON.stringify(r)}`); }
+  }
+});
+
+test('заказ над нитями: ячейки рецепта заполняет линия, лишнее и повтор цвета — мимо; рисуется (урок 252)', () => {
+  const g = thr(); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.chap = 2.5; S.startFin('order'); S.fin.want = 'p'`);
+  const fit = () => JSON.parse(g.ev('JSON.stringify((({ fill, extra, ok }) => [fill.filter(Boolean).length, extra.length, ok])(S.orderFit()))'));
+  g.ev('S.path = [S.cell(S.bd.rows, 0, S.bd.rows[0].off)]'); assert.deepEqual(fit(), [1, 0, false]);
+  g.ev('S.path.push(S.cell(S.bd.rows, 0, S.bd.rows[0].off + 1))'); assert.deepEqual(fit(), [2, 0, false]);
+  g.ev('S.path.push(S.cell(S.bd.rows, 0, S.bd.rows[0].off + 2))'); assert.deepEqual(fit(), [3, 0, true], 'u u d трёх цветов — протон');
+  g.ev(`S.fin.want = 'n'`); assert.deepEqual(fit(), [2, 1, false], 'нейтрону второй u лишний');
+  g.ev('render()'); g.ev(`S.path = [S.cell(S.bd.rows, 0, S.bd.rows[0].off), S.cell(S.bd.rows, 0, S.bd.rows[0].off + 3)]`); assert.deepEqual(fit(), [1, 1, false], 'повтор цвета — мимо');
+  g.ev('render()');
+});
+
+test('ноты выбора: каждый кварк выше прежнего; последняя нота протона 11, нейтрона 10 в любом порядке; аккорды p и n разные (урок 252)', () => {
+  const g = thr(); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); globalThis.played = []; const p0 = Sfx.play; Sfx.play = (n, v) => { played.push(n + ':' + v); }; globalThis.chords = []; Sfx.chord = (S) => chords.push(S.join())`);
+  g.ev('drag([[0, 0], [0, 1], [0, 2]])');
+  assert.deepEqual(g.ev(`played.filter(s => s.startsWith('note')).join()`), 'note:4,note:8,note:11', 'u u d: 4, 8, 11');
+  assert.equal(g.ev('chords[0]'), '0,4,7,11', 'протон — мажорный септаккорд');
+  const sem = g.ev(`[['u','d','u'], ['d','u','u'], ['u','d','d'], ['d','d','u'], ['d','u','d']].map(L => S.semis(L.map(fl => ({ q: { fl } })))).join()`);
+  assert.equal(sem, '11,11,10,10,10');
+  assert.notEqual(g.ev(`S.chordOf('p', []).join()`), g.ev(`S.chordOf('n', []).join()`));
+  assert.equal(g.ev(`S.chordOf('delta', [{ q: { fl: 'd' } }]).join()`), '0,3,6,9');
+});

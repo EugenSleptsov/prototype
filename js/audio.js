@@ -42,6 +42,11 @@ const Sfx = {
     this.last[name] = now;
     const S = this.S[name]; if (S) S.call(this, v);
   },
+  /** аккорд: полутона от корня, разом (взятое в «Адронах», урок 252) @param {number[]} S @param {number} root */
+  chord(S, root) {
+    if (!this.ctx || this.muted) return;
+    for (const s of S) { const f = root * 2 ** (s / 12); this.tone('sine', f, f, .55, .05); this.tone('triangle', f * 2, f * 2, .3, .015, .02); }
+  },
   hum(q) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -50,6 +55,8 @@ const Sfx = {
   },
   S: {
     // «Молекулы»: связь — чистый тон, выше и с обертоном у кратной (n = 1…3); отскок — глухой толчок (v — сила удара 0…1)
+    // нота выбора: полутона от 262 Гц (ноты линии «Адронов», урок 252)
+    note(s) { const f = 262 * 2 ** (s / 12); this.tone('triangle', f, f, .22, .09); this.tone('sine', f * 2, f * 2, .16, .025); },
     bond(n) { const f = [0, 523, 659, 784][n] || 523; this.tone('sine', f, f * 1.5, .1, .1); if (n > 1) this.tone('triangle', f * 2, f * 2, .12, .05, .05); },
     bounce(v) { this.tone('sine', 150, 80, .1, .05 + .07 * v); this.noise(.04, .05, 700, true); },
     snap() { this.noise(.045, .22, 3200); this.tone('square', 1600, 900, .035, .04); },
