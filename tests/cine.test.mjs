@@ -40,15 +40,15 @@ test('открытие впервые (не поворотное) — сцена
   assert.ok(g.ev('G.slowT') > 0, 'время на миг замедлено — успеть прочесть');
 });
 
-test('кадр-пауза: первый закон — пауза, следующие — без неё', () => {
+test('первый закон — карточка слева без паузы (урок 230), следующие — без неё', () => {
   const g = lit({ protoCodex: JSON.stringify(['ph']) });
   g.ev(`Codex.see('ph'); G.stage.kn += 500; Cine.clear(); Cine.tick(99)`);
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.r && it.r.k === 'ph'))`);
   assert.equal(g.ev('Cine.on'), false, 'сначала мир живёт BEAT_T с (урок 96)');
   g.step(Math.ceil(60 * g.ev('BEAT_T')) + 1);
-  assert.equal(g.ev('Cine.on'), true);
-  assert.match(html(g), /Закон сформирован/);
-  g.ev('Cine.tick(99)'); assert.equal(g.ev('Cine.on'), true, 'кадр-пауза сама не уходит (урок 63)'); g.ev('Cine.skip()');
+  // урок 230 (автор 05.12: «закон сформирован Свет можно убрать в закрывающуюся подсказку слева»): не пауза — карточка до ✕
+  assert.equal(g.ev('Cine.on'), false, 'без ленты-паузы');
+  assert.equal(g.ev('LawPop.on'), true); assert.match(g.ev(`document.getElementById('law').innerHTML`), /Закон сформирован/);
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.r))`);
   assert.equal(g.ev('Cine.on'), false);
 });

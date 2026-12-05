@@ -589,6 +589,7 @@ const FIN_CH = [4.5, 5.7, 6.5]; // части-финалы эпохи 1
 // «Барьер»: сперва «Проверка», как у всех финалов, потом стена растёт в кадре WALL_UP с. Стена и стоп-кадр о ней до «Проверки»
 // (урок 143) рассказывали то же дважды: автор 03.12, урок 162
 const WALL_UP = 1.6;
+const SHOP_PAD = 40; // надпись над кнопкой лавки — выше пузыря «лавка: …» (урок 231)
 const WALL_HP = 48, WALL_R = 1.1, WALL_D = 3.4, WALL_PULL = 4.5, WALL_HEAL = .6, WALL_PAY = 15, WALL_C = [196, 150, 255];
 /** @type {Record<string, number>} */
 const WALL_DMG = { e: 1, mu: 3, ta: 6 };
@@ -852,8 +853,9 @@ const Particles = {
   // не больше двух: уходит старая, а висящая (pin) — последней
   capFit() { while (this.capts.length > 2) { const i = this.capts.findIndex(q => !q.keep); this.capts.splice(i < 0 ? 0 : i, 1); } },
   // точка у элемента страницы (кнопка, панель): над ним; элемента нет — посреди верха
-  /** @param {string} sel */
-  elAt(sel) { return { x: 0, y: 0, scr: () => { const el = document.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top, 0] : [G.W / 2, G.H * .3, 0]; } }; },
+  // pad — запас над элементом: у кнопок лавки над ней встаёт пузырь «лавка: …» (урок 231: закрывал строку надписи)
+  /** @param {string} sel @param {number} [pad] */
+  elAt(sel, pad = 0) { return { x: 0, y: 0, scr: () => { const el = document.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top - pad, 0] : [G.W / 2, G.H * .3, 0]; } }; },
   // надпись у элемента страницы (кнопка, панель)
   /** @param {string} sel @param {string} txt @param {RGB} [c] @param {string} [once] */
   captionEl(sel, txt, c = CAP_C, once = '', life = CAP_T) { return this.caption(this.elAt(sel), txt, c, once, life); },
@@ -1591,7 +1593,7 @@ const Particles = {
   // («Зарядка "давай добавим силу" — это просто подсказкой без паузы»). Зовут каждый кадр
   chapHint() {
     const C = CHAPTERS[this.chap]; if (!C || !C.hint || this.advanced) return;
-    if (this.chap === 4) this.pin(this.elAt('#shop button[data-k="ph"]'), C.line, () => this.chap === 4 && this.ep === 0 && this.rs.ph < 2);
+    if (this.chap === 4) this.pin(this.elAt('#shop button[data-k="ph"]', SHOP_PAD), C.line, () => this.chap === 4 && this.ep === 0 && this.rs.ph < 2);
     else if (this.chap === 5.5 && G.T - (this.chapAt ?? 0) < 1) this.caption(atP(), C.line, CAP_C, '', CAP_LONG);
   },
   // спокойный момент для понятий «по случаю» (Spot с calm): глава сделана и ждёт ленту следующей, или CALM_T с после ленты (урок 192)
@@ -3956,7 +3958,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         // что такое закон и этот закон — один кадр (урок 227, было два)
         // надпись у кнопки висит, пока закон не сформирован: «закон свет тоже не делаем паузой… пусть подсказка висит пока
         // игрок не купит свет» (автор 05.12, урок 230)
-        this.pin(this.elAt('#shop button[data-k="ph"]'), 'закон «Свет»: Вселенная научится рождать свет сама,\nвсегда и без тебя, и будет приносить знания ✦.\nНажми кнопку: отдашь ✦ за закон', () => this.ep === 0 && !this.rs.ph);
+        this.pin(this.elAt('#shop button[data-k="ph"]', SHOP_PAD), 'закон «Свет»: Вселенная научится рождать свет сама,\nвсегда и без тебя, и будет приносить знания ✦.\nНажми кнопку: отдашь ✦ за закон', () => this.ep === 0 && !this.rs.ph);
       }
     }
     if (this.ep === 0 && this.joinOk && !this.pairs && !this.learn.smash && this.chap >= 5 && !Spot.had('Удар: 1, 2, 3, 4')) { // соединение: показать на паре фотонов рядом; в школе это жест «Удар» (урок 227)
@@ -4256,13 +4258,13 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {number} i @returns {Omit<Star, "st">[]} */
   starPool(i) {
     const st = this.st; // ★ «быстрее» нет: главы учат, а не гонят (урок 42)
-    const clean = { t: 'без пустых снимков', bad: () => st.empty > 0, atEnd: true }, thr = { t: 'пара броском', ok: () => st.thr > 0 };
+    const clean = { t: 'без пустых снимков', bad: () => st.empty > 0, atEnd: true }, thr = THROW ? [{ t: 'пара броском', ok: () => st.thr > 0 }] : []; // бросок выключен (урок 230) — и испытания на него нет (урок 231)
     switch (i) {
-      case 0: return [thr, { t: 'отличный разогрев', ok: () => !!this.inf.pick && this.inf.pick.i === 2, bad: () => !!this.inf.pick && this.inf.pick.i < 2 }, { t: 'создать и поймать жёсткий γ', ok: () => this.phSeen.has(PH_TOP), bad: () => this.lit && !this.inf.made[PH_TOP] }, { t: 'снимок с 3 видами', ok: () => st.kinds >= 3 }, { t: '6 столкновений', ok: () => st.pairs >= 6 },
+      case 0: return [...thr, { t: 'отличный разогрев', ok: () => !!this.inf.pick && this.inf.pick.i === 2, bad: () => !!this.inf.pick && this.inf.pick.i < 2 }, { t: 'создать и поймать жёсткий γ', ok: () => this.phSeen.has(PH_TOP), bad: () => this.lit && !this.inf.made[PH_TOP] }, { t: 'снимок с 3 видами', ok: () => st.kinds >= 3 }, { t: '6 столкновений', ok: () => st.pairs >= 6 },
         { t: 'открыть кварк второго поколения', ok: () => ['c', 's'].some(sp => Codex.has(sp)) }]; // мюон — обязательный шаг, ★ — сверх него (REVIEW_FABLE_5, «Частицы» №6)
-      case 1: return [thr, { t: 'и W, и Z', ok: () => Codex.has('W') && Codex.has('Z') },
+      case 1: return [...thr, { t: 'и W, и Z', ok: () => Codex.has('W') && Codex.has('Z') },
         { t: 'открыть t-кварк', ok: () => Codex.has('t'), can: () => !Codex.has('t') }, { t: 'не остаться без ⚡', bad: () => st.dry > 0, atEnd: true }];
-      case 2: return [thr, clean, { t: 'снимок с 4 видами', ok: () => st.kinds >= 4 }, { t: 'открыть t, b и τ', ok: () => ['t', 'b', 'ta'].every(sp => Codex.has(sp)) }]; // b — обязательный распад: ★ — всё третье поколение
+      case 2: return [...thr, clean, { t: 'снимок с 4 видами', ok: () => st.kinds >= 4 }, { t: 'открыть t, b и τ', ok: () => ['t', 'b', 'ta'].every(sp => Codex.has(sp)) }]; // b — обязательный распад: ★ — всё третье поколение
       default: return [{ t: '7 троек', ok: () => baryonTrios(this.stockQ) >= 7 }, { t: 'перекрасить кварк глюоном', ok: () => st.recol > 0 }, { t: 'антикварки не съели ни одного', bad: () => st.eaten > 0, atEnd: true },
         { t: '20 кварков в детекторе', ok: () => this.stock >= 20 }, { t: '3 волны без потерь', ok: () => st.waves >= 3 }];
     }
@@ -4906,6 +4908,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   },
   // надписи без паузы: над целью (у верха экрана и под карточкой задания — под ней), строки по центру, тёмная подложка, чтобы читалось на любом фоне
   drawCaptions() {
+    const boxes = /** @type {number[][]} */ ([]); // уже поставленные: вторая надпись не ложится на первую (урок 231)
     for (const q of this.capts) {
       const o = q.o, p = o.scr ? o.scr() : [...W2S(o.x, o.y), (o.r || this.hr()) * cam.z], a = clamp(Math.min(q.t * 5, ((q.L ?? CAP_T) - q.t) * 1.5), 0, 1);
       ctx.font = `700 ${CAP_PX}px system-ui,sans-serif`;
@@ -4918,8 +4921,11 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       }
       const lw = (/** @type {string} */ t) => { const gs = gestOf(t); return ctx.measureText(t).width + (gs.length ? gestW(gs, Math.round(CAP_PX * 1.9)) + 8 : 0); }; // строка и её значки мыши, как в labelIn
       const lh = CAP_PX + 5, h = lh * L.length, w = Math.min(G.W - 16, Math.max(...L.map(lw)) + 36);
-      let y = p[1] - (p[2] || 0) - 16 - h; if (y < Math.max(150, (G.taskY || 0) + 10)) y = p[1] + (p[2] || 0) + 22; // не на карточку задания
+      // не на карточку задания: и под целью — не выше низа карточки (урок 231: «знания ✦» у счётчика вверху уходила под карточку)
+      let y = p[1] - (p[2] || 0) - 16 - h; if (y < Math.max(150, (G.taskY || 0) + 10)) y = Math.max(p[1] + (p[2] || 0) + 22, (G.taskY || 0) + 10);
       const x = clamp(p[0], w / 2 + 8, G.W - w / 2 - 8);
+      for (let k = 0; k < 4; k++) { const b = boxes.find(([bx, by, bw, bh]) => Math.abs(bx - x) < (bw + w) / 2 && y < by + bh + 6 && y + h + 8 > by - 6); if (!b) break; y = b[1] + b[3] + 14; }
+      boxes.push([x, y, w, h]);
       ctx.save(); ctx.globalAlpha = .82 * a; ctx.fillStyle = '#04060d'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 6, w, h + 8, 8); ctx.fill(); ctx.restore();
       L.forEach((t, i) => labelIn(t, x, y + lh * i + CAP_PX * .5, CAP_PX, q.c, a, 700));
     }

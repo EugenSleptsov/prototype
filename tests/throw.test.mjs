@@ -22,3 +22,8 @@ test('урок 230: отпустил детектор на ходу — пара
   assert.ok(r.mate, 'летят друг в друга');
   assert.equal(r.smash, 1, 'удар засчитан');
 });
+
+test('урок 231: бросок выключен — испытания «пара броском» нет ни в одной главе', () => {
+  const g = loadGame({ seed: 5 });
+  for (const i of [0, 1, 2]) assert.ok(!g.ev(`G.stage.starPool(${i}).some(s => /броском/.test(s.t))`), `эпоха ${i + 1}`);
+});
