@@ -108,7 +108,7 @@ test('пауза и стоп-кадр закрываются только кно
   assert.equal(g.ev('Cine.stop'), true, 'клик мимо и клавиши паузу не снимают');
   down([0, 0, true]);
   assert.equal(g.ev('Cine.on'), false, '✕ закрыл');
-  g.ev(`Spot.show({ x: P.x, y: P.y }, 'Проба', 'текст'); Spot.tick(1); render()`);
+  g.ev(`Spot.gap = 99; Spot.show({ x: P.x, y: P.y }, 'Проба', 'текст'); Spot.tick(1); render()`); // без ожидания SPOT_GAP после паузы (урок 226)
   assert.equal(g.ev('Spot.on'), true);
   down([5, 5]); key('Space');
   assert.equal(g.ev('Spot.on'), true, 'стоп-кадр: клик мимо и клавиша не снимают');

@@ -19,7 +19,9 @@ test('страница, забег, уровень, шаг и стоп-кадр:
   // школа жестов: первое нажатие — поле проявилось; пропуск — на каком жесте
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1);
   g.step(1); g.ev('Cine.t = 1; Cine.skip()'); // экран «Зачем она»
-  g.play(150); g.ev(`Known.add('spot:Задание'); Known.add('spot:Шаги задания'); Spot.end(); Spot.q = Spot.q.filter(s => !/Задани/.test(s.txt)); Tel.q = Tel.q.filter(e => e.ev !== 'spot')`); g.play(150); // «Задание», «Шаги задания» (урок 191) сняты; стоп-кадр «Круг: это ты»
+  // сценка «Круг: это ты» — сразу (урок 226); «Задание», «Шаги задания» (урок 191) ждут SPOT_GAP — сняты из очереди
+  g.ev(`Known.add('spot:Задание'); Known.add('spot:Шаги задания'); Spot.q = Spot.q.filter(s => !/Задани/.test(s.txt))`); g.play(150);
+  assert.equal(g.ev('Spot.txt'), 'Круг: это ты');
   assert.ok(g.ev('Spot.on'));
   g.ev('Spot.t = 2.4; Spot.skip()');
   const sp = evs(g, 'spot'); assert.equal(sp.length, 1); assert.equal(sp[0].d.k, 'Круг: это ты'); assert.equal(sp[0].d.held, 2.4);
