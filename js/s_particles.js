@@ -592,11 +592,17 @@ const WALL_UP = 1.6;
 const WALL_HP = 48, WALL_R = 1.1, WALL_D = 3.4, WALL_PULL = 4.5, WALL_HEAL = .6, WALL_PAY = 15, WALL_C = [196, 150, 255];
 /** @type {Record<string, number>} */
 const WALL_DMG = { e: 1, mu: 3, ta: 6 };
+// часть удара навсегда: снижает максимум, до которого барьер зарастает (автор 05.12: «барьер невозможно победить мюонами… а мюоны
+// должны тоже что-то делать», урок 231). Было: навсегда бил только электрон, удар μ и τ зарастал, и с копиями мюонами не пробить
+/** @type {Record<string, number>} */
+const WALL_SCAR = { e: 1, mu: 2, ta: 3 };
 // Барьер опасен (автор 04.12: «копии начинают потихоньку появляться вокруг… пул здоровья у него один и тот же, бить его можно
 // везде, урон наносят только СВОИ частицы, а то игра сама может его уничтожить», урок 194): раз в WALL_CP_T с у детектора встаёт
 // копия (до WALL_CP_MAX), ползёт к нему со скоростью WALL_CP_V; коснулась — забирает WALL_DRAIN ⚡ и отскакивает. Прочность одна на
 // все: бей любую. Каждая копия ускоряет зарастание на WALL_CP_HEAL. Бьют только лептоны твоего удара (own)
 const WALL_CP_T = 6, WALL_CP_MAX = 4, WALL_CP_V = .35, WALL_CP_HEAL = .5, WALL_DRAIN = 1;
+// копия коснулась: толчок детектору прочь от неё (урок 231: трату надо почувствовать)
+const WALL_KICK = 4;
 // финалы глав 4–5 (урок 99). «Фронт»: FR_T с линия застывания делит кадр надвое (урок 163): за ней всё вещество тяжёлое и
 // его можно взять, перед ней всё без массы и летит со скоростью света. Линию двигают твои столкновения на золоте: каждое — на
 // FR_GROW вперёд, Z — вдвое (автор 04.12: «надо сталкивать частицы в золотой области, а сама область от этого будет расширяться»,
@@ -3520,7 +3526,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (vis) W.off = 0; else if ((W.off = (W.off || 0) + dt) > 2.5) { this.placeWall(); fxRing(W.x, W.y, .2, WALL_C, WALL_R * 1.6, .8); } // улетел — барьер снова в кадре
     if (W.st < 1) return;
     const cps = W.cps || (W.cps = []);
-    const top = W.max ?? WALL_HP; if (W.hp < top) W.hp = Math.min(top, W.hp + WALL_HEAL * (1 + WALL_CP_HEAL * cps.length) * dt); // зарастает до своего максимума: электрон его снижает; копии — быстрее
+    const top = W.max ?? WALL_HP; if (W.hp < top) W.hp = Math.min(top, W.hp + WALL_HEAL * (1 + WALL_CP_HEAL * cps.length) * dt); // зарастает до своего максимума: каждый удар его снижает (WALL_SCAR); копии — быстрее
     this.tickWallCp(dt);
     const nodes = [{ x: W.x, y: W.y }, ...cps];
     for (const o of this.p) {
@@ -3550,10 +3556,15 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       const dx = P.x - c.x, dy = P.y - c.y, d = Math.hypot(dx, dy) || 1, k = smooth(0, WALL_UP, c.t);
       if (d > r + WALL_R * .8) { c.x += dx / d * WALL_CP_V * k * dt; c.y += dy / d * WALL_CP_V * k * dt; continue; }
       if (c.cd > 0) continue;
-      c.cd = 1; const lost = Math.min(WALL_DRAIN, this.en); this.en -= lost; // коснулась: забрала ⚡ и отскочила
+      c.cd = 1; const lost = Math.min(WALL_DRAIN, this.en); // коснулась: забрала ⚡ и отскочила
+      for (let i = 0; i < Math.ceil(lost); i++) { this.en -= Math.min(1, lost - i); this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, E_CAP - 1), t: 0, c: WALL_C }); }
       c.x = P.x - dx / d * (r + WALL_R * 3); c.y = P.y - dy / d * (r + WALL_R * 3);
-      fxRing(P.x, P.y, r, WALL_C, r * 1.4, .5); Sfx.play('pop');
-      this.float(P.x, P.y - r - .4, lost > 0 ? `барьер забрал −${lost} ⚡` : 'барьер коснулся', WALL_C, 14);
+      // заметно (автор 05.12: «сжигание энергии при проезде по копиям незаметно… воспринимается как отсутствие отклика», урок 231):
+      // деление шкалы гаснет кольцом, шкала мигает, ⚡ летят из круга в копию, копия вспыхивает, звук траты, детектор отбрасывает
+      c.drT = G.T; c.hitT = G.T; c.fx = P.x; c.fy = P.y; if (lost > 0) this.enFx = .6;
+      P.vx += dx / d * WALL_KICK; P.vy += dy / d * WALL_KICK;
+      fxRing(P.x, P.y, r, WALL_C, r * 1.8, .6); fxFlash(P.x, P.y, r, WALL_C, .35); Sfx.play('fizzle');
+      this.float(P.x, P.y - r - .4, lost > 0 ? `копия барьера: −${lost} ⚡` : 'копия барьера: ⚡ нет', WALL_C, 18);
     }
   },
   placeWall() {
@@ -3566,7 +3577,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   wallHit(o) {
     const W = this.wall, dmg = WALL_DMG[o.sp];
     o.dead = true; W.hp -= dmg; W.hits[o.sp]++;
-    if (o.sp === 'e') { W.max = (W.max ?? WALL_HP) - dmg; W.hp = Math.min(W.hp, W.max); } // электрон бьёт по максимуму: зарастание его не вернёт (автор 01.12, на экране не пишется)
+    W.max = (W.max ?? WALL_HP) - WALL_SCAR[o.sp]; W.hp = Math.min(W.hp, W.max); // часть удара бьёт по максимуму: зарастание её не вернёт (урок 231)
     W.idle = 0; W.hitT = G.T; // удар — вспышка барьера, и «Бей рядом» не нужен (ушло в комментарий в 7647956, урок 126)
     /** @type {RGB} */
     const C = o.sp === 'e' ? [140, 220, 255] : o.sp === 'mu' ? [120, 255, 190] : [255, 150, 120];
@@ -3892,6 +3903,12 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         ctx.fillStyle = rgb(WALL_C, (.1 + .18 * ch) * alpha * pu); ctx.beginPath();
         for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + Math.PI / 6, x = cx + Math.cos(a) * cr, y = cy + Math.sin(a) * cr; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
         ctx.fill(); ctx.strokeStyle = rgb(WALL_C, (.45 + .4 * ch) * alpha); ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+        // забрала ⚡: искры летят из места касания в копию (урок 231)
+        const dq = (G.T - (c.drT ?? -9)) / .7;
+        if (dq >= 0 && dq < 1 && c.fx != null) {
+          const [fx, fy] = W2S(c.fx, /** @type {number} */ (c.fy));
+          for (let i = 0; i < 5; i++) { const u = clamp(dq * 1.6 - i * .12, 0, 1); if (u <= 0 || u >= 1) continue; label('⚡', fx + (cx - fx) * u, fy + (cy - fy) * u, 15, PH_C, (1 - u * .6) * alpha, 800); }
+        }
       }
       const [sx, sy] = W2S(W.x, W.y), R = WALL_R * cam.z, k = alpha * (W.st === 2 ? 1 - W.fx / 1.6 : 1), q = clamp(W.hp / WALL_HP, 0, 1), hit = clamp(1 - (G.T - (W.hitT ?? -9)) / .3, 0, 1);
       const Rr = R * (W.st === 2 ? 1 + W.fx * .8 : W.st < 1 ? Math.max(.05, smooth(0, WALL_UP, W.fx)) * (1 + .06 * Math.sin(G.T * 14) * (1 - smooth(0, WALL_UP, W.fx))) : 1 + .04 * hit);
@@ -3906,6 +3923,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         for (let i = 0; i < nc; i++) { const a = i * 2.39996 + 1, l = Rr * (.45 + .4 * ((i * .37) % 1)); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * l * .55, sy + Math.sin(a) * l * .55 + 3); ctx.lineTo(sx + Math.cos(a + .2) * l, sy + Math.sin(a + .2) * l); }
         ctx.stroke();
         if (W.st === 1) {
+          const qm = clamp((W.max ?? WALL_HP) / WALL_HP, 0, 1); // до куда зарастёт: тусклая дуга; выше неё — выбито навсегда (урок 231)
+          if (qm > q) arc(sx, sy, Rr + 7, -Math.PI / 2 + TAU * q, -Math.PI / 2 + TAU * qm, WALL_C, .25 * k, 4);
           arc(sx, sy, Rr + 7, -Math.PI / 2, -Math.PI / 2 + TAU * q, WALL_C, .85 * k, 4);
           label(`барьер · ${Math.ceil(W.hp)}`, sx, sy - Rr - 16, 13, WALL_C, .9 * k, 700);
           if (Math.hypot(P.x - W.x, P.y - W.y) > WALL_PULL) ring(sx, sy, WALL_PULL * cam.z, WALL_C, .18 * k, 1.2, [4, 8]); // где бить: круг, из которого лептоны летят в барьер
@@ -4144,7 +4163,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         { t: 'Удар в ⚡⚡: мюон', k: 'Удар в 2 ⚡: мюон', g: 'hold release', h: `${touch ? 'держи ◉' : 'зажми'} у двух фотонов до пульсирующей ступени ⚡⚡ и отпусти: родятся мюон и антимюон. Затем снимок μ. Проскочил: ${touch ? 'проведи палец с ◉ на ✕' : 'правая кнопка или X'}, ⚡ вернутся`, s: 'мюон открыт', d: has('mu'), rx: this.rxOf('mu'), sp: 'mu', ch: 5.5 },
         { t: 'Удар в ⚡⚡⚡: тау-лептон', k: 'Удар в 3 ⚡: тау-лептон', h: `${hold} у двух фотонов до пульсирующей ступени ⚡⚡⚡: родятся тау и антитау. Затем снимок τ`, s: 'тау открыт', d: has('ta'), rx: this.rxOf('ta'), sp: 'ta', ch: 5.5 },
         // финал главы 2 «Барьер» (урок 97): лептоны, рождённые рядом, летят в барьер; тяжелее лептон — сильнее бьёт
-        { k: 'Барьер', t: 'Пробить барьер лептонами', h: `${hold} у двух фотонов рядом с барьером: лептоны полетят в него, каждый бьёт по-своему. Барьер зарастает`, s: this.wall.st === 2 ? `барьер пробит: e ×${this.wall.hits.e}, μ ×${this.wall.hits.mu}, τ ×${this.wall.hits.ta}` : 'барьер пробит', d: this.wall.st === 2, ch: 5.7 },
+        { k: 'Барьер', t: 'Пробить барьер лептонами', h: `${hold} у двух фотонов рядом с барьером: лептоны полетят в него, каждый бьёт по-своему. Барьер зарастает, но не до конца: каждый удар оставляет след`, s: this.wall.st === 2 ? `барьер пробит: e ×${this.wall.hits.e}, μ ×${this.wall.hits.mu}, τ ×${this.wall.hits.ta}` : 'барьер пробит', d: this.wall.st === 2, ch: 5.7 },
         { t: `Удар в ${zap(LV_N)}: глюон`, k: `Удар в ${LV_N} ⚡: глюон`, h: `${touch ? 'держи ◉' : 'зажми'} у двух фотонов до пульсирующей ступени ${zap(LV_N)} и отпусти. Из трёх частиц одна глюон. Затем ${tap} по нему: снимок`, s: 'глюон создан', d: has('g'), rx: G4, sp: 'g', ch: 6 },
         { t: 'Сформировать закон глюонов', h: `сформируй закон глюонов ${buy('g')} за знания ✦: глюоны появятся по всему миру`, s: 'глюоны в мире', d: this.rs.g > 0, res: 'g', ch: 6 },
         { t: next0 ? this.howTo(next0) : 'Открыть первое поколение', h: `затем ${tap} по новой частице, чтобы её узнать. Первое поколение: самые лёгкие частицы вещества`,
@@ -5110,8 +5129,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     // зарядка тратит ⚡: опустевшее деление вспыхивает кольцом и «−1» над ним (просьба 28.11 — подсветить трату)
     for (const fx of this.spendFx) {
       const k = fx.k, a = a0 - (k + .5) / E_CAP * span, x = sx + Math.cos(a) * R, y = sy + Math.sin(a) * R, q = fx.t / .9;
-      ring(x, y, 5 + 18 * q, [255, 150, 90], 1 - q, 3);
-      label('−1 ⚡', x, y + 16 + 12 * q, 15, [255, 170, 110], 1 - q, 800);
+      ring(x, y, 5 + 18 * q, fx.c || [255, 150, 90], 1 - q, 3);
+      label('−1 ⚡', x, y + 16 + 12 * q, fx.c ? 18 : 15, fx.c || [255, 170, 110], 1 - q, 800); // fx.c — забрала копия барьера (урок 231)
     }
     const gk = clamp(1 - (G.T - (this.enGain ?? -9)) / .6, 0, 1), ly = sy + R + 14; // свет пополнил — вспышка подписи
     if (gk > 0) glow(sx, ly, 26, PH_C, .45 * gk);

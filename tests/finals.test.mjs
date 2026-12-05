@@ -98,9 +98,10 @@ test('«Барьер»: растёт в кадре после «Проверки
   }
   const hp1 = g.ev('G.stage.wall.hp'); assert.ok(hp1 < hp0);
   g.step(60 * 3); assert.ok(g.ev('G.stage.wall.hp') > hp1, 'барьер зарастает');
-  // электрон бьёт по максимуму (автор 01.12): зарастает только до WALL_HP − удары электронов
-  assert.equal(g.ev('G.stage.wall.max'), g.ev('WALL_HP') - 1);
-  g.step(60 * 60); assert.equal(g.ev('G.stage.wall.hp'), g.ev('WALL_HP') - 1, 'удар электрона не зарос');
+  // часть каждого удара — по максимуму (урок 231; прежде только электрон): зарастает до WALL_HP − e 1 − μ 2 − τ 3
+  const scar = g.ev('WALL_SCAR.e + WALL_SCAR.mu + WALL_SCAR.ta'); assert.equal(scar, 6);
+  assert.equal(g.ev('G.stage.wall.max'), g.ev('WALL_HP') - scar);
+  g.step(60 * 60); assert.equal(g.ev('G.stage.wall.hp'), g.ev('WALL_HP') - scar, 'след ударов не зарос');
 });
 
 test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальше глава «Глюоны»; ушёл из кадра — барьер снова рядом', () => {
@@ -134,6 +135,11 @@ test('«Барьер» (урок 194): чужой лептон не бьёт; к
   // копия у детектора: −WALL_DRAIN ⚡ и отскок
   g.ev('(() => { const S = G.stage, c = S.wall.cps[0]; S.en = 5; c.x = P.x + .1; c.y = P.y; c.t = 9; c.cd = 0; })()'); g.step(1);
   assert.equal(g.ev('G.stage.en'), 5 - g.ev('WALL_DRAIN'));
+  // трата заметна (урок 231): деление гаснет цветом барьера, шкала мигает, надпись крупно, ⚡ летят в копию
+  assert.ok(g.ev('G.stage.spendFx.some(f => f.c === WALL_C)'), 'деление шкалы гаснет кольцом');
+  assert.ok(g.ev('G.stage.enFx') > 0, 'шкала мигает');
+  assert.ok(g.ev(`G.stage.floats.some(f => /копия барьера: −1 ⚡/.test(f.txt))`), 'надпись у детектора');
+  assert.ok(g.ev('G.T - G.stage.wall.cps[0].drT') < .1, 'искры ⚡ в копию');
   assert.ok(g.ev('Math.hypot(P.x - G.stage.wall.cps[0].x, P.y - G.stage.wall.cps[0].y)') > g.ev('G.stage.hr()') + 1, 'отскочила');
   // удар по копии — общий запас
   const hp = g.ev('G.stage.wall.hp');
@@ -330,4 +336,19 @@ test('«Каскад»: снимок вершины — звено, беспла
   assert.equal(g.ev('G.stage.cs.st'), 2);
   assert.equal(g.ev(`LB.best('cascade').s`), 4, 'три звена выше и одно при 0 ⚡');
   assert.ok(g.ev('G.stage.epDone'), 'эпоха 3 сделана');
+});
+
+test('«Барьер» (урок 231): одними мюонами пробить можно и при четырёх копиях — часть удара навсегда', () => {
+  const g = toWall(); g.ev(`Codex.see('ta')`); // шаги до барьера пройдены; бьём только мюонами
+  g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(100); g.ev('Spot.clear()');
+  assert.equal(g.ev('G.stage.wall.st'), 1);
+  g.ev('(() => { const W = G.stage.wall; W.cps = []; for (let i = 0; i < WALL_CP_MAX; i++) W.cps.push({ x: P.x + 50, y: P.y + 50 + i, t: 9, cd: 99 }); W.cpT = -1e9; })()');
+  // мюон раз в 2 с — медленнее, чем барьер зарастает при четырёх копиях (0,6 × 3 = 1,8 в с > 3 / 2)
+  let n = 0;
+  for (; n < 60 && g.ev('G.stage.wall.st') === 1; n++) {
+    g.ev(`(() => { const S = G.stage, W = S.wall, o = S.mk('mu', false, W.x + WALL_R * .5, W.y, Math.PI, 1); o.born = 1; o.own = true; })()`);
+    g.step(120); g.ev('Spot.clear()');
+  }
+  assert.equal(g.ev('G.stage.wall.st'), 2, `пробит мюонами за ${n} ударов`);
+  assert.ok(n <= Math.ceil(g.ev('WALL_HP / WALL_SCAR.mu')), 'не больше WALL_HP / 2 мюонов');
 });
