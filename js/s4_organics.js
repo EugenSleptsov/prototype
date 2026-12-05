@@ -594,7 +594,7 @@ const Orgs = {
     const f = this.frozen || this.count(), auto = this.st.ntAuto + this.st.crookAuto;
     return { name: 'Органика', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['нуклеотидов', f.done], ['ровные', this.byL(f.nt)], ['кривые', this.byL(f.cr)],
       ['остаток бульона', `${f.left} · ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`], ['во льду у берега', `${f.lost}, из них нуклеотидов ${f.lostNt} · выбито ${this.st.saved}`], ['рогаткой', this.st.ntHand + this.st.crook], ['Вселенной', auto], ['на свету выцвело', `${this.st.faded} · в тень ${this.st.shaded}`],
-      ['проверки: ровно · пары', ['even', 'pairs'].map(k => this.exRes[k] ?? 'нет').join(' · ')]],
+      ['вызовы: ровно · пары', ['even', 'pairs'].map(k => this.exRes[k] ?? 'нет').join(' · ')]],
     auto: [auto, auto + this.st.ntHand + this.st.crook], stars: this.stars };
   },
   // чит: главы 1 и 2 сделаны (буквы, «Самосборка», поворот, улучшение, проверки со счётом 0) — дальше «Засуха»

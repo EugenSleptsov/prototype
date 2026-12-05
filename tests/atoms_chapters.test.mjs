@@ -50,7 +50,7 @@ test('атомы: глава 1 — лента главы, «Свободный �
   assert.equal(g.ev('G.stage.exRun.c'), 0, 'пустая сеть — комбо с начала');
   const s = g.ev('G.stage.exRun.s'), kn0 = g.ev('G.stage.kn');
   const done = untilCine(g, 35);
-  assert.match(done, /Проверка пройдена/); assert.match(done, /твой первый рекорд/);
+  assert.match(done, /Вызов пройден/); assert.match(done, /твой первый рекорд/);
   assert.equal(g.ev('G.stage.exRes.ul'), s);
   assert.ok(g.ev('G.stage.kn') - kn0 >= Math.round(s / g.ev('A_UL_PAY')), '✦ = счёт / A_UL_PAY');
   assert.equal(g.ev('LB.best("a.ul").s'), s, 'рекорд в браузере');
@@ -143,7 +143,7 @@ test('атомы: финал «Ударная волна» — фронт идё
   assert.equal(g.ev('G.stage.exRun.s'), 7, 'азот — 7 очков');
   assert.equal(g.ev('G.stage.plan(G.stage.front.x, G.stage.front.y, 30, 99).some(([i]) => G.stage.hotAt(i.x, i.y))'), false, 'горсть за фронт не садится');
   const done = untilCine(g, 45);
-  assert.match(done, /Проверка пройдена/); assert.match(done, /до фронта/);
+  assert.match(done, /Вызов пройден/); assert.match(done, /до фронта/);
   assert.ok(g.ev('G.stage.exRes.sh') >= 7);
   assert.equal(g.ev('G.stage.front'), null);
   run(g, 6);

@@ -5291,7 +5291,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (this.ep === 3 && !this.advanced && !done) { // цейтнот виден внизу: сколько троек и сколько осталось
       const r = this.coolLeft(), c = r < 20 ? [255, 140, 120] : [205, 200, 230];
       const tr = `тройки ${baryonTrios(this.stockQ)}/${TRIO_GOAL}`, sv = `сбережено ${this.safe.length}/${AUTO_TRIO}`;
-      if (this.coolHold()) label(`${tr} · ${sv} · остывание ждёт проверку «Волны»`, G.W / 2, aboveShop(), 13, [140, 235, 170], .85 * alpha, 700); // часы стоят (coolHold)
+      if (this.coolHold()) label(`${tr} · ${sv} · остывание ждёт вызов «Волны»`, G.W / 2, aboveShop(), 13, [140, 235, 170], .85 * alpha, 700); // часы стоят (coolHold)
       else label(G.W < 520 ? `${tr} · ${sv} · ⏳ ${fmtClock(r)}` : `${tr} · ${sv} · остынет через ${fmtClock(r)}`, G.W / 2, aboveShop(), 13, c, .85 * alpha, 700);
     }
   },

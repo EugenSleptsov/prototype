@@ -54,7 +54,7 @@ test('звёзды: глава 1 — звезда облака, свободны
   assert.match(hud, /звёзд 4/);
   const kn0 = g.ev('G.stage.kn'), s = g.ev('G.stage.exRun.s');
   const done = untilCine(g, 35);
-  assert.match(done, /exam exd/); assert.match(done, /Проверка пройдена/); assert.match(done, /твой первый рекорд/);
+  assert.match(done, /exam exd/); assert.match(done, /Вызов пройден/); assert.match(done, /твой первый рекорд/);
   assert.equal(g.ev('G.stage.exRes.col'), s);
   assert.equal(g.ev('G.stage.kn') - kn0, s * g.ev('ST_COL_PAY'), '✦ = счёт × ST_COL_PAY');
   assert.equal(g.ev('LB.best("s.col").s'), s, 'рекорд в браузере');
@@ -110,7 +110,7 @@ test('звёзды: цель взята — звезда горит дальше
   assert.ok(g.ev('G.stage.exRes.nova') >= 1, 'ядра сверх цели — счёт проверки');
   assert.equal(g.ev('Cine.on'), false, 'итог ждёт выброса');
   const done = untilCine(g, 6);
-  assert.match(done, /Проверка пройдена/); assert.match(done, /до срока/);
+  assert.match(done, /Вызов пройден/); assert.match(done, /до срока/);
   run(g, 5);
   assert.equal(g.ev('G.stage.key'), 'atoms');
 });

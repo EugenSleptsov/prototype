@@ -44,7 +44,7 @@ test('«Ливень»: пойманное считается; в конце ✦
     S.fc.t = FC_T; update(1 / 60); S.float = f; return out; })()`);
   assert.equal(g.ev('G.stage.fc.st'), 2);
   assert.ok(g.ev('G.stage.kn') - kn >= 3, '10 γ подряд — счёт 15, не меньше 3 ✦ сверху');
-  const ex = exText(g); assert.match(ex, /Проверка пройдена/); assert.match(ex, /поймано 10 γ, счёт 15: \+3 ✦/); assert.match(ex, /первый рекорд/); void said;
+  const ex = exText(g); assert.match(ex, /Вызов пройден/); assert.match(ex, /поймано 10 γ, счёт 15: \+3 ✦/); assert.match(ex, /первый рекорд/); void said;
   assert.equal(g.ev(`LB.best('shower').s`), 15);
   assert.equal(g.ev('G.stage.fieldOn()'), true);
   assert.equal(cur(g), 'Соединить два фотона: электрон');

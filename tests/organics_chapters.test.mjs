@@ -51,7 +51,7 @@ test('органика: глава 1 «Буквы» — шапка главы, �
   assert.equal(g.ev('G.stage.exRun.s'), 5, 'кривой очков не даёт');
   const kn0 = g.ev('G.stage.kn');
   const done = untilCine(g, 35);
-  assert.match(done, /exam exd/); assert.match(done, /Проверка пройдена/); assert.match(done, /твой первый рекорд/);
+  assert.match(done, /exam exd/); assert.match(done, /Вызов пройден/); assert.match(done, /твой первый рекорд/);
   assert.equal(g.ev('G.stage.exRes.even'), 5);
   assert.equal(g.ev('G.stage.kn') - kn0, 5, '✦ = счёт');
   assert.equal(g.ev('LB.best("o.even").s'), 5);
@@ -109,7 +109,7 @@ test('органика: глава 2 «Законы» — «Самосборка
   assert.equal(g.ev('G.stage.exRun.n'), 1);
   assert.equal(g.ev('G.stage.exRun.m'), 1 - m0, 'теперь другая пара');
   const done = untilCine(g, 35);
-  assert.match(done, /Проверка пройдена/); assert.match(done, /пар 1/);
+  assert.match(done, /Вызов пройден/); assert.match(done, /пар 1/);
   assert.equal(g.ev('G.stage.exRes.pairs'), 4);
   run(g, 6);
   assert.equal(g.ev('G.stage.chap'), 3);

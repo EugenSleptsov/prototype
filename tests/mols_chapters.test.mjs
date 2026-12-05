@@ -50,7 +50,7 @@ test('молекулы: глава 1 «Связь» — свободный по�
   g.step(2, true); // плашка проверки рисуется без ошибок
   const kn0 = g.ev('G.stage.kn');
   const done = untilCine(g, 50, /exam exd/);
-  assert.match(done, /Проверка пройдена/); assert.match(done, /воды рукой 3/); assert.match(done, /твой первый рекорд/);
+  assert.match(done, /Вызов пройден/); assert.match(done, /воды рукой 3/); assert.match(done, /твой первый рекорд/);
   assert.equal(g.ev('G.stage.exRes.water'), 3);
   assert.equal(g.ev('G.stage.kn') - kn0, 3 * g.ev('MX_WAT_PAY'), '✦ = счёт × MX_WAT_PAY');
   assert.equal(g.ev('LB.best("m.water").s'), 3, 'рекорд в браузере');

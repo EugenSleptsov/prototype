@@ -477,7 +477,7 @@ const EXAM_U = { shower: 'γ', white: 'троек', front: '✦', cascade: '✦'
 function examHtml(head, name, line, key) {
   const b = key ? LB.best(key) : null;
   const rec = key ? (b ? `твой рекорд: ${b.s} ${EXAM_U[key] || ''}` : 'первая попытка: рекорда ещё нет') : '';
-  return `<div class="exam"><div class="exk">Проверка</div><div class="ck">${head}</div><div class="cn">${name}</div><div class="cp">${symHtml(line)}</div>` +
+  return `<div class="exam"><div class="exk">Вызов</div><div class="ck">${head}</div><div class="cn">${name}</div><div class="cp">${symHtml(line)}</div>` +
     (rec ? `<div class="exr">${rec.trim()}</div>` : '') + '</div>';
 }
 // Лента главы — всегда пауза, и в знакомом забеге (автор 03.12, урок 174: «вот такие есть ГЛАВА, надо обязательно паузу
@@ -515,7 +515,7 @@ const Cine = {
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
     document.getElementById('cinein').innerHTML = gestBlock(it.html) + // значки мыши, если лента велит действие (урок 185)
       (it.free ? '' : '<button class="cx" aria-label="Закрыть" title="Закрыть">✕</button>') + // пауза закрывается только крестиком (автор 01.12: иначе пропускают не читая)
-      (exam ? '<button class="cx go">Начать проверку</button>' : ''); // проверка — ещё и явная кнопка старта (урок 111)
+      (exam ? '<button class="cx go">Принять вызов</button>' : ''); // проверка — ещё и явная кнопка старта (урок 111)
     document.getElementById('card').style.opacity = 0; cardT = 0; // маленькая сцена под лентой не нужна
     el.classList.add('on'); void el.offsetWidth; el.classList.add('show');
   },

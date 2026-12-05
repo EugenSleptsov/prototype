@@ -131,3 +131,27 @@ test('словарь игрока (урок 65): уровень → глава �
   g.ev(PREP.start);
   assert.equal(g.ev('hChap(CH_COLOR) + "/" + HCH_N'), '1/6', '«Адроны»: главы 1–6, а не 10–15');
 });
+
+test('урок 237: финал главы на экране — «Вызов», слова «проверка» в строках игры нет', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const dir = new URL('../js/', import.meta.url), bad = [];
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.js'))) {
+    const s = readFileSync(new URL(f, dir), 'utf8');
+    let q = '', cur = '', line = 1;
+    for (let i = 0; i < s.length; i++) { // только строки кода: комментарии пропущены
+      const c = s[i], n = s[i + 1];
+      if (!q && c === '/' && n === '/') { while (i < s.length && s[i] !== '\n') i++; line++; continue; }
+      if (!q && c === '/' && n === '*') { i += 2; while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) { if (s[i] === '\n') line++; i++; } i++; continue; }
+      if (!q && (c === "'" || c === '"' || c === '`')) { q = c; cur = ''; continue; }
+      if (q) {
+        if (c === '\\') { cur += c + n; i++; continue; }
+        if (c === q) { if (/проверк/i.test(cur) && !/getElementById/.test(cur)) bad.push(`${f}:${line} ${cur.slice(0, 60)}`); q = ''; continue; }
+        cur += c;
+      }
+      if (c === '\n') line++;
+    }
+  }
+  assert.deepEqual(bad, []);
+  const g = loadGame({ seed: 1 });
+  assert.match(g.ev(`examHtml('Глава 1 из 6', 'Ливень', 'лови', 'shower')`), /<div class="exk">Вызов<\/div>/);
+});

@@ -1263,7 +1263,7 @@ const Mols = {
     ];
   },
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 10, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
-  tally() { return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['собрано рогаткой', this.st.hand], ['собрано Вселенной', this.st.auto], ['проверки: вода · точный удар · заказ', ['water', 'mult', 'order'].map(k => this.exRes[k] ?? 'нет').join(' · ')], ...(this.st.rad ? [['радикалов: прилипло · разорвано', `${this.st.radHit} · ${this.st.radCut}`]] : []), [`бульон ${this.st.soup} / ${M_SOUP}${this.st.soupStar ? ` · из твоих звёзд ${this.st.soupStar}` : ''}`, '+' + this.st.soupV, 'tb']], auto: [this.st.auto, this.st.auto + this.st.hand], stars: this.stars,
+  tally() { return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['собрано рогаткой', this.st.hand], ['собрано Вселенной', this.st.auto], ['вызовы: вода · точный удар · заказ', ['water', 'mult', 'order'].map(k => this.exRes[k] ?? 'нет').join(' · ')], ...(this.st.rad ? [['радикалов: прилипло · разорвано', `${this.st.radHit} · ${this.st.radCut}`]] : []), [`бульон ${this.st.soup} / ${M_SOUP}${this.st.soupStar ? ` · из твоих звёзд ${this.st.soupStar}` : ''}`, '+' + this.st.soupV, 'tb']], auto: [this.st.auto, this.st.auto + this.st.hand], stars: this.stars,
     ...(this.art ? { svg: soupSvg(this.soupList, true), foot: this.endText(true), rec: this.art.rec } : {}) }; },
   cheat() { this.cheated = true; for (const x of [...COMP.slice(0, 4), COMP_BY[ckey({ C: 1, H: 4, O: 1 })], COMP_BY[ckey({ O: 2 })], COMP_BY[ckey({ N: 2 })]]) if (!this.found.includes(x.f)) this.found.push(x.f);
     for (const k of ['water', 'mult', 'order']) this.exRes[k] ??= 0; this.exRun = null; this.exCh = 0; this.st.bonds++; this.res.add('H₂O'); this.res.add('H₂'); this.st.auto = this.st.soup = 10;
@@ -1399,7 +1399,7 @@ const Mols = {
     if (this.doneAt === null && !G.prev) {
       const r = Math.max(0, this.rest()), fz = this.frozen(), hot = r < M_WARN && !fz, y = aboveShop() - 6, w = Math.min(240, G.W * .5), f = clamp(r / this.life, 0, 1);
       const c = hot ? [255, 140, 110] : [150, 205, 255], a = al * (r < 10 && !fz ? .6 + .4 * Math.sin(G.T * 8) : 1);
-      label(fz ? `проверка: часы облака стоят · ${fmtClock(r)}` : `облако сожмётся в звезду через ${fmtClock(r)}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
+      label(fz ? `вызов: часы облака стоят · ${fmtClock(r)}` : `облако сожмётся в звезду через ${fmtClock(r)}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
       ctx.fillStyle = rgb(c, .85 * a); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * f, 4);
     }

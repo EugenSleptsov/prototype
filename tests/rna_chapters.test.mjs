@@ -52,7 +52,7 @@ test('мир РНК: глава 1 без пар и тепла; «Длинная 
   assert.equal(g.ev('G.stage.exRun.m'), 6);
   const kn0 = g.ev('G.stage.kn');
   const done = untilCine(g, 45);
-  assert.match(done, /Проверка пройдена/); assert.match(done, /твой первый рекорд/);
+  assert.match(done, /Вызов пройден/); assert.match(done, /твой первый рекорд/);
   assert.equal(g.ev('G.stage.exRes.long'), 6);
   assert.equal(g.ev('LB.best("r.long").s'), 6);
   assert.ok(g.ev('G.stage.kn') - kn0 >= 6, '✦ = счёт');
@@ -112,7 +112,7 @@ test('мир РНК: «Без ошибки» — пары рукой с комб
   assert.equal(g.ev('G.stage.exRun.s') - s0, 1 + 2 + 2 + 2 + 3 + g.ev('RX_ERR_DUP'), 'комбо растёт каждые три подряд');
   assert.equal(g.ev('G.stage.st.split'), 1, 'на проверке нити не расходятся');
   const done = untilCine(g, 45);
-  assert.match(done, /Проверка пройдена/); assert.match(done, /копий без ошибки 1/);
+  assert.match(done, /Вызов пройден/); assert.match(done, /копий без ошибки 1/);
   for (let k = 0; k < 20 && g.ev('G.stage.chap') < 3; k++) run(g, 1);
   assert.equal(g.ev('G.stage.chap'), 3);
 });
@@ -168,7 +168,7 @@ test('мир РНК: с главы 3 тепло жжёт; «Жара» — те�
   run(g, 10);
   assert.equal(g.ev('G.stage.warm'), true, 'тепло без перерыва');
   const done = untilCine(g, 20);
-  assert.match(done, /Проверка пройдена/); assert.match(done, /уцелело|съела/);
+  assert.match(done, /Вызов пройден/); assert.match(done, /уцелело|съела/);
   const s = g.ev('G.stage.exRes.hot');
   assert.ok(s < k0 + 1, `хрупкие лопнули: ${k0} → ${s}`);
   run(g, 1);

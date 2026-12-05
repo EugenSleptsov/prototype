@@ -646,7 +646,7 @@ const Thread = {
     const c0 = TH_CH[this.chap];
     if (c0 && c0.fin && this.fins[c0.fin] === undefined) { if (!Cine.on && !Spot.on) { this.startFin(c0.fin); } return; }
     const ch = this.chapOf(), ex = ch % 1 > 0;
-    if (ch > this.chap && ex && this.bd && !this.inf) { tipMsg('th:end', 'Собери эту нить или порви её: дальше проверка'); return; }
+    if (ch > this.chap && ex && this.bd && !this.inf) { tipMsg('th:end', 'Собери эту нить или порви её: дальше вызов'); return; }
     const n0 = Math.floor(this.chap), was = this.chap && Math.floor(ch) > n0 ? `Глава ${n0} «${TH_CH[n0].n}»` : '';
     if (ch > this.chap && !this.mrg.length) chapPraise(this, ch, was);
     this.pend = this.inf && ch > this.chap; // нить бесконечна: без остановки рук паузы перед главой не дождаться
@@ -742,7 +742,7 @@ const Thread = {
   shopItems() {
     if (this.doneAt !== null || !this.bd || this.lock > 0) return [];
     const n = this.upCh(), it = /** @type {any[]} */ (n && this.upStep() ? TH_SHOP[n][1].map(k => ({ k, ...TH_UP[k], c: TH_SHOP[n][0] })) : []);
-    if (this.lastOn()) it.push({ k: 'tear', ic: '✂', name: 'Закончить', about: 'проверка кончится', c: 0, opt: true });
+    if (this.lastOn()) it.push({ k: 'tear', ic: '✂', name: 'Закончить', about: 'вызов кончится', c: 0, opt: true });
     else if (this.rp > 0 && !this.needSwap()) it.push({ k: 'tear', ic: '✂', name: 'Заменить нить', about: `есть замен: ${this.rp}`, c: 0, opt: true });
     return it;
   },

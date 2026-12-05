@@ -711,7 +711,7 @@ const Exam = {
   done(S, name, main, rec) {
     S.exCh = 0;
     // лента без паузы: «Проверка пройдена — давай не будем делать это паузой» (автор 05.12, урок 230)
-    Cine.show(`<div class="exam exd"><div class="exk">Проверка пройдена</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
+    Cine.show(`<div class="exam exd"><div class="exk">Вызов пройден</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
       (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', EXD_T, 0, true);
   },
   /** рекорд проверки — в таблицу браузера (LB); строка для экрана итога @param {string} key @param {number} s @param {boolean} [cheated] */

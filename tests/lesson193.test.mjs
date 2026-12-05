@@ -28,7 +28,7 @@ test('урок 228: перед «Ливнем» — «Задание выпол�
   const scr = g.ev('G.T') - t0, FREE = g.ev('EX_FREE'), GO = g.ev('EX_GO');
   assert.ok(Math.abs(scr - cnt - GO) < .3, `отсчёт с ${cnt.toFixed(1)} с, экран на ${scr.toFixed(1)} с`); assert.equal(n0, GO, 'с пяти');
   assert.ok(scr >= FREE - .5, `экран через ${scr.toFixed(1)} с: сначала свободная игра`);
-  assert.equal(g.ev('Cine.on'), true); assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /Проверка/, 'после отсчёта — экран «Проверка»');
+  assert.equal(g.ev('Cine.on'), true); assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /Вызов/, 'после отсчёта — экран «Вызов»');
   assert.equal(g.ev('Exam.counting(G.stage)'), false, 'на экране отсчёта нет');
   g.ev('Cine.clear()'); run(g, 2);
   assert.equal(g.ev('G.stage.fc.st'), 1, 'закрыл экран — ливень сразу, без второго отсчёта');
@@ -44,7 +44,7 @@ test('урок 230: конец проверки — лента «Проверк�
   assert.equal(g.ev('G.stage.fc.st'), 2);
   assert.equal(g.ev('Cine.on && Cine.free'), true, 'лента без паузы (автор 05.12: «давай не будем делать это паузой»)');
   const h = g.ev(`document.getElementById('cinein').innerHTML`);
-  assert.match(h, /Проверка пройдена/); assert.match(h, /Ливень/); assert.doesNotMatch(h, /Начать проверку/);
+  assert.match(h, /Вызов пройден/); assert.match(h, /Ливень/); assert.doesNotMatch(h, /Принять вызов/);
   assert.equal(g.ev(`document.getElementById('cine').classList.contains('exam')`), true, 'рамка проверки');
 });
 

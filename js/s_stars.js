@@ -969,7 +969,7 @@ const Stars = {
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 2, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   tally() {
     const n = this.made.hand + this.made.auto;
-    return { name: 'Звёзды', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['¹²C · ¹⁶O · ¹⁴N · ³¹P · ³²S', `${this.cnt('6,6')} · ${this.cnt('8,8')} · ${this.cnt('7,7')} · ${this.cnt('15,16')} · ${this.cnt('16,16')}`], ['выковано рогаткой', this.made.hand], ['выковано звездой', this.made.auto], ...(this.starN ? [[this.failed ? 'звёзд сгорело' : 'звёзд до цели', this.starN + 1]] : []), ['проверки: коллапс · бериллий · сверхновая', ['col', 'be', 'nova'].map(k => this.exRes[k] ?? 'нет').join(' · ')], ...(this.early ? [['взорвана до срока', `${this.early} с: +${this.early * ST_NOVA_PTS}`]] : []), ...(this.first ? [['с первой звезды', '+' + ST_FIRST, 'tb']] : [])], auto: [this.made.auto, n], stars: this.stars };
+    return { name: 'Звёзды', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['¹²C · ¹⁶O · ¹⁴N · ³¹P · ³²S', `${this.cnt('6,6')} · ${this.cnt('8,8')} · ${this.cnt('7,7')} · ${this.cnt('15,16')} · ${this.cnt('16,16')}`], ['выковано рогаткой', this.made.hand], ['выковано звездой', this.made.auto], ...(this.starN ? [[this.failed ? 'звёзд сгорело' : 'звёзд до цели', this.starN + 1]] : []), ['вызовы: коллапс · бериллий · сверхновая', ['col', 'be', 'nova'].map(k => this.exRes[k] ?? 'нет').join(' · ')], ...(this.early ? [['взорвана до срока', `${this.early} с: +${this.early * ST_NOVA_PTS}`]] : []), ...(this.first ? [['с первой звезды', '+' + ST_FIRST, 'tb']] : [])], auto: [this.made.auto, n], stars: this.stars };
   },
   cheat() {
     this.cheated = true; this.lit1 = true; this.exRes.col ??= 0; this.exRes.be ??= 0; this.exRun = null; this.exCh = 0; if (this.chap < 2) this.chap = 2;
@@ -1092,7 +1092,7 @@ const Stars = {
     if (this.phase === 'core' && this.doneAt === null && !G.prev) {
       const r = Math.max(0, this.rest()), hot = r < ST_WARN, y = aboveShop() - 6, w = Math.min(240, G.W * .5), f = clamp(r / this.life, 0, 1);
       const c = hot ? [255, 140, 110] : this.col(1), a = al * (r < 10 ? .6 + .4 * Math.sin(G.T * 8) : 1);
-      label(`звезда массой ${this.Ms} · взрыв через ${fmtClock(r)}${this.frozen() ? ' · на проверке часы стоят' : ''}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
+      label(`звезда массой ${this.Ms} · взрыв через ${fmtClock(r)}${this.frozen() ? ' · во время вызова часы стоят' : ''}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
       ctx.fillStyle = rgb(c, .85 * a); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * f, 4);
     }
