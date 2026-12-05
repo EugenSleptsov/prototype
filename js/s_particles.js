@@ -531,8 +531,8 @@ const CHAPTERS = {
   4.5: { n: 'Ливень', line: 'Вселенная вспыхивает светом. 30 секунд лови кольца фотонов. Без перерыва дольше секунды: комбо, каждый фотон дороже. Голубая дуга у круга: сколько до обрыва', exam: 'shower' }, // 30 — FC_T
   5: { n: 'Соединение', line: 'Из света можно сделать вещество. Зажми у двух фотонов и отпусти: столкнутся. Удар стоит ⚡' },
   5.5: { n: 'Зарядка', hint: true, line: 'Держи дольше: удар сильнее, и рождается новое. Ступень стоит 1 ⚡. Что родят вторая и третья ступени? Узнай сам' },
-  5.7: { n: 'Барьер', line: 'Поле сжимается в стену. За ней то, чего во Вселенной ещё нет. Сталкивай частицы рядом со стеной: они летят в неё. Чем тяжелее частица, тем сильнее удар', exam: '' },
-  6: { n: 'Предел', line: 'Барьер открыл самую высокую ступень, ⚡⚡⚡⚡. Что родит самый сильный удар? Узнай сам' },
+  5.7: { n: 'Ложный вакуум', line: 'Вакуум вокруг ложный. В нём вздулся пузырь истинного и растёт к тебе. Свет в пузыре гаснет. Коснёшься: заберёт ⚡. Сталкивай частицы у края: лептоны летят в пузырь. Чем тяжелее частица, тем сильнее удар. За ним то, чего во Вселенной ещё нет', exam: '' },
+  6: { n: 'Предел', line: 'Пузырь лопнул и открыл самую высокую ступень, ⚡⚡⚡⚡. Что родит самый сильный удар? Узнай сам' },
   6.5: { n: 'Белое', line: 'Кварк бывает красный, зелёный или синий. Три цвета вместе дают белое. 60 секунд кварки летят мимо. У круга три ячейки: веди его на кварк нужного цвета. Все три: белая тройка, +3 ✦', exam: 'white' }, // 60 — WH_T
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Стало холоднее. Что теперь родит самый сильный удар двух глюонов? Узнай сам' },
@@ -573,8 +573,7 @@ const CH_N = 6, CH_NAME = ['', 'Свет', 'Лептоны', 'Предел', 'М
 /** глава на экране по части @param {number} p */
 const chOf = p => p < 5 ? 1 : p < 6 ? 2 : p < 7 ? 3 : p < 8 ? 4 : p < 9 ? 5 : 6;
 // финалы глав (урок 97): «Ливень» — FC_T с лови свет вспышек, вспышка раз в FC_CD с кольцом из FC_N фотонов, бонус ✦ за
-// каждые FC_PAY пойманных; «Барьер» — пробить лептонами: урон по массе (WALL_DMG за лептон, пара — два удара), затягивается
-// WALL_HEAL в секунду, лептоны ближе WALL_PULL летят в него
+// каждые FC_PAY пойманных; «Ложный вакуум» — лопнуть пузырь лептонами: урон по массе (WALL_DMG за лептон, пара — два удара)
 // Поток проверки (урок 193) — общий нижний слой Exam в core.js: глава сделана — EX_FREE с свободной игры (Exam.wait, Exam.free),
 // последние EX_GO с — отсчёт посреди кадра (Exam.drawPre), потом экран правил; закрыл — проверка сразу (Exam.go, урок 228). Время и счёт — плашкой над
 // детектором (exHud → Exam.draw), строка задания не меняется. Конец — экран «Проверка пройдена» (Exam.done) до крестика
@@ -587,24 +586,16 @@ const FC_GAP = 1, FC_STEP = 5, FC_MUL = 5;
 const WH_T = 60, WH_PAY = 3, WH_IDLE = 15, WH_CD = .7, WH_MAX = 12, WH_V = 1.3;
 const WH_FX = 1.3; // белая тройка: три кварка сходятся в белую частицу, она растворяется, с (автор 05.12, урок 242)
 const FIN_CH = [4.5, 5.7, 6.5]; // части-финалы эпохи 1
-// «Барьер»: сперва «Проверка», как у всех финалов, потом стена растёт в кадре WALL_UP с. Стена и стоп-кадр о ней до «Проверки»
-// (урок 143) рассказывали то же дважды: автор 03.12, урок 162
+// «Ложный вакуум» (финал главы 2, автор 05.12, урок 247): сперва экран «Вызов», потом пузырь вздувается в кадре WALL_UP с
+// (урок 162). Встаёт на FV_D от детектора радиусом FV_R0 и растёт на FV_V ед./с до FV_RMAX. Свет в нём гаснет; накрыл детектор —
+// раз в FV_CD с забирает FV_DRAIN ⚡ и толкает его на WALL_KICK. Твои лептоны ближе WALL_PULL к краю летят в пузырь: урон
+// WALL_DMG, и пузырь съёживается на FV_PUSH за единицу урона. Прочность WALL_HP, лопнул — +WALL_PAY ✦
 const WALL_UP = 1.6;
 const SHOP_PAD = 40; // надпись над кнопкой лавки — выше пузыря «лавка: …» (урок 231)
-const WALL_HP = 48, WALL_R = 1.1, WALL_D = 3.4, WALL_PULL = 4.5, WALL_HEAL = .6, WALL_PAY = 15, WALL_C = [196, 150, 255];
+const WALL_HP = 40, WALL_PULL = 3.4, WALL_PAY = 15, WALL_C = [196, 150, 255], WALL_KICK = 4;
 /** @type {Record<string, number>} */
 const WALL_DMG = { e: 1, mu: 3, ta: 6 };
-// часть удара навсегда: снижает максимум, до которого барьер зарастает (автор 05.12: «барьер невозможно победить мюонами… а мюоны
-// должны тоже что-то делать», урок 231). Было: навсегда бил только электрон, удар μ и τ зарастал, и с копиями мюонами не пробить
-/** @type {Record<string, number>} */
-const WALL_SCAR = { e: 1, mu: 2, ta: 3 };
-// Барьер опасен (автор 04.12: «копии начинают потихоньку появляться вокруг… пул здоровья у него один и тот же, бить его можно
-// везде, урон наносят только СВОИ частицы, а то игра сама может его уничтожить», урок 194): раз в WALL_CP_T с у детектора встаёт
-// копия (до WALL_CP_MAX), ползёт к нему со скоростью WALL_CP_V; коснулась — забирает WALL_DRAIN ⚡ и отскакивает. Прочность одна на
-// все: бей любую. Каждая копия ускоряет зарастание на WALL_CP_HEAL. Бьют только лептоны твоего удара (own)
-const WALL_CP_T = 6, WALL_CP_MAX = 4, WALL_CP_V = .35, WALL_CP_HEAL = .5, WALL_DRAIN = 1;
-// копия коснулась: толчок детектору прочь от неё (урок 231: трату надо почувствовать)
-const WALL_KICK = 4;
+const FV_D = 4.6, FV_R0 = 1.2, FV_V = .22, FV_RMAX = 6.5, FV_CD = 1, FV_DRAIN = 1, FV_PUSH = .12;
 // Поле Хиггса кругами (автор 05.12, урок 244): круг встаёт там, где рукой рождён бозон Хиггса, радиусом HG_R0 и растёт на HG_V
 // ед./с; доля тора в поле — по сетке HG_GRID × HG_GRID, стрелка вызова — к месту не ближе HG_GAP к полю. Шагу нужно вещество, а детектор вне поля HG_OUT с — надпись «вернись». Вызов «Хиггс»: круги растут так, что поле будет везде
 // без бозонов ровно за HGX_T с (hgNeed); раз в HGX_CD с Вселенная подбрасывает пару глюонов туда, где поля нет; счёт — секунды в запасе, каждые HGX_PAY с — 1 ✦
@@ -808,7 +799,7 @@ const Particles = {
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.epClock = 0; this.epKn0 = 0; this.doneAt = null; this.lvlTotal = 0; this.cheated = false;
     this.school = null; this.chap = 1; this.inVoid = true; this.voidT = 0;
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
-    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { k: 'shower', ch: 4.5, st: 0, t: 0, n: 0, cd: 0, s: 0, c: 0, best: 0, at: -9, m: 0 }; this.lawWait = 0; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, max: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.hg = { st: 0, t: 0, n: 0, idle: 0, cd: 0, cov: 0, z: [] }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.aw = { st: 0, t: 0, n: 0, w: 0, lost: 0, go: false }; this.spendFx = []; // обучение эпохи 1
+    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { k: 'shower', ch: 4.5, st: 0, t: 0, n: 0, cd: 0, s: 0, c: 0, best: 0, at: -9, m: 0 }; this.lawWait = 0; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, r: FV_R0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.hg = { st: 0, t: 0, n: 0, idle: 0, cd: 0, cov: 0, z: [] }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.aw = { st: 0, t: 0, n: 0, w: 0, lost: 0, go: false }; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.capts = []; this.captAt = {}; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
@@ -1617,7 +1608,7 @@ const Particles = {
   zooKey(o) { return o.sp + (o.anti ? '-' : '+'); },
   /** радиус стаи из n, px @param {number} n */
   zooR(n) { return 9 + 3.2 * Math.sqrt(Math.max(1, n)); },
-  // свободна для стаи: твоя, вид снят, не в деле (поле, бросок, барьер, «Каскад», «Белое», первая пара), не нужна шагу
+  // свободна для стаи: твоя, вид снят, не в деле (поле, бросок, пузырь, «Каскад», «Белое», первая пара), не нужна шагу
   /** @param {Q} o */
   zooFree(o) {
     return !!o.own && !o.dead && !(o.fade >= 0) && !this.isQ(o) && SM[o.sp].kind !== 'nu' && Codex.has(o.sp) && o.born >= 1 && (o.mine || 0) <= 5 - ZOO_WAIT &&
@@ -1763,7 +1754,7 @@ const Particles = {
   mThr(sp) { const s = SM[sp], k = sp === 't' ? TH_M.t : TH_M[s.kind] || 0; return Math.hypot(s.m * this.hig, k * this.T * (1 - this.hig)); },
   /** @param {Q} o */
   speed(o) { if (o.v != null) return o.v; const m = this.meff(o); return m <= 0 ? C_LIGHT : C_LIGHT * o.p / Math.sqrt(o.p * o.p + m * m); },
-  // высшая ступень удара: в эпохе 1 до снимка электрона — только 1 ⚡, до пробитого барьера — 3 ⚡ (урок 97)
+  // высшая ступень удара: в эпохе 1 до снимка электрона — только 1 ⚡, до лопнувшего пузыря — 3 ⚡ (уроки 97, 247)
   lvTop() { return this.ep !== 0 || this.school ? LV_N : !Codex.has('e') ? 1 : this.wall.st === 2 || Codex.has('g') ? LV_N : 3; },
   /** @param {Q} o */
   isQ(o) { return o.sp === 'ph' || o.sp === 'g'; },
@@ -1991,7 +1982,7 @@ const Particles = {
       // встречают как первое столкновение (живая игра 30.11). Зарядка — следующая глава
       const top = this.lvTop();
       let q = Math.min(top / LV_N, Math.max(f.q, 1 / LV_N) + dt * (1 + .6 * this.hzAt(P.x, P.y)) / (LV_N * LV_T)); const lv = f.lv || 0, nk = Math.min(top, Math.floor(q * LV_N + 1e-9));
-      if (top < LV_N && q >= top / LV_N && (f.capT = (f.capT || 0) + dt) > 1.2 && !f.capSaid) { f.capSaid = true; this.float(P.x, P.y - this.hr() - .5, top === 1 ? 'удар сильнее откроется после электрона' : 'удар в 4 ⚡ откроется после барьера', [200, 230, 255], 13); }
+      if (top < LV_N && q >= top / LV_N && (f.capT = (f.capT || 0) + dt) > 1.2 && !f.capSaid) { f.capSaid = true; this.float(P.x, P.y - this.hr() - .5, top === 1 ? 'удар сильнее откроется после электрона' : 'удар в 4 ⚡ откроется, когда лопнет пузырь', [200, 230, 255], 13); }
       if (nk > lv) {
         if (this.enOn() && this.en < 1) { q = Math.min(q, (lv + 1) / LV_N - 1e-4); if (!f.dry) { f.dry = true; this.noEnergy(); } }
         else {
@@ -3456,7 +3447,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   exHud() {
     const F = this.fc, W = this.wall, H = this.wh, R = this.hg, C = this.cs;
     if (this.ep === 0 && F.st === 1) return { left: FC_T - F.t, items: [`γ ${F.n}`, `счёт ${F.s}`] };
-    if (this.ep === 0 && W.st > 0 && W.st < 2) return { left: null, items: [`барьер ${Math.ceil(Math.max(0, W.hp))}`, ...(W.cps && W.cps.length ? [`копий ${W.cps.length}`] : []), `удары: e ${W.hits.e} · μ ${W.hits.mu} · τ ${W.hits.ta}`] };
+    if (this.ep === 0 && W.st > 0 && W.st < 2) return { left: null, items: [`пузырь ${Math.ceil(Math.max(0, W.hp))}`, `удары: e ${W.hits.e} · μ ${W.hits.mu} · τ ${W.hits.ta}`] };
     if (this.ep === 0 && H.st === 1) return { left: H.t < WH_T ? WH_T - H.t : null, items: [`троек ${H.n}`] };
     if (this.ep === 1 && R.st === 1) return { left: Math.max(0, HGX_T - R.t), items: [`поле ${Math.floor(R.cov * 100)} %`, `бозонов ${R.n}`] };
     if (this.ep === 2 && C.st === 1) return { left: C.t < CS_T ? CS_T - C.t : null, items: [`звеньев ${C.v}`, `+${C.n} ✦`] };
@@ -3510,79 +3501,70 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const rec = this.exEnd('Ливень', `поймано ${F.n} γ, счёт ${F.s}: +${pay} ✦${extra > 0 ? `, из них за комбо ${extra}` : ''}`, 'shower', F.s, 'ливня');
     Tel.ev('fin', { k: 'shower', st: 'end', n: F.n, s: F.s, best: F.best, rec });
   },
-  // «Барьер», финал главы 2: стена поля в кадре. Лептон рядом с ней (WALL_PULL) поворачивает в неё и бьёт: e 1, μ 3, τ 6.
-  // Барьер зарастает (WALL_HEAL в с): электронами его пробить долго, тяжёлыми быстро; так видно, что лептоны разные.
-  // Пробит — +WALL_PAY ✦ и удар в полную силу (lvTop). Барьер ушёл из кадра — снова встаёт рядом
+  // «Ложный вакуум», финал главы 2 (урок 247): пузырь встаёт в кадре и растёт к детектору. Свет в нём гаснет; накрыл круг —
+  // забирает ⚡ и толкает прочь. Твой лептон ближе WALL_PULL к краю поворачивает в пузырь и бьёт: e 1, μ 3, τ 6, и пузырь
+  // съёживается на FV_PUSH за единицу урона. Лопнул — +WALL_PAY ✦ и удар в полную силу (lvTop). Ушёл из кадра — встаёт снова рядом
   /** @param {number} dt */
   tickWall(dt) {
     const W = this.wall; if (this.ep !== 0 || this.school) return;
     if (W.st === 2) { W.fx += dt; return; }
-    if (W.st < 1) { // «Проверка» закрыта — стена растёт в кадре (урок 162)
+    if (W.st < 1) { // экран «Вызов» закрыт — пузырь вздувается в кадре (урок 162)
       if (W.st === 0) {
         if (!this.finOn(5.7)) return;
-        this.placeWall(); W.st = .5; W.fx = 0; fxRing(W.x, W.y, WALL_R * 2.6, WALL_C, .2, WALL_UP); Sfx.play('segment');
-        this.float(W.x, W.y - WALL_R - .5, 'поле сжимается в стену', WALL_C, 15);
+        W.r = FV_R0; this.placeWall(); W.st = .5; W.fx = 0; fxRing(W.x, W.y, FV_R0 * 2.6, WALL_C, .2, WALL_UP); Sfx.play('segment');
+        this.float(W.x, W.y - FV_R0 - .5, 'пузырь истинного вакуума', WALL_C, 15);
       }
       W.fx += dt;
       if (W.fx >= WALL_UP) { W.st = 1; W.idle = 0; Tel.ev('fin', { k: 'wall', st: 'go' }); }
     } else { W.fx += dt; W.idle = (W.idle || 0) + dt; }
-    const vis = onScreen(...W2S(W.x, W.y), 0);
-    if (vis) W.off = 0; else if ((W.off = (W.off || 0) + dt) > 2.5) { this.placeWall(); fxRing(W.x, W.y, .2, WALL_C, WALL_R * 1.6, .8); } // улетел — барьер снова в кадре
+    const vis = onScreen(...W2S(W.x, W.y), W.r * cam.z);
+    if (vis) W.off = 0; else if ((W.off = (W.off || 0) + dt) > 2.5) { W.r = FV_R0; this.placeWall(); fxRing(W.x, W.y, .2, WALL_C, FV_R0 * 1.6, .8); } // улетел — пузырь снова в кадре
     if (W.st < 1) return;
-    const cps = W.cps || (W.cps = []);
-    const top = W.max ?? WALL_HP; if (W.hp < top) W.hp = Math.min(top, W.hp + WALL_HEAL * (1 + WALL_CP_HEAL * cps.length) * dt); // зарастает до своего максимума: каждый удар его снижает (WALL_SCAR); копии — быстрее
-    this.tickWallCp(dt);
-    const nodes = [{ x: W.x, y: W.y }, ...cps];
+    W.r = Math.min(FV_RMAX, W.r + FV_V * dt);
+    // свет и глюоны в пузыре гаснут (взятое полем — нет)
+    for (const o of this.p) if (this.isQ(o) && !o.dead && !o.cap && !(o.fade >= 0) && Math.hypot(o.x - W.x, o.y - W.y) < W.r) o.fade = .5;
+    this.fvTouch(dt);
     for (const o of this.p) {
-      if (o.dead || o.cap || o.born < .5 || o.fade >= 0 || !(o.sp in WALL_DMG) || !o.own || o.zoo) continue; // бьют только твои (урок 194); стая в барьер не летит
-      let n = nodes[0], d = 1e9; for (const q of nodes) { const e = Math.hypot(q.x - o.x, q.y - o.y); if (e < d) { d = e; n = q; } }
-      const dx = n.x - o.x, dy = n.y - o.y;
-      if (d > WALL_PULL) continue;
-      if (d < WALL_R) { /** @type {any} */ (n).hitT = G.T; this.wallHit(o); if (W.st === 2) return; continue; }
-      o.calm = true; o.wallC = true; // в барьер, а не в аннигиляцию и не в поле
+      if (o.dead || o.cap || o.born < .5 || o.fade >= 0 || !(o.sp in WALL_DMG) || !o.own || o.zoo) continue; // бьют только твои (урок 194); стая не летит
+      const dx = W.x - o.x, dy = W.y - o.y, d = Math.hypot(dx, dy) || 1, e = d - W.r; // до края
+      if (e > WALL_PULL) continue;
+      if (e < 0) { W.hitT = G.T; this.wallHit(o); if (W.st === 2) return; continue; }
+      o.calm = true; o.wallC = true; // в пузырь, а не в аннигиляцию и не в поле
       const ux = dx / d, uy = dy / d, er = Math.atan2(o.dx * uy - o.dy * ux, o.dx * ux + o.dy * uy), w = Math.sign(er) * Math.min(Math.abs(er), 6 * dt), c = Math.cos(w), sn = Math.sin(w), x = o.dx;
       o.dx = x * c - o.dy * sn; o.dy = x * sn + o.dy * c;
     }
-    // не бьёт 20 с — подсказка у барьера, где бить
-    if ((W.idle || 0) > 20 && this.caption({ x: W.x, y: W.y, r: WALL_R * 1.3 }, `${isTouch() ? 'держи ◉' : 'зажми'} у двух фотонов рядом с барьером:\nлептоны сами полетят в него. Мюон и тау бьют сильнее`)) W.idle = 0;
+    // не бьёт 20 с — подсказка у края пузыря, где бить
+    if ((W.idle || 0) > 20 && this.caption(this.fvEdge(.6), `${isTouch() ? 'держи ◉' : 'зажми'} у двух фотонов у края пузыря:\nлептоны сами полетят в него. Мюон и тау бьют сильнее`)) W.idle = 0;
   },
-  // копии барьера: встают у детектора, ползут к нему; касание — −WALL_DRAIN ⚡ и отскок (урок 194)
+  /** точка у края пузыря со стороны детектора, на k за краем @param {number} k */
+  fvEdge(k) { const W = this.wall, dx = P.x - W.x, dy = P.y - W.y, d = Math.hypot(dx, dy) || 1; return { x: W.x + dx / d * (W.r + k), y: W.y + dy / d * (W.r + k), r: 1 }; },
+  // пузырь накрыл детектор: раз в FV_CD с забирает FV_DRAIN ⚡ и толкает прочь; трата видна (урок 231): деление шкалы гаснет
+  // кольцом, ⚡ летят из круга в пузырь, звук, надпись
   /** @param {number} dt */
-  tickWallCp(dt) {
-    const W = this.wall, cps = W.cps || (W.cps = []), r = this.hr();
-    if (cps.length < WALL_CP_MAX && (W.cpT = (W.cpT ?? 0) + dt) >= WALL_CP_T) {
-      W.cpT = 0; const a = Math.random() * TAU, d = WALL_D * rnd(1.1, 1.5), c = { x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, t: 0, cd: 0 };
-      cps.push(c); fxRing(c.x, c.y, WALL_R * 2.2, WALL_C, .2, WALL_UP); Sfx.play('segment');
-    }
-    for (const c of cps) {
-      c.t += dt; c.cd -= dt;
-      if (c.t >= WALL_UP && c === cps[0]) Spot.show(c, 'Барьер множится', `копии ползут к тебе. Коснулась: −${WALL_DRAIN} ⚡.\nКаждая копия лечит барьер.\nПрочность одна на всех: бей любую`, WALL_R * 1.6); // выросла — видно, о чём речь
-      const dx = P.x - c.x, dy = P.y - c.y, d = Math.hypot(dx, dy) || 1, k = smooth(0, WALL_UP, c.t);
-      if (d > r + WALL_R * .8) { c.x += dx / d * WALL_CP_V * k * dt; c.y += dy / d * WALL_CP_V * k * dt; continue; }
-      if (c.cd > 0) continue;
-      c.cd = 1; const lost = Math.min(WALL_DRAIN, this.en); // коснулась: забрала ⚡ и отскочила
-      for (let i = 0; i < Math.ceil(lost); i++) { this.en -= Math.min(1, lost - i); this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, E_CAP - 1), t: 0, c: WALL_C }); }
-      c.x = P.x - dx / d * (r + WALL_R * 3); c.y = P.y - dy / d * (r + WALL_R * 3);
-      // заметно (автор 05.12: «сжигание энергии при проезде по копиям незаметно… воспринимается как отсутствие отклика», урок 231):
-      // деление шкалы гаснет кольцом, шкала мигает, ⚡ летят из круга в копию, копия вспыхивает, звук траты, детектор отбрасывает
-      c.drT = G.T; c.hitT = G.T; c.fx = P.x; c.fy = P.y; if (lost > 0) this.enFx = .6;
-      P.vx += dx / d * WALL_KICK; P.vy += dy / d * WALL_KICK;
-      fxRing(P.x, P.y, r, WALL_C, r * 1.8, .6); fxFlash(P.x, P.y, r, WALL_C, .35); Sfx.play('fizzle');
-      this.float(P.x, P.y - r - .4, lost > 0 ? `копия барьера: −${lost} ⚡` : 'копия барьера: ⚡ нет', WALL_C, 18);
-    }
+  fvTouch(dt) {
+    const W = this.wall, r = this.hr(), dx = P.x - W.x, dy = P.y - W.y, d = Math.hypot(dx, dy) || 1;
+    W.cd = (W.cd || 0) - dt;
+    if (d > W.r + r * .3 || W.cd > 0) return;
+    W.cd = FV_CD; const lost = Math.min(FV_DRAIN, this.en);
+    for (let i = 0; i < Math.ceil(lost); i++) { this.en -= Math.min(1, lost - i); this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, E_CAP - 1), t: 0, c: WALL_C }); }
+    W.drT = G.T; W.hitT = G.T; W.fxX = P.x; W.fxY = P.y; if (lost > 0) this.enFx = .6;
+    P.vx += dx / d * WALL_KICK; P.vy += dy / d * WALL_KICK;
+    fxRing(P.x, P.y, r, WALL_C, r * 1.8, .6); fxFlash(P.x, P.y, r, WALL_C, .35); Sfx.play('fizzle');
+    this.float(P.x, P.y - r - .4, lost > 0 ? `пузырь: −${lost} ⚡` : 'пузырь: ⚡ нет', WALL_C, 18);
+    this.caption(atP(), 'пузырь ест ⚡. Выйди из него\nи бей у края: удар его оттолкнёт', CAP_BAD, 'fvTouch');
   },
   placeWall() {
     // место — не под карточкой задания и не под лавкой (проход 02.12: стена вставала под карточку, рассказ о ней не читался)
-    const W = this.wall, a0 = Math.random() * TAU, gap = (/** @type {number} */ q) => { const [x, y] = W2S(P.x + Math.cos(q) * WALL_D, P.y + Math.sin(q) * WALL_D), r = WALL_R * cam.z; return Math.min(y - r - 190, aboveShop() - 20 - y - r, x - r - 10, G.W - 10 - x - r); };
+    const W = this.wall, D = W.r + FV_D - FV_R0, a0 = Math.random() * TAU, gap = (/** @type {number} */ q) => { const [x, y] = W2S(P.x + Math.cos(q) * D, P.y + Math.sin(q) * D), r = W.r * cam.z; return Math.min(y - r - 190, aboveShop() - 20 - y - r, x - r - 10, G.W - 10 - x - r); };
     let a = a0, best = -Infinity; for (let i = 0; i < 24 && best < 0; i++) { const q = a0 + i * TAU / 24, g = gap(q); if (g > best) { best = g; a = q; } }
-    W.x = P.x + Math.cos(a) * WALL_D; W.y = P.y + Math.sin(a) * WALL_D; W.off = 0;
+    W.x = P.x + Math.cos(a) * D; W.y = P.y + Math.sin(a) * D; W.off = 0;
   },
   /** @param {Q} o */
   wallHit(o) {
     const W = this.wall, dmg = WALL_DMG[o.sp];
     o.dead = true; W.hp -= dmg; W.hits[o.sp]++;
-    W.max = (W.max ?? WALL_HP) - WALL_SCAR[o.sp]; W.hp = Math.min(W.hp, W.max); // часть удара бьёт по максимуму: зарастание её не вернёт (урок 231)
-    W.idle = 0; W.hitT = G.T; // удар — вспышка барьера, и «Бей рядом» не нужен (ушло в комментарий в 7647956, урок 126)
+    W.r = Math.max(FV_R0 * .6, W.r - FV_PUSH * dmg); // удар отталкивает: пузырь съёживается
+    W.idle = 0; W.hitT = G.T; // удар — вспышка пузыря, и «Бей у края» не нужен (урок 126)
     /** @type {RGB} */
     const C = o.sp === 'e' ? [140, 220, 255] : o.sp === 'mu' ? [120, 255, 190] : [255, 150, 120];
     fxRing(o.x, o.y, .05, C, .4 + .15 * dmg, .45); Sfx.play('pop');
@@ -3590,10 +3572,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (W.hp > 0) return;
     W.st = 2; W.fx = 0; this.kn += WALL_PAY;
     for (const q of this.p) if (q.wallC) { q.calm = false; q.wallC = false; }
-    fxFlash(W.x, W.y, WALL_R, WALL_C, .7); fxRing(W.x, W.y, WALL_R, WALL_C, WALL_R * 4, 1.1); Sfx.play('star');
-    for (const c of W.cps || []) { fxFlash(c.x, c.y, WALL_R, WALL_C, .5); fxRing(c.x, c.y, WALL_R, WALL_C, WALL_R * 3, .9); } // пробит — гаснут и копии
-    W.cps = [];
-    const h = W.hits; Exam.done(this, 'Барьер', `барьер пробит: +${WALL_PAY} ✦`, `удары: e ×${h.e} · μ ×${h.mu} · τ ×${h.ta}`);
+    fxFlash(W.x, W.y, W.r, WALL_C, .7); fxRing(W.x, W.y, W.r, WALL_C, W.r * 2.5, 1.1); Sfx.play('star');
+    const h = W.hits; Exam.done(this, 'Ложный вакуум', `пузырь лопнул: +${WALL_PAY} ✦`, `удары: e ×${h.e} · μ ×${h.mu} · τ ×${h.ta}`);
     Tel.ev('fin', { k: 'wall', st: 'end', ...h });
   },
   // «Белое», финал главы 3: WH_T с мимо летят кварки трёх цветов, круг ловит их. Ячеек три, по одной на цвет:
@@ -3922,39 +3902,30 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     if (this.ep === 2) { this.drawCs(alpha); return; }
     if (this.ep !== 0) return;
     if (W.st > 0 && !(W.st === 2 && W.fx > 1.6)) {
-      // копии: тот же шестигранник, меньше и прозрачнее; прочность общая — трещины те же (урок 194)
-      for (const c of W.cps || []) {
-        const [cx, cy] = W2S(c.x, c.y), ch = clamp(1 - (G.T - (c.hitT ?? -9)) / .3, 0, 1), cr = WALL_R * cam.z * .8 * Math.max(.05, smooth(0, WALL_UP, c.t)) * (1 + .04 * ch);
-        if (!onScreen(cx, cy, cr * 1.5)) continue;
-        const pu = .75 + .25 * Math.sin(G.T * 4 + c.x);
-        ctx.fillStyle = rgb(WALL_C, (.1 + .18 * ch) * alpha * pu); ctx.beginPath();
-        for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + Math.PI / 6, x = cx + Math.cos(a) * cr, y = cy + Math.sin(a) * cr; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-        ctx.fill(); ctx.strokeStyle = rgb(WALL_C, (.45 + .4 * ch) * alpha); ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
-        // забрала ⚡: искры летят из места касания в копию (урок 231)
-        const dq = (G.T - (c.drT ?? -9)) / .7;
-        if (dq >= 0 && dq < 1 && c.fx != null) {
-          const [fx, fy] = W2S(c.fx, /** @type {number} */ (c.fy));
-          for (let i = 0; i < 5; i++) { const u = clamp(dq * 1.6 - i * .12, 0, 1); if (u <= 0 || u >= 1) continue; label('⚡', fx + (cx - fx) * u, fy + (cy - fy) * u, 15, PH_C, (1 - u * .6) * alpha, 800); }
-        }
-      }
-      const [sx, sy] = W2S(W.x, W.y), R = WALL_R * cam.z, k = alpha * (W.st === 2 ? 1 - W.fx / 1.6 : 1), q = clamp(W.hp / WALL_HP, 0, 1), hit = clamp(1 - (G.T - (W.hitT ?? -9)) / .3, 0, 1);
-      const Rr = R * (W.st === 2 ? 1 + W.fx * .8 : W.st < 1 ? Math.max(.05, smooth(0, WALL_UP, W.fx)) * (1 + .06 * Math.sin(G.T * 14) * (1 - smooth(0, WALL_UP, W.fx))) : 1 + .04 * hit);
-      if (onScreen(sx, sy, Rr * 1.5) && k > 0) {
-        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, Rr);
-        g.addColorStop(0, rgb(WALL_C, (.1 + .12 * q + .2 * hit) * k)); g.addColorStop(1, rgb(WALL_C, .03 * k));
-        ctx.fillStyle = g; ctx.beginPath();
-        for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + Math.PI / 6, x = sx + Math.cos(a) * Rr, y = sy + Math.sin(a) * Rr; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-        ctx.fill(); ctx.strokeStyle = rgb(WALL_C, (.5 + .4 * hit) * k); ctx.lineWidth = 2; ctx.stroke();
-        // трещины по урону
-        const nc = Math.round((1 - q) * 7); ctx.strokeStyle = rgb([255, 255, 255], .45 * k); ctx.lineWidth = 1.2; ctx.beginPath();
-        for (let i = 0; i < nc; i++) { const a = i * 2.39996 + 1, l = Rr * (.45 + .4 * ((i * .37) % 1)); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * l * .55, sy + Math.sin(a) * l * .55 + 3); ctx.lineTo(sx + Math.cos(a + .2) * l, sy + Math.sin(a + .2) * l); }
+      // пузырь ложного вакуума (урок 247): тёмное нутро (свет в нём гаснет), светящийся дрожащий край, трещины по урону
+      const [sx, sy] = W2S(W.x, W.y), k = alpha * (W.st === 2 ? 1 - W.fx / 1.6 : 1), q = clamp(W.hp / WALL_HP, 0, 1), hit = clamp(1 - (G.T - (W.hitT ?? -9)) / .3, 0, 1);
+      const R = W.r * cam.z * (W.st === 2 ? 1 + W.fx * .8 : W.st < 1 ? Math.max(.05, smooth(0, WALL_UP, W.fx)) : 1 + .03 * hit);
+      if (onScreen(sx, sy, R) && k > 0) {
+        const edge = () => { ctx.beginPath(); for (let i = 0; i <= 72; i++) { const a = i * TAU / 72, rr = R * (1 + .018 * Math.sin(a * 7 + G.T * 3) + .012 * Math.sin(a * 11 - G.T * 5)); const x = sx + Math.cos(a) * rr, y = sy + Math.sin(a) * rr; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath(); };
+        edge(); ctx.fillStyle = rgb([6, 3, 14], .7 * k); ctx.fill();
+        const g = ctx.createRadialGradient(sx, sy, R * .55, sx, sy, R);
+        g.addColorStop(0, rgb(WALL_C, 0)); g.addColorStop(1, rgb(WALL_C, (.22 + .3 * hit) * k));
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = rgb(WALL_C, (.7 + .3 * hit) * k); ctx.lineWidth = 2.5; ctx.stroke();
+        const nc = Math.round((1 - q) * 9); ctx.strokeStyle = rgb([255, 255, 255], .4 * k); ctx.lineWidth = 1.2; ctx.beginPath();
+        for (let i = 0; i < nc; i++) { const a = i * 2.39996 + 1, l = R * (.45 + .4 * ((i * .37) % 1)); ctx.moveTo(sx + Math.cos(a) * R * .2, sy + Math.sin(a) * R * .2); ctx.lineTo(sx + Math.cos(a) * l * .6, sy + Math.sin(a) * l * .6 + 3); ctx.lineTo(sx + Math.cos(a + .2) * l, sy + Math.sin(a + .2) * l); }
         ctx.stroke();
         if (W.st === 1) {
-          const qm = clamp((W.max ?? WALL_HP) / WALL_HP, 0, 1); // до куда зарастёт: тусклая дуга; выше неё — выбито навсегда (урок 231)
-          if (qm > q) arc(sx, sy, Rr + 7, -Math.PI / 2 + TAU * q, -Math.PI / 2 + TAU * qm, WALL_C, .25 * k, 4);
-          arc(sx, sy, Rr + 7, -Math.PI / 2, -Math.PI / 2 + TAU * q, WALL_C, .85 * k, 4);
-          label(`барьер · ${Math.ceil(W.hp)}`, sx, sy - Rr - 16, 13, WALL_C, .9 * k, 700);
-          if (Math.hypot(P.x - W.x, P.y - W.y) > WALL_PULL) ring(sx, sy, WALL_PULL * cam.z, WALL_C, .18 * k, 1.2, [4, 8]); // где бить: круг, из которого лептоны летят в барьер
+          arc(sx, sy, R + 7, -Math.PI / 2, -Math.PI / 2 + TAU * q, WALL_C, .85 * k, 4);
+          const e = this.fvEdge(.9), [ex, ey] = W2S(e.x, e.y); // подпись — у края со стороны детектора: пузырь бывает больше кадра
+          label(`пузырь · ${Math.ceil(W.hp)}`, ex, ey, 13, WALL_C, .9 * k, 700);
+          if (Math.hypot(P.x - W.x, P.y - W.y) > W.r + WALL_PULL) ring(sx, sy, (W.r + WALL_PULL) * cam.z, WALL_C, .18 * k, 1.2, [4, 8]); // где бить: отсюда лептоны летят в пузырь
+        }
+        // забрал ⚡: искры летят из места касания к краю (урок 231)
+        const dq = (G.T - (W.drT ?? -9)) / .7;
+        if (dq >= 0 && dq < 1 && W.fxX != null) {
+          const [fx, fy] = W2S(W.fxX, /** @type {number} */ (W.fxY));
+          for (let i = 0; i < 5; i++) { const u = clamp(dq * 1.6 - i * .12, 0, 1); if (u <= 0 || u >= 1) continue; label('⚡', fx + (sx - fx) * u * .6, fy + (sy - fy) * u * .6, 15, PH_C, (1 - u * .6) * alpha, 800); }
         }
       }
     }
@@ -4202,8 +4173,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
           h: mu || ta ? `одно нашлось. Есть ли ещё? Попробуй другую ступень. Дальше через ${Math.ceil(strongL)} с`
             : `${touch ? 'держи ◉' : 'зажми'} у двух фотонов дольше, чем для электрона: ступень ⚡⚡ или ⚡⚡⚡. Что родится? Проскочил: ${touch ? 'проведи палец с ◉ на ✕' : 'правая кнопка или X'}, ⚡ вернутся`,
           s: 'удары исследованы', d: (mu && ta) || ((mu || ta) && strongL <= 0), rx: mu && ta ? undefined : { l: [['γ', 'boson'], ['γ', 'boson']], r: [['?', 'lepton']], k: mu ? 3 : 2 }, ch: 5.5 },
-        // финал главы 2 «Барьер» (урок 97): лептоны, рождённые рядом, летят в барьер; тяжелее лептон — сильнее бьёт
-        { k: 'Барьер', t: 'Пробить барьер лептонами', h: `${hold} у двух фотонов рядом с барьером: лептоны полетят в него, каждый бьёт по-своему. Барьер зарастает, но не до конца: каждый удар оставляет след`, s: this.wall.st === 2 ? `барьер пробит: e ×${this.wall.hits.e}, μ ×${this.wall.hits.mu}, τ ×${this.wall.hits.ta}` : 'барьер пробит', d: this.wall.st === 2, ch: 5.7 },
+        // финал главы 2 «Ложный вакуум» (уроки 97, 247): пузырь растёт к детектору; лептоны, рождённые у края, летят в него
+        { k: 'Ложный вакуум', t: 'Лопнуть пузырь лептонами', h: `${hold} у двух фотонов у края пузыря: лептоны полетят в него, каждый бьёт по-своему. Удар отталкивает пузырь. Внутрь не заходи: там гаснет ⚡`, s: this.wall.st === 2 ? `пузырь лопнул: e ×${this.wall.hits.e}, μ ×${this.wall.hits.mu}, τ ×${this.wall.hits.ta}` : 'пузырь лопнул', d: this.wall.st === 2, ch: 5.7 },
         { t: 'Исследовать максимальный удар', k: 'Максимальный удар', g: 'hold release', h: `${touch ? 'держи ◉' : 'зажми'} у двух фотонов до самой высокой ступени ${zap(LV_N)} и отпусти. Что родится? Исследуй: незнакомое — ${tap} по нему, снимок`, s: 'глюон создан', d: has('g'), rx: { l: G4.l, r: [['?', 'boson']], k: LV_N }, sp: 'g', ch: 6 },
         // и это — исследование (автор 05.12, урок 242): чем бить, подсказано, что родится — узнать самому
         { t: 'Исследовать удары глюонов', k: 'Удары глюонов', h: `столкни фотон с глюоном или два глюона: родятся новые частицы. Глюон родит удар в ${zap(LV_N)} по двум фотонам. ${tap[0].toUpperCase() + tap.slice(1)} по новой, чтобы её узнать`,
@@ -5206,7 +5177,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     for (const fx of this.spendFx) {
       const k = fx.k, a = a0 - (k + .5) / E_CAP * span, x = sx + Math.cos(a) * R, y = sy + Math.sin(a) * R, q = fx.t / .9;
       ring(x, y, 5 + 18 * q, fx.c || [255, 150, 90], 1 - q, 3);
-      label('−1 ⚡', x, y + 16 + 12 * q, fx.c ? 18 : 15, fx.c || [255, 170, 110], 1 - q, 800); // fx.c — забрала копия барьера (урок 231)
+      label('−1 ⚡', x, y + 16 + 12 * q, fx.c ? 18 : 15, fx.c || [255, 170, 110], 1 - q, 800); // fx.c — забрал пузырь ложного вакуума (уроки 231, 247)
     }
     const gk = clamp(1 - (G.T - (this.enGain ?? -9)) / .6, 0, 1), ly = sy + R + 14; // свет пополнил — вспышка подписи
     if (gk > 0) glow(sx, ly, 26, PH_C, .45 * gk);

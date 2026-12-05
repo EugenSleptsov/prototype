@@ -149,7 +149,7 @@ interface Q {
   /** первая пара e⁻ e⁺ рукой: летит прямо, не аннигилирует */
   calm?: boolean;
   /** родился во вспышке «Ливня» (время мира) — гаснет через FC_LIFE */ fcB?: number;
-  /** летит в барьер (calm поставил барьер) */ wallC?: boolean;
+  /** летит в пузырь «Ложного вакуума» (calm поставил пузырь) */ wallC?: boolean;
   /** рождён твоим ударом: только такие бьют барьер (урок 194) */ own?: boolean;
   /** в стае зоопарка (tickZoo): движет стая, calm поставила она */ zoo?: boolean;
   /** кварк «Белого»: бросила Вселенная */ whQ?: boolean;
@@ -307,7 +307,7 @@ interface ParticlesState {
   /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number }[] };
   /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
   /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean };
-  /** финал главы 2 «Барьер» */ wall: { st: number, x: number, y: number, hp: number, max?: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number, /** копии: ползут к детектору, прочность общая (урок 194) */ cps?: { x: number, y: number, t: number, cd: number, hitT?: number, /** забрала ⚡: когда и откуда (урок 231) */ drT?: number, fx?: number, fy?: number }[], cpT?: number };
+  /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
   spendFx: { k: number, t: number, c?: RGB }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; strongAt: number | null; decSeen: Set<string>; tries: Record<string, number>;

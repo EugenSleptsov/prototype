@@ -43,7 +43,7 @@ test('«Частицы»: финалы с ключом; «Ливень», «Бе
   const g = loadGame({ mol0: true, had0: true, seed: 3 });
   g.ev(PREP.start);
   const r = JSON.parse(g.ev(`(() => { const S = G.stage, out = {}; S.school = false;
-    S.ep = 0; S.fc.st = 1; S.wh.st = 1; S.wh.t = 1; let L = S.steps(); out.fc = L.find(s => s.k === 'Ливень').wait; out.wh = L.find(s => s.k === 'Белое').wait; out.bar = !!L.find(s => s.k === 'Барьер');
+    S.ep = 0; S.fc.st = 1; S.wh.st = 1; S.wh.t = 1; let L = S.steps(); out.fc = L.find(s => s.k === 'Ливень').wait; out.wh = L.find(s => s.k === 'Белое').wait; out.bar = !!L.find(s => s.k === 'Ложный вакуум');
     S.ep = 1; S.hg.st = 1; S.hg.t = 1; out.frt = S.steps().find(s => s.k === 'Хиггс').wait;
     S.ep = 2; S.cs.st = 1; S.cs.t = 1; out.cs = S.steps().find(s => s.k === 'Каскад').wait;
     return JSON.stringify(out); })()`));

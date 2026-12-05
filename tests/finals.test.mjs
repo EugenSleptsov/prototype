@@ -1,5 +1,5 @@
 // Финалы глав «Частиц» (урок 97): глава 1 «Свет» кончается «Ливнем» (лови сколько успеешь за FC_T с, рекорд в браузере),
-// глава 2 «Лептоны» — «Барьером» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него),
+// глава 2 «Лептоны» — «Ложным вакуумом» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него),
 // глава 3 — «Белым» (урок 98), глава 4 «Масса» — «Хиггсом» (урок 244), глава 5 «Распады» — «Каскадом» (урок 99)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,17 +56,17 @@ test('«Ливень»: пойманное считается; в конце ✦
   assert.doesNotMatch(exText(h).replace(/<[^>]*>/g, ''), /—/, 'без длинного тире');
 });
 
-// до «Барьера»: электрон, мюон и тау сняты
+// до «Ложного вакуума»: электрон, мюон и тау сняты
 const toWall = () => {
   const g = loadGame({ seed: 7 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); g.ev(PREP.hit);
   g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Known.add('done:light'); Cine.clear(); Spot.clear(); })()`);
   return g;
 };
-const shoot = (g, sp, own = true) => g.ev(`(() => { const S = G.stage, W = S.wall, a = Math.atan2(W.y - P.y, W.x - P.x) + .9;
-  const o = S.mk('${sp}', false, W.x - Math.cos(a) * 3, W.y - Math.sin(a) * 3, a, 3); o.born = 1; o.own = ${own}; return S.p.length; })()`); // own — рождён твоим ударом (урок 194)
+const shoot = (g, sp, own = true) => g.ev(`(() => { const S = G.stage, W = S.wall, a = Math.atan2(W.y - P.y, W.x - P.x) + .9, d = W.r + 1.8;
+  const o = S.mk('${sp}', false, W.x - Math.cos(a) * d, W.y - Math.sin(a) * d, a, 3); o.born = 1; o.own = ${own}; return S.p.length; })()`); // own — рождён твоим ударом (урок 194)
 
-test('глава 2: «Исследовать удары посильнее» (урок 242): оба из двух — дальше сразу; удар не сильнее 3 ⚡, пока барьер цел', () => {
+test('глава 2: «Исследовать удары посильнее» (урок 242): оба из двух — дальше сразу; удар не сильнее 3 ⚡, пока пузырь цел', () => {
   const g = toWall();
   g.ev(`Codex.run.delete('mu'); Codex.known.delete('mu')`);
   assert.equal(cur(g), 'Исследовать удары посильнее');
@@ -91,37 +91,64 @@ test('глава 2: нашёл одно из двух — через STRONG_T с
   g.ev('G.stage.t += 1.5'); assert.equal(cur(g), 'Задание выполнено');
 });
 
-test('«Барьер»: растёт в кадре после «Проверки»; лептон рядом летит в него; урон e 1 (по максимуму), μ 3, τ 6; зарастает', () => {
+const toFv = g => { g.ev(`Codex.see('ta')`); g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); };
+
+test('«Ложный вакуум» (урок 247): пузырь вздувается после экрана «Вызов» и растёт к детектору; лептон у края летит в него; урон e 1, μ 3, τ 6; удар его съёживает', () => {
   const g = toWall(); g.ev(`Codex.see('ta')`);
   g.step(2); assert.equal(g.ev('G.stage.wall.st'), 0, 'лента главы ещё не прошла');
+  assert.match(g.ev('CHAPTERS[5.7].n'), /^Ложный вакуум$/);
+  assert.doesNotMatch(g.ev('CHAPTERS[5.7].line + CHAPTERS[6].line'), /—|справа|внизу|арьер/);
   g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1);
   assert.equal(g.ev('G.stage.wall.st'), .5);
-  assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'барьер в кадре');
-  g.step(100); assert.equal(g.ev('G.stage.wall.st'), 1, 'вырос: барьер живой');
+  assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'пузырь в кадре');
+  assert.ok(Math.abs(g.ev('Math.hypot(P.x - G.stage.wall.x, P.y - G.stage.wall.y)') - g.ev('FV_D')) < .01, 'на FV_D от детектора');
+  g.step(100); assert.equal(g.ev('G.stage.wall.st'), 1, 'вырос: пузырь живой');
+  assert.equal(cur(g), 'Лопнуть пузырь лептонами');
+  const r0 = g.ev('G.stage.wall.r'); g.step(120);
+  assert.ok(Math.abs(g.ev('G.stage.wall.r') - r0 - 2 * g.ev('FV_V')) < 1e-6, 'растёт на FV_V');
   g.ev('G.stage.wall.idle = 0');
-  const hp0 = g.ev('G.stage.wall.hp');
   for (const [sp, dmg] of [['e', 1], ['mu', 3], ['ta', 6]]) {
     const before = g.ev('G.stage.wall.hp');
     shoot(g, sp);
-    for (let k = 0; k < 60 * 6 && g.ev(`G.stage.wall.hits.${sp}`) === 0; k++) g.step(1);
-    assert.equal(g.ev(`G.stage.wall.hits.${sp}`), 1, `${sp} повернул в барьер и ударил`);
-    assert.ok(g.ev('G.T - G.stage.wall.hitT') < 7 && g.ev('G.stage.wall.idle') < 7, 'удар: вспышка барьера и «Бей рядом» не нужен (урок 126)');
-    assert.ok(Math.abs(before - g.ev('G.stage.wall.hp') - dmg) < 1.5, `${sp}: урон ${dmg} (${before} → ${g.ev('G.stage.wall.hp')})`);
+    let rb = 0; for (let k = 0; k < 60 * 6 && g.ev(`G.stage.wall.hits.${sp}`) === 0; k++) { rb = g.ev('G.stage.wall.r'); g.step(1); }
+    assert.equal(g.ev(`G.stage.wall.hits.${sp}`), 1, `${sp} повернул в пузырь и ударил`);
+    assert.ok(g.ev('G.T - G.stage.wall.hitT') < 7 && g.ev('G.stage.wall.idle') < 7, 'удар: вспышка пузыря и подсказка не нужна (урок 126)');
+    assert.equal(before - g.ev('G.stage.wall.hp'), dmg, `${sp}: урон ${dmg}`);
+    assert.ok(rb - g.ev('G.stage.wall.r') > dmg * g.ev('FV_PUSH') * .9, `${sp}: пузырь съёжился`);
   }
-  const hp1 = g.ev('G.stage.wall.hp'); assert.ok(hp1 < hp0);
-  g.step(60 * 3); assert.ok(g.ev('G.stage.wall.hp') > hp1, 'барьер зарастает');
-  // часть каждого удара — по максимуму (урок 231; прежде только электрон): зарастает до WALL_HP − e 1 − μ 2 − τ 3
-  const scar = g.ev('WALL_SCAR.e + WALL_SCAR.mu + WALL_SCAR.ta'); assert.equal(scar, 6);
-  assert.equal(g.ev('G.stage.wall.max'), g.ev('WALL_HP') - scar);
-  g.step(60 * 60); assert.equal(g.ev('G.stage.wall.hp'), g.ev('WALL_HP') - scar, 'след ударов не зарос');
+  const hp = g.ev('G.stage.wall.hp'); g.step(60 * 10);
+  assert.equal(g.ev('G.stage.wall.hp'), hp, 'не зарастает');
+  g.ev('(() => { const W = G.stage.wall; W.r = FV_RMAX - .1; W.cd = 1e9; P.x = W.x + FV_RMAX + 2; P.y = W.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; })()');
+  g.step(60 * 3); assert.equal(g.ev('G.stage.wall.r'), g.ev('FV_RMAX'), 'не больше FV_RMAX');
 });
 
-test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальше глава «Предел»; ушёл из кадра — барьер снова рядом', () => {
-  const g = toWall(); g.ev(`Codex.see('ta')`);
-  g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()');
-  // улетел далеко — через пару секунд барьер снова в кадре
-  g.ev('P.x += 40; cam.x += 40'); g.step(60 * 3);
+test('«Ложный вакуум»: свет в пузыре гаснет; накрыл детектор — раз в FV_CD с забирает ⚡, толкает прочь, говорит, что делать; чужой лептон не бьёт', () => {
+  const g = toWall(); toFv(g); g.step(100); g.ev('Spot.clear()');
+  assert.equal(g.ev('G.stage.wall.st'), 1);
+  shoot(g, 'ta', false); g.step(60 * 3);
+  assert.equal(g.ev('G.stage.wall.hits.ta'), 0, 'лептон Вселенной пузырь не бьёт: только твои');
+  const q = g.ev(`(() => { const S = G.stage, W = S.wall, o = S.mk('ph', false, W.x + .2, W.y, 0, 2); o.born = 1; return S.p.length - 1; })()`);
+  g.step(2); assert.ok(g.ev(`G.stage.p[${q}].fade >= 0 || G.stage.p[${q}].dead`), 'фотон в пузыре гаснет');
+  g.ev('(() => { const S = G.stage, W = S.wall; S.en = 5; P.x = W.x + .3; P.y = W.y; P.vx = P.vy = 0; W.cd = 0; })()'); g.step(1);
+  assert.equal(g.ev('G.stage.en'), 5 - g.ev('FV_DRAIN'));
+  assert.ok(g.ev('G.stage.spendFx.some(f => f.c === WALL_C)'), 'деление шкалы гаснет кольцом (урок 231)');
+  assert.ok(g.ev('G.stage.enFx') > 0, 'шкала мигает');
+  assert.ok(g.ev(`G.stage.floats.some(f => /пузырь: −1 ⚡/.test(f.txt))`), 'надпись у детектора');
+  assert.ok(g.ev(`G.stage.capts.some(c => /Выйди из него/.test(c.txt))`), 'что делать — надпись');
+  assert.ok(g.ev('Math.hypot(P.vx, P.vy)') > 1, 'толкнул прочь');
+  const t0 = g.ev('G.stage.wall.drT');
+  g.ev('(() => { const W = G.stage.wall; P.x = W.x + .3; P.y = W.y; P.vx = P.vy = 0; })()'); g.step(30);
+  assert.equal(g.ev('G.stage.wall.drT'), t0, 'не чаще FV_CD');
+  g.ev('(() => { const W = G.stage.wall; P.x = W.x + .3; P.y = W.y; P.vx = P.vy = 0; })()'); g.step(40);
+  assert.ok(g.ev('G.stage.wall.drT') > t0, 'через FV_CD — снова');
+});
+
+test('«Ложный вакуум»: лопнул — +15 ✦, удар в 4 ⚡, дальше глава «Предел»; ушёл из кадра — пузырь снова рядом и мал', () => {
+  const g = toWall(); toFv(g); g.step(1); g.ev('Spot.clear()');
+  g.step(60 * 8); const big = g.ev('G.stage.wall.r'); assert.ok(big > g.ev('FV_R0'));
+  g.ev('P.x += 20; cam.x += 20; P.vx = P.vy = 0'); g.step(60 * 3); // 20: полкарты тора — пузырь вне кадра
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true);
+  assert.ok(g.ev('G.stage.wall.r') < big, 'встал заново маленьким');
   g.ev('G.stage.wall.hp = 5'); const kn = g.ev('G.stage.kn');
   shoot(g, 'ta');
   for (let k = 0; k < 60 * 6 && g.ev('G.stage.wall.st') === 1; k++) g.step(1);
@@ -132,35 +159,15 @@ test('«Барьер»: пробит — +15 ✦, удар в 4 ⚡, дальш�
   assert.equal(g.ev('G.stage.chapOf()'), 6);
 });
 
-test('«Барьер» (урок 194): чужой лептон не бьёт; копии встают раз в WALL_CP_T с, ползут к детектору, касание забирает ⚡; прочность общая', () => {
-  const g = toWall(); g.ev(`Codex.see('ta')`);
-  g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(100); g.ev('Spot.clear()');
-  assert.equal(g.ev('G.stage.wall.st'), 1);
-  shoot(g, 'ta', false); g.step(60 * 3);
-  assert.equal(g.ev('G.stage.wall.hits.ta'), 0, 'лептон Вселенной барьер не бьёт: только твои');
-  g.ev('G.stage.wall.cpT = WALL_CP_T - .02'); g.step(2);
-  assert.equal(g.ev('G.stage.wall.cps.length'), 1, 'встала копия');
-  for (let k = 0; k < 60 * 3 && !(g.ev('Spot.on') && g.ev('Spot.txt') === 'Барьер множится'); k++) { if (g.ev('Spot.on')) g.ev('Spot.clear()'); g.step(1); }
-  assert.equal(g.ev('Spot.txt'), 'Барьер множится', 'новое понятие, когда копия выросла — стоп-кадр'); g.ev('Spot.clear()');
-  const d0 = g.ev('Math.hypot(P.x - G.stage.wall.cps[0].x, P.y - G.stage.wall.cps[0].y)'); g.step(120);
-  assert.ok(g.ev('Math.hypot(P.x - G.stage.wall.cps[0].x, P.y - G.stage.wall.cps[0].y)') < d0, 'ползёт к детектору');
-  // копия у детектора: −WALL_DRAIN ⚡ и отскок
-  g.ev('(() => { const S = G.stage, c = S.wall.cps[0]; S.en = 5; c.x = P.x + .1; c.y = P.y; c.t = 9; c.cd = 0; })()'); g.step(1);
-  assert.equal(g.ev('G.stage.en'), 5 - g.ev('WALL_DRAIN'));
-  // трата заметна (урок 231): деление гаснет цветом барьера, шкала мигает, надпись крупно, ⚡ летят в копию
-  assert.ok(g.ev('G.stage.spendFx.some(f => f.c === WALL_C)'), 'деление шкалы гаснет кольцом');
-  assert.ok(g.ev('G.stage.enFx') > 0, 'шкала мигает');
-  assert.ok(g.ev(`G.stage.floats.some(f => /копия барьера: −1 ⚡/.test(f.txt))`), 'надпись у детектора');
-  assert.ok(g.ev('G.T - G.stage.wall.cps[0].drT') < .1, 'искры ⚡ в копию');
-  assert.ok(g.ev('Math.hypot(P.x - G.stage.wall.cps[0].x, P.y - G.stage.wall.cps[0].y)') > g.ev('G.stage.hr()') + 1, 'отскочила');
-  // удар по копии — общий запас
-  const hp = g.ev('G.stage.wall.hp');
-  g.ev(`(() => { const S = G.stage, c = S.wall.cps[0], o = S.mk('ta', false, c.x + .2, c.y, Math.PI, 1); o.born = 1; o.own = true; })()`); g.step(2);
-  assert.ok(g.ev('G.stage.wall.hp') < hp - 5, 'бить можно любую: прочность одна');
-  g.ev('G.stage.wall.cpT = 0'); for (let i = 0; i < 6; i++) { g.ev('G.stage.wall.cpT = WALL_CP_T'); g.step(1); g.ev('Spot.clear()'); }
-  assert.equal(g.ev('G.stage.wall.cps.length'), g.ev('WALL_CP_MAX'), 'не больше WALL_CP_MAX');
-  g.ev('G.stage.wall.hp = 1'); shoot(g, 'ta'); for (let k = 0; k < 60 * 6 && g.ev('G.stage.wall.st') === 1; k++) g.step(1);
-  assert.equal(g.ev('G.stage.wall.st'), 2); assert.equal(g.ev('G.stage.wall.cps.length'), 0, 'пробит — копии гаснут');
+test('«Ложный вакуум»: одними электронами лопнуть можно — пузырь не зарастает', () => {
+  const g = toWall(); toFv(g); g.step(100); g.ev('Spot.clear()');
+  let n = 0;
+  for (; n < 60 && g.ev('G.stage.wall.st') === 1; n++) {
+    g.ev(`(() => { const S = G.stage, W = S.wall, o = S.mk('e', false, W.x + W.r + .1, W.y, Math.PI, 1); o.born = 1; o.own = true; P.x = W.x - W.r - 3; P.y = W.y; })()`);
+    g.step(20); g.ev('Spot.clear()');
+  }
+  assert.equal(g.ev('G.stage.wall.st'), 2, `лопнул за ${n} электронов`);
+  assert.equal(n, g.ev('WALL_HP'));
 });
 
 test('шесть глав: части эпохи 1 на экране — главы 1–3', () => {
@@ -169,7 +176,7 @@ test('шесть глав: части эпохи 1 на экране — гла�
   assert.equal(g.ev('CH_N'), 6);
 });
 
-// до «Белого»: барьер пробит, глюон, закон глюонов и первое поколение есть (урок 98)
+// до «Белого»: пузырь лопнул, глюон, закон глюонов и первое поколение есть (урок 98)
 const toWhite = () => {
   const g = toWall();
   g.ev(`(() => { const S = G.stage; Codex.see('ta'); Codex.see('g'); Codex.see('u'); Codex.see('d'); S.wall.st = 2; S.rs.g = 1; S.need0 = ['u', 'd', 'e']; Cine.clear(); Spot.clear(); })()`);
@@ -342,17 +349,3 @@ test('«Каскад»: снимок вершины — звено, беспла
   assert.ok(g.ev('G.stage.epDone'), 'эпоха 3 сделана');
 });
 
-test('«Барьер» (урок 231): одними мюонами пробить можно и при четырёх копиях — часть удара навсегда', () => {
-  const g = toWall(); g.ev(`Codex.see('ta')`); // шаги до барьера пройдены; бьём только мюонами
-  g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(100); g.ev('Spot.clear()');
-  assert.equal(g.ev('G.stage.wall.st'), 1);
-  g.ev('(() => { const W = G.stage.wall; W.cps = []; for (let i = 0; i < WALL_CP_MAX; i++) W.cps.push({ x: P.x + 50, y: P.y + 50 + i, t: 9, cd: 99 }); W.cpT = -1e9; })()');
-  // мюон раз в 2 с — медленнее, чем барьер зарастает при четырёх копиях (0,6 × 3 = 1,8 в с > 3 / 2)
-  let n = 0;
-  for (; n < 60 && g.ev('G.stage.wall.st') === 1; n++) {
-    g.ev(`(() => { const S = G.stage, W = S.wall, o = S.mk('mu', false, W.x + WALL_R * .5, W.y, Math.PI, 1); o.born = 1; o.own = true; })()`);
-    g.step(120); g.ev('Spot.clear()');
-  }
-  assert.equal(g.ev('G.stage.wall.st'), 2, `пробит мюонами за ${n} ударов`);
-  assert.ok(n <= Math.ceil(g.ev('WALL_HP / WALL_SCAR.mu')), 'не больше WALL_HP / 2 мюонов');
-});

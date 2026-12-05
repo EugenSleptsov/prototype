@@ -227,7 +227,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       if (/^Снять электрон/.test(t)) { const o = findSp('e'); return o ? snapAt(o) : catchLight(); }
       if (/^Электрон исчез/.test(t)) { const o = findSp('e'); return o ? snapAt(o) : collide('ph', 'ph', 1); }
       if (/^Исследовать удары посильнее/.test(t)) return !(S.handSp.has('mu') || Codex.has('mu')) ? makeAndSnap('mu') : !(S.handSp.has('ta') || Codex.has('ta')) ? makeAndSnap('ta') : catchLight();
-      if (st.k === 'Барьер') return barrier();
+      if (st.k === 'Ложный вакуум') return barrier();
       if (/^Исследовать максимальный удар/.test(t)) return makeAndSnap('g');
             if (st.k === 'Белое') return S.wh.st === 1 ? white() : catchLight();
       if (st.items && st.rx !== undefined || /Генерация|первое поколение|^Исследовать удары глюонов/.test(t)) { const sp = S.need0.find(sp => !Codex.has(sp)); return sp ? makeAndSnap(sp) : catchLight(); }
@@ -253,10 +253,10 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     }
     return catchLight();
   };
-  // «Барьер»: тау-лептоны (3 ⚡) рождать в 2,2 от ближайшего узла барьера (стена или копия — прочность общая); энергию — в источнике
+  // «Ложный вакуум» (урок 247): тау-лептоны (3 ⚡) рождать в 1,6 за краем пузыря со стороны детектора; энергию — в источнике
   const barrier = () => {
     const W = S.wall; if (W.st !== 1) return energy();
-    const fo = S.focus, nd = near([W, ...(W.cps || [])]), d = D(P, nd) || 1, at = { x: nd.x + (P.x - nd.x) / d * 2.2, y: nd.y + (P.y - nd.y) / d * 2.2 };
+    const fo = S.focus, d = D(P, W) || 1, k = W.r + 1.6, at = { x: W.x + (P.x - W.x) / d * k, y: W.y + (P.y - W.y) / d * k };
     collide('ph', 'ph', 3, fo && fo.cap.length === 2 ? at : null);
   };
   // Эпоха 4 «Аннигиляция»: щит (зажать) держит антикварки на краю, отпустил рядом с ними — ударная волна; кварки недостающего

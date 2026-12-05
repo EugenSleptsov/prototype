@@ -76,19 +76,19 @@ test('лептонный закон: удар рукой родит вдвое �
   g.ev(L.replace(/S\./g, 'G.stage.')); assert.ok(Math.abs(g.ev('G.stage.lepX2P()') - 3 * g.ev('LEP_X2')) < 1e-9);
 });
 
-test('«Барьер»: сперва отсчёт и «Проверка» через EX_FREE, потом растёт стена; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
+test('«Ложный вакуум» (бывший «Барьер»): сперва отсчёт и экран «Вызов» через EX_FREE, потом вздувается пузырь; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
   const g = start(7); g.ev(PREP.light); g.ev(PREP.hit);
   g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; G.stage.exCh = 5.5; G.stage.exT = 99; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
   let up = -1, exam = -1, live = -1, spot = false;
   for (let k = 0; k < 60 * 32 && live < 0; k++) {
     g.step(1);
-    if (exam < 0 && g.ev('G.stage.chap') === 5.7) { exam = k / 60; assert.equal(g.ev('G.stage.wall.st'), 0, 'до «Проверки» стены нет'); assert.equal(g.ev('Cine.on'), true); }
+    if (exam < 0 && g.ev('G.stage.chap') === 5.7) { exam = k / 60; assert.equal(g.ev('G.stage.wall.st'), 0, 'до «Вызова» пузыря нет'); assert.equal(g.ev('Cine.on'), true); }
     if (up < 0 && g.ev('G.stage.wall.st') === .5) up = k / 60;
     if (g.ev('G.stage.wall.st') === 1) live = k / 60;
-    if (up >= 0 && /арьер/.test(g.ev('Spot.txt') || '') && g.ev('Spot.on')) spot = true;
+    if (up >= 0 && /узыр|акуум/.test(g.ev('Spot.txt') || '') && g.ev('Spot.on')) spot = true;
     g.ev('Spot.clear(); Cine.clear()');
   }
-  assert.ok(exam >= 13 && up >= exam && live >= up + 1.5, `проверка ${exam}, стена ${up}, живая ${live}`);
+  assert.ok(exam >= 13 && up >= exam && live >= up + 1.5, `вызов ${exam}, пузырь ${up}, живой ${live}`);
   assert.equal(spot, false, 'стоп-кадра с тем же текстом нет');
 });
 
