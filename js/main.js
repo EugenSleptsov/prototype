@@ -1,7 +1,9 @@
 "use strict";
 // уровень 2 — «Нить» (s0_thread.js, урок 173); ?had=0 — прежние «Адроны», в таблицы забег с ними не идёт
 const HAD0 = /[?&]had=0(&|$)/.test(location.search || '');
-const STAGES = [Particles, HAD0 ? Quarks : Thread, Evo, Stars, Atoms, Mols, Orgs, Rna];
+// уровень 6 — «Стол элементов» (s3_table.js, урок 235); ?mol=0 — прежние «Молекулы» с рогаткой
+const MOL0 = /[?&]mol=0(&|$)/.test(location.search || '');
+const STAGES = [Particles, HAD0 ? Quarks : Thread, Evo, Stars, Atoms, MOL0 ? Mols : Table, Orgs, Rna];
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
 const TRANS_DUR = 3, CTL_T = 15; // CTL_T — сколько секунд в первый визит видна строка управления
 // Управление — окном по кнопке (заставка: «Управление» сверху; игра: ☰ → «Управление», K), а не списком на заставке

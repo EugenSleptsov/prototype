@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ seed });
+  const g = loadGame({ mol0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   return g;
@@ -37,7 +37,7 @@ test('молекулы: собранное рогаткой идёт в «Пер
 });
 
 test('лавка частиц: пункт «для задания» не отрезается, даже если исследований много', () => {
-  const g = loadGame();
+  const g = loadGame({ mol0: true });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); g.ev(`Codex.see('ph')`);
   g.ev(`(() => { const S = G.stage; S.ep = 1; S.rs.coll = 1; S.rs.e = S.rs.u = S.rs.d = S.rs.q1 = S.rs.mu = 1; S.kn += 9999; for (const sp of ['e', 'u', 'd', 'mu', 'nm', 's', 'c', 'ta', 'b', 'g', 'H']) { Codex.see(sp); Codex.run.add(sp); G.stage.handSp?.add(sp); } })()`); // первое поколение и μ научены — в лавке второе и третье
   const all = g.ev(`G.stage.resList().map(r => r.k)`);
@@ -51,7 +51,7 @@ test('лавка частиц: пункт «для задания» не отр�
 
 test('×4: вся игра уровня частиц вчетверо быстрее — и время, и остывание', () => {
   const run = (ff) => {
-    const g = loadGame({ seed: 4 });
+    const g = loadGame({ mol0: true, seed: 4 });
     g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); g.ev(`Codex.see('ph')`);
     g.ev(`G.stage.ff = ${ff}; globalThis.__t0 = G.stage.t; globalThis.__T0 = G.stage.T`);
     g.step(60);
@@ -64,7 +64,7 @@ test('×4: вся игра уровня частиц вчетверо быстр
 
 test('заставка: уровень на пути можно выбрать — забег начнётся с него и играется', () => {
   for (const [i, key] of [[1, 'quarks'], [2, 'nuclei'], [3, 'stars'], [4, 'atoms'], [5, 'molecules']]) {
-    const g = loadGame();
+    const g = loadGame({ mol0: true });
     g.ev(`G.fromI = ${i}; document.getElementById('go').onclick()`);
     assert.equal(g.ev('G.stage.key'), key);
     assert.equal(g.ev('G.started'), true);

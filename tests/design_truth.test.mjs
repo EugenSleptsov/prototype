@@ -16,7 +16,7 @@ export const LEVELS = [
   { key: 'nuclei', doc: 'design/3_nuclei_evolution.md', src: ['js/s1_evo.js', 'js/s1_nuclei.js'], min: 40 },
   { key: 'stars', doc: 'design/4_stars.md', src: ['js/s_stars.js'], min: 30 },
   { key: 'atoms', doc: 'design/5_atoms.md', src: ['js/s2_atoms.js'], min: 40 },
-  { key: 'molecules', doc: 'design/6_molecules.md', src: ['js/s3_molecules.js'], min: 30 },
+  { key: 'molecules', doc: 'design/6_molecules.md', src: ['js/s3_table.js'], only: /^TB_/, min: 30 },
   { key: 'organics', doc: 'design/7_organics.md', src: ['js/s4_organics.js'], min: 20 },
   { key: 'rna', doc: 'design/8_rna.md', src: ['js/s5_rna.js'], min: 15 },
 ];

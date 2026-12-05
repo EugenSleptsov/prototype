@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toAtoms(seed = 3) {
-  const g = loadGame({ seed });
+  const g = loadGame({ mol0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   return g;
@@ -123,7 +123,7 @@ test('ревью «Синтеза»: бросок Вселенной долет�
 test('второе ревью № 6: с титула — стартовый набор C, N, O (как средний итог «Атомов») и строка «с нуля»', () => {
   // проходимость с титула и с пустым переносом: бот из molecules.test.mjs (пустой перенос — сам тот тест; с титула — проверено
   // вручную, 180–280 с из 400; в набор не включён — полторы минуты)
-  const g = loadGame({ seed: 5 });
+  const g = loadGame({ mol0: true, seed: 5 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`jumpTo(STAGES.findIndex(s => s.key === 'molecules'))`);
   assert.equal(g.ev('G.stage.brought'), null);

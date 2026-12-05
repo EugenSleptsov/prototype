@@ -5,7 +5,7 @@ import { loadGame, PREP } from './harness.mjs';
 
 // забег до «Молекул»: рогатка там с первого кадра
 function toMols() {
-  const g = loadGame({ seed: 3, last: 'molecules' });
+  const g = loadGame({ mol0: true, seed: 3, last: 'molecules' });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'molecules') g.ev('advance(); G.trans = 99');
   g.step(240);

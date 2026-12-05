@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
 
 const toMols = (seed = 3) => {
-  const g = loadGame({ seed });
+  const g = loadGame({ mol0: true, seed });
   g.ev('G.started = true; for (let i = 0; i < 5; i++) { advance(); G.trans = 99; }');
   assert.equal(g.ev('G.stage.key'), 'molecules');
   return g;
@@ -172,7 +172,7 @@ test('«Органика»: застывший бульон — сырьё «М�
   const sv = JSON.parse(g.ev('JSON.stringify(Save.get())'));
   assert.equal(sv.heir.key, 'organics');
   assert.equal(sv.heir.frozen.done, 16);
-  const h = loadGame({ seed: 4 });
+  const h = loadGame({ mol0: true, seed: 4 });
   h.ev(`G.started = true; jumpTo(STAGES.findIndex(s => s.key === 'rna'), ${JSON.stringify(sv)}); G.trans = 99`);
   assert.equal(h.ev(`G.stage.n.filter(o => o.k === 'nt').length`), 16);
 });
@@ -183,7 +183,7 @@ test('«Органика»: буквы без единого нуклеотид�
   g.step(1);
   assert.equal(g.ev('G.stage.failed'), true);
   assert.equal(g.ev('G.stage.failWhy'), 'нуклеотидов C');
-  const r = loadGame({ seed: 3 });
+  const r = loadGame({ mol0: true, seed: 3 });
   r.ev('G.started = true; jumpTo(STAGES.findIndex(s => s.key === "rna")); G.trans = 99');
   assert.equal(r.ev('G.stage.key'), 'rna');
   assert.match(r.ev('G.stage.startMsg'), /^с нуля: нуклеотидов 48 \(кривых 8\)/);

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ seed, last: 'molecules' });
+  const g = loadGame({ mol0: true, seed, last: 'molecules' });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`jumpTo(STAGES.findIndex(s => s.key === '${key}'))`);
   g.step(120);
@@ -75,7 +75,7 @@ test('REVIEW_DESIGN 5.3: «Звёзды» — яма газа отменяетс
 });
 
 test('REVIEW_DESIGN 5.3: сенсор — ✕ видна, пока что-то в руке, звук и ×4 тогда спрятаны; столбец кнопок снизу вверх', () => {
-  const g = loadGame({ seed: 3, last: 'molecules', touch: true });
+  const g = loadGame({ mol0: true, seed: 3, last: 'molecules', touch: true });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`jumpTo(STAGES.findIndex(s => s.key === 'molecules'))`); g.step(120);
   g.ev('touchBar()');

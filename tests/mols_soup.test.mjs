@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ seed, last: 'molecules' });
+  const g = loadGame({ mol0: true, seed, last: 'molecules' });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.step(120);
@@ -116,7 +116,7 @@ test('пунктир у самого барьера не обещает связ
 });
 
 test('финал один: десять без фосфата не закрывают, с HPO₃ ×2 и H₂S — закрывают; в итогах — портрет, рекорд и текст (урок 146)', () => {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ mol0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'molecules') g.ev('advance(); G.trans = 99');
   g.step(120);

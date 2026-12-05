@@ -5,7 +5,7 @@ import { loadGame, PREP } from './harness.mjs';
 
 // забег до этапа key (переходы — мгновенно)
 function toStage(key, seed = 3) {
-  const g = loadGame({ had0: true, seed });
+  const g = loadGame({ mol0: true, had0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.step(240); // камера доехала до масштаба этапа

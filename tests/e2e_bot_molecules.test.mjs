@@ -14,7 +14,7 @@ import { BOT } from './bots/molecules.mjs';
 
 // один прогон уровня: дойти до «Молекул» (прыжком, как соседние тесты), дать боту играть, вернуть итог и учёт
 function run({ seed, carry }) {
-  const g = loadGame({ seed });
+  const g = loadGame({ mol0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.ev(FRAME);

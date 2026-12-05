@@ -16,7 +16,7 @@ import { loadGame } from './harness.mjs';
 const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip();';
 // «Органика» после «Молекул» с бульоном: soup соединений, из них ph фосфатов
 function toOrg(seed, soup, ph) {
-  const g = loadGame({ seed });
+  const g = loadGame({ mol0: true, seed });
   g.ev('G.started = true; for (let i = 0; i < 5; i++) { advance(); G.trans = 99; }');
   g.ev(`G.stage.soupList = [...Array.from({ length: ${soup - ph} }, () => ({ f: 'CH₃OH', n: 'метанол', v: 150, src: 'hand', star: false })),
     ...Array.from({ length: ${ph} }, () => ({ f: 'HPO₃', n: 'метафосфат', v: 360, src: 'hand', star: false }))]`);
@@ -153,7 +153,7 @@ const OBOT = `globalThis.__obot = (secs, gap = .8, pre = true) => {
 };`;
 
 test('«Органика» и «Мир РНК» насквозь: бот проходит три главы с проверками и засуху, застывший бульон кормит матрицы (8 матриц до того, как лужа высохнет)', () => {
-  const soup = loadGame().ev('M_SOUP'), M = loadGame().ev('M_PHOS'), won = [];
+  const soup = loadGame({ mol0: true }).ev('M_SOUP'), M = loadGame({ mol0: true }).ev('M_PHOS'), won = [];
   // 1 и 4 фосфата из 10 — бульон с перекосом: приток считает, сколько выйдет нуклеотидов, и не запирается (01.12)
   for (const [seed, ph] of [[3, M], [9, M + 1], [9, 1]]) {
     const g = toOrg(seed, soup, ph);

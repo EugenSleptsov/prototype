@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ seed });
+  const g = loadGame({ mol0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.step(240);
@@ -104,7 +104,7 @@ test('молекулы: Вселенная не трогает то, что ты
 });
 
 test('✦ с собой: остаток уровня ÷ 10 — в копилку следующего (очки не растут), в итогах — строка', () => {
-  const g = loadGame({ seed: 3 });
+  const g = loadGame({ mol0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'quarks') g.ev('advance(); G.trans = 99');
   g.ev('G.stage.kn = 157; G.stage.spent = 100');

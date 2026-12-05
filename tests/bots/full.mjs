@@ -13,7 +13,7 @@ for (const k of MODS) bots[k] = (await import(`./${k}.mjs`)).BOT;
 
 /** @param {number} seed */
 export function runFull(seed, maxSec = 1800) {
-  const g = loadGame({ seed, lore: true });
+  const g = loadGame({ seed, lore: true, mol0: true }); // уровень 6 — прежние «Молекулы»: бота стола (урок 235) ещё нет
   g.ev(FRAME);
   for (const k of MODS) g.ev(bots[k]);
   const res = [];

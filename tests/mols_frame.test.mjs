@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const toMols = (seed = 3) => {
-  const g = loadGame({ seed });
+  const g = loadGame({ mol0: true, seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   for (let i = 0; i < 9 && g.ev('G.stage.key') !== 'molecules'; i++) g.ev('advance(); G.trans = 99');
   g.step(240); g.ev('Cine.clear(); Spot.clear(); G.stage.life = 1e4');
