@@ -1,5 +1,5 @@
 // Уровень 6 «Молекулы» — стол элементов (автор 05.12, уроки 234–235; правда — design/6_molecules.md): сцепление по свободным
-// связям, обрывки и изомеры, кратная связь кликом, разрыв, котёл, законы «Синтез» (не больше трёх, замок на непринесённое),
+// связям, обрывки и изомеры, кратная связь кликом, разрыв, котёл, законы — карточка в «Закон», сваренное в облаке (урок 238),
 // перенос из «Атомов», конец без часов и бульон в «Органику». Прежний уровень с рогаткой — loadGame({ mol0: true }).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,12 +18,14 @@ function table(seed = 3) {
     globalThis.H = n => S.putN(tbMk(['H'], []), n, 0); })()`);
   return g;
 }
+const TB = (g, k) => g.ev(k);
 const run = (g, n) => { for (let k = 0; k < n; k++) g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } tick(1 / 60)'); };
 
 test('стол: с титула — стартовый набор и водород, замков нет', () => {
   const g = table();
   assert.equal(g.ev('G.stage === Table && Table.key'), 'molecules');
   assert.equal(g.ev('show()'), 'H×10 C×4 N×3 O×6 P×2 S×1');
+  assert.equal(g.ev('TB_SLOTS'), 24, 'стол больше: 24 места (урок 238)');
   assert.equal(g.ev('Table.locked.size'), 0);
 });
 
@@ -96,22 +98,59 @@ test('котёл: только готовое, без H₂; десять, све
   assert.equal(g.ev(`Table.soupVal(tbComp('H₂O'), true, false)`), 45, 'искра твоей звезды');
 });
 
-test('законы: в лавке с главы 3, только открытое руками; работают не больше трёх; N₂ варится из облака', () => {
+test('законы (урок 238): карточка в «Закон» — цена 10, 15, 20…; атом — «Приток»; водород нельзя; не больше четырёх; образец остаётся', () => {
   const g = table();
-  g.ev(`J('H','H','O','O'); J('H','H','·OH','O'); J('N','N','N','N'); U('·N₂','N','N'); U('·N₂','N','N'); J('O','O','O','O'); U('·O₂','O','O')`);
-  g.ev('Table.chap = 2');
-  assert.equal(g.ev('Table.shopItems().length'), 0, 'до главы «Законы» законов нет');
-  g.ev('Table.chap = 3; Table.kn = 500');
-  assert.deepEqual(g.ev(`JSON.stringify(Table.shopItems().map(i => i.f).sort())`), JSON.stringify(['H₂O', 'N₂', 'O₂'].sort()));
-  g.ev(`(() => { for (const f of ['N₂', 'H₂O', 'O₂']) Table.buy(Table.shopItems().findIndex(i => i.f === f)); })()`);
-  assert.equal(g.ev('Table.lawsOn().length'), 3);
-  g.ev(`Table.found.push('CH₄')`);
-  g.ev(`Table.buy(Table.shopItems().findIndex(i => i.f === 'CH₄'))`);
-  assert.equal(g.ev(`Table.res.has('CH₄')`), false, 'четвёртый не покупается');
-  g.ev(`Table.uniOff.add('O₂'); Table.uniOff.add('H₂O'); for (const o of Table.cloud) o.dead = true; Table.cloud = []`);
-  run(g, 60 * 30);
-  assert.ok(g.ev(`Table.st.auto`) > 0, 'закон N₂ сварил: в облаке держится два азота');
-  assert.ok(g.ev(`Table.soupList.some(x => x.f === 'N₂' && x.src === 'auto')`), 'сваренное долетело в котёл');
+  g.ev(`J('H','H','O','O'); J('H','H','·OH','O')`);
+  assert.equal(g.ev('Table.mCost()'), TB(g, 'TB_COST'));
+  assert.match(g.ev(`Table.lawNo(Table.slots[fk('H')].p)`), /водорода/);
+  g.ev(`Table.teachLaw(fk('O'), 1, 1)`);
+  assert.equal(g.ev('Table.res.size'), 1); assert.equal(g.ev('Table.spent'), 10);
+  assert.equal(g.ev(`Table.lawName(Table.slots[fk('O')].p)`), 'Приток');
+  assert.equal(g.ev(`fk('O') >= 0 && fk('H₂O') >= 0`), true, 'образец остался на столе');
+  assert.match(g.ev(`Table.lawNo(Table.slots[fk('O')].p)`), /уже есть/);
+  assert.match(g.ev(`Table.lawNo(Table.slots[fk('H₂O')].p)`), /нужно 15 ✦/);
+  g.ev(`Table.kn = 500; Table.teachLaw(fk('H₂O'), 1, 1); Table.teachLaw(fk('C'), 1, 1); Table.teachLaw(fk('N'), 1, 1)`);
+  assert.equal(g.ev('Table.spent'), 10 + 15 + 20 + 25);
+  assert.equal(g.ev('Table.lawsOn().length'), 4);
+  assert.match(g.ev(`Table.lawNo(Table.slots[fk('·OH')]?.p || tbMk(['S'], []))`), /не больше 4/);
+  assert.equal(g.ev('Table.shopItems().length'), 0, 'в лавке законов нет: только «Дальше» в конце');
+});
+
+test('законы рождают своё в облаке и свободных атомов не трогают; несобранного не больше TB_POOL; забрать кликом и зажав', () => {
+  const g = table();
+  g.ev(`J('H','H','O','O'); J('H','H','·OH','O'); Table.kn = 500; Table.teachLaw(fk('O'), 1, 1); Table.teachLaw(fk('H₂O'), 1, 1)`);
+  const freeO = () => g.ev(`Table.cloud.filter(o => Table.isAtom(o, 'O')).length`);
+  run(g, 60 * 40);
+  assert.equal(g.ev(`Table.cloud.filter(o => !o.dead && o.law === tbMk(['O'], []).k).length`), TB(g, 'TB_POOL'), 'кислорода закона — до TB_POOL, дальше ждёт');
+  assert.equal(g.ev(`Table.cloud.filter(o => !o.dead && o.law === tbComp('H₂O').k).length`), TB(g, 'TB_POOL'));
+  assert.ok(freeO() >= 1, 'свободный кислород облака на месте');
+  assert.equal(g.ev('Table.soupList.length'), 0, 'в котёл само не идёт');
+  const kn = g.ev('Table.kn'); assert.ok(kn > 500 - 25, 'законы платят ✦');
+  const n0 = g.ev(`Table.slots[fk('H₂O')].n`);
+  g.ev(`(() => { const o = Table.cloud.find(o => !o.dead && o.law === tbComp('H₂O').k); const [x, y] = W2S(o.x, o.y); Table.mine(o, x, y); })()`);
+  assert.equal(g.ev(`Table.slots[fk('H₂O')].n`), n0 + 1, 'кликом — на стол, в стопку');
+  assert.equal(g.ev('Table.st.took'), 1, 'шаг «Забрать сваренное»');
+  // зажать кусок облака и потянуть — он уже в руке; отпустить на атоме C стола — связь C–O
+  run(g, 30);
+  const r = g.ev(`(() => { const o = Table.cloud.find(o => !o.dead && o.law === tbMk(['O'], []).k); let [x, y] = W2S(o.x, o.y);
+    mouse.has = true; mouse.x = x; mouse.y = y; mouse.down = true; mouse.clicked = true; tick(1 / 60); mouse.x += 20; tick(1 / 60);
+    const inHand = !!Table.drag; const B = Table.cardPts(fk('C')).pts[0];
+    for (let k = 1; k <= 6; k++) { mouse.x += (B[0] - mouse.x) * k / 6; mouse.y += (B[1] - mouse.y) * k / 6; tick(1 / 60); }
+    mouse.x = B[0]; mouse.y = B[1]; tick(1 / 60); mouse.down = false; tick(1 / 60); return [inHand, fk('·CO') >= 0 || fk('·OC') >= 0, show()]; })()`);
+  assert.equal(r[0], true, 'зажал и потянул — кусок в руке');
+  assert.equal(r[1], true, 'отпустил на углероде — связь: ' + r[2]);
+});
+
+test('законы: карточку мышью в «Закон» — закон куплен; на столе сразу видно цену', () => {
+  const g = table();
+  g.ev(`J('H','H','O','O'); J('H','H','·OH','O'); Table.chap = 2`);
+  run(g, 30);
+  const v = g.ev(`(() => { const A = Table.cardPts(fk('H₂O')).pts[0], L = Table.geo().law, B = [L[0] + L[2] / 2, L[1] + L[3] / 2];
+    mouse.has = true; mouse.x = A[0]; mouse.y = A[1]; mouse.down = true; mouse.clicked = true; tick(1 / 60);
+    for (let k = 1; k <= 8; k++) { mouse.x = A[0] + (B[0] - A[0]) * k / 8; mouse.y = A[1] + (B[1] - A[1]) * k / 8; tick(1 / 60); }
+    const v = Table.verdict(); mouse.down = false; tick(1 / 60); return JSON.stringify(v); })()`);
+  assert.deepEqual(JSON.parse(v), ['закон «Синтез H₂O» · 10 ✦', true]);
+  assert.equal(g.ev(`Table.res.has(tbComp('H₂O').k)`), true);
 });
 
 test('перенос из «Атомов»: твои атомы ×3 стопками с искрами, непринесённое под замком и не продаётся', () => {
@@ -126,8 +165,9 @@ test('перенос из «Атомов»: твои атомы ×3 стопка
   assert.equal(g.ev('JSON.stringify(Table.brought)'), JSON.stringify({ C: 6, N: 3, O: 9, P: 0, S: 0 }));
   assert.equal(g.ev(`Table.slots.filter(Boolean).map(s => tbFormula(s.p) + s.n + '/' + s.ns).join(' ')`), 'H10/0 C6/6 N3/0 O9/9', 'искры — у атомов твоих звёзд');
   assert.equal(g.ev('[...Table.locked].join()'), 'P,S');
-  g.ev(`Table.found.push('H₂S', 'H₂O'); Table.chap = 3; G.prev = null`);
-  assert.deepEqual(g.ev(`JSON.stringify(Table.shopItems().map(i => i.f))`), JSON.stringify(['H₂O']), 'закон с серой не продаётся');
+  g.ev(`Table.kn = 100; G.prev = null`);
+  assert.match(g.ev(`Table.lawNo(tbComp('H₂S'))`), /S ты не принёс/, 'закон с серой не учится');
+  assert.equal(g.ev(`Table.lawNo(tbComp('H₂O'))`), '');
 });
 
 test('конец без часов: все шаги — «Дальше» в лавке, уровень ждёт; бульон уходит в «Органику»', () => {
