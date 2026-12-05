@@ -36,7 +36,7 @@ test('тексты лора: нет «эпохи», «этапа», «справ
     const out = []; for (const f of [...LORE_PROLOG, ...Object.values(LORE_END).flat()]) { out.push(f.t, f.k); out.push(typeof f.p === 'function' ? f.p(fake) : f.p); }
     return out.join('\\n'); })()`);
   for (const re of [/[Ээ]пох/, /[Ээ]тап/, /справа/i, /внизу/i, /—/]) assert.ok(!re.test(all), String(re));
-  assert.match(all, /1000 ГэВ/); assert.match(all, /21 протон/); assert.match(all, /11 атомов из 14/); assert.match(all, /Цель уровня не взята/);
+  assert.match(all, /1000 ГэВ/); assert.match(all, /21 протон/); assert.match(all, /11 целых атомов из 14/); assert.match(all, /Вселенная не ждёт/); assert.ok(!/Цель уровня не взята|гипотез|[Пп]равило игры|одел/.test(all), 'голос А: без оправданий и «одел» (урок 233)');
 });
 
 test('пролог: перед пустотой «Частиц» при первом забеге имени — театр строк, время стоит; строки по одной, кадры сами; второй забег — без пролога', () => {

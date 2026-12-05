@@ -51,7 +51,7 @@ test('закон вещества впервые в лавке: сетка по�
   assert.deepEqual(s.slice(0, 2), ['Три поколения вещества', 'Кварки I: что это']);
   if (g.ev('Spot.on')) { g.ev('render()'); }
   const sub = JSON.parse(g.ev('JSON.stringify([Spot.on ? Spot.sub : "", ...Spot.q.map(s => s.sub)])')).join('\n');
-  assert.match(sub, /поколения I, II и III/); assert.match(sub, /u и d/);
+  assert.match(sub, /поколения I, II, III/); assert.match(sub, /u и d/);
   // лептоны — тот же разбор, своя кнопка; сетка — один раз
   g.ev(`G.stage.teachLaw('e', 'Лептоны I')`);
   assert.equal(spots(g).filter(t => t === 'Три поколения вещества').length, 1);

@@ -28,7 +28,7 @@ test('неудача: ⚡ не хватило, клетка закрыта, ✦ 
   const caps = () => g.ev('G.stage.capts.map(q => q.txt).join("|")');
   g.ev('G.stage.noEnergy()'); g.play(1);
   assert.equal(g.ev('Spot.on'), false, 'без паузы');
-  assert.match(caps(), /не хватило ⚡/);
+  assert.match(caps(), /не хватает ⚡/);
   g.ev(`G.stage.whySpot('c: сначала s', P.x, P.y)`); g.play(1);
   assert.match(caps(), /c: сначала s[\s\S]*по порядку/);
   g.ev(`G.stage.whySpot('t: нужен удар сильнее: 3⚡', P.x, P.y)`); g.play(1);
