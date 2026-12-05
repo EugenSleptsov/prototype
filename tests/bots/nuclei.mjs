@@ -1,6 +1,6 @@
 // Бот уровня 3 «Ядра» («Эволюция ядра», js/s1_evo.js, ключ 'nuclei') для сквозного прогона (бриф BRIEF_BOT 04.12).
 // Приёмы — из бота tests/nuclei_evo.test.mjs, переложены под общий кадр __frame() (tests/bots/common.mjs) и без правки мира
-// (залётных S.ex не чистит, законы не открывает): выбирает, кем быть (долетает до протона или нейтрона), ведёт мышью к ближайшему
+// (залётных S.ex не чистит, законы не открывает): выбирает, кем быть (наводит курсор на протон или нейтрон и кликает), ведёт мышью к ближайшему
 // нужному, ямы обходит по касательной, из ямы выходит рывком, копит рывок (зажать) и отпускает, когда прицел говорит «слияние»;
 // энергию добирает сгустками; на шагах главы 2–3 — тень ямы и рывок с разгона; на проверках: «Встреча» и «Четверть» — проводник,
 // «Гроза» и «Атом» — в просвет волны, «Барьер» — рывком в протоны; глава 5 — ловит электроны. Уклоняется от жёсткого света,
@@ -28,7 +28,7 @@ globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: t
   mouse.has = true; mouse.idle = false; mouse.down = false;
   while (live()) {
     if (Cine.stop || Spot.on || Lore.run || S.doneAt !== null || !S.me && !S.choice) { if (S.doneAt !== null) mouse.down = false; fr(); continue; }
-    if (S.choice) { const c = S.choice.find(c => c.k === pick) || S.choice[0]; to(c.x, c.y); fr(); continue; }
+    if (S.choice) { const c = S.choice.find(c => c.k === pick) || S.choice[0]; to(c.x, c.y); if (S.hov() === c) mouse.clicked = true; fr(); continue; } // навёл и кликнул
     const F = S.fin, w = inW(P, EV_W2), t = near(S.o, q => q !== S.me && !q.dead && S.use(q) && !inW(q, EV_W2 + .5));
     const need = S.need() + (t && S.use(t) === 2 ? 14 : 0);
     if ((o.shop || S.gift) && (buyT -= 1 / 60) < 0) { buyT = 1; const L = S.shopItems(); const i = L.findIndex(it => S.E >= it.c); if (i >= 0 && (S.gift || S.st.laws < o.shop)) S.buy(i); }

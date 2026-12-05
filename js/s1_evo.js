@@ -62,11 +62,13 @@ const EV_NEED = /** @type {Record<number, number>} */ ({ 1: 40, 2: 65, 3: 80 });
 const EV_HIT = 8, EV_COMP = 2.5; // жёсткий луч бьёт одиночный заряженный протон: −энергия (нейтрон луча не замечает)
 const EV_D0 = 9, EV_D1 = 22, EV_DT = .55, EV_CHG = 1.1, EV_DC0 = 6, EV_DC1 = 30; // рывок: скорость, длительность, зарядка, цена
 const EV_TAP = .14; // короче — случайное нажатие, не рывок
+// выбор, кем быть: клик (касание) не дальше этого от тела выбора — выбор; стоишь посередине, туда тянет, если сдвинуло
+const EV_PICKR = 1.6, EV_PICKB = 3;
 const EV_G = 2.2, EV_GV = 10, EV_GE = 6; // свет: лучей в секунду на старте, скорость, жёсткость
 const EV_INV = 1.6, EV_END = 6;
 // главы: на экране «Глава M из 5», .5 — финал главы (экран «Проверка»). EV_TT — сколько осталось от жара в главе (1 — старт)
 const EV_CH = /** @type {Record<number, { n: string, line: string, fin?: string }>} */ ({
-  1: { n: 'Кто я', line: 'Давай начнём с одной частицы: она и есть ты. С кем встретишься, тем и станешь' },
+  1: { n: 'Кто я', line: 'Давай начнём с одной частицы: она и есть ты. Кем ей быть, решаешь ты' },
   1.5: { n: 'Встреча', line: 'Одинокий нейтрон скоро распадётся, в ядре он вечен. 45 секунд: бери нейтрон касанием и веди к протону', fin: 'meet' },
   2: { n: 'Горлышко', line: 'Давай добавим свет. Пока горячо, свет разбивает дейтерий, и вырасти ему не дают. Учись его пережидать' },
   2.5: { n: 'Гроза света', line: 'Десять волн лучей. Пунктир покажет, где они пройдут: найди просвет, он в каждой волне один', fin: 'storm' },
@@ -99,7 +101,7 @@ const Evo = {
   enter(prev) {
     Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(),
       failed: false, banner: -1.5, advanced: false, cheated: false, npMsg: '', gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
-      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, hyp: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE,
+      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, hyp: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE, idle0: false,
       st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, slHit: 0, laws: 0, mu: 0, muF: 0, hy: 0, hyF: 0, pi: 0, hv: 0, led: 0 } });
     this.unl = this.unlocked();
     this.offer = Object.keys(EV_LAWS); for (let i = this.offer.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.offer[i], this.offer[j]] = [this.offer[j], this.offer[i]]; }
@@ -130,7 +132,7 @@ const Evo = {
     for (let i = 0; i < EV_E; i++) { const [x, y] = far(); this.es.push({ x, y, vx: 0, vy: 0 }); }
     for (let i = 0; i < EV_CL; i++) { const [x, y] = far(3); this.clump(x, y, i % 2 === 0); }
     for (const w of this.wells) for (let i = 0; i < EV_WC; i++) this.cl.push({ x: w.x, y: w.y, t: rnd(0, 9), w, e: null, a: i * TAU / EV_WC, r: 1.5 + .38 * i, off: 0 });
-    // выбор, кем быть: два тела рядом, лети к одному (на узком экране — одно над другим, иначе подписи налезают)
+    // выбор, кем быть: два тела рядом, кликни по одному (на узком экране — одно над другим, иначе подписи налезают)
     const tall = G.W < G.H, d = 3.4;
     this.choice = [['1,0', -1], ['0,1', 1]].map(([k, s]) => ({ k, x: P.x + (tall ? 0 : s * d), y: P.y + (tall ? s * d : 0) }));
     this.stars = pickStars(this.starPool());
@@ -182,9 +184,14 @@ const Evo = {
   pick(k) {
     const c = this.choice && this.choice.find(q => q.k === k); if (!c || this.me) return;
     this.born = k; this.choice = null; const [Z, N] = k.split(',').map(Number);
-    P.x = c.x; P.y = c.y; this.become(Z, N); this.inv = EV_INV;
+    P.x = c.x; P.y = c.y; P.vx = P.vy = 0; this.become(Z, N); this.inv = EV_INV;
+    this.held0 = mouse.down; // кнопка выбора ещё зажата — это не рывок
     for (const q of this.o) if (q !== this.me && Math.hypot(q.x - P.x, q.y - P.y) < 6) q.nb = 3; // сразу после выбора — не встреча, а осмотреться
-    fxRing(P.x, P.y, .3, GOLD, 3, .7); Sfx.play('grab');
+    fxRing(P.x, P.y, .3, GOLD, 3, .7); Sfx.play('grab'); Tips.did('evo:pick');
+    this.float(P.x, P.y - 1.2, Z ? 'ты протон' : 'ты нейтрон', [255, 226, 150], 17);
+    // что выбрал и что дальше: стоп-кадр в первый раз (после отпускания кнопки), потом — надпись и карточка шага
+    if (Z) this.spot(this.me, 'Ты протон', 'живёшь вечно. Электрон тебя тянет, протоны толкают.\nДальше дейтерий: набери энергии до метки на кольце и коснись нейтрона, серого шарика');
+    else this.spot(this.me, 'Ты нейтрон', 'поле тебя не трогает: летишь прямо. Один распадёшься, здесь за полторы минуты.\nДальше дейтерий: набери энергии до метки на кольце и коснись протона, красного шарика');
     this.spot(this.me, 'Сгустки энергии', 'золотые огоньки вокруг: пролети сквозь них. Запас энергии показывает кольцо вокруг тебя');
   },
   // встреча с q на скорости v
@@ -424,6 +431,7 @@ const Evo = {
   // ты: ведение, рывок, поле (на рывке поле молчит: прицел обещает то, что выйдет)
   moveMe(dt) {
     const m = this.me, A = m ? m.Z + m.N : 1;
+    if (!m && this.choice) { this.choose(dt); return; }
     this.tickDash(dt); this.tickWell(dt); this.tickQ(dt);
     steer(P, EV_V / A ** .12 * (this.ch ? this.at ? .85 : .55 : 1), 5, dt);
     this.f = P.dashT > 0 ? [0, 0] : this.field(); P.vx += this.f[0] * dt; P.vy += this.f[1] * dt;
@@ -431,7 +439,25 @@ const Evo = {
     P.x += (P.vx + wx) * dt; P.y += (P.vy + wy) * dt;
     const sp = Math.hypot(P.vx, P.vy); if (sp > .6) this.hd = [P.vx / sp, P.vy / sp];
     if (m) { m.x = P.x; m.y = P.y; m.vx = P.vx + wx; m.vy = P.vy + wy; }
-    else if (this.choice) { this.clearing(dt); const c = this.choice.find(c => Math.hypot(c.x - P.x, c.y - P.y) < 1.1); if (c) this.pick(c.k); }
+  },
+  // выбор, кем быть (автор 05.12: «случайное движение может сделать выбор протона и нейтрона, и игрок даже не поймет что сделал.
+  // причем от выбора можно убежать»): ты стоишь посередине между телами, мышь тебя не ведёт; курсор над телом подсвечивает его
+  // и пишет, кем станешь; выбор — только клик (на сенсоре касание, начатое на теле). Клик мимо — подсказка. Сдвинуло — тянет назад
+  choose(dt) {
+    this.clearing(dt);
+    const [a, b] = this.choice, k = 1 - Math.exp(-dt * EV_PICKB);
+    P.x += torD((a.x + b.x) / 2 - P.x) * k; P.y += torD((a.y + b.y) / 2 - P.y) * k; P.vx = P.vy = 0; P.dashT = 0;
+    const tap = isTouch() ? !mouse.idle && this.idle0 : mouse.clicked, c = this.hov();
+    this.idle0 = mouse.idle; mouse.clicked = false; mouse.cancel = false;
+    if (!tap) return;
+    if (c) { this.pick(c.k); return; }
+    const t = isTouch() ? 'коснись самого протона или нейтрона' : 'кликни по самому протону или нейтрону';
+    if (mouse.has && !this.floats.some(f => f.txt === t)) { const [x, y] = S2W(mouse.x, mouse.y); this.float(x, y, t, [255, 226, 150], 14); }
+  },
+  // тело выбора под курсором (пальцем): его и выберет клик
+  hov() {
+    if (!this.choice || !mouse.has || mouse.idle) return null;
+    const [x, y] = S2W(mouse.x, mouse.y); return this.choice.find(c => Math.hypot(torD(c.x - x), torD(c.y - y)) < EV_PICKR) || null;
   },
   // выбор, кем быть: всё из «Адронов» и чужое отходит к краям кадра, в середине — только ты и два тела (автор 03.12, урок 165)
   clearing(dt) {
@@ -791,7 +817,7 @@ const Evo = {
     if (this.hot() && k === '1,1') return 'горячо: свет разбивает дейтерий, расти пока нельзя. Береги себя от лучей';
     if (this.me && this.need() && !this.ready()) return 'собирай сгустки энергии: запас должен дойти до метки на кольце';
     if (this.mu) return k === '1,2' || k === '1,1' ? `мюон при тебе: барьера нет, коснись ${k === '1,1' ? 'протона или нейтрона' : 'протона'}` : H[k];
-    return H[k] || 'лети к протону или к нейтрону и коснись';
+    return H[k] || `${isTouch() ? 'коснись протона или нейтрона' : 'кликни по протону или нейтрону'}: кем быть, решаешь ты`;
   },
   // «Как выполнить» крупно: та же строка и правило, которое за ней стоит
   howX() {
@@ -805,7 +831,7 @@ const Evo = {
   steps() {
     const s = this.seen, h = this.how(), hX = this.howX(), has3 = s.has('1,2') || s.has('2,1') || s.has('2,2'), f = this.fins, run = k => !!this.fin && this.fin.k === k, dash = isTouch() ? 'держи ◉ и отпусти' : 'зажми кнопку мыши и отпусти';
     return [
-      { t: 'Выбрать, кем быть', h, hx: 'протон чувствует заряды и живёт вечно. Нейтрон летит сквозь поле прямо, но один распадётся, здесь за полторы минуты', s: 'выбор сделан', d: !!this.born, ch: 1 },
+      { t: 'Выбрать, кем быть', h, hx: `Протон чувствует заряды и живёт вечно. Нейтрон летит сквозь поле прямо, но один распадётся, здесь за полторы минуты. ${isTouch() ? 'Коснись того' : 'Кликни по тому'}, кем станешь.`, s: 'выбор сделан', d: !!this.born, ch: 1 },
       { t: 'Стать дейтерием ²H', h, hx: hX, s: 'дейтерий', d: s.has('1,1') || has3, ch: 1 },
       { k: 'Встреча', wait: run('meet'), t: this.finT('meet', 'Встреча'), h: this.cargo ? 'веди нейтрон к протону, красному шарику' : 'коснись нейтрона, серого шарика: он полетит с тобой', hx: 'одинокий нейтрон распадается, а рядом с протоном в ядре живёт вечно. Коснись нейтрона, он полетит с тобой; веди его к ближайшему протону и коснись. Каждая пара даёт ✦', s: `«Встреча»: ${evN(f.meet || 0, EV_FN.meet)}`, d: f.meet !== undefined, ch: 1.5 },
       { t: 'Переждать лучи у ямы', h: 'дно ямы глотает лучи. Лети к тёмным кольцам и побудь у края: там тень', hx: 'лучи летят со всех сторон, но дно ямы их глотает. Подлети к тёмным кольцам и держись у внешнего кольца: там тень, лучей меньше. Второе кольцо не пересекай, со склона выходят только рывком', p: [Math.floor(this.shade), EV_SHADE], s: 'тень', d: this.shade >= EV_SHADE, ch: 2 },
@@ -899,14 +925,22 @@ const Evo = {
   drawPlayer(al) {
     if (this.waves.length) this.drawWaves(al);
     const z = cam.z, m = this.me, [x, y] = W2S(P.x, P.y); ctx.globalAlpha = al;
-    if (this.choice && G.started && !G.prev) for (const c of this.choice) {
-      const [cx, cy] = W2S(c.x, c.y), isP = c.k === '1,0';
-      glow(cx, cy, 1.8 * z, isP ? NUC_C.p : NUC_C.n, .3 * al); drawNucleon(cx, cy, .75 * z, isP ? 'p' : 'n', G.T); ring(cx, cy, (1 + .06 * Math.sin(G.T * 4)) * z, GOLD, .6 * al, 2);
-      label(isP ? 'протон' : 'нейтрон', cx, cy + 1.35 * z, 17, [255, 255, 255], al, 800);
-      label(isP ? 'живёт вечно, но протоны рядом отнимают энергию' : 'летит прямо, один живёт недолго', cx, cy + 1.35 * z + 19, 13, [215, 220, 240], .9 * al, 600);
+    const hv = !m && G.started && !G.prev ? this.hov() : null;
+    if (this.choice && G.started && !G.prev) for (const c of this.choice) { // под курсором — ярче, с тем, кем станешь; другое тише
+      const [cx, cy] = W2S(c.x, c.y), isP = c.k === '1,0', on = c === hv, a = hv && !on ? .55 * al : al;
+      if (on) line(x, y, cx, cy, GOLD, .45 * al, 2);
+      glow(cx, cy, (on ? 2.3 : 1.8) * z, isP ? NUC_C.p : NUC_C.n, (on ? .5 : .3) * a); ctx.globalAlpha = a; drawNucleon(cx, cy, .75 * z, isP ? 'p' : 'n', G.T); ctx.globalAlpha = al;
+      ring(cx, cy, (on ? 1.2 : 1 + .06 * Math.sin(G.T * 4)) * z, GOLD, (on ? 1 : .6) * a, on ? 3 : 2);
+      label(isP ? 'протон' : 'нейтрон', cx, cy + 1.35 * z, 17, [255, 255, 255], a, 800);
+      label(isP ? 'живёт вечно, но протоны рядом отнимают энергию' : 'летит прямо, один живёт недолго', cx, cy + 1.35 * z + 19, 13, [215, 220, 240], .9 * a, 600);
+      if (on) labelIn(`${isTouch() ? 'коснись' : 'кликни'}: станешь ${isP ? 'протоном' : 'нейтроном'}`, cx, cy - 1.45 * z - 14, 15, GOLD, al, 800);
     }
+    if (this.choice && G.started && !G.prev) edgeArrows(this.choice.map(c => /** @type {[number, number, string]} */ ([c.x, c.y, c.k === '1,0' ? 'p' : 'n'])), 2); // кадр сдвинут — стрелки к выбору
     if (m) this.drawMe(al, x, y, z, m);
-    else if (G.started && !G.prev) { glow(x, y, .8 * z, [255, 255, 255], .5 * al); ball(x, y, .18 * z, [255, 255, 255], al); if (this.clock > 1 && Tips.ok('evo:pick')) tipLine('лети к протону или к нейтрону: кем быть, решаешь ты', al); }
+    else if (G.started && !G.prev) { // выбор ждёт: строка на месте, пока не выбрал (тупика нет)
+      glow(x, y, .8 * z, [255, 255, 255], .5 * al); ball(x, y, .18 * z, [255, 255, 255], al);
+      if (this.clock > 1 && !hv && !Talk.blocked()) { Tips.ok('evo:pick'); tipLine(this.how(), al); }
+    }
     if (m && this.doneAt === null && !G.prev) this.drawGuide(al, z);
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.6 - fl.t, 0, 1), 700); }
     ctx.globalAlpha = 1;

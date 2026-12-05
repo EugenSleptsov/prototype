@@ -22,20 +22,61 @@ test('уровень 3 — «Эволюция ядра»: без флагов, �
   const e = evo(); assert.ok(e.ev('S === Evo && !S.cheated')); e.ev('S.cheat()'); assert.ok(e.ev('S.cheated'));
 });
 
-test('выбор: долетел до нейтрона — стал нейтроном, до протона — протоном', () => {
-  for (const k of ['1,0', '0,1']) {
-    const g = evo();
-    g.ev(`globalThis.C = S.choice.find(c => c.k === '${k}')`);
-    for (let i = 0; i < 240 && !g.ev('!!S.me'); i++) { g.ev('{ const [x, y] = W2S(C.x, C.y); mouse.has = true; mouse.idle = false; mouse.x = x; mouse.y = y; }'); g.step(1); }
-    assert.equal(g.ev('S.kMe()'), k);
-    assert.ok(g.ev('S.steps()[0].d'));
+// выбор, кем быть (автор 05.12: «случайное движение может сделать выбор протона и нейтрона, и игрок даже не поймет что сделал.
+// причем от выбора можно убежать и тоже непонятно что делать»): только клик по телу, понятно что выбрал, уйти некуда
+const MID = 'globalThis.mid = () => { const [a, b] = S.choice; return [(a.x + b.x) / 2, (a.y + b.y) / 2]; }; globalThis.at = (x, y) => { const [sx, sy] = W2S(x, y); mouse.has = true; mouse.idle = false; mouse.x = sx; mouse.y = sy; }';
+test('выбор: мышь водит над телами без клика — выбора нет и ты не сдвинулся; клик по телу — выбор, стоп-кадр и надпись, кем стал', () => {
+  for (const [k, name] of [['1,0', 'Ты протон'], ['0,1', 'Ты нейтрон']]) {
+    const g = evo(); g.ev(MID); g.ev(`globalThis.C = S.choice.find(c => c.k === '${k}'); globalThis.O = S.choice.find(c => c !== C); globalThis.M0 = mid()`);
+    for (let i = 0; i < 300; i++) { g.ev(`{ const p = [C, O, { x: M0[0] + 5, y: M0[1] - 3 }][${i} % 3 === 0 ? 0 : ${i} % 3 === 1 ? 1 : 2]; at(p.x, p.y); mouse.clicked = false; mouse.down = false; }`); g.step(1, i % 50 === 0); }
+    assert.ok(g.ev('!S.me && !!S.choice'), 'движение мыши выбора не делает');
+    assert.ok(g.ev('Math.hypot(P.x - M0[0], P.y - M0[1]) < .2'), 'мышь тебя не ведёт: стоишь между телами');
+    g.ev('at(C.x, C.y)'); g.step(1, true); assert.ok(g.ev('S.hov() === C'), 'курсор над телом — оно подсвечено');
+    g.ev('mouse.clicked = true'); g.step(1);
+    assert.equal(g.ev('S.kMe()'), k); assert.ok(g.ev('S.steps()[0].d'));
+    assert.ok(g.ev(`Spot.txt === '${name}' || Spot.q.some(s => s.txt === '${name}')`), 'стоп-кадр: что выбрал и что дальше');
+    assert.ok(g.ev(`S.floats.some(f => f.txt === '${name.toLowerCase()}')`), 'и надпись у тебя');
+    assert.match(g.ev(`Spot.txt === '${name}' ? Spot.sub : Spot.q.find(s => s.txt === '${name}').sub`), /дейтерий/);
   }
+});
+
+test('выбор: клик мимо тел — подсказка, а не выбор; кнопка выбора, зажатая дольше, рывком не становится', () => {
+  const g = evo(); g.ev(MID); g.ev("globalThis.C = S.choice.find(c => c.k === '1,0')");
+  g.ev('{ const [x, y] = mid(); at(x, y); mouse.clicked = true; }'); g.step(1);
+  assert.ok(g.ev('!S.me && !!S.choice'));
+  assert.ok(g.ev("S.floats.some(f => /кликни по самому протону или нейтрону/.test(f.txt))"), 'клик мимо — что сделать иначе');
+  assert.equal(g.ev("gestOf('кликни по самому протону или нейтрону').join()"), 'click', 'со значком мыши');
+  g.ev('at(C.x, C.y); mouse.down = true; mouse.clicked = true'); g.step(1); assert.equal(g.ev('S.kMe()'), '1,0');
+  g.ev('Spot.clear()'); g.step(40); g.ev('mouse.down = false'); g.step(5);
+  assert.equal(g.ev('S.st.dash'), 0, 'нажатие выбора — не рывок');
+});
+
+test('выбор: уйти от него некуда — сдвинуло, тянет назад; тела в кадре, строка и задание велят кликнуть (тупика нет)', () => {
+  const g = evo(); g.ev(MID); g.ev('globalThis.M0 = mid(); P.x += 9; P.y -= 4');
+  for (let i = 0; i < 300; i++) { g.ev('mouse.has = true; mouse.idle = false; mouse.x = 2; mouse.y = 2; mouse.clicked = false'); g.step(1, i % 60 === 0); }
+  assert.ok(g.ev('!S.me && Math.hypot(P.x - M0[0], P.y - M0[1]) < .2'), 'вернуло на середину выбора');
+  assert.ok(g.ev('S.choice.every(c => { const [x, y] = W2S(c.x, c.y); return onScreen(x, y, -20); })'), 'оба тела в кадре');
+  assert.match(g.ev('S.how()'), /^кликни по протону или нейтрону: кем быть, решаешь ты$/);
+  assert.equal(g.ev('gestOf(S.how()).join()'), 'click', 'строка шага — со значком клика');
+  assert.match(g.ev('S.steps()[0].hx'), /Кликни по тому, кем станешь/);
+  g.ev("globalThis.C = S.choice.find(c => c.k === '0,1'); at(C.x, C.y)"); g.step(1); g.ev('mouse.clicked = true'); g.step(1);
+  assert.equal(g.ev('S.kMe()'), '0,1', 'выбор ждал и сделан кликом');
+});
+
+test('выбор на сенсоре: касание, начатое на теле, выбирает; палец, приехавший на тело, — нет', () => {
+  const g = evo(3, { touch: true }); g.ev(MID); g.ev("globalThis.C = S.choice.find(c => c.k === '0,1')");
+  assert.ok(g.ev('isTouch()'));
+  g.ev('{ const [x, y] = mid(); at(x, y); }'); g.step(1);
+  for (let i = 0; i < 30; i++) { g.ev('at(C.x, C.y)'); g.step(1); }
+  assert.ok(g.ev('!S.me'), 'палец довели до тела — выбора нет');
+  g.ev('mouse.idle = true'); g.step(1); g.ev('at(C.x, C.y)'); g.step(1);
+  assert.equal(g.ev('S.kMe()'), '0,1');
 });
 
 test('выбор: середина кадра расчищена, остальное у краёв; тела выбора на месте; выбрал — расчистки нет (урок 165)', () => {
   for (const [w, h] of [[1280, 720], [375, 812]]) {
     const g = evo(); g.ev(`G.W = ${w}; G.H = ${h}; mouse.idle = true; for (let i = 0; i < 40; i++) S.mk(1, 0, P.x + rnd(-4, 4), P.y + rnd(-4, 4)).age = 2; globalThis.C0 = JSON.stringify(S.choice)`);
-    g.step(150);
+    g.step(240); // 4 с: расчистка асимптотическая, хвост у порога зависит от ряда случайных чисел
     const r = JSON.parse(g.ev(`(() => { const [hw, hh] = halfView(refZ()), rx = Math.max(6, hw * .85), ry = Math.max(6, hh * .95), [a, b] = S.choice, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
       return JSON.stringify([S.o.filter(o => Math.hypot(torD(o.x - cx) / rx, torD(o.y - cy) / ry) < .85).length, !!S.choice && JSON.stringify(S.choice) === C0]); })()`));
     assert.deepEqual(r, [0, true], `${w}×${h}`);
@@ -313,7 +354,7 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
     if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); }
     if (!o.br) S.ex = [];
     mark[S.chap] = (mark[S.chap] || 0) + 1 / 60;
-    if (S.choice) { const c = S.choice.find(c => c.k === pick); to(c.x, c.y); tick(1 / 60); continue; }
+    if (S.choice) { const c = S.choice.find(c => c.k === pick); to(c.x, c.y); if (S.hov() === c) mouse.clicked = true; tick(1 / 60); continue; } // навёл и кликнул
     if (o.idle && S.fin && S.fin.k !== 'atom') { up(); to(P.x + .1, P.y); tick(1 / 60); continue; } // финалы стоит на месте
     const F = S.fin, w = inW(P, EV_W2), t = near(S.o, q => q !== S.me && !q.dead && S.use(q) && !inW(q, EV_W2 + .5));
     const need = S.need() + (t && S.use(t) === 2 ? 14 : 0);
