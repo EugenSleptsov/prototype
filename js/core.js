@@ -479,18 +479,23 @@ const TASK_SPOT = {
 };
 /** @param {(() => boolean) | null} [ok] */
 function taskSpots(ok = null) { Spot.show(TASK_CARD_AT, ...TASK_SPOT.card(), 0, ok); Spot.show(TASK_BAR_AT, ...TASK_SPOT.bar, 0, ok); }
-/** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null }} SpotItem */
+/** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null, now: boolean }} SpotItem */
+// между паузами — не меньше SPOT_GAP с идущего мира: стоп-кадр ждёт, пока игрок поиграет после прошлой паузы (стоп-кадра, ленты,
+// лора). Автор 05.12: «в частицах прерывания происходят чуть ли не каждые 3 секунды», урок 226. Без ожидания — now (сценка школы
+// жестов: её жест и есть сцена). Включает уровень: spotGap() — его срок (пока только «Частицы»; без spotGap — без ожидания)
+const SPOT_GAP = 8;
 const Spot = {
   on: false, t: 0,
   /** @type {SpotAt | null} */ o: null,
   txt: '', sub: '', r: 0,
   /** @type {SpotItem[]} */ q: [],
   /** @type {SpotItem | null} */ cur: null,
-  /** @param {SpotAt} o — цель в мире или элемент страницы ({ x: 0, y: 0, sel }) @param {string} txt @param {string} sub @param {number} [r] радиус пятна в мире (0 — обычное) @param {(() => boolean) | null} [ok] ещё нужен? */
-  show(o, txt, sub, r = 0, ok = null) {
+  /** с идущего мира после прошлой паузы (main.js обнуляет, пока время стоит) */ gap: 99,
+  /** @param {SpotAt} o — цель в мире или элемент страницы ({ x: 0, y: 0, sel }) @param {string} txt @param {string} sub @param {number} [r] радиус пятна в мире (0 — обычное) @param {(() => boolean) | null} [ok] ещё нужен? @param {boolean} [now] без SPOT_GAP */
+  show(o, txt, sub, r = 0, ok = null, now = false) {
     const k = 'spot:' + txt.replace(/\d+/g, '#');
     if (Known.has(k) || Known.has(learntK(k)) || (this.on && this.txt === txt) || this.q.some(s => s.k === k)) return;
-    this.q.push({ o, txt, sub, r, k, of: G.stage, ok });
+    this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now });
     this.pump();
   },
   // кадр уже показан (или усвоен) — вместо своего флага уровня: «?» возвращает и его (урок 127)
@@ -499,6 +504,8 @@ const Spot = {
   // кадр с calm ждёт спокойного момента: у главы свой игровой фокус, понятие «по случаю» ему не мешает — показ между главами
   // (автор 04.12: «в каждой главе есть игровой фокус и его нельзя терять, нельзя игроку мешать», урок 192). Уровень без calm() — сразу
   calmOk() { const S = /** @type {any} */ (G.stage); return !S || !S.calm || S.calm(); },
+  // прошёл ли срок уровня spotGap() с идущего мира после прошлой паузы (уровень без spotGap — сразу)
+  gapOk() { const S = /** @type {any} */ (G.stage); return !S || !S.spotGap || this.gap >= S.spotGap(); },
   // можно ли сейчас остановить мир: ни ленты, ни зажатия, ни тела в рогатке, ни перехода; уровень не против
   free() {
     const S = /** @type {any} */ (G.stage);
@@ -509,15 +516,15 @@ const Spot = {
     if (this.on) return;
     for (const s of this.q) for (let n = 0; s.o.dead && s.o.into && n < 8; n++) s.o = s.o.into; // цель поглощена — кадр на поглотившем (урок 127)
     this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()));
-    const i = this.free() ? this.q.findIndex(s => this.seen(s.o) && (!s.o.calm || this.calmOk())) : -1; if (i < 0) return; // цель ещё не на экране — ждёт, следующие идут
+    const i = this.free() ? this.q.findIndex(s => this.seen(s.o) && (!s.o.calm || this.calmOk()) && (s.now || this.gapOk())) : -1; if (i < 0) return; // цель ещё не на экране — ждёт, следующие идут
     const s = this.q.splice(i, 1)[0]; Known.add(s.k); this.cur = s; G.taught.push(learntK(s.k)); // усвоено — когда сделан шаг, на котором показан
     this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; this.dim(true); // карточка открытия поверх холста — не мешает
   },
   /** время стоит, пока true @param {number} dt */
   tick(dt) {
-    if (!this.on) { this.pump(); return this.on; }
+    if (!this.on) { if (!G.paused) this.gap += dt; this.pump(); return this.on; }
     if (this.cur && this.cur.of !== G.stage) { this.end(); this.pump(); return this.on; } // кадр ушедшего уровня не держит новый (урок 189)
-    if (Cine.on && this.cur) { const s = this.cur; Known.forget(s.k); this.q.unshift(s); this.on = false; this.o = this.cur = null; this.dim(false); return false; } // лента поверх — покажется после неё
+    if (Cine.on && this.cur) { const s = this.cur; Known.forget(s.k); s.now = true; this.q.unshift(s); this.on = false; this.o = this.cur = null; this.dim(false); return false; } // лента поверх — покажется после неё
     if (this.cur && this.cur.ok && !this.cur.ok()) { this.end(); return false; } // уже не нужно (сделал то, о чём он: нажал кнопку закона)
     this.t += dt; // без срока: снимает только игрок (skip)
     return this.on;

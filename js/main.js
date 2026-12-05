@@ -651,6 +651,7 @@ G.stage = STAGES[0]; G.stage.enter(null);
 /** @param {number} dt */
 function tick(dt) {
   const hold = Lore.tick(dt) || Cine.tick(dt) || Spot.tick(dt); // лор (урок 205) и стоп-кадр со стрелкой — тоже время стоит
+  if (hold) Spot.gap = 0; // пауза: следующий стоп-кадр — не раньше SPOT_GAP с игры после неё (урок 226)
   Talk.tick(G.paused || Lore.run ? 0 : dt); // реплики посреди экрана — по очереди; под стоп-кадром прячутся
   const slow = G.slowT > 0 && !G.paused && !hold ? (G.slowT -= dt, .3) : 1;
   try { if (!G.paused && !hold) update(dt * slow); else Sfx.hum(0); } catch (err) { recover(err); }

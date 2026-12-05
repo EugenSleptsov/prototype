@@ -26,15 +26,15 @@ test('неудача: ⚡ не хватило, клетка закрыта, ✦ 
   const g = lit();
   g.ev('G.stage.noEnergy()'); g.play(1);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Не хватило энергии ⚡');
-  g.ev('Spot.t = 1; Spot.skip(); G.stage.noEnergy()'); g.play(1);
+  g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.noEnergy()'); g.play(1);
   assert.equal(g.ev('Spot.on'), false, 'второй раз — только надпись');
   g.ev(`G.stage.whySpot('c: сначала s', P.x, P.y)`); g.play(1);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Это ещё нельзя создать');
   assert.match(g.ev('Spot.sub'), /c: сначала s/);
-  g.ev(`Spot.t = 1; Spot.skip(); G.stage.whySpot('t: нужен удар сильнее: 3⚡', P.x, P.y)`); g.play(1);
+  g.ev(`Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.whySpot('t: нужен удар сильнее: 3⚡', P.x, P.y)`); g.play(1);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Нужен удар сильнее');
   assert.match(g.ev('Spot.sub'), /3⚡ на кольце/);
-  g.ev(`Spot.t = 1; Spot.skip(); G.stage.kn = G.stage.spent; G.stage.buy(0)`); g.play(1);
+  g.ev(`Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.kn = G.stage.spent; G.stage.buy(0)`); g.play(1);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Не хватает знаний ✦');
 });
 
@@ -57,7 +57,7 @@ test('«Распады»: после первой вершины — стоп-к
   assert.equal(g.ev('Codex.want'), 'c');
   const T0 = g.ev('G.T'); g.play(60 * 30);
   assert.equal(g.ev('Spot.on && G.T'), T0, 'стоп-кадр ждёт игрока: время стоит');
-  g.ev('Spot.t = 1; Spot.skip(); Codex.open(); Codex.sel = "c"; Codex.draw()');
+  g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; Codex.open(); Codex.sel = "c"; Codex.draw()');
   assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /Создай сам: γ \+ g · 2 ⚡/);
   assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /перед ним нужен «Кварки I»/);
   assert.equal(g.ev(`Known.has('guide:cx')`), true);
@@ -68,7 +68,7 @@ test('«Распады»: после первой вершины — стоп-к
   assert.ok(it[1] >= it[0], `✦ хватает на закон: ${it[1]} ≥ ${it[0]}`);
   assert.equal(it[2], true, 'закон — «для задания», первым в лавке');
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Закон «Кварки I»');
-  g.ev('Spot.t = 1; Spot.skip(); G.stage.buy(0)'); g.ev('Cine.clear()'); g.play(2);
+  g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.buy(0)'); g.ev('Cine.clear()'); g.play(2);
   assert.equal(g.ev('G.stage.cxg.st'), 9, '«Кварки II» появится в лавке, только когда c создан руками — проводка закончена');
   assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /появится в лавке, когда создашь c сам/);
 });

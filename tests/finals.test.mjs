@@ -160,15 +160,15 @@ const toWhite = () => {
 const startWhite = g => { g.ev('G.stage.chap = 6.5; G.stage.exCh = 6.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()'); };
 const quarkIn = (g, sp, col, anti = false) => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${anti}, P.x, P.y, 0, .5); o.col = ${col}; o.born = 1; update(1 / 60); return JSON.stringify(S.wh.q.map(q => q.col)); })()`);
 
-test('«Белое»: шаг после первого поколения; идёт после ленты со стоп-кадром; часы WH_T с', () => {
+test('«Белое»: шаг после первого поколения; идёт после ленты, правило на экране; часы WH_T с', () => {
   const g = toWhite();
   assert.equal(cur(g), 'Свободный полёт: скоро проверка «Белое»');
   assert.equal(g.ev('G.stage.chapOf()'), 6.5);
   g.step(2); assert.equal(g.ev('G.stage.wh.st'), 0, 'лента ещё не прошла');
   g.ev('G.stage.chap = 6.5; G.stage.exCh = 6.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1);
   assert.equal(g.ev('G.stage.wh.st'), 1);
-  assert.equal(g.ev('Spot.txt'), 'Белое', 'новое понятие — стоп-кадр');
-  assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
+  assert.notEqual(g.ev('Spot.on && Spot.txt'), 'Белое', 'правило — на экране «Проверка», второго кадра нет (урок 226)');
+  assert.match(g.ev('CHAPTERS[6.5].line'), /три ячейки/);
   g.ev('Spot.clear()'); g.step(60 * 2);
   assert.match(cur(g), /^Белое: собрать как можно больше белых троек за 60 с$/);
   assert.match(hud(g), /^5[78] с · троек 0$/);
@@ -230,15 +230,14 @@ const smashAt = (g, p) => g.ev(`(() => { const S = G.stage, a = S.mk('e', false,
 // всё свободное вещество: по какую сторону линии и что с ним
 const sides = g => JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => !o.dead && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && ['quark', 'lepton'].includes(SM[o.sp].kind)).map(o => ({ h: G.stage.frtAhead(o), frz: !!o.frz, fz: !!o.fzF, calm: !!o.calm, v: G.stage.speed(o) })))`));
 
-test('«Фронт»: шаг после Z; после проверки — стоп-кадр; правило сторон — для всего вещества, каждый кадр (урок 163)', () => {
+test('«Фронт»: шаг после Z; правило на экране «Проверка»; правило сторон — для всего вещества, каждый кадр (урок 163)', () => {
   const g = toEp(1);
   assert.equal(cur(g), 'Свободный полёт: скоро проверка «Фронт»');
   assert.equal(g.ev('G.stage.chapOf()'), 7.5);
   assert.equal(g.ev('G.stage.frt.st'), 0, 'лента ещё не прошла');
   startFin(g, 7.5);
   assert.equal(g.ev('G.stage.frt.st'), 1);
-  assert.equal(g.ev('Spot.txt'), 'Линия фронта', 'новое понятие — стоп-кадр');
-  assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
+  assert.notEqual(g.ev('Spot.on && Spot.txt'), 'Линия фронта', 'правило — на экране «Проверка» (урок 226)');
   assert.doesNotMatch(g.ev('CHAPTERS[7.5].line + CHAPTERS[8.5].line'), /—|справа|внизу/);
   g.ev('Spot.clear()');
   // обычное вещество поля — и по ту, и по другую сторону, не от финала
@@ -296,14 +295,13 @@ test('«Фронт»: аннигиляция пары — 1 ✦, Z — FR_Z ✦;
   assert.ok(g.ev('G.stage.epDone'), 'эпоха 2 сделана: финал — последний шаг');
 });
 
-test('«Каскад»: шаг после распадов; после ленты — стоп-кадр; Вселенная рождает тяжёлое в кадре', () => {
+test('«Каскад»: шаг после распадов; правило на экране; Вселенная рождает тяжёлое в кадре', () => {
   const g = toEp(2);
   assert.equal(cur(g), 'Свободный полёт: скоро проверка «Каскад»');
   assert.equal(g.ev('G.stage.chapOf()'), 8.5);
   startFin(g, 8.5);
   assert.equal(g.ev('G.stage.cs.st'), 1);
-  assert.equal(g.ev('Spot.txt'), 'Каскад');
-  assert.doesNotMatch(g.ev('Spot.sub'), /—|справа|внизу/);
+  assert.notEqual(g.ev('Spot.on && Spot.txt'), 'Каскад', 'правило — на экране «Проверка» (урок 226)');
   g.ev('Spot.clear()'); g.step(60);
   assert.ok(g.ev(`G.stage.p.some(o => o.csL && ['t', 'b', 'ta'].includes(o.sp) || o.csL && o.trk)`), 'начало цепочки родилось');
 });

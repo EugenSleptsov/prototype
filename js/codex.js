@@ -528,7 +528,7 @@ const Cine = {
   },
   /** идёт пауза, которая ловит ввод (лента free ввод пропускает в игру) */
   get stop() { return this.on && !this.free; },
-  done() { if (!this.free) Tel.ev('cine', { k: this.k, held: telR(this.t) }); if (this.slow) G.slowT = Math.max(G.slowT || 0, this.slow); this.next(); },
+  done() { if (!this.free) { Tel.ev('cine', { k: this.k, held: telR(this.t) }); Spot.gap = 0; } /* пауза кончилась — стоп-кадр после неё ждёт SPOT_GAP (урок 226) */ if (this.slow) G.slowT = Math.max(G.slowT || 0, this.slow); this.next(); },
   // дальше — не сразу: клик, который как раз родил частицу, не должен смахнуть её открытие
   skip() { if (this.on && this.t > .6) this.done(); },
   clear() { this.q = []; if (this.on) this.next(); },

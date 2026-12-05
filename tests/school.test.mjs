@@ -24,31 +24,34 @@ test('школа: каждый жест начинается стоп-кадро
   const g = toSchool();
   assert.equal(scene(g), 'move');
   g.play(150);
-  // урок 191: сначала карточка задания — что это и зачем, двумя кадрами
-  assert.equal(spot(g), 'Задание'); assert.match(g.ev('Spot.sub'), /один шаг/); skip(g); g.play(5);
-  assert.equal(spot(g), 'Шаги задания'); assert.match(g.ev('Spot.sub'), /новая глава/); skip(g); g.play(5);
+  // сценка — сразу (без ожидания SPOT_GAP, урок 226); карточка задания (урок 191) — двумя кадрами через SPOT_GAP с игры
   assert.equal(spot(g), 'Круг: это ты');
   assert.ok(g.ev('typeof Spot.o.anim === "function"'), 'в пятне — сценка: курсор сам ведёт круг');
   g.play(30, true); g.ev('render()'); // сценка рисуется без ошибок
   assert.doesNotMatch(g.ev('Spot.sub'), /—/, 'без длинного тире');
-  skip(g);
-  for (const [k, t] of [['move9', 'Ещё раз: девять'], ['look', 'Посмотреть'], ['casc', 'Распад'], ['join', 'Удар: 1, 2, 3, 4'], ['drop', 'Разжать без удара'], ['sling', 'Рогатка']]) {
-    to(g, k); g.play(150); if (k === 'sling') { assert.equal(spot(g), 'Зачем качать поле'); skip(g); g.play(150); }
+  skip(g); g.play(60 * 3);
+  assert.equal(spot(g), null, 'сразу за кадром — игра, а не следующий кадр');
+  g.play(60 * 6);
+  assert.equal(spot(g), 'Задание'); assert.match(g.ev('Spot.sub'), /один шаг/); skip(g); g.play(60 * 9);
+  assert.equal(spot(g), 'Шаги задания'); assert.match(g.ev('Spot.sub'), /новая глава/); skip(g);
+  // «девять» — тот же жест: надпись у круга, не кадр (урок 226)
+  for (const [k, t] of [['look', 'Посмотреть'], ['casc', 'Распад'], ['join', 'Удар: 1, 2, 3, 4'], ['drop', 'Разжать без удара'], ['sling', 'Рогатка']]) {
+    to(g, k); g.play(150);
     assert.equal(spot(g), t, `сцена ${k}`);
     g.ev('render()');
     skip(g);
   }
 });
 
-test('школа: первый экран говорит, зачем она, и держит паузу; перед рогаткой — зачем качать поле; значки кнопок мыши у сценки', () => {
+test('школа: первый экран говорит, зачем она, и держит паузу; «Рогатка» говорит, зачем качать поле; значки кнопок мыши у сценки', () => {
   const g = toSchool({}, false); g.step(1);
   assert.equal(g.ev('Cine.stop'), true);
   assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /Зачем она/);
   g.ev('Cine.t = 1; Cine.skip()'); g.play(150);
-  skip(g); g.play(5); skip(g); g.play(5); // «Задание», «Шаги задания» (урок 191)
   assert.equal(spot(g), 'Круг: это ты'); skip(g);
   to(g, 'sling'); g.play(150);
-  assert.equal(spot(g), 'Зачем качать поле'); assert.match(g.ev('Spot.sub'), /фотон|свет/);
+  // «зачем качать поле» — в самом кадре «Рогатка», а не отдельным кадром перед ним (урок 226)
+  assert.equal(spot(g), 'Рогатка'); assert.match(g.ev('Spot.sub'), /поле спит/); assert.match(g.ev('Spot.sub'), /свет/);
 });
 
 test('школа: картинки «Ты научился» перед рогаткой и «Обучение пройдено» после; панели приглушены; клик — дальше', () => {
@@ -59,7 +62,7 @@ test('школа: картинки «Ты научился» перед рога
   g.ev('render()');
   g.step(60); g.ev('mouse.clicked = true'); g.step(1);
   assert.equal(scene(g), 'sling');
-  g.play(150); skip(g); g.play(150); assert.equal(spot(g), 'Рогатка'); skip(g);
+  g.play(150); assert.equal(spot(g), 'Рогатка'); skip(g);
   assert.ok(!g.ev(`document.body.classList.contains('spotting')`), 'картинки ушли — панели снова видны');
   to(g, 'fin'); g.ev('render()');
   g.step(60); g.ev('mouse.clicked = true'); g.step(1);
