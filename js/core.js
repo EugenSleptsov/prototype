@@ -992,6 +992,8 @@ function wrapText(t, px, weight, maxW) {
 function pickStars(pool, n = 2) {
   const a = pool.filter(s => { const can = /** @type {{ can?: () => boolean }} */ (s).can; return !can || can(); });
   for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  // off — выключенное испытание (бросок, урок 232): тасуется вместе со всеми, чтобы случайный ряд забега не сдвинулся, и уходит после
+  for (let i = a.length - 1; i >= 0; i--) if (/** @type {{ off?: boolean }} */ (a[i]).off) a.splice(i, 1);
   // grp — взаимоисключающие (тяжёлая и лёгкая звезда): из группы — не больше одного; список — в нескольких группах сразу
   // («лёгкая» и с «тяжёлой», и с «быстрее 1:30»: лёгкая живёт дольше норматива, урок 128)
   const g = new Set();

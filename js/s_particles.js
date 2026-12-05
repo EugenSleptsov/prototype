@@ -4258,7 +4258,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {number} i @returns {Omit<Star, "st">[]} */
   starPool(i) {
     const st = this.st; // ★ «быстрее» нет: главы учат, а не гонят (урок 42)
-    const clean = { t: 'без пустых снимков', bad: () => st.empty > 0, atEnd: true }, thr = THROW ? [{ t: 'пара броском', ok: () => st.thr > 0 }] : []; // бросок выключен (урок 230) — и испытания на него нет (урок 231)
+    const clean = { t: 'без пустых снимков', bad: () => st.empty > 0, atEnd: true }, thr = [{ t: 'пара броском', ok: () => st.thr > 0, off: !THROW }]; // бросок выключен (урок 230) — испытания нет (off, урок 232)
     switch (i) {
       case 0: return [...thr, { t: 'отличный разогрев', ok: () => !!this.inf.pick && this.inf.pick.i === 2, bad: () => !!this.inf.pick && this.inf.pick.i < 2 }, { t: 'создать и поймать жёсткий γ', ok: () => this.phSeen.has(PH_TOP), bad: () => this.lit && !this.inf.made[PH_TOP] }, { t: 'снимок с 3 видами', ok: () => st.kinds >= 3 }, { t: '6 столкновений', ok: () => st.pairs >= 6 },
         { t: 'открыть кварк второго поколения', ok: () => ['c', 's'].some(sp => Codex.has(sp)) }]; // мюон — обязательный шаг, ★ — сверх него (REVIEW_FABLE_5, «Частицы» №6)
