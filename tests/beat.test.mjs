@@ -42,10 +42,11 @@ test('пауза после успеха: первый закон — кадр �
   assert.equal(ribbon(g), '');
   assert.ok(g.ev(`G.stage.p.some(o => !o.dead && o.sp === 'ph')`), 'свет рождается сам — его видно до паузы');
   g.play(60 * 2);
-  assert.match(ribbon(g), /Закон сформирован/);
-  assert.equal(g.ev('Cine.stop'), true);
-  g.ev('Cine.t = 99; Cine.skip()'); g.play(2);
-  assert.ok(g.ev(`Spot.txt === 'Законы Вселенной' || Spot.q.some(s => s.txt === 'Законы Вселенной')`), 'стоп-кадр на законах — после ленты, как раньше');
+  // урок 230 (автор 05.12): карточка слева до крестика, игра идёт; о панели законов — надпись, не пауза
+  assert.equal(ribbon(g), '', 'без ленты-паузы');
+  assert.equal(g.ev('LawPop.on'), true); assert.match(g.ev(`document.getElementById('law').innerHTML`), /Закон сформирован/);
+  assert.equal(g.ev('Spot.on'), false);
+  assert.ok(g.ev(`G.stage.capts.some(q => /здесь твои законы/.test(q.txt))`), 'надпись у панели законов');
 });
 
 test('пауза после успеха: под паузой мир стоит — и отсчёт тоже; сменился уровень — отложенное снимается', () => {

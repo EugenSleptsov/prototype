@@ -137,11 +137,14 @@ test('новое понятие — пауза и объяснение: перв
   g.step(60 * 4);
   assert.equal(g.ev('Spot.on'), false, 'поверх ленты стоп-кадра нет');
   g.ev('Cine.clear()'); g.step(2);
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Горячий источник');
-  assert.match(g.ev('Spot.sub'), /возмущение за 1 ⚡ родит свет/);
-  assert.ok(g.ev('Spot.r') > 1, 'пятно — размером с область');
-  g.ev('Spot.clear(); G.stage.hz = []; G.stage.hzSeen = false; G.stage.hzCd = 0'); g.step(60 * 4);
-  assert.equal(g.ev('Spot.on && Spot.txt'), false, 'во второй раз — без паузы');
+  // урок 230 (автор 05.12): не пауза — надпись на источнике висит, пока игрок им не воспользуется
+  assert.equal(g.ev('Spot.on'), false, 'источник — без паузы');
+  const hzCap = () => g.ev(`(G.stage.capts.find(q => /горячий источник/.test(q.txt)) || {}).txt || ''`);
+  assert.match(hzCap(), /возмущение за 1 ⚡ родит свет/);
+  g.step(60 * 20);
+  assert.match(hzCap(), /горячий источник/, 'висит, пока не воспользовался');
+  g.ev('G.stage.learn.pert = true'); g.step(2);
+  assert.equal(hzCap(), '', 'воспользовался — надпись ушла');
   g.ev('G.stage.hz = []; G.stage.hzCd = 999; G.stage.rs.g = 1; G.stage.cz = []; G.stage.czSeen = false; G.stage.czCd = 0'); g.step(60 * 4); // закон «Глюоны» — первый цветной вихрь (в кадре есть место)
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Цветной вихрь');
   assert.match(g.ev('Spot.sub'), /возмущение за 1 ⚡\sродит глюоны/);
@@ -310,7 +313,7 @@ const passSling = g => {
 // картинки школы («Ты научился», «Обучение пройдено»): клик — дальше, не раньше 0,8 с
 const card = g => { g.step(60); g.ev('mouse.clicked = true'); g.step(1); };
 // жест сцены сделан: стоп-кадры сцены сняты, SCH_DONE с — и следующая сцена
-const next = g => { g.ev('Spot.q = []'); g.step(Math.ceil(60 * g.ev('SCH_DONE')) + 10, true); };
+const next = g => { g.ev('Spot.q = []'); g.step(Math.ceil(60 * g.ev('Math.max(SCH_DONE, G.stage.school.done || 0)')) + 10, true); }; // «Это фотон γ» — дольше (SCH_LOOK, урок 229)
 // зажать на n кадров и отпустить
 const press = (g, n) => { g.ev('mouse.clicked = true; mouse.down = true'); g.step(n, true); g.ev('mouse.down = false'); g.step(2, true); };
 const near = (g, f) => sch(g, `(() => { const S = G.stage.school, d = b => Math.hypot(b.x - P.x, b.y - P.y); return S.fl.filter(b => !b.dead && (${f})).sort((a, b) => d(a) - d(b)); })()`);
@@ -342,7 +345,7 @@ test('школа жестов: впервые пролог учит жесты �
   assert.ok(g.ev('G.stage.school.done') > 0, 'снимок сгустка');
   assert.equal(g.ev('G.stage.school.fl[0].kd'), 'ph', 'сгусток оказался фотоном');
   assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Это фотон γ')`));
-  next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'casc');
+  next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'casc'); g.ev('Spot.q = []'); // тяжёлый влетает, когда кадр сцены снят (урок 229)
   for (let t = 0; t < 400 && !g.ev('G.stage.school.done'); t++) {
     const b = near(g, `(CASC[b.kd] || b.kd === 'vtx') && !G.stage.school.got.includes(b.kd)`)[0];
     if (b) { goTo(g, b.x, b.y, 5); press(g, 2); } else g.step(10, true);

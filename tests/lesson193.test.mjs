@@ -37,12 +37,12 @@ test('урок 228: перед «Ливнем» — «Задание выпол�
   assert.ok(H.left > 25 && H.left <= 30); assert.equal(H.items.join(), 'γ 0,счёт 0');
 });
 
-test('урок 193: конец проверки — экран «Проверка пройдена» с итогом до крестика, без кнопки старта', () => {
+test('урок 230: конец проверки — лента «Проверка пройдена» с итогом, без паузы и без кнопки старта', () => {
   const g = toShower();
   g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
   g.ev('Spot.clear(); G.stage.fc.t = FC_T'); g.step(1);
   assert.equal(g.ev('G.stage.fc.st'), 2);
-  assert.equal(g.ev('Cine.on && !Cine.free'), true, 'пауза до крестика');
+  assert.equal(g.ev('Cine.on && Cine.free'), true, 'лента без паузы (автор 05.12: «давай не будем делать это паузой»)');
   const h = g.ev(`document.getElementById('cinein').innerHTML`);
   assert.match(h, /Проверка пройдена/); assert.match(h, /Ливень/); assert.doesNotMatch(h, /Начать проверку/);
   assert.equal(g.ev(`document.getElementById('cine').classList.contains('exam')`), true, 'рамка проверки');

@@ -138,6 +138,8 @@ interface Q {
   ph: number;
   /** размах волны кванта (у вещества 0); след вещества — только у вещества */
   amp: number; trail?: number[][];
+  /** урок 230: рождён в горячем источнике — в шаг «Поймать у источника», где бы ни пойман */
+  hz?: boolean;
   /** держит поле детектора */
   cap?: boolean;
   /** летит после отпускания/броска: секунды полёта (0 — не летит), своя скорость */
@@ -214,7 +216,7 @@ interface Track {
   /** номер звена снятой вершины: 1 + звено снятого родителя */ dep?: number;
 }
 /** надпись без паузы (урок 227): цель, текст, цвет, возраст */
-interface Capt { o: { x: number; y: number; r?: number; dead?: boolean; scr?: () => number[] }; txt: string; c: RGB; t: number }
+interface Capt { o: { x: number; y: number; r?: number; dead?: boolean; scr?: () => number[] }; txt: string; c: RGB; t: number; /** сколько живёт, с (Infinity — пока keep) */ L?: number; /** урок 230: висит, пока верно */ keep?: () => boolean }
 interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: number }
 interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */

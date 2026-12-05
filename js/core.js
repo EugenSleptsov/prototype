@@ -670,7 +670,7 @@ const Beat = {
 // (Exam.wait). Уровень отдаёт описание ExamSpec: что считается (hud, sum, pay) и как идёт (start, tick, over, T); дальше Exam.tick
 // сам ведёт старт, конец, рекорд и экран итога.
 // Нижний слой (wait, free, go, tickGo, done, record, draw, hit) — для уровня, который ведёт проверки сам («Частицы»).
-const EX_FREE = 15, EX_GO = 5;
+const EX_FREE = 15, EX_GO = 5, EXD_T = 6; // EXD_T — сколько висит лента «Проверка пройдена» (без паузы, урок 230)
 /** @type {RGB} */ const EX_C = [255, 226, 106];
 const Exam = {
   /** сколько живому миру ждать до ленты главы ch: перед проверкой — свободная игра (в её конце отсчёт), иначе — пауза после успеха
@@ -710,8 +710,9 @@ const Exam = {
   /** экран итога до крестика: игрок видит, что прошёл, и собирается с мыслями @param {ExamStage} S @param {string} name @param {string} main @param {string} rec */
   done(S, name, main, rec) {
     S.exCh = 0;
+    // лента без паузы: «Проверка пройдена — давай не будем делать это паузой» (автор 05.12, урок 230)
     Cine.show(`<div class="exam exd"><div class="exk">Проверка пройдена</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
-      (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', 8);
+      (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', EXD_T, 0, true);
   },
   /** рекорд проверки — в таблицу браузера (LB); строка для экрана итога @param {string} key @param {number} s @param {boolean} [cheated] */
   record(key, s, cheated = false) {
@@ -831,8 +832,9 @@ const Fly = {
   },
   // первое знание в жизни долетело — стоп-кадр на счётчике: что это и почему важно (игрок 03.12, урок 174)
   first() {
+    // надпись, не пауза: «знания тоже можно не паузировать, просто показываем подольше» (автор 05.12, урок 230)
     const S = /** @type {any} */ (G.stage); if (S.key !== 'particles' || Spot.had('Знания ✦')) return;
-    Spot.show({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'Знания ✦', 'это самое важное, что у тебя есть:\nвсё, что ты узнал о Вселенной.\nФотоны и открытия приносят знания,\nа за них ты сформируешь законы Вселенной');
+    S.caption({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'знания ✦: всё, что ты узнал о Вселенной.\nФотоны и открытия приносят знания,\nа за них ты сформируешь законы Вселенной', undefined, 'knowledge', CAP_LONG);
   },
   /** что показать на счётчике: баланс без того, что ещё летит @param {number} b */
   shown(b) { return Math.max(0, Math.round(b - this.lag)); },

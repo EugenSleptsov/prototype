@@ -41,6 +41,9 @@ const HIT_R = .42, Z_WIN = 14, BAND_AT = .55; // BAND_AT — где на шка�
 /** @type {Record<string, number>} */
 const TH_M = { quark: .5, t: .6, lepton: .2 };
 const THROW_V = 5, THROW_R = .85; // скорость детектора для броска; радиус попадания броском (шире: бросок — не лотерея)
+// бросок выключен (автор 05.12, урок 230: «баг, что когда детектор отпускают во время движения, то почему-то это срабатывает как
+// отмена столкновения»): отпустил — всегда удар, на любой скорости. Код броска ждёт решения автора
+const THROW = false;
 // Энергия детектора: появляется, когда открыт фотон; пополняется пойманными фотонами,
 // тратится на снимки и на разгон квантов полем
 const E_CAP = 10, E_START = 0, E_SHOT = 1, E_FIELD = 2, PH_C = [255, 238, 150];
@@ -518,17 +521,16 @@ function schDemo(kind, t, x, y, s, al) {
 // и новые куски между старыми номерами (старые 1–9 остались: на них опираются лавка, стоп-кадры и память 'chap:N').
 // Глава на экране — chOf(часть): 1 «Свет» (1–4.5), 2 «Лептоны» (5–5.7), 3 «Глюоны» (6–6.5), 4 «Масса» (7–7.5), 5 «Распады» (8–8.5),
 // 6 «Аннигиляция» (9–9.5)
-/** @type {Record<number, { n: string, line: string, stop?: boolean, exam?: string }>} exam — финал-проверка: ключ рекорда ('' — без рекорда), экран «Проверка» (урок 111) */
+/** @type {Record<number, { n: string, line: string, stop?: boolean, exam?: string, hint?: boolean }>} exam — финал-проверка: ключ рекорда ('' — без рекорда), экран «Проверка» (урок 111) */
 const CHAPTERS = {
   2: { n: 'Свет', line: 'Давай соберём первый свет. Фотоны дают энергию ⚡ и знания ✦: лови их кругом, кликать не нужно' },
   3: { n: 'Закон', line: 'Свет кончился: сам он не рождается. Давай добавим закон: он научит Вселенную делать то, что ты уже сделал руками. Отдай знания ✦ за закон «Свет», и свет будет рождаться сам' },
-  // без паузы (урок 107, автор: «не должны быть паузой … показывать аккуратно, что вот есть в магазине следующее улучшение,
-  // и вот при покупке уже показываем паузу на источнике»): лента идёт поверх игры, кнопку в лавке показывает стрелка (NUDGE_T),
-  // пауза — стоп-кадр «Горячий источник» на самом источнике после покупки
-  4: { n: 'Горячие источники', line: 'Нужно больше света. Давай добавим горячие источники: улучши закон «Свет», и свет в них будет рождаться гуще' },
+  // без ленты (уроки 107, 230): строка — надпись над кнопкой «Свет II», пока закон не улучшен (chapHint); после покупки — надпись
+  // на самом источнике, пока игрок им не воспользуется (tickHz)
+  4: { n: 'Горячие источники', hint: true, line: 'Нужно больше света. Давай добавим горячие источники:\nулучши закон «Свет», и свет в них будет рождаться гуще' },
   4.5: { n: 'Ливень', line: '30 секунд Вселенная вспыхивает светом: вставай на пути колец и лови. Лови подряд, без перерыва дольше секунды: это комбо, с ним каждый фотон приносит больше знаний ✦. Голубая дуга у круга: сколько до обрыва', exam: 'shower' }, // 30 — FC_T
   5: { n: 'Соединение', line: 'Давай добавим вещество: его можно сделать из света. Зажми у двух фотонов и отпусти: они столкнутся. Удар тратит энергию ⚡' },
-  5.5: { n: 'Зарядка', line: 'Давай добавим силу. Держишь дольше, удар сильнее, и рождается новое. Каждая ступень берёт 1 ⚡: на второй родится мюон, на третьей тау' },
+  5.5: { n: 'Зарядка', hint: true, line: 'Давай добавим силу. Держишь дольше, удар сильнее, и рождается новое. Каждая ступень берёт 1 ⚡: на второй родится мюон, на третьей тау' },
   5.7: { n: 'Барьер', line: 'Поле сожмётся в стену, за ней то, чего во Вселенной ещё нет. Создавай частицы рядом со стеной: они полетят в неё и ударят. Чем тяжелее частица, тем сильнее удар', exam: '' },
   6: { n: 'Глюоны', line: 'Давай добавим глюоны. Самый сильный удар, ⚡⚡⚡⚡, рождает глюон: клей, который держит вместе кварки. Из глюонов и света появится новое вещество: кварки' },
   6.5: { n: 'Белое', line: 'Кварк бывает красный, зелёный или синий, а три разных цвета вместе дают белое. 60 секунд кварки летят мимо. У круга три ячейки: веди его на кварк нужного цвета. Собрал все три: белая тройка, +3 ✦', exam: 'white' }, // 60 — WH_T
@@ -550,8 +552,9 @@ const CALM_T = 4;
 const atP = (r = 0) => ({ get x() { return P.x; }, get y() { return P.y; }, r });
 // Надпись без паузы (урок 227, автор 05.12: «давай попробуем по твоему списку как ты предлагаешь с паузами», REVIEW_SPOTS_1.md):
 // строка у предмета или круга, идёт за целью, живёт CAP_T с, крупнее всплывающей (CAP_PX), на тёмной подложке; та же строка —
-// не чаще CAP_CD с. Повтор жеста, неудача, бездействие, подсказка к шкале — надпись, не стоп-кадр
-const CAP_T = 9, CAP_CD = 10, CAP_PX = 16, CAP_C = /** @type {RGB} */ ([255, 225, 150]), CAP_BAD = /** @type {RGB} */ ([255, 175, 145]);
+// не чаще CAP_CD с. Повтор жеста, неудача, бездействие, подсказка к шкале — надпись, не стоп-кадр. CAP_LONG — понятиям, что
+// были паузой и стали надписью (энергия, знания, законы, урок 230)
+const CAP_T = 9, CAP_LONG = 16, CAP_CD = 10, CAP_PX = 16, CAP_C = /** @type {RGB} */ ([255, 225, 150]), CAP_BAD = /** @type {RGB} */ ([255, 175, 145]);
 // когда понятие explain() звали в последний раз (G.T): в очереди оно живёт, пока его зовут
 /** @type {Record<string, number>} */
 const EX_AT = {};
@@ -824,19 +827,30 @@ const Particles = {
   note(x, y, txt, c = [140, 220, 255], sz = 13, t = 0) { this.floats.push({ x, y, t, txt, c, sz }); },
   // надпись без паузы у цели (точка мира, живой предмет или scr — точка экрана); once — раз за жизнь имени (ключ памяти)
   /** @param {{ x: number, y: number, r?: number, dead?: boolean, scr?: () => number[] }} o @param {string} txt @param {RGB} [c] @param {string} [once] */
-  caption(o, txt, c = CAP_C, once = '') {
+  // life — сколько живёт (по умолчанию CAP_T), keep — живёт, пока условие верно (урок 230)
+  /** @param {Capt['o']} o @param {string} txt @param {RGB} [c] @param {string} [once] @param {number} [life] */
+  caption(o, txt, c = CAP_C, once = '', life = CAP_T) {
     if (once && Known.has('note:' + once)) return false;
     const at = /** @type {Record<string, number>} */ (this.captAt);
     if (G.T - (at[txt] ?? -99) < CAP_CD && G.T >= (at[txt] ?? -99)) return false;
     at[txt] = G.T; if (once) Known.add('note:' + once);
-    this.capts = this.capts.filter(q => q.txt !== txt); this.capts.push({ o, txt, c, t: 0 }); if (this.capts.length > 2) this.capts.shift();
+    this.capts = this.capts.filter(q => q.txt !== txt); this.capts.push({ o, txt, c, t: 0, L: life }); this.capFit();
     return true;
   },
+  // надпись висит, пока keep() верно (автор 05.12, урок 230: «пусть подсказка висит пока игрок не купит свет»); зовут каждый кадр
+  /** @param {Capt['o']} o @param {string} txt @param {() => boolean} keep @param {RGB} [c] */
+  pin(o, txt, keep, c = CAP_C) {
+    if (!keep() || this.capts.some(q => q.txt === txt)) return;
+    this.capts.push({ o, txt, c, t: 0, L: Infinity, keep }); this.capFit();
+  },
+  // не больше двух: уходит старая, а висящая (pin) — последней
+  capFit() { while (this.capts.length > 2) { const i = this.capts.findIndex(q => !q.keep); this.capts.splice(i < 0 ? 0 : i, 1); } },
+  // точка у элемента страницы (кнопка, панель): над ним; элемента нет — посреди верха
+  /** @param {string} sel */
+  elAt(sel) { return { x: 0, y: 0, scr: () => { const el = document.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top, 0] : [G.W / 2, G.H * .3, 0]; } }; },
   // надпись у элемента страницы (кнопка, панель)
   /** @param {string} sel @param {string} txt @param {RGB} [c] @param {string} [once] */
-  captionEl(sel, txt, c = CAP_C, once = '') {
-    return this.caption({ x: 0, y: 0, scr: () => { const el = document.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top, 0] : [G.W / 2, G.H * .3, 0]; } }, txt, c, once);
-  },
+  captionEl(sel, txt, c = CAP_C, once = '', life = CAP_T) { return this.caption(this.elAt(sel), txt, c, once, life); },
 
   // ---------- создание ----------
   /** @param {number} T */
@@ -1563,13 +1577,24 @@ const Particles = {
     this.chap = ch; this.chapAt = G.T; this.chPend = false; const C = CHAPTERS[ch]; if (!C) return;
     Known.add('chap:' + ch); G.taught.push(learntK('chap:' + ch));
     const sub = C.n === CH_NAME[n] ? '' : ` · ${CH_NAME[n]}`; // часть главы — с именем главы: «Глава 1 из 6 · Свет» / «Закон»
-    chapCine(n, CH_N, sub, C, C.exam ?? null, was); // лента главы и экран «Проверка» — всегда пауза (уроки 111, 174)
+    if (C.hint) return; // часть без ленты: её строка — надпись (chapHint, урок 230)
+    chapCine(n, CH_N, sub, C, C.exam ?? null, was); // лента главы и экран «Проверка» — пауза (уроки 111, 174)
+  },
+  // части главы без паузы (автор 05.12, урок 230): «Горячие источники» — надпись над кнопкой «Свет II», пока закон не улучшен
+  // («этот текст можно подсказкой показать над Свет II до того как игрок купит, как Свет I»); «Зарядка» — надпись у круга
+  // («Зарядка "давай добавим силу" — это просто подсказкой без паузы»). Зовут каждый кадр
+  chapHint() {
+    const C = CHAPTERS[this.chap]; if (!C || !C.hint || this.advanced) return;
+    if (this.chap === 4) this.pin(this.elAt('#shop button[data-k="ph"]'), C.line, () => this.chap === 4 && this.ep === 0 && this.rs.ph < 2);
+    else if (this.chap === 5.5 && G.T - (this.chapAt ?? 0) < 1) this.caption(atP(), C.line, CAP_C, '', CAP_LONG);
   },
   // спокойный момент для понятий «по случаю» (Spot с calm): глава сделана и ждёт ленту следующей, или CALM_T с после ленты (урок 192)
   calm() { return !!this.chPend || G.T - (this.chapAt ?? -99) < SPOT_GAP + CALM_T; }, // первые SPOT_GAP с после ленты — игра (урок 226)
   // ---------- зоопарк: стаи твоих частиц (автор 04.12) ----------
   // стаи живут с первого света до эпохи 4; в «Массе» — после Z: шаг Z берёт полем частицу и античастицу, стая их не уводит
-  zooOn() { return this.lit && !this.inVoid && !this.school && !this.advanced && this.ep < 3 && (this.ep !== 1 || Codex.has('Z')); },
+  // Выключен (автор 05.12, урок 230: «этот зоопарк тут не нужен вообще, он только отвлекает и непонятно зачем он»): частицы живут
+  // в мире сами, как до зоопарка; код стай остаётся до решения автора, убрать совсем — вместе с ZOO_SPOT и drawZoo
+  zooOn() { return false; },
   // по бокам от детектора, не ближе 300 px к краю (панели законов и кодекса шириной 230 px) и не дальше 480 px от середины;
   // ряды — посреди высоты: карточка задания сверху и лавка снизу их не накрывают
   /** место стаи на экране, px (null — у вида стаи нет) @param {string} sp @param {boolean} anti @returns {[number, number] | null} */
@@ -1794,7 +1819,7 @@ const Particles = {
     const c = this.phClass(o), C = PH_CLS[c];
     o.dead = true; if (this.en < E_CAP) this.enGain = G.T; this.en = Math.min(E_CAP, this.en + C.e); if (!this.learn.absorb) this.acted(); this.learn.absorb = true; // фотоны залетают и сами
     if (this.fc.st === 1) this.fcCatch();
-    if (this.ep === 0 && this.rs.ph && !(this.lawWait > 0)) { this.lawCaught++; if (this.rs.ph >= 2 && (this.hzAt(o.x, o.y) > .15 || this.hzAt(P.x, P.y) > .15)) { this.hzCaught++; this.hzIdle = 0; } }
+    if (this.ep === 0 && this.rs.ph && !(this.lawWait > 0)) { this.lawCaught++; if (this.rs.ph >= 2 && (o.hz || this.hzAt(o.x, o.y) > .15 || this.hzAt(P.x, P.y) > .15)) { this.hzCaught++; this.hzIdle = 0; } } // свет из источника — и пойманный за пятном (автор 05.12, урок 230)
     this.caught[c]++; this.caughtFx = c; this.caughtAt = G.T;
     fxRing(o.x, o.y, .05, C.c, .5 + .3 * c, .35 + .1 * c); Sfx.play('catch', c);
     if (!this.measure(c)) { this.kn += C.kn; if (c >= 1) {
@@ -1987,7 +2012,7 @@ const Particles = {
       o.p = two ? f.E / 2 : o.p0 ?? o.p; // один в поле — своя энергия: заряжает только пара
     });
   },
-  thrownReady() { return Math.hypot(P.vx, P.vy) > THROW_V; },
+  thrownReady() { return THROW && Math.hypot(P.vx, P.vy) > THROW_V; },
   // Резонанс, на котором стоит отпустить: частица + античастица — Z (H — у g + g на 4 ⚡)
   /** @param {Focus} f @returns {[number, number] | null} */
   band(f) {
@@ -2476,8 +2501,8 @@ const Particles = {
     const room = QGEN[k] ? Math.min(NOW_UD, this.udCap(QGEN[k][0]) - this.udRes.length) : 0;
     if (room > 0) now.push(`в запас ляжет ${room} ◉`);
     if (FORGE_L.includes(k)) now.push(`${NOW_E} электрона лягут в запас`);
-    if (seen.length) now.push(k === 'e' ? `рядом появятся ${NOW_PAIRS} пары e⁻ e⁺` : `рядом появятся ${seen.join(' и ')}, по ${NOW_PAIRS} пары`);
-    const nm = this.lawWho(k), born = `${nm.charAt(0).toUpperCase() + nm.slice(1)} рождаются сами`;
+    // «сразу появятся 3 пары» игроку ни о чем не говорит (автор 05.12, урок 230): что получишь — словами, без счёта пар
+    const nm = this.lawWho(k), born = `${nm.charAt(0).toUpperCase() + nm.slice(1)} ${seen.length ? 'начнут рождаться сами, первые рядом с тобой' : 'рождаются сами'}`;
     const tail = k === 'q1' ? `${born} и копятся в мире: запас сбережёт вещество в «Аннигиляции»`
       : k === 'q3' ? `${born}. Пока t рядом, энергия ⚡ полная`
       : k === 'e' ? `${born}. Встретятся и вспыхнут светом: тебе ✦ и ⚡`
@@ -2529,7 +2554,7 @@ const Particles = {
       const [x, y] = this.inViewPos();
       for (const q of this.pair(sp, x, y, this.thermalP(this.T))) q.uni = true;
     }
-    if (seen.length) L.push(k === 'e' ? `рядом ${NOW_PAIRS} пары e⁻ e⁺` : `рядом ${seen.map(sp => SM[sp].sym).join(' и ')}, по ${NOW_PAIRS} пары`);
+    if (seen.length) L.push(`первые ${this.lawWho(k)} уже рядом с тобой`); // без счёта пар (урок 230)
     return L.join(', ');
   },
   // законы поколений: кварк, открытый после закона, Вселенная тоже рождает (выключенный закон — нет)
@@ -2637,8 +2662,10 @@ const Particles = {
     if (LGEN[k] && !this.lepDone && this.lepAll()) { this.lepBranch(); return; } // третий лептонный закон — ветка завершена: своя сцена
     // первый закон: сначала мир живёт BEAT_T с — свет уже рождается сам, игрок видит это, потом пауза (урок 96)
     if (first && k === 'ph' && this.ep === 0) this.lawWait = LAW_WAIT; // задание на новый свет — после показа закона (урок 143)
-    if (first) Beat.after(() => { Cine.show(html, 6, .8);
-      Spot.show({ x: 0, y: 0, sel: '#uni' }, 'Законы Вселенной', 'здесь твои законы. Зелёная метка «/мин»: сколько ✦ закон даёт сам. Щелчок по строке выключает его'); }); // где они — показываем, а не пишем «справа» (урок 66)
+    // первый закон — тоже карточка слева до крестика, игра идёт; о панели законов — надпись у неё (автор 05.12, урок 230: «закон
+    // сформирован можно убрать в закрывающуюся подсказку слева», «Законы вселенной точно не надо делать паузой… пусть повисит и пропадет»)
+    if (first) Beat.after(() => { LawPop.show(html);
+      this.captionEl('#uni', 'здесь твои законы. Зелёная метка «/мин»:\nсколько ✦ закон даёт сам. Щелчок по строке выключает его', CAP_C, 'uni', CAP_LONG); });
     else LawPop.show(html + (k === 'g' && l === 1 && this.ep === 0 ? this.gluPairs() : '')); // стоит до крестика, игра идёт (урок 174)
     if (!first) Beat.after(() => {}, 3.4); // сцена закона видна целиком: стоп-кадр понятия (горячий источник после «Свет II») ждёт её (урок 96)
   },
@@ -2852,7 +2879,7 @@ const Particles = {
       P.x += P.vx * dt0; P.y += P.vy * dt0;
       this.shotCd -= dt0; this.enFx -= dt0;
       for (const f of this.floats) f.t += dt0;
-      for (const q of this.capts) q.t += dt0; this.capts = this.capts.filter(q => q.t < CAP_T && !q.o.dead);
+      for (const q of this.capts) q.t += dt0; this.capts = this.capts.filter(q => q.t < (q.L ?? CAP_T) && !q.o.dead && (!q.keep || q.keep()));
       for (const fx of this.spendFx) fx.t += dt0; this.spendFx = this.spendFx.filter(fx => fx.t < .9);
       this.floats = this.floats.filter(f => f.t < 1.6);
       this.shotFx = (this.shotFx || 0) - dt0;
@@ -2921,7 +2948,7 @@ const Particles = {
       if (this.ep === 3 && !this.advanced) this.annihilateAll(); else if (this.ep < 3) this.annihilateMet();
       if (!this.advanced) this.populate(dt);
       if (this.lawWait > 0 && !Cine.on && !Spot.on && !Beat.q.some(b => b.of === this)) this.lawWait -= dt; // закон показан — счёт нового света
-      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); Exam.tickGo(this, dt); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickFrt(dt); this.tickCs(dt); this.tickAw(dt); this.tickExplain(dt); this.tickCx();
+      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.chapHint(); Exam.tickGo(this, dt); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickFrt(dt); this.tickCs(dt); this.tickAw(dt); this.tickExplain(dt); this.tickCx();
       if (!this.advanced && this.ep === 3 && this.T < T_END4) {
         // аннигиляция догорает: антивещество вспыхивает, неспасённое гаснет; в детекторе — только твои кварки.
         // Цель не выполнена (Вселенная остыла раньше) — сбережённое всё равно уходит дальше, но без бонуса уровня
@@ -3229,7 +3256,8 @@ const Particles = {
       let n = 0;
       if (this.hz.includes(z) || this.cz.includes(z)) for (let i = 0; i < PERT_N; i++) {
         const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * z.r * .8;
-        if (this.spawnQuantum(true, [z.x + Math.cos(a) * d, z.y + Math.sin(a) * d], w.sp === 'ph', w.sp, false, true)) n++;
+        const o = this.spawnQuantum(true, [z.x + Math.cos(a) * d, z.y + Math.sin(a) * d], w.sp === 'ph', w.sp, false, true);
+        if (o) { n++; if (this.hz.includes(z)) o.hz = true; } // свет источника: в шаг «Поймать у источника», где бы ни пойман (урок 230)
       }
       if (!n) { this.en = Math.min(E_CAP, this.en + PERT_E); this.float(w.x, w.y - this.hr(), `источник не ответил · +${PERT_E} ⚡`, [200, 200, 210], 13); continue; }
       fxFlash(z.x, z.y, z.r * .6, w.sp === 'g' ? CZ_C : HZ_C, .35);
@@ -3282,13 +3310,14 @@ const Particles = {
     for (const z of this.hz) z.t += dt;
     this.hz = this.hz.filter(z => z.t < z.L && Math.hypot(z.x - P.x, z.y - P.y) < this.wr() * 1.6); // уехал далеко — та остыла
     const z0 = this.hz.find(z => this.hzK(z) > .5 && onScreen(...W2S(z.x, z.y), 0));
-    if (z0 && !this.exHud()) this.explain(z0, 'Горячий источник', 'здесь Вселенная горячее.\nЗаведи круг внутрь и кликни:\nвозмущение за 1 ⚡ родит свет.\nКаждое его остужает: остынет,\nи новый вспыхнет рядом');
+    // надпись на источнике висит, пока игрок им не воспользуется (автор 05.12, урок 230; была пауза «Горячий источник»)
+    if (z0 && !this.exHud()) this.pin(z0, `горячий источник: здесь Вселенная горячее.\nЗаведи круг внутрь и ${isTouch() ? 'нажми ◉' : 'кликни'}: возмущение за ${PERT_E} ⚡ родит свет`, () => !this.learn.pert && this.hz.includes(z0), HZ_C);
     // шаг «Поймать у источника» стоит HZ_HELP с (29.11: «увёл экран и не вижу источники»): источник в кадре — снова
     // надпись на нём «заведи круг в пятно» (каждые HZ_HELP с, пока не пойдёт); за кадром — большие стрелки к нему (drawArrows)
     if (this.hzTask()) {
       this.hzIdle += dt;
       const z1 = this.hzIdle > HZ_HELP && this.hzAt(P.x, P.y) < .15 && this.hz.find(z => this.hzK(z) > .5 && onScreen(...W2S(z.x, z.y), 0));
-      if (z1 && this.caption(z1, `заведи круг в оранжевое пятно и ${isTouch() ? 'нажми ◉' : 'кликни'}:\nродится свет. Свет снаружи не в счёт`)) this.hzIdle = 0;
+      if (z1 && this.caption(z1, `заведи круг в оранжевое пятно и ${isTouch() ? 'нажми ◉' : 'кликни'}:\nродится свет. Лови его и за пятном`)) this.hzIdle = 0;
       // источника в кадре нет — надпись у компаса (урок 227: надпись, не кадр)
       if (this.hzIdle > HZ_HELP && this.hzCompassAt()
         && this.caption({ x: 0, y: 0, scr: () => { const a = this.hzCompassAt() || [G.W / 2, G.H / 2]; return [a[0], a[1], 30]; } }, 'веди круг по стрелке:\nтам горячий источник, лови свет внутри')) this.hzIdle = 0;
@@ -3298,7 +3327,7 @@ const Particles = {
     for (const z of this.hz) {
       if (!emit || Math.hypot(z.x - P.x, z.y - P.y) > this.wr()) continue;
       z.em = (z.em || 0) + dt * HZ_RATE * this.hzK(z) * (this.ep > 0 ? 1 : HZ_EP0); // в эпоху 1 — слабее (областей и так вдвое больше со «Светом» II) «Свет»
-      for (; z.em >= 1; z.em--) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * z.r * .8; this.spawnQuantum(true, [z.x + Math.cos(a) * d, z.y + Math.sin(a) * d], true, 'ph'); }
+      for (; z.em >= 1; z.em--) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * z.r * .8, o = this.spawnQuantum(true, [z.x + Math.cos(a) * d, z.y + Math.sin(a) * d], true, 'ph'); if (o) o.hz = true; } // рождён в источнике (урок 230)
     }
     if (!this.ep && this.rs.ph < 2) return; // в эпохе 1 источников нет до «Света II»: их зажигает закон, и это понятие вводится отдельно
     if (this.hz.length >= this.hzN() || (this.hzCd -= dt * (this.hz.length ? 1 : 3)) > 0) return; // ни одной — новая вспыхивает скорее: свет рождается в них
@@ -3906,7 +3935,9 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         // пятно — на кнопке (sel: Spot.at ставит его на правую часть «Сформировать закон · N ✦», кнопка не гаснет с лавкой;
         // кнопка ушла — кадр ждёт, а не уезжает в угол). Клавиши под стоп-кадром не работают — в тексте «нажми» (урок 127)
         // что такое закон и этот закон — один кадр (урок 227, было два)
-        this.explain({ x: 0, y: 0, r: 0, sel: '#shop button[data-k="ph"]' }, 'Закон «Свет»', 'раньше ты всё делал руками: раскачал поле и получил свет.\nЗакон учит этому Вселенную: дальше она делает то же сама,\nвсегда и без тебя, а тебе приносит знания ✦.\nЭто твой первый закон. Нажми кнопку: отдашь ✦,\nи свет станет рождаться сам по всей Вселенной', () => !this.rs.ph);
+        // надпись у кнопки висит, пока закон не сформирован: «закон свет тоже не делаем паузой… пусть подсказка висит пока
+        // игрок не купит свет» (автор 05.12, урок 230)
+        this.pin(this.elAt('#shop button[data-k="ph"]'), 'закон «Свет»: Вселенная научится рождать свет сама,\nвсегда и без тебя, и будет приносить знания ✦.\nНажми кнопку: отдашь ✦ за закон', () => this.ep === 0 && !this.rs.ph);
       }
     }
     if (this.ep === 0 && this.joinOk && !this.pairs && !this.learn.smash && this.chap >= 5 && !Spot.had('Удар: 1, 2, 3, 4')) { // соединение: показать на паре фотонов рядом; в школе это жест «Удар» (урок 227)
@@ -4283,9 +4314,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       // только неочевидное: ⚡ — у детектора. Счётчик ✦, кодекс и лестница подписаны сами (было 7 пузырей подряд, ~30 с — ревью)
       // новое понятие — стоп-кадр на самой шкале (урок 110; было — пузырь подсказки, его не замечали)
       // тихо: после первого пойманного фотона и когда ничему не мешает (ни ленты, ни другого стоп-кадра, ни паузы после успеха)
-      if (this.enOn() && this.learn.absorb && !Known.has('spot:Энергия ⚡') && !Spot.on && !Spot.q.length && !Cine.on && !Beat.busy)
-        Spot.show({ x: 0, y: 0, scr: () => { const [sx, sy] = W2S(P.x, P.y), r = this.hr() * cam.z; return [sx, sy + r + 14, 30]; } },
-          'Энергия ⚡', `шкала под кругом: энергия детектора, ${E_CAP} делений.\nСнимок и удар берут ⚡,\nпойманный свет её пополняет`);
+      // надпись, не пауза: «энергия шкала под кругом — это не должно быть паузой, пусть повисит» (автор 05.12, урок 230)
+      if (this.enOn() && this.learn.absorb && !Known.has('spot:Энергия ⚡') && !Spot.on && !Cine.on && !Beat.busy)
+        this.caption({ x: 0, y: 0, scr: () => { const [sx, sy] = W2S(P.x, P.y), r = this.hr() * cam.z; return [sx, sy + r + 14, 30]; } },
+          `энергия ⚡: шкала под кругом, ${E_CAP} делений.\nСнимок и удар берут ⚡,\nпойманный свет её пополняет`, CAP_C, 'energy', CAP_LONG);
     }
     if (byId('shop').style.display === 'flex') Hint.once('shop', 'лавка: знания ✦ на законы Вселенной', () => hintAtEl('shop', -1));
     if (this.pairs > 0) Hint.once('gauge', 'Остывание: окна для тяжёлых частиц закрываются', () => [146, 56 + this.leftTop() + 12, 1]);
@@ -4856,7 +4888,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // надписи без паузы: над целью (у верха экрана и под карточкой задания — под ней), строки по центру, тёмная подложка, чтобы читалось на любом фоне
   drawCaptions() {
     for (const q of this.capts) {
-      const o = q.o, p = o.scr ? o.scr() : [...W2S(o.x, o.y), (o.r || this.hr()) * cam.z], a = clamp(Math.min(q.t * 5, (CAP_T - q.t) * 1.5), 0, 1);
+      const o = q.o, p = o.scr ? o.scr() : [...W2S(o.x, o.y), (o.r || this.hr()) * cam.z], a = clamp(Math.min(q.t * 5, ((q.L ?? CAP_T) - q.t) * 1.5), 0, 1);
       ctx.font = `700 ${CAP_PX}px system-ui,sans-serif`;
       // узкий экран: длинная строка переносится по словам
       const mw = Math.min(560, G.W - 70), L = /** @type {string[]} */ ([]);
@@ -5002,7 +5034,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     this.drawCapTag(f, sx, sy - Rg - 44);
     // рогатка взведена: стрелка — куда полетят кванты, если отпустить сейчас
     const pv = Math.hypot(P.vx, P.vy);
-    if (pv > THROW_V * .6) {
+    if (THROW && pv > THROW_V * .6) {
       const on = pv > THROW_V, an = Math.atan2(P.vy, P.vx), c = Math.cos(an), s = Math.sin(an), r0 = Rg + 10, L = on ? 46 : 24;
       ctx.setLineDash(on ? [] : [4, 4]);
       line(sx + c * r0, sy + s * r0, sx + c * (r0 + L), sy + s * (r0 + L), GOLD, on ? .95 : .4, on ? 3 : 2);
@@ -5181,7 +5213,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       [t, g] = this.p.some(o => !o.dead && !this.isQ(o) && this.grabbable(o) && onScreen(...W2S(o.x, o.y), 0)) ? ['зажать возле частицы: с массой её можно удержать', 'hold'] : ['вещества нет: нужна пара из столкновения квантов', 'holdrel'];
     else if (this.focus && this.focus.cap.length === 2 && this.learn.smash && !this.learn.drop && this.focus.t > 4)
       [t, g] = [isTouch() ? 'провести палец с ◉ на ✕: разжать без удара' : 'правая кнопка или X: разжать без удара', ''];
-    else if (this.focus && this.focus.cap.length && this.learn.smash && !this.learn.throw && this.epT > 6) [t, g] = this.thrownReady() ? ['отпустить на ходу: два удара за один заряд', 'release'] : ['разогнаться с квантами', 'move'];
+    else if (THROW && this.focus && this.focus.cap.length && this.learn.smash && !this.learn.throw && this.epT > 6) [t, g] = this.thrownReady() ? ['отпустить на ходу: два удара за один заряд', 'release'] : ['разогнаться с квантами', 'move'];
     else if (!this.learn.hold && this.ep === 0 && this.fieldOn()) [t, g] = ['зажать: притянуть кванты', 'holdrel'];
     else if (this.ep === 0 && this.pairs > 0 && !this.rs.coll && this.canBuy()) [t, g] = ['из сделанного вручную можно сформировать закон', 'shop'];
     else if (!this.learn.buy && this.canBuy()) [t, g] = ['хватает знаний ✦ на закон', 'shop'];
