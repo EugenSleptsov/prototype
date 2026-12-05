@@ -89,3 +89,13 @@ test('в тестах по умолчанию серий нет (harness: lore =
   g.ev(`G.started = true; advance()`);
   assert.equal(g.ev('Lore.busy()'), false);
 });
+
+test('«Частицы», что случилось (урок 243): фон кадров — распады по краям и бой вещества с антивеществом, перевес малый', () => {
+  const g = loadGame({ lore: true });
+  assert.equal(g.ev(`LORE_FX[LORE_END.particles[0].t]`), 'decay');
+  assert.equal(g.ev(`LORE_FX[LORE_END.particles[1].t]`), 'battle');
+  const [n, w] = [g.ev('LORE_BAT_N'), g.ev('LORE_BAT_WIN')];
+  assert.ok(n >= 300 && n <= 400, `пар ${n}`); assert.ok(w >= 5 && w <= 20 && w < n / 20, `перевес ${w}`);
+  g.ev(`Lore.show('Частицы', LORE_END.particles.slice(0, 2))`);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Lore.run.fr.map(f => f.fx))')), ['decay', 'battle']);
+});

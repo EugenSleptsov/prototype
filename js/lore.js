@@ -115,7 +115,9 @@ const LORE_END = {
 const LORE_LN = 44, LORE_IN = .9, LORE_CPS = 22, LORE_MIN = 1.3, LORE_MAX = 3.5, LORE_READ = 15, LORE_HOLD = 2.2, LORE_OUT = 1.1, LORE_FADE = .9;
 // фон кадра пролога — по заголовку; кадры итога — по подписи
 /** @type {Record<string, string>} */
-const LORE_FX = { 'До начала': 'void', 'Дрожь': 'quiver', 'Инфляция': 'inflate', 'Разогрев': 'warm', [LK.you]: 'you', [LK.next]: 'next' };
+const LORE_FX = { 'До начала': 'void', 'Дрожь': 'quiver', 'Инфляция': 'inflate', 'Разогрев': 'warm', 'Первая микросекунда': 'decay', 'Вещество победило': 'battle', [LK.you]: 'you', [LK.next]: 'next' };
+// «Частицы», что случилось (автор 05.12, урок 243): распады по краям кадра — тяжёлых LORE_DEC_N; бой — LORE_BAT_N пар, перевес вещества LORE_BAT_WIN
+const LORE_DEC_N = 26, LORE_BAT_N = 360, LORE_BAT_WIN = 10;
 
 /** @typedef {{ k: string, t: string, ln: string[], fx: string, at: number[], all: number, end: number }} LoreShot */
 const Lore = {
@@ -244,6 +246,55 @@ const Lore = {
     } else if (F.fx === 'next') {
       for (let i = 0; i < 140; i++) { const a = rnd() * 6.283, sp = .08 + rnd() * .25, r = ((rnd() + t * sp) % 1) * M * .7; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
         c.globalAlpha = .35 * (r / (M * .7)) * fade; c.strokeStyle = '#8fd0ff'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(a) * r * .08, y - Math.sin(a) * r * .08); c.stroke(); }
+    } else if (F.fx === 'decay') {
+      // распады — по краям кадра, середина под строками чиста (автор 05.12, урок 243): тяжёлая частица дрожит, вспыхивает
+      // вершиной и разлетается на две-три лёгких со следами; цикл у каждой свой
+      const COLS = ['#ffb36b', '#ff7aa8', '#9fe07a', '#c9a0ff', '#7ad7ff'];
+      for (let i = 0; i < LORE_DEC_N; i++) {
+        // все случайные числа частицы — сразу и всегда в одном порядке: ряд пересевается каждый кадр, иначе соседи прыгали бы
+        const side = rnd(), u0 = rnd(), r1 = rnd(), T = 2.2 + 2 * rnd(), ph = rnd() * T, col = COLS[Math.floor(rnd() * COLS.length)], n = 2 + Math.floor(rnd() * 2), a0 = rnd() * 6.283, dr = rnd();
+        // место — в полосе у края: сверху, снизу, слева, справа (середина — под строками)
+        const x = side < .6 ? u0 * W : side < .8 ? W * (.03 + .14 * r1) : W * (.83 + .14 * r1);
+        const y = side < .3 ? H * (.04 + .14 * r1) : side < .6 ? H * (.8 + .16 * r1) : u0 * H;
+        const u = ((t + ph) % T) / T, show = smooth(0, 1.2, t);
+        if (u < .55) { // тяжёлая: растёт и дрожит всё чаще
+          const f = u / .55, q = Math.sin(t * (10 + 30 * f) + i) * f * 2;
+          glow(x + q, y, 16 + 6 * f, col, .35 * show); dot(x + q, y, 4.5, col, .9 * show);
+        } else { // распад: вспышка вершины и осколки со следами
+          const k = (u - .55) / .45, d = k * (40 + 30 * dr), al = (1 - k) * show;
+          if (k < .25) glow(x, y, 22 * (1 - k), '#ffffff', .7 * (1 - k / .25) * show);
+          dot(x, y, 2, '#ffd27a', al); // вершина
+          for (let j = 0; j < n; j++) {
+            const b = a0 + j * 6.283 / n + .3 * Math.sin(i + j), ex = x + Math.cos(b) * d, ey = y + Math.sin(b) * d;
+            c.globalAlpha = .45 * al * fade; c.strokeStyle = col; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+            dot(ex, ey, 2.4, j ? '#dfe8ff' : col, al);
+          }
+        }
+      }
+      for (let i = 0; i < 70; i++) dot(rnd() * W, rnd() * H, .6 + rnd(), '#c8d2f0', .08 + .2 * rnd());
+    } else if (F.fx === 'battle') {
+      // бой вещества с антивеществом (автор 05.12, урок 243): LORE_BAT_N пар сходятся и гаснут вспышками, у вещества перевес
+      // LORE_BAT_WIN — они и остаются, золотом; счёт внизу
+      const N = LORE_BAT_N, Wn = LORE_BAT_WIN, end = Math.max(3, F.end * .75);
+      const q = (/** @type {number} */ x, /** @type {number} */ y) => Math.abs(x - cx) < W * .34 && Math.abs(y - H * .42) < H * .17 ? .3 : 1; // под строками тише
+      let m = Wn, an = 0;
+      for (let i = 0; i < N; i++) {
+        const mx = rnd() * W, my = rnd() * H, ax = rnd() * W, ay = rnd() * H, ti = .8 + (end - .8) * Math.pow(rnd(), .75);
+        const ex = (mx + ax) / 2, ey = (my + ay) / 2;
+        if (t < ti) {
+          m++; an++;
+          const k = smooth(0, ti, t) * .85;
+          const px = mx + (ex - mx) * k, py = my + (ey - my) * k, qx = ax + (ex - ax) * k, qy = ay + (ey - ay) * k;
+          dot(px, py, 2, '#ffd27a', .55 * q(px, py));
+          c.globalAlpha = .55 * q(qx, qy) * fade; c.strokeStyle = '#8fd0ff'; c.lineWidth = 1.2; c.beginPath(); c.arc(qx, qy, 2.4, 0, 6.283); c.stroke();
+        } else if (t < ti + .5) glow(ex, ey, 10 + 14 * (t - ti), '#ffffff', .6 * q(ex, ey) * (1 - (t - ti) / .5)); // аннигиляция — вспышка
+      }
+      for (let i = 0; i < Wn; i++) { // перевес: им пары не досталось
+        const x = W * (.2 + .6 * rnd()), y = H * (.72 + .14 * rnd()), win = smooth(end * .7, end + .8, t);
+        glow(x, y, 8 + 14 * win, '#ffd27a', .25 + .5 * win); dot(x, y, 2.4 + 1.2 * win, '#ffe3a0', .7 + .3 * win);
+      }
+      c.globalAlpha = .85 * fade; c.fillStyle = '#c8d2f0'; c.font = '600 14px system-ui,sans-serif'; c.textAlign = 'center';
+      c.fillText(`вещество ${m}   ·   антивещество ${an}`, cx, H - Math.max(28, H * .06));
     } else if (F.fx !== 'void') for (let i = 0; i < 120; i++) dot((rnd() * W + t * (4 + rnd() * 8)) % W, rnd() * H, .6 + rnd(), '#c8d2f0', .1 + .3 * rnd()); // drift — медленные звёзды
     c.globalAlpha = 1;
   },
