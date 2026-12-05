@@ -510,6 +510,8 @@ const Cine = {
     if (!it) { this.on = false; el.classList.remove('show'); setTimeout(() => { if (!this.on) el.classList.remove('on'); }, 400); return; }
     this.on = true; this.free = it.free; this.t = 0; this.dur = it.dur; this.slow = it.slow; this.of = it.of;
     this.k = ((/class="cn">(.*?)<\/div>/.exec(it.html) || /class="ck">(.*?)<\/div>/.exec(it.html) || ['', ''])[1]).replace(/<[^>]*>/g, '').trim().slice(0, 60);
+    const was = el.classList.contains('show'), chap = it.html.includes('class="chn"'); // экран главы проявляется по строкам (урок 241)
+    el.classList.toggle('chap', chap);
     el.classList.toggle('free', it.free); const exam = it.html.includes('class="exam"'), exd = it.html.includes('class="exam exd"'); el.classList.toggle('exam', exam || exd); // exd — итог проверки, без кнопки старта (урок 193)
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
@@ -517,7 +519,8 @@ const Cine = {
       (it.free ? '' : '<button class="cx" aria-label="Закрыть" title="Закрыть">✕</button>') + // пауза закрывается только крестиком (автор 01.12: иначе пропускают не читая)
       (exam ? '<button class="cx go">Принять вызов</button>' : ''); // проверка — ещё и явная кнопка старта (урок 111)
     document.getElementById('card').style.opacity = 0; cardT = 0; // маленькая сцена под лентой не нужна
-    el.classList.add('on'); void el.offsetWidth; el.classList.add('show');
+    const inn = document.getElementById('cinein'); inn.classList.remove('fresh'); // экран вслед за экраном — не подмена, а новое проявление
+    el.classList.add('on'); void el.offsetWidth; el.classList.add('show'); if (was) inn.classList.add('fresh');
   },
   // кадр стоит, пока идёт пауза; true — игре не двигаться (лента free — не стоит)
   /** @param {number} dt */

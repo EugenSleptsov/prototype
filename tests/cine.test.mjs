@@ -116,3 +116,16 @@ test('пауза и стоп-кадр закрываются только кно
   down([xb[0], xb[1]]);
   assert.equal(g.ev('Spot.on'), false, '✕ закрыл стоп-кадр');
 });
+
+test('экран главы проявляется по строкам; экран вслед за экраном — заново, не подменой (урок 241)', () => {
+  const g = lit({});
+  g.ev(`Cine.clear(); document.getElementById('cine').classList.remove('show')`);
+  g.ev(`Cine.show('<div class="ck">Тест</div>', 6)`);
+  const cls = () => g.ev(`(document.getElementById('cine').classList.contains('chap') ? 'chap ' : '') + (document.getElementById('cinein').classList.contains('fresh') ? 'fresh' : '')`);
+  assert.doesNotMatch(cls(), /chap/, 'обычная пауза — не экран главы');
+  assert.doesNotMatch(cls(), /fresh/, 'первый экран проявляется своим путём');
+  g.ev(`chapCine(2, 4, '', { n: 'Закон', line: 'строка' }, null, 'Вода'); Cine.t = 1; Cine.done()`);
+  assert.match(cls(), /chap/, 'экран главы — класс chap');
+  assert.match(cls(), /fresh/, 'вслед за другим экраном — проявление заново');
+  assert.match(html(g), /Глава 2 из 4/);
+});
