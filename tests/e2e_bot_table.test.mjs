@@ -46,6 +46,8 @@ else {
       assert.equal(x.next, 'organics', `зерно ${x.seed}: после «Молекул» — «Органика»`);
       assert.ok(x.L.cine >= 4, `зерно ${x.seed}: ленты всех четырёх глав встали (${x.L.cine})`);
       assert.ok(x.r.laws.length >= 2 && /NH₂CH₂COOH/.test(x.r.found), `зерно ${x.seed}: законы и венец`);
+      assert.ok(x.r.found.split(' ').length >= 12 && /CO₂/.test(x.r.found) && /HCN/.test(x.r.found), `зерно ${x.seed}: каталог 12, CO₂ и HCN (урок 240)`);
+      assert.ok(x.L.exams >= 1 && x.r.shop > 0, `зерно ${x.seed}: вызов «Мастерская» сыгран, счёт ${x.r.shop}`);
     }
   });
 }

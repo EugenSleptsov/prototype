@@ -215,3 +215,58 @@ test('стол прямо над лавкой: ниже середины, низ
   assert.ok(r.place - r.bot <= 60 && r.place - r.bot >= 0, `низ стола у места лавки: ${r.bot} и ${r.place}`);
   assert.equal(r.y1, r.y0, 'лавка появилась — стол не прыгнул');
 });
+
+test('урок 240: шаги CO₂, HCN, «Каталог: 12 открытий»; вызов «Мастерская» — глава 4.5, перед ним «Задание выполнено»', () => {
+  const g = table();
+  const st = JSON.parse(g.ev(`JSON.stringify(Table.steps0().map(s => [s.t, s.ch, !!s.wait]))`));
+  const at = t => st.find(s => s[0].startsWith(t));
+  assert.equal(at('Собрать углекислый газ')[1], 3);
+  assert.equal(at('Собрать циановодород')[1], 4);
+  assert.equal(at('Каталог: 12')[1], 4);
+  assert.deepEqual(at('Мастерская'), ['Мастерская: разные молекулы за 60 с', 4.5, true], 'вызов — последний шаг, глава 4.5');
+  assert.equal(st[st.length - 1][0].startsWith('Мастерская'), true);
+  assert.equal(g.ev(`TB_CH[4.5].exam + ' ' + EXAM_U['m.shop'] + ' ' + Table.examCh(4.5) + ' ' + Table.examCh(4)`), 'm.shop очков true false');
+  // всё до вызова сделано, экран ещё не показан — шаг «Задание выполнено» без слова о вызове
+  g.ev(`(() => { const S = Table; S.chap = 4; for (const f of COMP.map(x => x.f).slice(0, 16)) if (!S.found.includes(f)) S.found.push(f);
+    Object.assign(S.st, { bonds: 9, frag: 1, dbl: 1, tri: 1, mined: 1, took: 1, soup: 10 }); S.laws.set('a', {}); S.laws.set('b', {}); S.res.add('a'); S.res.add('b');
+    for (const f of ['CO₂', 'HCN', 'HCONH₂', CROWN]) if (!S.found.includes(f)) S.found.push(f);
+    for (const f of [PHOS, PHOS, SULF]) S.soupList.push({ f }); })()`);
+  const cur = JSON.parse(g.ev(`JSON.stringify(Table.steps().find(s => !s.d) || null)`));
+  assert.deepEqual([cur.t, cur.ch], ['Задание выполнено', 4.5]);
+});
+
+test('вызов «Мастерская»: разная молекула рукой — очко за тяжёлый атом, та же второй раз не в счёт; конец — рекорд и ✦', () => {
+  const g = table();
+  g.ev(`(() => { const S = Table; S.chap = 4.5; S.exRun = { k: 'shop', ch: 4.5, t: 0, s: 0, n: 0, c: 0, best: 0, at: -99, cd: 0, m: 0 }; S.exSpec().start(S.exRun); })()`);
+  g.ev(`J('H', 'H', 'O', 'O'); J('H', 'H', '·OH', 'O')`); // вода: O — 1 очко
+  assert.equal(g.ev('Table.exRun.s + "/" + Table.exRun.n'), '1/1');
+  g.ev(`J('H', 'H', 'O', 'O'); J('H', 'H', '·OH', 'O')`); // вода ещё раз — не в счёт
+  assert.equal(g.ev('Table.exRun.s + "/" + Table.exRun.n'), '1/1', 'та же молекула второй раз — не в счёт');
+  g.ev(`J('H', 'H', 'C', 'C'); J('H', 'H', '·CH', 'C'); J('H', 'H', '·CH₂', 'C'); J('O', 'O', 'H', 'H'); J('·CH₃', 'C', '·OH', 'O')`); // метанол: C и O — 2 очка
+  assert.equal(g.ev('Table.exRun.s + "/" + Table.exRun.n'), '3/2');
+  assert.equal(g.ev('Table.exMade.has("CH₃OH")'), true);
+  const kn = g.ev('Table.kn');
+  g.ev('Exam.end(Table, Table.exSpec())');
+  assert.equal(g.ev('Table.exRes.shop'), 3);
+  assert.equal(g.ev('Table.kn') - kn, 3, 'очки вызова — ✦');
+});
+
+test('каталог: с главы 4 после стоп-кадра; широкий — столбец, тесно — значок «каталог N/23», клик раскрывает и закрывает', () => {
+  const g = table();
+  assert.equal(g.ev('Table.catGeo()'), null, 'до главы 4 каталога нет');
+  g.ev(`Table.chap = 4; Known.add('spot:Каталог')`);
+  g.ev(`G.W = 1280; G.H = 800`);
+  const wide = JSON.parse(g.ev('JSON.stringify(Table.catGeo())'));
+  assert.equal(wide.narrow, false, 'на 1280 × 800 — столбец');
+  const gg = JSON.parse(g.ev('JSON.stringify(Table.geo())'));
+  assert.ok(wide.x > Math.max(gg.pot[0] + gg.pot[2], gg.law[0] + gg.law[2]), 'столбец правее котла и «Закона»');
+  assert.equal(g.ev(`Table.catAt(${wide.x + 15}, ${wide.y + 26 + wide.rh / 2})`), 0, 'первая клетка — H₂');
+  g.ev(`G.W = 800; G.H = 600`);
+  assert.equal(g.ev('Table.catTight()'), true, 'на 800 × 600 столбцу нет места — значок');
+  const C = JSON.parse(g.ev('JSON.stringify(Table.catGeo())'));
+  const [x, y, w, h] = C.chip;
+  g.ev(`mouse.has = true; mouse.x = ${x + w / 2}; mouse.y = ${y + h / 2}; mouse.down = true; mouse.clicked = true`); run(g, 2); g.ev('mouse.down = false'); run(g, 2);
+  assert.equal(g.ev('Table.catOpen'), true, 'клик по значку раскрыл список');
+  g.ev(`mouse.x = 100; mouse.y = 300; mouse.down = true; mouse.clicked = true`); run(g, 2); g.ev('mouse.down = false'); run(g, 2);
+  assert.equal(g.ev('Table.catOpen'), false, 'клик по списку закрыл его');
+});

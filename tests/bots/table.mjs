@@ -6,7 +6,9 @@
 // Что строить — по шагу задания; как — рецептами из атомов (·OH = H + O, H₂O = H + ·OH …). Нужный кусок бот берёт так: стопка на
 // столе → сваренное законом в облаке (тот же ключ строения) → свободный атом облака → собрать по рецепту (сперва части). Атома
 // нигде нет — ждёт (учёт wait). Законы: «Приток O», «Синтез ·OH», «Приток N», «Приток C» — когда шаг их ждёт или ✦ хватает;
-// нужны ✦ — забирает сваренное. Шаг новой главы — только после её ленты. Конец — кнопка «Дальше» в лавке (S.buy, как клик по кнопке).
+// нужны ✦ — забирает сваренное. Шаг новой главы — только после её ленты. Каталог — CH₄, NH₃, H₂O₂… пока не 12 открытий. Вызов
+// «Мастерская» — собирает разное заново (build: последний жест, даже если такое лежит), сперва CO₂, HCN, H₂O₂.
+// Конец — кнопка «Дальше» в лавке (S.buy, как клик по кнопке).
 // Правила игры ради бота не менять; состояние уровня бот не подкручивает.
 //
 // Возврат: { ok, why, secs, chapters: [{ ch, secs }], acts: { drag, bond, cloud, pot, law }, waitS, laws, soup, found, kn }.
@@ -38,10 +40,17 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   jn('COOH', 'OH', 'O', 'CdO', 'C'); jn('CH2N', 'NH2', 'N', 'CH2', 'C'); jn('GLY', 'CH2N', 'C', 'COOH', 'C');
   jn('PO', 'P', 'P', 'O', 'O'); up('PdO', 'PO', 'P', 'O'); jn('PO2', 'O', 'O', 'PdO', 'P'); up('PO2d', 'PO2', 'P', 'O'); jn('HPO3', 'OH', 'O', 'PO2d', 'P');
   jn('SH', 'H', 'H', 'S', 'S'); jn('H2S', 'H', 'H', 'SH', 'S');
+  jn('OCO', 'CdO', 'C', 'O', 'O'); up('CO2', 'OCO', 'C', 'O'); // O=C=O (урок 240)
+  jn('CN', 'C', 'C', 'N', 'N'); up('CdN', 'CN', 'C', 'N'); up('CtN', 'CdN', 'C', 'N'); jn('HCN', 'H', 'H', 'CtN', 'C'); // H–C≡N
+  jn('CH4', 'H', 'H', 'CH3', 'C'); jn('NH3', 'H', 'H', 'NH2', 'N'); jn('H2O2', 'OH', 'O', 'OH', 'O'); jn('H2CO', 'H', 'H', 'CHO', 'C'); jn('C2H6', 'CH3', 'C', 'CH3', 'C');
+  const fOf = nm => { const c = tbIdent(R[nm].p); return c ? c.f : ''; };
+  // каталог: что собрать ради открытий; вызов «Мастерская»: разное, сперва тяжёлое и короткое
+  const CAT = ['CH4', 'NH3', 'H2O2', 'H2CO', 'C2H6', 'CO2', 'HCN'], SHOP = ['CO2', 'HCN', 'H2O2', 'O2', 'N2', 'MeOH', 'C2H6', 'H2CO', 'FA', 'W', 'CH4', 'NH3', 'GLY'];
   // ---- что где ----
   const slot = nm => S.slots.findIndex(s => s && s.p.k === R[nm].p.k);
   const cnt = nm => { const s = slot(nm); return s < 0 ? 0 : S.slots[s].n; };
-  const vis = o => { const [x, y] = W2S(o.x, o.y); return o.age > 1.2 && x > 24 && x < G.W - 24 && y > 60 && y < G.H - 40 && S.hitAt(x, y).o === o; };
+  // кусок облака под пальцем: у края экрана тоже (на телефоне облако тесное, атомы жмутся к краям)
+  const vis = o => { const [x, y] = W2S(o.x, o.y); return o.age > 1.2 && x > 10 && x < G.W - 10 && y > 40 && y < G.H - 30 && S.hitAt(x, y).o === o; };
   const inCloud = nm => S.cloud.filter(o => !o.dead && o.p.k === R[nm].p.k && vis(o)).sort((a, b) => (b.law ? 1 : 0) - (a.law ? 1 : 0))[0];
   const ptAt = (s, e) => { const C = S.cardPts(s), p = S.slots[s].p, i = fi(p, e); return C.pts[Math.max(0, i)]; };
   const mid = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
@@ -56,6 +65,10 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const get = (nm, need = 1) => {
     if (cnt(nm) >= need) return null;
     const o = inCloud(nm); if (o) return take(o);
+    return build(nm);
+  };
+  // собрать nm последним жестом, даже если такое уже лежит (вызов считает только сделанное рукой)
+  const build = nm => {
     const r = R[nm]; if (r.atom) return 'wait';
     const [k, a, x, b, y] = r.op;
     if (k === 'u') { const g = get(a); if (g) return g; const s = slot(a), p = S.slots[s].p, C = S.cardPts(s);
@@ -87,7 +100,11 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     if (t === 'Двойная связь') return get('O2');
     if (t === 'Тройная связь') return get('N2');
     if (t === 'Котёл: пять молекул') return pot();
+    if (t === 'Собрать углекислый газ') return get('CO2');
+    if (t === 'Собрать циановодород') return get('HCN');
     if (t === 'Собрать формамид') return get('FA');
+    if (/^Каталог/.test(t)) { for (const nm of CAT) { if (S.found.includes(fOf(nm))) continue; const g = get(nm); if (g && g !== 'wait') return g; } return 'wait'; }
+    if (/^Мастерская/.test(t)) { if (!S.exRun) return 'wait'; for (const nm of SHOP) { if (S.exMade.has(fOf(nm))) continue; const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
     if (t === 'Собрать глицин') return get('GLY');
     if (/^Первичный бульон/.test(t)) {
       if (S.inSoup(PHOS) < M_PHOS) return toPot('HPO3') || get('HPO3');
@@ -113,7 +130,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     chF[S.chap] = (chF[S.chap] || 0) + 1;
   }
   const ok = G.stage !== S && G.stage && G.stage.key === 'organics';
-  return { ok, why: ok ? '' : 'время вышло', secs: Math.round((L0.f - f0) / 60), chapters: Object.keys(chF).map(ch => ({ ch: +ch, secs: Math.round(chF[ch] / 60) })),
+  return { ok, why: ok ? '' : 'время вышло', shop: S.exRes.shop, secs: Math.round((L0.f - f0) / 60), chapters: Object.keys(chF).map(ch => ({ ch: +ch, secs: Math.round(chF[ch] / 60) })),
     acts, waitS: Math.round(waitF / 60), laws, soup: S.soupList.map(x => x.f).join(' '), found: S.found.join(' '), kn: S.bal(), clock: Math.round(S.doneAt ?? S.clock) };
 };
 `;

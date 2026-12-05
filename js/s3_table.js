@@ -9,7 +9,7 @@
    стола отпускаешь в «Закон» — Вселенная сама рождает такие же в облаке (атом — «Приток», остальное — «Синтез»), свободных атомов
    облака не трогает; забирать сваренное — кликом или зажать и тащить на стол. Чего не принёс — под замком: законы его не делают,
    в облаке он редок.
-   Часов нет: конец — глицин и полный котёл. Каталог, каркасы и опознание (COMP, SK, VAL, partOf, ckey, heavy, soupSvg, CHEM),
+   Часов нет: конец — глицин, двенадцать открытий каталога, полный котёл и вызов «Мастерская» (урок 240). Каталог, каркасы и опознание (COMP, SK, VAL, partOf, ckey, heavy, soupSvg, CHEM),
    ценность бульона (M_SV…) — общие с s3_molecules.js (классические скрипты делят глобальные const). */
 
 // стол: мест TB_SLOTS (стопка — одно место); законов работает не больше TB_LAWS; закон рождает своё раз в TB_LAW_T с, пока
@@ -26,15 +26,18 @@ const TB_DRAG = 8, TB_LP = .5;
 // место под лавкой от низа экрана, px: стол встаёт над ним и не прыгает, когда лавка появляется; карточка не шире TB_CW px;
 // место «Закон» высотой TB_LAW_H px — под котлом (на узком экране — рядом с ним)
 const TB_SHOP_H = 100, TB_CW = 112, TB_LAW_H = 84;
-// главы (как у уровней 1–4: похвала, BEAT_T, лента «Глава M из K»), без проверок (ответ автора 05.12)
-const TB_CHN = 4;
-/** @type {Record<number, { n: string, line: string }>} */
+// главы (как у уровней 1–4: похвала, BEAT_T, лента «Глава M из K»); в конце «Венца» — вызов «Мастерская» (автор 05.12, урок 240):
+// TB_EX_T с собирай разные молекулы, очко за тяжёлый атом; каталог: TB_FIND открытий из 22 — шаг «Венца»
+const TB_CHN = 4, TB_EX_T = 60, TB_FIND = 12;
+/** @type {Record<number, { n: string, line: string, k?: string, exam?: string }>} */
 const TB_CH = {
   1: { n: 'Стол', line: 'Твои атомы на столе.\nЗажми атом и отпусти на другом.\nОни сцепятся.' },
   2: { n: 'Закон', line: 'Научи Вселенную своему.\nОтпусти карточку в «Закон».\nТакие будут рождаться в облаке сами.' },
   3: { n: 'Связи', line: 'Кликни связь: она станет двойной.\nЕщё раз: тройной.\nГотовое отпускай в котёл.' },
-  4: { n: 'Венец', line: 'Венец облака: глицин.\nК нему ведёт формамид.\nКотёл ждёт десять молекул.' },
+  4: { n: 'Венец', line: 'Венец облака: глицин.\nК нему ведут HCN и формамид.\nКотёл ждёт десять молекул.' },
+  4.5: { n: 'Мастерская', line: `${TB_EX_T} секунд. Собирай разные молекулы.\nКаждая: очко за тяжёлый атом в ней.\nОдна и та же второй раз не в счёт.`, k: 'shop', exam: 'm.shop' },
 };
+Object.assign(EXAM_U, { 'm.shop': 'очков' }); // единица рекорда на экране «Вызов»
 // испытание ★: ценность котла
 const TB_STAR_V = 1600;
 
@@ -137,7 +140,7 @@ const Table = {
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, kn: 0, spent: 0, uni: [], uniOff: new Set(), res: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
-      floats: [], said: false, tk: {}, cloud: [], flyers: [], laws: new Map(), press: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [], lawT: {}, hT: 0, dripT: TB_DRIP * .6, rareT: TB_RARE * .5,
+      floats: [], said: false, tk: {}, cloud: [], flyers: [], laws: new Map(), press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exMade: new Set(), catOpen: false, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [], lawT: {}, hT: 0, dripT: TB_DRIP * .6, rareT: TB_RARE * .5,
       st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, soup: 0, soupV: 0, soupStar: 0, crownStar: 0, thrown: 0 } });
     this.slots = /** @type {({ p: TbPiece, n: number, ns: number } | null)[]} */ (Array(TB_SLOTS).fill(null));
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
@@ -243,6 +246,11 @@ const Table = {
     const cp = tbIdent(p);
     if (!cp) { if (tbHeavyN(p)) this.spot(o, 'Не из каталога', 'такой молекулы нет в кодексе.\nВ котёл она пойдёт за полцены.'); return; }
     this.st.hand++; Codex.note('m:' + cp.f);
+    const R = this.exRun; // вызов «Мастерская»: разная молекула рукой — очко за тяжёлый атом (одна и та же — не в счёт)
+    if (R && R.k === 'shop') {
+      if (this.exMade.has(cp.f)) this.float(o.x, o.y - 6, `${cp.f}: уже в счёте`, [200, 210, 225], 13);
+      else { const m = Math.max(1, tbHeavyN(p)); this.exMade.add(cp.f); R.n++; R.s += m; this.float(o.x, o.y - 6, `+${m} · ${cp.f}`, GOLD, 15 + m); fxRing(o.x, o.y, 5, GOLD, 30, .6); Sfx.play('star'); }
+    }
     if (this.found.includes(cp.f)) { this.float(o.x, o.y, `${cp.f} · ${cp.n}`, [140, 235, 170], 13); return; }
     this.found.push(cp.f); this.kn += 15; Sfx.play('fresh');
     this.float(o.x, o.y, `НОВОЕ: ${cp.f} · ${cp.n} +15 ✦`, [255, 215, 110], 16); fxRing(o.x, o.y, 6, GOLD, 40, .9);
@@ -308,6 +316,7 @@ const Table = {
   keepOut() {
     const g = this.geo(), R = [[g.x - 12, g.y - 26, g.w + 24, g.h + 50], [g.pot[0] - 10, g.pot[1] - 10, g.pot[2] + 20, g.pot[3] + 20], [g.law[0] - 10, g.law[1] - 10, g.law[2] + 20, g.law[3] + 20]];
     const tr = /** @type {number[] | undefined} */ (G.taskRect); if (tr) R.push([tr[0] - 8, tr[1] - 8, tr[2] + 16, tr[3] + 16]);
+    const C = this.catGeo(); if (C && !C.narrow) R.push([C.x - 8, C.y - 8, C.w + 16, C.h + 16]);
     // столбец кнопок сенсора и панель «Законы Вселенной»: под ними кусок не взять
     for (const id of isTouch() ? ['tbar', 'uni'] : ['uni']) { const el = document.getElementById(id), r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null; if (r && r.width) R.push([r.left - 8, r.top - 8, r.width + 16, r.height + 16]); }
     return R;
@@ -425,6 +434,27 @@ const Table = {
     const law = narrow ? [x + pw + 8, y + h + 34, w - pw - 8, potH] : [x + w + 18, y + potH + 10, colW, TB_LAW_H];
     return { x, y, w, h, cw, ch, gap, cols, pot, law, narrow };
   },
+  // каталог (урок 240): 22 молекулы, несобранные — серым силуэтом с составом. Широкий экран — столбец над «Законами Вселенной»;
+  // узкий — значок «каталог N/22» в шапке стола, клик раскрывает список поверх стола
+  // столбцу нет места правее котла и «Закона» — значок, как на узком
+  catTight() { const g = this.geo(); return g.narrow || G.W - 246 < Math.max(g.pot[0] + g.pot[2], g.law[0] + g.law[2]) + 12; },
+  catOn() { return this.chap >= 4 && (Spot.had('Каталог') || (Spot.on && Spot.txt === 'Каталог')); },
+  /** @returns {{ x: number, y: number, w: number, h: number, cols: number, rh: number, narrow: boolean, chip: number[] } | null} */
+  catGeo() {
+    if (!this.catOn()) return null;
+    const g = this.geo(), chip = [g.x + g.w - 118, g.y - 21, 118, 20];
+    const small = this.catOpen ? { x: g.x - 10, y: g.y - 22, w: g.w + 20, h: g.h + 32, cols: 3, rh: Math.min(22, (g.h + 32 - 52) / 8), narrow: true, chip } : { x: 0, y: 0, w: 0, h: 0, cols: 3, rh: 0, narrow: true, chip };
+    if (this.catTight()) return this.exRun ? null : small; // во время вызова плашка счёта в шапке стола — значок прячется
+    const el = document.getElementById('uni'), r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    const y = 64, bot = (r && r.height ? r.top : G.H - 110) - 12, rh = Math.min(17, (bot - y - 44) / Math.ceil(COMP.length / 2));
+    return rh < 12 ? small : { x: G.W - 246, y, w: 230, h: 44 + rh * Math.ceil(COMP.length / 2), cols: 2, rh, narrow: false, chip };
+  },
+  /** клетка каталога под точкой: индекс в COMP, -1 — мимо @param {number} x @param {number} y */
+  catAt(x, y) {
+    const C = this.catGeo(); if (!C || !C.w) return -1;
+    const cw = (C.w - 20) / C.cols, c = Math.floor((x - C.x - 10) / cw), r = Math.floor((y - C.y - 26) / C.rh), rows = Math.ceil(COMP.length / C.cols), i = c * rows + r;
+    return c >= 0 && c < C.cols && r >= 0 && r < rows && i < COMP.length ? i : -1;
+  },
   /** левый верхний угол места s (экран) @param {number} s */
   cardAt(s) { if (s < 0) return null; const g = this.geo(), c = s % g.cols, r = Math.floor(s / g.cols); return [g.x + c * (g.cw + g.gap), g.y + r * (g.ch + g.gap)]; },
   /** раскладка куска в рамке: масштаб и сдвиг @param {TbPiece} p @param {number} x @param {number} y @param {number} w @param {number} h @param {number} [mx] */
@@ -441,7 +471,8 @@ const Table = {
   // что под точкой экрана: карточка (атом, связь), котёл, кусок облака, пустое место стола, пустота
   /** @param {number} x @param {number} y @param {number} [skip] место, которое сейчас тащат, — его кусок уже в руке */
   hitAt(x, y, skip = -1) {
-    const g = this.geo();
+    const g = this.geo(), CG = this.catGeo();
+    if (CG && CG.narrow && !this.drag) { const [cx, cy, cw, chh] = CG.chip; if (this.catOpen || (x > cx && x < cx + cw && y > cy - 6 && y < cy + chh + 6)) return { k: 'cat' }; }
     for (let s = 0; s < TB_SLOTS; s++) {
       const c = /** @type {number[]} */ (this.cardAt(s)); if (x < c[0] || x > c[0] + g.cw || y < c[1] || y > c[1] + g.ch) continue;
       const S = this.slots[s]; if (!S || (s === skip && S.n < 2)) return { k: 'slot', s };
@@ -490,6 +521,7 @@ const Table = {
   tap(h, x, y) {
     if (h.k === 'card' && h.bi >= 0) this.bondUp(h.s, h.bi, x, y);
     else if (h.k === 'cloud') this.mine(h.o, x, y);
+    else if (h.k === 'cat') { this.catOpen = !this.catOpen; Sfx.play('pop'); }
   },
   /** отпустил перетаскиваемое @param {number} x @param {number} y */
   dropAt(x, y) {
@@ -525,17 +557,36 @@ const Table = {
   },
 
   // ---------- главы и задание ----------
-  chapOf() { const c = this.steps().find(s => !s.d); return c ? c.ch : TB_CHN; },
-  examCh() { return false; },
+  chapOf() { const c = this.steps0().find(s => !s.d); return c ? c.ch : TB_CHN; },
+  /** глава-вызов: перед ней свободная игра и экран «Вызов» (core.js Exam) @param {number} ch */
+  examCh(ch) { return !!TB_CH[ch] && !!TB_CH[ch].exam; },
   tickChapter() {
-    if (this.doneAt !== null || this.banner < .5) return;
-    const ch = this.chapOf(), was = this.chap && ch > this.chap ? `Глава ${this.chap} «${TB_CH[this.chap].n}»` : '';
+    if (this.doneAt !== null || this.exRun || this.banner < .5) return;
+    const ch = this.chapOf(), n0 = Math.floor(this.chap), was = this.chap && Math.floor(ch) > n0 ? `Глава ${n0} «${TB_CH[n0].n}»` : '';
     if (ch > this.chap) chapPraise(this, ch, was);
-    if (!Beat.held('chap', ch > this.chap && !this.drag, this.chap === 0 ? 0 : BEAT_T)) return;
+    if (!Beat.held('chap', ch > this.chap && !this.drag, this.chap === 0 ? 0 : Exam.wait(this, ch))) return;
     this.chap = ch; Known.add('chap:tb' + ch); G.taught.push(learntK('chap:tb' + ch));
-    chapCine(ch, TB_CHN, '', TB_CH[ch], null, was);
+    const C = TB_CH[ch], n = Math.floor(ch);
+    chapCine(n, TB_CHN, C.exam ? ` · ${TB_CH[n].n}` : '', C, C.exam ?? null, was);
   },
-  steps() {
+  // вызов сейчас: его лента показана, его шаг текущий; иначе 0
+  exNow() {
+    const C = TB_CH[this.chap]; if (!C || !C.k || this.exRes[C.k] !== undefined || this.doneAt !== null) return 0;
+    const c = this.steps0().find(s => !s.d); return c && c.ch === this.chap ? this.chap : 0;
+  },
+  /** @param {number} dt */
+  tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = TB_CH[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec() : null); },
+  // «Мастерская»: что считается — разные молекулы рукой (made), остальное (отсчёт, плашка, рекорд, итог) у core.js Exam
+  /** @returns {ExamSpec} */
+  exSpec() {
+    return { k: 'shop', n: 'Мастерская', lb: 'm.shop', T: TB_EX_T, start: () => { this.exMade.clear(); this.catOpen = false; },
+      hud: R => [`разных ${R.n}`, `счёт ${R.s}`], pay: R => R.s, sum: (R, pay) => `разных молекул ${R.n}: счёт ${R.s}, +${pay} ✦` };
+  },
+  // глава сделана, впереди вызов, а его экран ещё не показан: шаг «Задание выполнено» (core.js Exam.free)
+  steps() { return Exam.free(this, this.steps0()); },
+  /** несобранное из каталога, без непринесённого: сначала простое */
+  catLeft() { return COMP.filter(x => !this.found.includes(x.f) && !this.lockedIn(x)).sort((a, b) => Object.values(a.c).reduce((s, v) => s + v, 0) - Object.values(b.c).reduce((s, v) => s + v, 0)); },
+  steps0() {
     const fd = this.found, st = this.st;
     return [
       { t: 'Сцепить два атома', h: 'зажми атом и отпусти на другом', s: 'первая связь', d: st.bonds > 0, ch: 1 },
@@ -546,18 +597,22 @@ const Table = {
       { t: 'Два закона', h: `ещё одну карточку в «Закон». Цена ${this.mCost()} ✦`, p: [Math.min(this.res.size, 2), 2], s: 'два закона', d: this.res.size >= 2, ch: 2 },
       { t: 'Двойная связь', h: 'кликни связь, у концов которой есть точки. Например O–O', s: 'двойная связь', d: st.dbl > 0, ch: 3 },
       { t: 'Тройная связь', h: 'кликни двойную связь ещё раз. Например N=N', s: 'тройная связь', d: st.tri > 0, ch: 3 },
+      { t: 'Собрать углекислый газ', h: 'O=C=O: к углероду два O, обе связи двойные', s: 'углекислый газ CO₂', d: fd.includes('CO₂'), ch: 3 },
       { t: 'Котёл: пять молекул', h: 'зажми готовую молекулу и отпусти в котле', p: [Math.min(st.soup, 5), 5], s: 'полкотла', d: st.soup >= 5, ch: 3 },
+      { t: 'Собрать циановодород', h: 'H–C≡N: к углероду H и N тройной связью', s: 'циановодород HCN', d: fd.includes('HCN'), ch: 4 },
       { t: 'Собрать формамид', h: 'к углероду O двойной связью, ·NH₂ и H', s: 'формамид', d: fd.includes('HCONH₂'), ch: 4 },
       { t: 'Собрать глицин', h: 'NH₂–CH₂–C(=O)–OH. Собери ·NH₂, ·CH₂ и ·COOH, потом сцепи', s: 'венец: глицин', d: fd.includes(CROWN), ch: 4 },
+      { t: `Каталог: ${TB_FIND} открытий`, h: `серые в каталоге ещё не собраны. Например ${this.catLeft().slice(0, 3).map(x => x.f).join(', ') || '…'}`, p: [Math.min(fd.length, TB_FIND), TB_FIND], s: `${TB_FIND} открытий`, d: fd.length >= TB_FIND, ch: 4 },
       { k: 'Первичный бульон', t: `Первичный бульон · ценность ${st.soupV}`, h: `HPO₃: к фосфору два O двойной и ·OH. H₂S: к сере два H`,
         items: [[`любых ${Math.min(st.soup, M_SOUP)}/${M_SOUP}`, st.soup >= M_SOUP], [`${PHOS} ${Math.min(this.inSoup(PHOS), M_PHOS)}/${M_PHOS}`, this.inSoup(PHOS) >= M_PHOS], [`${SULF} ${Math.min(this.inSoup(SULF), M_SULF)}/${M_SULF}`, this.inSoup(SULF) >= M_SULF]],
         p: [Math.min(st.soup, M_SOUP), M_SOUP], s: 'бульон готов', d: st.soup >= M_SOUP && this.inSoup(PHOS) >= M_PHOS && this.inSoup(SULF) >= M_SULF, ch: 4 },
+      { t: `Мастерская: разные молекулы за ${TB_EX_T} с`, h: 'собирай то, что ещё не собрал в вызове. Кирпичики законов помогают', s: `«Мастерская»: счёт ${this.exRes.shop ?? 0}`, d: this.exRes.shop !== undefined, ch: 4.5, wait: true },
     ];
   },
   starPool() {
     return [
       { t: 'глицин из атома твоей звезды', ok: () => this.st.crownStar > 0, can: () => this.starN > 0 },
-      { t: 'десять открытий', ok: () => this.found.length >= 10 },
+      { t: 'шестнадцать открытий', ok: () => this.found.length >= 16 },
       { t: `законов сразу: ${TB_LAWS}`, ok: () => this.lawsOn().length >= TB_LAWS },
       { t: 'этанол и эфир', ok: () => this.found.includes('C₂H₅OH') && this.found.includes('CH₃OCH₃') },
       { t: `ценность котла ${TB_STAR_V}`, ok: () => this.st.soupV >= TB_STAR_V },
@@ -584,6 +639,10 @@ const Table = {
     if (this.chap >= 3) {
       const up = this.slots.findIndex(s => s && s.p.b.some(([i, j, k]) => k < 3 && tbFree(s.p, i) > 0 && tbFree(s.p, j) > 0)), uc = this.cardAt(up);
       if (uc) this.spot(this.wo(uc[0] + g.cw / 2, uc[1] + g.ch / 2 - 8, g.cw / 2), 'Кратная связь', 'кликни связь.\nОна станет двойной. Ещё раз: тройной.');
+    }
+    if (this.chap >= 4) { // каталог — с главы 4, где его шаг (урок 240)
+      const tt = this.catTight(), ca = tt ? this.wo(g.x + g.w - 59, g.y - 11, 50) : this.wo(G.W - 131, 64 + 60, 90);
+      this.spot(ca, 'Каталог', tt ? `все ${COMP.length} молекулы облака.\nКликни значок: откроется список.\nСерые ты ещё не собирал.` : `все ${COMP.length} молекулы облака.\nСерые ты ещё не собирал: виден состав.\nНаведи: узнаешь имя.`);
     }
     if (!Talk.blocked() && !this.drag) this.idle += dt;
   },
@@ -614,7 +673,7 @@ const Table = {
       const got = B ? TB_HEAVY.map(([e]) => e).filter(e => B[e] > 0).map(e => `${e} ×${B[e]}`).join(' · ') : '';
       msg(B ? got ? `Из «Атомов»: ${got}` : 'Из «Атомов» ни C, ни N, ни O. Их принесёт облако' : 'С нуля: стартовый набор', 4);
     }
-    this.tickChapter(); this.input(dt); this.tickLaws(dt); this.teach(dt);
+    this.tickChapter(); this.tickExam(dt); this.input(dt); this.tickLaws(dt); this.teach(dt);
     if (this.doneAt === null) {
       tickStars(this.stars, false, () => { this.kn += 10; this.float(P.x, P.y - 10, '★ +10 ✦', GOLD, 17); });
       if (this.steps().every(s => s.d)) this.finish();
@@ -668,7 +727,7 @@ const Table = {
   // ---------- итоги ----------
   tally() {
     const s = this.st;
-    return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['связей рукой', s.bonds], ['из облака на стол', s.mined], ['законов · сварили', `${this.res.size} · ${s.auto}`],
+    return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['связей рукой', s.bonds], ['из облака на стол', s.mined], ['законов · сварили', `${this.res.size} · ${s.auto}`], ['вызов: мастерская', this.exRes.shop ?? 'нет'],
       [`бульон ${s.soup} / ${M_SOUP}${s.soupStar ? ` · из твоих звёзд ${s.soupStar}` : ''}`, '+' + s.soupV, 'tb']], auto: [s.took, Math.max(1, s.mined + s.bonds)], stars: this.stars,
       ...(this.art ? { svg: soupSvg(this.soupList, true), foot: this.endText(true), rec: this.art.rec } : {}) };
   },
@@ -676,7 +735,7 @@ const Table = {
     this.cheated = true;
     for (const f of ['H₂O', 'CH₄', 'NH₃', 'O₂', 'N₂', 'CH₃OH', 'HCN']) if (!this.found.includes(f)) this.found.push(f);
     Object.assign(this.st, { bonds: Math.max(1, this.st.bonds), frag: 1, mined: 1, took: 1, dbl: 1, tri: 1 }); for (const f of ['H₂O', 'CH₄']) if (!this.res.has(tbComp(f).k)) this.addLaw(tbComp(f));
-    if (this.chap >= 4 || this.st.soup >= 5) { for (const f of ['HCONH₂', CROWN]) if (!this.found.includes(f)) this.found.push(f); for (const f of [PHOS, PHOS, SULF]) if (this.must(f)) this.toSoup(tbComp(f), COMP.find(x => x.f === f), 'hand', false); }
+    if (this.chap >= 4 || this.st.soup >= 5) { for (const f of ['CO₂', 'HCN', 'HCONH₂', CROWN, 'NH₃', 'CH₄', 'H₂', 'H₂O₂', 'C₂H₆', 'H₂CO']) if (!this.found.includes(f)) this.found.push(f); this.exRes.shop ??= 0; this.exRun = null; this.exCh = 0; for (const f of [PHOS, PHOS, SULF]) if (this.must(f)) this.toSoup(tbComp(f), COMP.find(x => x.f === f), 'hand', false); }
     while (this.st.soup < (this.chap >= 4 ? M_SOUP : 5)) this.toSoup(tbComp('H₂O'), COMP.find(x => x.f === 'H₂O'), 'hand', false);
   },
 
@@ -760,6 +819,7 @@ const Table = {
       if (!on.length) labelL('отпусти сюда карточку', lx + 10, ly + 36, 12, [150, 165, 190], .85 * a, 600);
       else on.forEach(([k, L], n) => labelL(`${L.f} ${wait(k)}/${TB_POOL}`, lx + 10 + (n % 2) * (lw / 2 - 4), ly + 34 + Math.floor(n / 2) * (g.narrow ? 14 : 18), g.narrow ? 11 : 12, [170, 215, 255], .9 * a, 700));
     }
+    this.drawCat(a);
     // полёт со стола и на стол
     for (const f of this.flyers) { if (f.t < 0) continue; const k = smooth(0, 1, f.t / .6), x = lerp(f.x0, f.x1, k), y = lerp(f.y0, f.y1, k); this.drawPiece(f.p, this.fit(f.p, x - 16, y - 16, 32, 32, 20), a * (1 - k * .4)); }
     // в руке: кусок над курсором (не закрывает атом, на который отпускаешь), от взятого атома к цели — будущая связь
@@ -774,11 +834,40 @@ const Table = {
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.8 - fl.t, 0, 1), 700); }
     ctx.globalAlpha = 1;
   },
+  // каталог: собранное зелёным, несобранное серым «C₂H₄ ?», непринесённое тускло с замком; наведённое — имя под списком
+  /** @param {number} a */
+  drawCat(a) {
+    const C = this.catGeo(); if (!C) return;
+    const n = this.found.length, head = `каталог ${n}/${COMP.length}`;
+    const chip = () => { // значок узкого экрана: «каталог N/23», раскрытый — «закрыть ✕» поверх списка
+      const [cx, cy, cw, chh] = C.chip;
+      ctx.fillStyle = rgb(this.catOpen ? [40, 60, 90] : [20, 28, 46], .95 * a); ctx.beginPath(); ctx.roundRect(cx, cy, cw, chh, 9); ctx.fill();
+      ctx.strokeStyle = rgb([150, 205, 255], .5 * a); ctx.lineWidth = 1; ctx.stroke();
+      label(this.catOpen ? 'закрыть ✕' : head, cx + cw / 2, cy + chh / 2 + 1, 11, [200, 225, 255], .95 * a, 700);
+    };
+    if (C.narrow && !this.catOpen) { chip(); return; }
+    ctx.fillStyle = rgb([10, 16, 30], (C.narrow ? .96 : .72) * a); ctx.beginPath(); ctx.roundRect(C.x, C.y, C.w, C.h, 12); ctx.fill();
+    ctx.strokeStyle = rgb([150, 205, 255], .25 * a); ctx.lineWidth = 1; ctx.stroke();
+    labelL(head, C.x + 10, C.y + 13, 12, [170, 190, 220], .85 * a, 700);
+    const rows = Math.ceil(COMP.length / C.cols), cw = (C.w - 20) / C.cols, hi = C.narrow ? -1 : this.catAt(mouse.x, mouse.y);
+    COMP.forEach((x, i) => {
+      const cx = C.x + 10 + Math.floor(i / rows) * cw, cy = C.y + 26 + (i % rows) * C.rh + C.rh / 2, got = this.found.includes(x.f), lock = !got && this.lockedIn(x);
+      const t = got ? x.f : lock ? `${x.f} 🔒` : `${x.f} ?`;
+      if (i === hi) { ctx.fillStyle = rgb([255, 255, 255], .08 * a); ctx.fillRect(cx - 4, cy - C.rh / 2, cw - 2, C.rh); }
+      const ex = this.exRun && this.exMade.has(x.f); // в идущем вызове уже засчитано — золотом
+      labelL(ex ? `${x.f} ✓` : t, cx, cy + 1, Math.min(12, C.rh - 3), ex ? GOLD : got ? x.f === CROWN ? GOLD : [150, 235, 175] : lock ? [120, 110, 120] : [150, 160, 180], (got ? .95 : lock ? .5 : .75) * a, got ? 700 : 600);
+    });
+    if (hi >= 0) { const x = COMP[hi], got = this.found.includes(x.f); labelL(got ? `${x.f}: ${x.n}` : this.lockedIn(x) ? `${x.n}: нужен атом, которого ты не принёс` : `${x.n}${x.mb ? x.mb > 2 ? ', есть тройная связь' : ', есть двойная связь' : ''}`, C.x + 10, C.y + C.h - 10, 11, [200, 215, 235], .9 * a, 600); }
+    if (C.narrow) chip();
+  },
   overlay(al) {
     if (!G.started || this.advanced) return;
     const end = this.doneAt !== null;
     hudClock(al, (end ? '✓ ' : '') + fmtClock(this.doneAt ?? this.clock), end ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, this.chap)} ИЗ ${TB_CHN}`, this.steps(), this.stars, 'Первичный бульон готов');
+    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${TB_CHN}`, this.steps(), this.stars, 'Первичный бульон готов');
+    // вызов: время и счёт плашкой над столом (core.js Exam)
+    const EC = TB_CH[this.exRun ? this.exRun.ch : this.exCh];
+    if (!G.prev && EC && EC.k && !Spot.on && !Cine.stop) { const g = this.geo(); Exam.draw(this, Exam.hud(this, this.exSpec()), EC.n, g.x + g.w / 2, g.y, 0, g.y - 16); }
     hudBanner(this.banner, 'УРОВЕНЬ 6 · миллиард лет после Большого взрыва', 'Молекулы', 'стол элементов: сцепляй атомы в молекулы', al, 'атомы → молекулы → первые кирпичики жизни');
     ctx.globalAlpha = 1;
   },
