@@ -1,4 +1,4 @@
-// Кадр-эталон снова решает (REVIEW_NEON_6 §4 п. 11, тема Д; урок 134): «Фронт» и его пары — от refZ(), 
+// Кадр-эталон снова решает (REVIEW_NEON_6 §4 п. 11, тема Д; урок 134): 
 // «Атомы» (счёт «рядом», приток ионов и электронов) — от эталона, torFeed — от refRadius(),
 // «Мир РНК» — камера в луже, стрелки к своим матрицам; #uni — над строками уровня по restH().
 import test from 'node:test';
@@ -13,13 +13,6 @@ const toStage = (key, seed = 3) => {
   g.step(120); g.ev('Cine.clear(); Spot.clear()');
   return g;
 };
-
-test('«Частицы»: край фронта не зависит от зума игрока', () => {
-  const g = loadGame({ seed: 3 }); g.ev(PREP.start);
-  const d = JSON.parse(g.ev(`(() => { const S = G.stage; S.frt.nx = 1; S.frt.ny = 0; const out = [];
-    for (const k of [2.2, 1, .55]) { cam.z = refZ() * k; out.push(+S.frtD().toFixed(3)); } return JSON.stringify(out); })()`));
-  assert.equal(new Set(d).size, 1, JSON.stringify(d));
-});
 
 test('«Атомы»: «сколько не хватает» не зависит от зума', () => {
   const g = toStage('atoms');

@@ -12,35 +12,19 @@ const toStage = (key, seed = 3) => {
   g.step(120); g.ev('Cine.clear(); Spot.clear()');
   return g;
 };
-const front = () => {
+const higgs = () => {
   const g = loadGame({ mol0: true, had0: true, seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
   g.ev(`(() => { ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z'].forEach(k => Codex.see(k)); const S = G.stage;
     S.startEpoch(1); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[1].startT; S.epT = 9; Cine.clear(); Spot.clear(); Beat.clear(); S.chap = 7.5; G.stage.exCh = 7.5; G.stage.exT = 99; })()`);
   g.step(2); g.ev('Cine.clear(); Spot.clear()'); g.step(2); g.ev('Spot.clear()');
-  assert.equal(g.ev('G.stage.frt.st'), 1);
+  assert.equal(g.ev('G.stage.hg.st'), 1);
   return g;
 };
 
-test('«Фронт»: брошенное не бьёт то, у чего нет массы: в счёт идёт только тяжёлое', () => {
-  const g = front();
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; S.p.length = 0; const out = [];
-    for (const k of [2, -2]) { const x = F.ox + F.nx * (F.s + k), y = F.oy + F.ny * (F.s + k), a = S.mk('e', false, x, y, 0, 3), b = S.mk('e', true, x, y, 0, 3); a.born = b.born = 1; S.frtRule(); b.cd = 0;
-      a.flung = 2; a.thrown = true; a.v = 0; const n = F.n; S.update(1 / 60, true); out.push(F.n - n); S.p.length = 0; }
-    return JSON.stringify(out); })()`));
-  assert.deepEqual(r, [0, 1], 'перед линией мимо; за линией — в счёт');
-});
-
-test('«Фронт»: его пары не гаснут сами и «Генерация e» их не сводит', () => {
-  const g = front();
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.p.length = 0; Codex.auto.add('e'); const mk2 = frz => { const a = S.mk('e', false, 6, 6, 0, .2), b = S.mk('e', true, 6.2, 6, Math.PI, .2); for (const o of [a, b]) { o.born = 2; o.cd = 0; o.mine = 0; o.frz = frz; } return [a, b]; };
-    const out = []; for (const frz of [true, false]) { const [a, b] = mk2(frz); S.annihilateMet(); out.push(!!(a.dead || b.dead)); S.p.length = 0; } return JSON.stringify(out); })()`));
-  assert.deepEqual(r, [false, true], 'застуженные ждут игрока, прочие гаснут как прежде');
-});
-
 test('итог финала не проматывает счётчик назад: искры только у новых ✦', () => {
-  const g = front();
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; Fly.of = S; Fly.seen = G.T; Fly.lag = 0; Fly.q = []; F.n = 30; F.t = FR_T; S.endFrt(); return JSON.stringify({ lag: Fly.lag, said: Cine.q.some(c => /Фронт.*\\+30 ✦/s.test(c.html)) || /Фронт.*\\+30 ✦/s.test(document.getElementById('cinein').innerHTML) }); })()`));
+  const g = higgs();
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, H = S.hg; Fly.of = S; Fly.seen = G.T; Fly.lag = 0; Fly.q = []; H.t = HGX_T - 60; S.endHg(); return JSON.stringify({ lag: Fly.lag, said: Cine.q.some(c => /Хиггс.*\\+30 ✦/s.test(c.html)) || /Хиггс.*\\+30 ✦/s.test(document.getElementById('cinein').innerHTML) }); })()`));
   assert.deepEqual(r, { lag: 0, said: true }, 'итог — экраном «Проверка пройдена» (урок 193)');
   const h = toStage('quarks');
   const s = JSON.parse(h.ev(`(() => { const S = G.stage; Fly.of = S; Fly.seen = G.T; Fly.lag = 0; Fly.q = []; S.sr.st = 1; S.sr.n = 20; S.endSr(); return JSON.stringify({ lag: Fly.lag, said: S.floats.some(f => /^Серия: .*\\+20 ✦/.test(f.txt)) }); })()`));

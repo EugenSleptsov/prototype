@@ -39,12 +39,12 @@ test('«Адроны»: «Серия» и «Заказ», пока идут, —
   assert.deepEqual(r, { sr1: true, sr2: false, or1: true, or2: false });
 });
 
-test('«Частицы»: финалы с ключом; «Ливень», «Белое», «Фронт», «Каскад» в бою — wait', () => {
+test('«Частицы»: финалы с ключом; «Ливень», «Белое», «Хиггс», «Каскад» в бою — wait', () => {
   const g = loadGame({ mol0: true, had0: true, seed: 3 });
   g.ev(PREP.start);
   const r = JSON.parse(g.ev(`(() => { const S = G.stage, out = {}; S.school = false;
     S.ep = 0; S.fc.st = 1; S.wh.st = 1; S.wh.t = 1; let L = S.steps(); out.fc = L.find(s => s.k === 'Ливень').wait; out.wh = L.find(s => s.k === 'Белое').wait; out.bar = !!L.find(s => s.k === 'Барьер');
-    S.ep = 1; S.frt.st = 1; S.frt.t = 1; out.frt = S.steps().find(s => s.k === 'Фронт').wait;
+    S.ep = 1; S.hg.st = 1; S.hg.t = 1; out.frt = S.steps().find(s => s.k === 'Хиггс').wait;
     S.ep = 2; S.cs.st = 1; S.cs.t = 1; out.cs = S.steps().find(s => s.k === 'Каскад').wait;
     return JSON.stringify(out); })()`));
   assert.deepEqual(r, { fc: true, wh: true, bar: true, frt: true, cs: true });

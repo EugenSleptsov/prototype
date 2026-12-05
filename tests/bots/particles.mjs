@@ -166,10 +166,16 @@ globalThis.__bot_particles = (maxSec = 3600) => {
   // взять полем частицу и её античастицу (после Хиггса у них масса); z — отпустить в золотой полосе (Z), иначе — подержать и отпустить
   let mT = 0;
   let mMake = false; // пары нет — делаем её ударом в 1 ⚡ (поле держит кванты: удар ведёт collide)
+  // поле Хиггса кругами (урок 244): пара, рождённая вне круга, без массы — бить только в круге; null — детектор уже в глубине круга
+  const inField = () => {
+    if (!S.hgLive()) return null; const z = S.hgNear(); if (!z) return null;
+    const d = D(P, z); if (d < z.r - 1.5) return null;
+    const k = Math.max(0, (z.r - 2) / (d || 1)); return { x: z.x + (P.x - z.x) * k, y: z.y + (P.y - z.y) * k };
+  };
   const matter = (pred, z) => {
     const fo = S.focus;
     if (after > 0 && !fo) { if (mouse.down) up(); return; }
-    if (mMake && (mouse.down || (fo && fo.cap.length && S.isQ(fo.cap[0])))) return collide('ph', 'ph', 1);
+    if (mMake && (mouse.down || (fo && fo.cap.length && S.isQ(fo.cap[0])))) return collide('ph', 'ph', 1, inField());
     mMake = false;
     if (mouse.down && !S.holding && !rel) { up(); return; }
     if (fo && fo.cap.length === 2) {
@@ -181,6 +187,8 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       if (fo.q >= 1 || (fo.dry && S.en < .05) || !bd) { if (cd <= 0) { keyX(); cd = .4; } return; }
       hold(); return;
     }
+    // поле Хиггса кругами (урок 244): вне круга массы нет — сперва вернуться в ближайший круг
+    if (!fo && !mouse.down && S.hgLive() && !S.hgIn(P.x, P.y)) { const z = S.hgNear(); if (z) { aim(z.x, z.y); return; } }
     const M = S.p.filter(o => live(o) && !o.calm && !S.isQ(o) && S.grabbable(o) && pred(o));
     if (fo && mouse.down) {
       mT += dt; if (mT > 4) { if (fo.cap.length) keyX(); else up(); cd = .5; mT = 0; return; }
@@ -189,10 +197,18 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     }
     let best = null, bd = 1e9;
     for (const o of M) { if (o.anti) continue; const m = near(M.filter(x => S.antiPair(o, x)), o); if (!m) continue; const d = D(o, P) + D(o, m) * 1.5; if (d < bd) { bd = d; best = o; } }
-    if (!best) { mMake = true; return collide('ph', 'ph', 1); }
+    if (!best) { mMake = true; return collide('ph', 'ph', 1, inField()); }
     if (z && S.en < 1.2) return catchLight();
     lead(best, .2);
     if (D(best, P) < S.fr() * .5 && cd <= 0) { hold(); mT = 0; }
+  };
+  // вызов «Хиггс» (урок 244): в поле — к ближайшему месту без поля; вне поля — бозон из двух глюонов (нет глюонов — родить ударом)
+  const higgs = () => {
+    const H = S.hg, fo = S.focus;
+    if (!fo && !mouse.down && H.gap && S.hgIn(P.x, P.y)) { aim(H.gap.x, H.gap.y); return; }
+    const ng = S.p.filter(o => o.sp === 'g' && live(o) && !o.calm).length;
+    if (ng < 2 && !(fo && fo.cap.some(o => o.sp === 'g'))) return collide('ph', 'ph', LV_N);
+    collide('g', 'g', LV_N);
   };
   // вершина распада (след): снять
   const vtx = pred => near(S.tracks.filter(tr => tr.parent && !tr.rec && S.t - tr.t < tr.life - .3 && pred(tr)));
@@ -220,7 +236,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       if (/бозон Хиггса|максимальный удар глюонов/.test(t)) return makeAndSnap('H');
       if (/^Удержать вещество/.test(t)) return matter(o => o.sp === 'e', false);
       if (/новая частица Z/.test(t)) { const o = findSp('Z'); if (o && D(o, P) < 6) return snapAt(o); return matter(o => SM[o.sp].kind === 'lepton', true); }
-      if (st.k === 'Фронт') return S.frt.st === 1 ? matter(o => o.frz, false) : catchLight();
+      if (st.k === 'Хиггс') return S.hg.st === 1 ? higgs() : catchLight();
     }
     if (S.ep === 3) return ep4(st);
     if (S.ep === 2) {

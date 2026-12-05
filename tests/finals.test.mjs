@@ -1,6 +1,6 @@
 // Финалы глав «Частиц» (урок 97): глава 1 «Свет» кончается «Ливнем» (лови сколько успеешь за FC_T с, рекорд в браузере),
 // глава 2 «Лептоны» — «Барьером» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него),
-// глава 3 — «Белым» (урок 98), глава 4 «Масса» — «Фронтом», глава 5 «Распады» — «Каскадом» (урок 99)
+// глава 3 — «Белым» (урок 98), глава 4 «Масса» — «Хиггсом» (урок 244), глава 5 «Распады» — «Каскадом» (урок 99)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -229,7 +229,7 @@ test('«Белое»: время вышло — итог, рекорд white, э
   assert.ok(g.ev('G.stage.steps().every(s => s.d)'), 'все шаги эпохи 1 сделаны');
 });
 
-// ---------- эпохи 2–3: «Фронт» и «Каскад» (урок 99) ----------
+// ---------- эпохи 2–3: «Хиггс» (урок 244) и «Каскад» (урок 99) ----------
 // эпоха ep, все шаги до финала сделаны
 const toEp = ep => {
   const g = loadGame({ seed: 3 });
@@ -241,76 +241,68 @@ const toEp = ep => {
   return g;
 };
 const startFin = (g, ch) => { g.ev(`G.stage.chap = ${ch}; G.stage.exCh = ${ch}; G.stage.exT = 99; Cine.clear(); Spot.clear()`); g.step(1); }; // отсчёт проверки прошёл (урок 193)
-// частица и античастица у детектора навстречу друг другу, √s = 2p (p = 45,6 — резонанс Z)
-const smashAt = (g, p) => g.ev(`(() => { const S = G.stage, a = S.mk('e', false, P.x, P.y, 0, ${p}), b = S.mk('e', true, P.x, P.y, Math.PI, ${p});
-  a.born = b.born = 1; const kn = S.kn; S.smash(a, b); return S.kn - kn; })()`);
+// вещество у детектора: в круге поля и вне его (урок 244)
+const mass = g => JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => !o.dead && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && ['quark', 'lepton'].includes(SM[o.sp].kind)).map(o => ({ in: G.stage.hgIn(o.x, o.y), fz: !!o.fzF, calm: !!o.calm, v: G.stage.speed(o), grab: G.stage.grabbable(o), bg: G.stage.isBg(o) })))`));
 
-// всё свободное вещество: по какую сторону линии и что с ним
-const sides = g => JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => !o.dead && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && ['quark', 'lepton'].includes(SM[o.sp].kind)).map(o => ({ h: G.stage.frtAhead(o), frz: !!o.frz, fz: !!o.fzF, calm: !!o.calm, v: G.stage.speed(o) })))`));
-
-test('«Фронт»: шаг после Z; правило на экране «Проверка»; правило сторон — для всего вещества, каждый кадр (урок 163)', () => {
+test('«Хиггс»: шаг после Z; поле — кругами: в круге масса, ярко, взять можно; вне — без массы, тускло, со скоростью света (урок 244)', () => {
   const g = toEp(1);
   assert.equal(cur(g), 'Задание выполнено');
   assert.equal(g.ev('G.stage.chapOf()'), 7.5);
-  assert.equal(g.ev('G.stage.frt.st'), 0, 'лента ещё не прошла');
-  startFin(g, 7.5);
-  assert.equal(g.ev('G.stage.frt.st'), 1);
-  assert.notEqual(g.ev('Spot.on && Spot.txt'), 'Линия фронта', 'правило — на экране «Проверка» (урок 226)');
+  assert.equal(g.ev('G.stage.hg.st'), 0, 'лента ещё не прошла');
+  assert.equal(g.ev('G.stage.hg.z.length'), 1, 'поле проснулось без бозона рукой — круг у детектора');
   assert.doesNotMatch(g.ev('CHAPTERS[7.5].line + CHAPTERS[8.5].line'), /—|справа|внизу/);
-  g.ev('Spot.clear()');
-  // обычное вещество поля — и по ту, и по другую сторону, не от финала
-  g.ev(`(() => { const S = G.stage, F = S.frt; for (const k of [-3, -1.5, 2.5, 4]) for (const an of [false, true]) { const o = S.mk('u', an, F.ox + F.nx * (F.s + k) + F.ny, F.oy + F.ny * (F.s + k) - F.nx, 1, 5); o.born = 1; } })()`);
-  let fr = 0, fz = 0;
-  for (let i = 0; i < 60; i++) {
+  // вещество — и в круге, и вне его
+  g.ev(`(() => { const S = G.stage, c = S.hg.z[0]; for (const k of [-6, -2, 1.5, 7, 9]) for (const an of [false, true]) { const o = S.mk('u', an, c.x + k, c.y + .5, 1, 5); o.born = 1; } })()`);
+  let i1 = 0, o1 = 0;
+  for (let i = 0; i < 40; i++) {
     g.step(10);
-    for (const o of sides(g)) {
-      if (Math.abs(o.h) < .3) continue; // у самой линии — до конца кадра
-      if (o.h > 0) { fz++; assert.ok(o.fz && o.calm && !o.frz && Math.abs(o.v - 1.2) < 1e-6, 'перед линией — без массы, не взять ' + JSON.stringify(o)); }
-      else { fr++; assert.ok(o.frz && !o.calm && o.v < .6, 'за линией — тяжёлое, можно взять ' + JSON.stringify(o)); }
+    for (const o of mass(g)) {
+      if (o.in) { i1++; assert.ok(!o.fz && !o.calm && o.v < 1.2 && o.grab && !o.bg, 'в круге — масса ' + JSON.stringify(o)); }
+      else { o1++; assert.ok(o.fz && o.calm && Math.abs(o.v - 1.2) < 1e-6 && !o.grab && o.bg, 'вне круга — без массы ' + JSON.stringify(o)); }
     }
   }
-  assert.ok(fr > 50 && fz > 50, `видели обе стороны: ${fr}, ${fz}`);
-  assert.match(cur(g), /^Фронт: столкнуть как можно больше пар за 45 с$/);
-  assert.match(hud(g), /^3[45] с · \+0 ✦ · Z ×0$/);
+  assert.ok(i1 > 30 && o1 > 30, `видели оба: ${i1}, ${o1}`);
+  const r0 = g.ev('G.stage.hg.z[0].r'); g.step(600);
+  assert.ok(Math.abs(g.ev('G.stage.hg.z[0].r') - r0 - 10 * g.ev('HG_V')) < 1e-6, 'до вызова круг растёт медленно, HG_V');
+  startFin(g, 7.5);
+  assert.equal(g.ev('G.stage.hg.st'), 1);
+  assert.equal(cur(g), 'Хиггс: заполнить Вселенную полем как можно быстрее');
+  assert.match(hud(g), /^7[45] с · поле \d+ % · бозонов 0$/);
 });
 
-test('«Фронт»: частица вернулась за линию — снова без массы; поле её не берёт и говорит почему', () => {
+test('«Хиггс»: вне поля поле детектора не берёт и говорит почему; бозон рукой там, где поля нет, — новый круг; в поле — не нужен', () => {
   const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; S.p.length = 0; const o = S.mk('e', false, 0, 0, 0, 1); o.born = 1;
-    const at = k => { o.x = F.ox + F.nx * (F.s + k); o.y = F.oy + F.ny * (F.s + k); S.frtRule(); return [!!o.frz, !!o.fzF, !!o.calm]; };
-    const out = [at(-1), at(1), at(-1)]; at(1); P.x = o.x; P.y = o.y; const f = { cap: [], q: 0, E: 0, lv: 0, ang: 0, t: 0 };
-    out.push(S.pickNext(f) === null); S.focus = f; S.tickFocus(1 / 60); out.push(S.floats.some(x => /без массы: не взять/.test(x.txt)), f.cap.length);
-    at(-1); P.x = o.x; P.y = o.y; const q = S.mk('ph', false, P.x, P.y, 0, 1); q.born = 1; o.x += .05; out.push(S.pickNext(f) === o); return JSON.stringify(out); })()`));
-  assert.deepEqual(r, [[true, false, false], [false, true, true], [true, false, false], true, true, 0, true]);
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, c = S.hg.z[0], out = []; S.p.length = 0;
+    P.x = c.x + c.r + 6; P.y = c.y; const o = S.mk('e', false, P.x, P.y, 0, 1); o.born = 1; S.hgRule(); out.push(!!o.fzF);
+    const f = { cap: [], q: 0, E: 0, lv: 0, ang: 0, t: 0 }; out.push(S.pickNext(f) === null); S.focus = f; S.tickFocus(1 / 60);
+    out.push(S.floats.some(x => /без массы: не взять/.test(x.txt))); S.focus = null;
+    const n = S.hg.z.length; S.hgAdd(P.x, P.y); out.push(S.hg.z.length - n, S.hg.n, S.hgIn(P.x, P.y));
+    S.hgAdd(c.x, c.y); out.push(S.hg.z.length - n, S.hg.n, S.floats.some(x => /здесь поле уже есть/.test(x.txt)));
+    return JSON.stringify(out); })()`));
+  assert.deepEqual(r, [true, true, true, 1, 1, true, 1, 2, true]);
 });
 
-test('«Фронт»: линия одна на весь финал, стоит, пока нет удара, удар двигает её вперёд (урок 195) и не выводит из кадра; на телефоне тяжёлое снизу; у пары есть вторая', () => {
-  const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
-  const n0 = g.ev('[G.stage.frt.nx, G.stage.frt.ny].join()'), o0 = g.ev('G.stage.frtOff()');
-  g.step(120); assert.ok(Math.abs(g.ev('G.stage.frtOff()') - o0) < 1e-6, 'без удара стоит');
-  smashAt(g, 3); g.step(1); assert.ok(g.ev('G.stage.frtOff()') > o0 + .5, 'удар на золоте двигает линию: золота больше');
-  for (const [a, b] of [[40, 60], [-80, 5]]) {
-    const r = JSON.parse(g.ev(`(() => { const S = G.stage, F = S.frt; cam.x += F.nx * ${a} - F.ny * ${b}; cam.y += F.ny * ${a} + F.nx * ${b}; S.tickFrt(1 / 60);
-      return JSON.stringify([S.frtOff(), S.frtIn(), S.p.filter(o => o.frM).every(o => o.frM.frM === o)]); })()`));
-    assert.ok(Math.abs(r[0]) <= r[1] + 1e-6, `линия в кадре: ${r[0]} при ${r[1]}`); assert.ok(r[2]);
-  }
-  g.step(60 * 10); assert.equal(g.ev('[G.stage.frt.nx, G.stage.frt.ny].join()'), n0, 'сторона не меняется');
-  assert.equal(g.ev(`(() => { const w = G.W; G.W = 375; G.H = 812; G.stage.frtLine(); const r = Math.round(G.stage.frt.ny); G.W = w; return r; })()`), -1);
-});
-
-test('«Фронт»: аннигиляция пары — 1 ✦, Z — FR_Z ✦; время вышло — итог, рекорд front, эпоха сделана; без удара — ждёт', () => {
-  const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
-  g.ev('G.stage.frt.t = FR_T'); g.step(2);
-  assert.equal(g.ev('G.stage.frt.st'), 1, 'ни одного удара — финал не кончается');
-  assert.equal(cur(g), 'Фронт: столкнуть хотя бы одну пару на золотой стороне');
-  assert.equal(smashAt(g, 45.6), g.ev('FR_Z'), 'Z в золотой полосе');
-  assert.equal(smashAt(g, 3), 1, 'аннигиляция');
-  assert.deepEqual(g.ev('[G.stage.frt.n, G.stage.frt.z, G.stage.frt.a].join()'), '4,1,1');
-  g.step(2);
-  assert.equal(g.ev('G.stage.frt.st'), 2);
-  assert.equal(g.ev(`LB.best('front').s`), 4);
-  assert.ok(g.ev('G.stage.p.every(o => !o.fzF && !o.frz)'), 'после финала правила сторон нет');
-  assert.ok(g.ev('G.stage.epDone'), 'эпоха 2 сделана: финал — последний шаг');
+test('«Хиггс»: без бозонов поле везде ровно к HGX_T, в запасе 0; бозоны там, где поля нет, — быстрее, секунды в ✦; рекорд higgs; после — масса везде', () => {
+  const run = boson => {
+    const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
+    for (let i = 0; i < 60 * 90 && g.ev('G.stage.hg.st') === 1; i += 60) {
+      if (boson && i % 600 === 0) g.ev(`(() => { const S = G.stage; if (S.hg.gap) S.hgAdd(S.hg.gap.x, S.hg.gap.y); })()`);
+      g.step(60);
+    }
+    return g;
+  };
+  const a = run(false);
+  assert.equal(a.ev('G.stage.hg.st'), 2);
+  assert.ok(Math.abs(a.ev('G.stage.hg.t') - a.ev('HGX_T')) < 1.5, `без бозонов — к концу отсчёта: ${a.ev('G.stage.hg.t')}`);
+  assert.equal(a.ev(`LB.best('higgs')`), null, '0 с в запасе — не рекорд (урок 213)');
+  assert.ok(a.ev('G.stage.epDone'), 'эпоха 2 сделана: вызов — последний шаг');
+  const b = run(true);
+  assert.equal(b.ev('G.stage.hg.st'), 2);
+  const s = b.ev(`LB.best('higgs').s`);
+  assert.ok(s >= 15, `бозоны сберегли время: ${s} с`);
+  assert.ok(b.ev('G.stage.hg.n') >= 3);
+  assert.ok(b.ev('G.stage.p.every(o => !o.fzF)'), 'после вызова массы нет только у света');
+  assert.equal(b.ev('G.stage.hgLive()'), false);
 });
 
 test('«Каскад»: шаг после распадов; правило на экране; Вселенная рождает тяжёлое в кадре', () => {

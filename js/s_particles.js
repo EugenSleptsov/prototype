@@ -536,7 +536,7 @@ const CHAPTERS = {
   6.5: { n: 'Белое', line: 'Кварк бывает красный, зелёный или синий. Три цвета вместе дают белое. 60 секунд кварки летят мимо. У круга три ячейки: веди его на кварк нужного цвета. Все три: белая тройка, +3 ✦', exam: 'white' }, // 60 — WH_T
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Стало холоднее. Что теперь родит самый сильный удар двух глюонов? Узнай сам' },
-  7.5: { n: 'Фронт', line: 'Поле Хиггса застыло не везде. Линия делит кадр надвое. На золотой стороне у частиц масса: они медленные, бери их. На тёмной пролетают мимо. 45 секунд сталкивай пары на золоте: каждый удар двигает линию. Z дороже', exam: 'front' }, // 45 — FR_T
+  7.5: { n: 'Хиггс', line: 'Поле Хиггса растекается быстрее: за 75 секунд оно заполнит всю Вселенную. Помоги ему. Рождай бозоны Хиггса там, где поля нет: каждый даёт новый круг. Чем быстрее, тем больше ✦', exam: 'higgs' }, // 75 — HGX_T
   8: { n: 'Распады', line: 'Тяжёлое живёт миг. [t] становится [b], [b] становится [c], тау становится мюоном. Где частица распалась, горит золото: сними его' }, // символы — плашками (автор 04.12: «тут отсутствуют картинки у частиц», урок 195)
   8.5: { n: 'Каскад', line: 'Тяжёлое распадается цепочкой: [t] → [b] → [c] → [s], [τ] → [μ] → [e⁻]. 45 секунд снимай вершины подряд, веди круг за осколком. Каждое звено дороже: ×2, ×3, ×4', exam: 'cascade' }, // 45 — CS_T
   9: { n: 'Аннигиляция', line: 'Остывает. Кварки и антикварки гасят друг друга. Зажми: щит оттолкнёт антикварки. Уцелеет тройка трёх цветов: красный, зелёный, синий' },
@@ -605,14 +605,11 @@ const WALL_SCAR = { e: 1, mu: 2, ta: 3 };
 const WALL_CP_T = 6, WALL_CP_MAX = 4, WALL_CP_V = .35, WALL_CP_HEAL = .5, WALL_DRAIN = 1;
 // копия коснулась: толчок детектору прочь от неё (урок 231: трату надо почувствовать)
 const WALL_KICK = 4;
-// финалы глав 4–5 (урок 99). «Фронт»: FR_T с линия застывания делит кадр надвое (урок 163): за ней всё вещество тяжёлое и
-// его можно взять, перед ней всё без массы и летит со скоростью света. Линию двигают твои столкновения на золоте: каждое — на
-// FR_GROW вперёд, Z — вдвое (автор 04.12: «надо сталкивать частицы в золотой области, а сама область от этого будет расширяться»,
-// урок 195; было: ползла сама FR_V/с). Из кадра не выходит (FR_IN доли края). Z — FR_Z ✦, аннигиляция — 1 ✦
+// Поле Хиггса кругами (автор 05.12, урок 244): круг встаёт там, где рукой рождён бозон Хиггса, радиусом HG_R0 и растёт на HG_V
+// ед./с; доля тора в поле — по сетке HG_GRID × HG_GRID, стрелка вызова — к месту не ближе HG_GAP к полю. Шагу нужно вещество, а детектор вне поля HG_OUT с — надпись «вернись». Вызов «Хиггс»: круги растут так, что поле будет везде
+// без бозонов ровно за HGX_T с (hgNeed); раз в HGX_CD с Вселенная подбрасывает пару глюонов туда, где поля нет; счёт — секунды в запасе, каждые HGX_PAY с — 1 ✦
+const HG_R0 = 4, HG_V = .04, HG_GRID = 24, HG_GAP = 5, HG_OUT = 6, HGX_T = 75, HGX_CD = 3, HGX_IDLE = 15, HGX_PAY = 2;
 // «Каскад»: CS_T с Вселенная рождает в кадре тяжёлое раз в CS_CD с; снимок вершины — звено, звено цепочки после снятого — ×k ✦
-const FR_T = 45, FR_GROW = .9, FR_CD = 1.1, FR_Z = 3, FR_IDLE = 18, FR_IN = .4, FR_FIRST = 1.4;
-/** @type {RGB} */
-const FR_C = [255, 205, 120];
 const CS_T = 45, CS_CD = 4, CS_IDLE = 20, CS_HEADS = ['t', 'b', 'ta'];
 // «Волны», финал главы 6 (автор 04.12: «в конце ~30 с волны антивещества как проверка»): AW_T с волна за волной, между ними
 // AW_CD с вместо обычной паузы. Счёт — антикварки, отброшенные ударом щита; каждые AW_PAY — 1 ✦. Пока задание главы сделано,
@@ -811,7 +808,7 @@ const Particles = {
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.epClock = 0; this.epKn0 = 0; this.doneAt = null; this.lvlTotal = 0; this.cheated = false;
     this.school = null; this.chap = 1; this.inVoid = true; this.voidT = 0;
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
-    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { k: 'shower', ch: 4.5, st: 0, t: 0, n: 0, cd: 0, s: 0, c: 0, best: 0, at: -9, m: 0 }; this.lawWait = 0; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, max: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.frt = { st: 0, t: 0, n: 0, z: 0, cd: 0, s: 0, ox: 0, oy: 0, nx: 1, ny: 0, idle: 0 }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.aw = { st: 0, t: 0, n: 0, w: 0, lost: 0, go: false }; this.spendFx = []; // обучение эпохи 1
+    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { k: 'shower', ch: 4.5, st: 0, t: 0, n: 0, cd: 0, s: 0, c: 0, best: 0, at: -9, m: 0 }; this.lawWait = 0; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, hp: WALL_HP, max: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.hg = { st: 0, t: 0, n: 0, idle: 0, cd: 0, cov: 0, z: [] }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.aw = { st: 0, t: 0, n: 0, w: 0, lost: 0, go: false }; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.capts = []; this.captAt = {}; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
@@ -1620,11 +1617,11 @@ const Particles = {
   zooKey(o) { return o.sp + (o.anti ? '-' : '+'); },
   /** радиус стаи из n, px @param {number} n */
   zooR(n) { return 9 + 3.2 * Math.sqrt(Math.max(1, n)); },
-  // свободна для стаи: твоя, вид снят, не в деле (поле, бросок, барьер, «Фронт», «Каскад», «Белое», первая пара), не нужна шагу
+  // свободна для стаи: твоя, вид снят, не в деле (поле, бросок, барьер, «Каскад», «Белое», первая пара), не нужна шагу
   /** @param {Q} o */
   zooFree(o) {
     return !!o.own && !o.dead && !(o.fade >= 0) && !this.isQ(o) && SM[o.sp].kind !== 'nu' && Codex.has(o.sp) && o.born >= 1 && (o.mine || 0) <= 5 - ZOO_WAIT &&
-      !o.cap && !(o.flung > 0) && !o.thrown && !o.mate && !o.calm && !o.wallC && !o.csL && !o.fzF && !o.frz && !o.whQ && !o.veil && !o.ej && !(o.rep > 0) && !(o.pull > 0) &&
+      !o.cap && !(o.flung > 0) && !o.thrown && !o.mate && !o.calm && !o.wallC && !o.csL && !o.fzF && !o.whQ && !o.veil && !o.ej && !(o.rep > 0) && !(o.pull > 0) &&
       !this.wanted(o.sp, o) && !!this.zooAt(o.sp, o.anti);
   },
   // отпустить из стаи: снова обычная частица (calm стаи снят, скорость — своя)
@@ -1777,7 +1774,7 @@ const Particles = {
   heavy(o) { const m = this.meff(o); return m <= 0 ? 0 : clamp(Math.log10(1 + m / .001) / 5.3, 0, 1); },
   // Что держит поле: кванты — всегда; вещество (кварки и заряженные лептоны) — только когда у него есть масса
   /** @param {Q} o */
-  grabbable(o) { const k = SM[o.sp].kind; return this.isQ(o) || (this.hig >= .5 && (k === 'quark' || k === 'lepton')); },
+  grabbable(o) { const k = SM[o.sp].kind; return this.isQ(o) || (this.hig >= .5 && !o.fzF && (k === 'quark' || k === 'lepton')); },
   /** @param {Q} a @param {Q} b */
   antiPair(a, b) { return a.sp === b.sp && a.anti !== b.anti && !this.isQ(a); },
   // Груз поля: чем тяжелее захваченное, тем медленнее детектор
@@ -1955,13 +1952,11 @@ const Particles = {
   /** @param {Focus | null} f @returns {Q | null} */
   pickNext(f) {
     const f0 = f && f.cap[0], R = this.fr(), cand = f && f.cand;
-    // «Фронт»: рядом есть тяжёлое вещество — поле берёт его, а не квант, что ближе
-    const mat = !f0 && this.frt.st === 1 && this.p.some(o => o.frz && !o.dead && !o.cap && o.born >= .5 && !(o.flung > 0) && Math.hypot(o.x - P.x, o.y - P.y) < R);
     /** @type {Q | null} */
     let best = null, bd = R, cd = Infinity;
     for (const o of this.p) {
       // первая пара e⁻ e⁺ (calm) полю не даётся: иначе следующее нажатие рядом сталкивало их в аннигиляцию (живая игра 29.11)
-      if (o.dead || o.cap || o.calm || !this.grabbable(o) || o.born < .5 || o.fade >= 0 || o.flung > 0 || mat && this.isQ(o)) continue;
+      if (o.dead || o.cap || o.calm || !this.grabbable(o) || o.born < .5 || o.fade >= 0 || o.flung > 0) continue;
       // к кванту — только квант; к частице — только её античастица
       if (f0 && (this.isQ(f0) ? !this.isQ(o) : !this.antiPair(f0, o))) continue;
       const d = Math.hypot(o.x - P.x, o.y - P.y), sc = d;
@@ -1984,8 +1979,8 @@ const Particles = {
         best.cap = true; best.v = undefined; best.p0 = best.p; f.cap.push(best); f.cand = null; Sfx.play('grab'); if (!this.isQ(best)) { this.learn.heavy = true; if (best.trail) best.trail = []; }
       }
     }
-    // «Фронт»: поле тянется к тому, у чего нет массы, — сказать, почему не берёт
-    if (this.frt.st === 1 && !f.noM && !f.cap.length) {
+    // вне поля Хиггса: поле тянется к тому, у чего нет массы, — сказать, почему не берёт
+    if (this.hgLive() && !f.noM && !f.cap.length) {
       const o = this.p.find(o => o.fzF && !o.dead && Math.hypot(o.x - P.x, o.y - P.y) < this.hr());
       if (o) { f.noM = true; this.float(o.x, o.y - .4, 'без массы: не взять', [190, 215, 255], 13); }
     }
@@ -2092,7 +2087,6 @@ const Particles = {
     a.mate = b.mate = null; a.thrown = b.thrown = false; a.flung = b.flung = 0; a.v = b.v = undefined;
     if (!this.antiPair(a, b)) return false;
     const made = this.annihilate(a, b); this.pairs++; this.st.pairs++; this.learn.ann = true;
-    if (this.frt.st === 1) this.frtScore(made, (a.x + b.x) / 2, (a.y + b.y) / 2);
     return true;
   },
   // Эпоха 4: щит. Тянет кварки вещества к детектору, отталкивает антикварки. Заряд щита ограничен:
@@ -2158,7 +2152,7 @@ const Particles = {
     a.dead = b.dead = true;
     /** @type {Q[]} */
     let made;
-    if (c === 'H') { made = [this.mk('H', false, x, y, Math.random() * TAU, rs * .05)]; }
+    if (c === 'H') { made = [this.mk('H', false, x, y, Math.random() * TAU, rs * .05)]; if (!spont) this.hgAdd(x, y); } // рукой — здесь пойдёт круг поля (урок 244)
     else if (c === 'WW') { const pe = Math.sqrt(Math.max(.01, (rs / 2) ** 2 - SM.W.m ** 2)); made = this.pair('W', x, y, pe); }
     else { const m = this.mThr(c), pe = Math.sqrt(Math.max(.0001, (rs / 2) ** 2 - m * m)); const gl = [a, b].filter(o => o.sp === 'g'); made = this.pair(c, x, y, pe, gl.length ? gl[0].col : undefined, gl.length ? gl[gl.length - 1].col2 : undefined); }
     // три струи: кварк излучает глюон (клетки 4 ⚡)
@@ -2221,8 +2215,7 @@ const Particles = {
   // Только сходящиеся: только что рождённая пара разлетается и друг друга не трогает; вернуть их друг к другу
   // может магнитное поле камеры (заряды закручиваются в разные стороны) или завёрнутый мир (ушла за край — вернулась с той стороны).
   annihilateMet() {
-    const fr = this.frt.st === 1; // «Фронт» идёт: его пары ждут игрока, сами не гаснут и друг к другу не поворачивают (урок 139)
-    const f = this.p.filter(o => !o.dead && !(fr && o.frz) && !o.calm && !o.veil && !this.isQ(o) && !o.cap && !(o.flung > 0) && o.cd <= 0 && o.born > .5 && SM[o.sp].kind !== 'nu' && SM[o.sp].kind !== 'boson');
+    const f = this.p.filter(o => !o.dead && !o.calm && !o.veil && !this.isQ(o) && !o.cap && !(o.flung > 0) && o.cd <= 0 && o.born > .5 && SM[o.sp].kind !== 'nu' && SM[o.sp].kind !== 'boson');
     for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
       const a = f[i], b = f[j];
       if (a.dead || b.dead || a.sp !== b.sp || a.anti === b.anti) continue;
@@ -2239,7 +2232,7 @@ const Particles = {
   /** @param {number} dt */
   attractE(dt) {
     if (!Codex.auto.has('e') || this.ep === 3) return;
-    const fr = this.frt.st === 1, f = this.p.filter(o => o.sp === 'e' && !o.dead && !(fr && o.frz) && !o.calm && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && !(o.mine > 0) && o.born >= 1 && o.cd <= 0 && !(o.uni && this.eN < E_FULL));
+    const f = this.p.filter(o => o.sp === 'e' && !o.dead && !o.calm && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && !(o.mine > 0) && o.born >= 1 && o.cd <= 0 && !(o.uni && this.eN < E_FULL));
     for (const a of f) {
       /** @type {Q | null} */
       let best = null, bd = E_PULL * E_PULL;
@@ -2926,7 +2919,7 @@ const Particles = {
         const tl = o.trail, l = tl[tl.length - 1];
         if (!l || (o.x - l[0]) ** 2 + (o.y - l[1]) ** 2 > .0064) { tl.push([o.x, o.y]); if (tl.length > 22) tl.shift(); }
       }
-      if (this.hig > .5 && o.life < Infinity) { o.age += dt; if (o.age > o.life) { this.decay(o); continue; } }
+      if (this.hig > .5 && o.life < Infinity && !o.fzF) { o.age += dt; if (o.age > o.life) { this.decay(o); continue; } } // без массы (вне поля Хиггса) не стареет
       if (!act) continue;
       const ox = o.x - P.x, oy = o.y - P.y, d = Math.hypot(ox, oy);
       if ((o.rep > 0 || o.ej) && d > refRadius() + .5) { o.dead = true; this.ejected++; continue; }
@@ -2961,7 +2954,7 @@ const Particles = {
       if (this.ep === 3 && !this.advanced) this.annihilateAll(); else if (this.ep < 3) this.annihilateMet();
       if (!this.advanced) this.populate(dt);
       if (this.lawWait > 0 && !Cine.on && !Spot.on && !Beat.q.some(b => b.of === this)) this.lawWait -= dt; // закон показан — счёт нового света
-      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.chapHint(); Exam.tickGo(this, dt); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickFrt(dt); this.tickCs(dt); this.tickAw(dt); this.tickExplain(dt); this.tickCx();
+      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.chapHint(); Exam.tickGo(this, dt); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickHg(dt); this.tickCs(dt); this.tickAw(dt); this.tickExplain(dt); this.tickCx();
       if (!this.advanced && this.ep === 3 && this.T < T_END4) {
         // аннигиляция догорает: антивещество вспыхивает, неспасённое гаснет; в детекторе — только твои кварки.
         // Цель не выполнена (Вселенная остыла раньше) — сбережённое всё равно уходит дальше, но без бонуса уровня
@@ -3051,11 +3044,12 @@ const Particles = {
     const nx = o.dx + ((tx - o.x) / d - o.dx) * k, ny = o.dy + ((ty - o.y) / d - o.dy) * k, l = Math.hypot(nx, ny) || 1;
     o.dx = nx / l; o.dy = ny / l;
   },
-  // Поле Хиггса застывает: от детектора расходится золотая решётка (потом гаснет),
+  // Поле Хиггса просыпается: круг поля — от места, где рукой рождён бозон (урок 244; нет такого — у детектора),
   // а всплески поля рождают бозоны Хиггса
   higgsOn() {
-    this.higT = 0; this.higC = { x: P.x, y: P.y }; this.ripCd = 1.5; Sfx.play('freeze');
-    fxRing(P.x, P.y, .5, GOLD, this.wr() * 1.2, 4);
+    const H = this.hg; if (!H.z.length) H.z.push({ x: P.x, y: P.y, r: HG_R0 });
+    this.higT = 0; this.higC = { x: H.z[0].x, y: H.z[0].y }; this.ripCd = 1.5; Sfx.play('freeze');
+    for (const c of H.z) fxRing(c.x, c.y, .5, GOLD, c.r, 2);
   },
   /** @param {number} dt @param {boolean} live */
   tickRipples(dt, live) {
@@ -3460,23 +3454,23 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   // проверка идёт: время и счёт для плашки над детектором (строка задания не меняется, урок 193); null — не идёт
   /** @returns {{ left: number | null, items: string[] } | null} */
   exHud() {
-    const F = this.fc, W = this.wall, H = this.wh, R = this.frt, C = this.cs;
+    const F = this.fc, W = this.wall, H = this.wh, R = this.hg, C = this.cs;
     if (this.ep === 0 && F.st === 1) return { left: FC_T - F.t, items: [`γ ${F.n}`, `счёт ${F.s}`] };
     if (this.ep === 0 && W.st > 0 && W.st < 2) return { left: null, items: [`барьер ${Math.ceil(Math.max(0, W.hp))}`, ...(W.cps && W.cps.length ? [`копий ${W.cps.length}`] : []), `удары: e ${W.hits.e} · μ ${W.hits.mu} · τ ${W.hits.ta}`] };
     if (this.ep === 0 && H.st === 1) return { left: H.t < WH_T ? WH_T - H.t : null, items: [`троек ${H.n}`] };
-    if (this.ep === 1 && R.st === 1) return { left: R.t < FR_T ? FR_T - R.t : null, items: [`+${R.n} ✦`, `Z ×${R.z}`] };
+    if (this.ep === 1 && R.st === 1) return { left: Math.max(0, HGX_T - R.t), items: [`поле ${Math.floor(R.cov * 100)} %`, `бозонов ${R.n}`] };
     if (this.ep === 2 && C.st === 1) return { left: C.t < CS_T ? CS_T - C.t : null, items: [`звеньев ${C.v}`, `+${C.n} ✦`] };
     const A = this.aw;
     if (this.ep === 3 && A.st === 1) return { left: A.t < AW_T ? AW_T - A.t : null, items: [`отбито ${A.n}`, `волн ✓ ${A.w}`, ...(A.lost ? [`−${A.lost} ◉`] : [])] };
     return null;
   },
   // проверка кончилась: экран итога до крестика (Exam.done) с рекордом в LB (Exam.record); строка рекорда — со своим словом:
-  // «твой первый рекорд ливня», у «Фронта» и «Каскада» — в ✦ (u)
+  // «твой первый рекорд ливня», у «Хиггса» — в секундах, у «Каскада» — в ✦ (u)
   /** @param {string} name @param {string} main @param {string} key @param {number} s @param {string} word @param {string} [u] */
   exEnd(name, main, key, s, word, u = '') {
     const { rec, best } = Exam.record(key, s, !!this.cheated);
     fxRing(P.x, P.y, this.hr(), GOLD, this.hr() * 3, 1); Sfx.play(rec ? 'star' : 'goal');
-    Exam.done(this, name, main, rec ? (best ? `новый рекорд, было ${best.s}${u}` : `твой первый рекорд ${word}`) : `рекорд: ${best ? best.s : s}${u}`);
+    Exam.done(this, name, main, rec ? (best ? `новый рекорд, было ${best.s}${u}` : `твой первый рекорд ${word}`) : best ? `рекорд: ${best.s}${u}` : s > 0 ? `рекорд: ${s}${u}` : ''); // «рекорд: 0» — не рекорд (урок 213)
     return rec;
   },
   /** плашка проверки и отсчёт — на месте строки цели (её заменяют) @param {number} sx @param {number} sy @param {number} r */
@@ -3707,95 +3701,112 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     }
   },
   // ---------- финалы глав эпох 2–3 (урок 99) ----------
-  // «Фронт», финал главы 4: линия застывания делит кадр надвое, и правило сторон — для всего вещества, каждый кадр (урок 163;
-  // было: правило знали только пары финала, застывшая пара оставалась застывшей и по другую сторону, а линия приходила заново
-  // с случайного края). За линией — масса: медленные, в кольцах, поле берёт (frz). Перед линией — без массы: летят со
-  // скоростью света, поле не берёт (fzF, calm). Взять можно только тяжёлое, поэтому в счёт — любой удар рукой: аннигиляция
-  // 1 ✦, Z в золотой полосе FR_Z ✦ (smash → frtScore). Рекорд — 'front'. Время вышло без единого удара — ждёт первый
-  frtTitle() {
-    const F = this.frt;
-    if (F.st === 1 && F.t >= FR_T) return 'Фронт: столкнуть хотя бы одну пару на золотой стороне';
-    return `Фронт: столкнуть как можно больше пар за ${FR_T} с`; // счёт и время — плашкой (урок 193)
+  // ---------- поле Хиггса кругами и вызов «Хиггс» (автор 05.12, урок 244) ----------
+  // Масса приходит не сразу везде: поле растекается кругом от места, где рукой рождён бозон Хиггса (hgAdd из collide), медленно,
+  // HG_V ед./с; бозон в другом месте — новый круг. Внутри у вещества масса: медленное, яркое, поле детектора берёт. Снаружи
+  // массы нет: тусклое, летит со скоростью света, не взять (fzF, calm). Вызов главы 4 «Хиггс»: круги растут так, что один
+  // заполнит весь тор за HGX_T с; каждый бозон — ещё круг. Счёт — секунды в запасе, рекорд 'higgs'
+  /** круги живы: эпоха 1, поле проснулось, а Вселенная ещё не вся в поле */
+  hgLive() { return this.ep === 1 && this.higT >= 0 && this.hg.st < 2; },
+  /** точка в поле (по тору) @param {number} x @param {number} y */
+  hgIn(x, y) { const L = torL(this); return this.hg.z.some(z => Math.hypot(torD(x - z.x, L), torD(y - z.y, L)) < z.r); },
+  /** ближайший к детектору круг поля (образ по тору, у детектора) */
+  hgNear() {
+    const L = torL(this); let b = null, bd = Infinity;
+    for (const z of this.hg.z) { const dx = torD(z.x - P.x, L), dy = torD(z.y - P.y, L), d = Math.hypot(dx, dy) - z.r; if (d < bd) { bd = d; b = { x: P.x + dx, y: P.y + dy, r: z.r }; } }
+    return b;
   },
-  // где кончается кадр вдоль нормали фронта (от центра): за этим фронт уже не виден
-  frtD() { const F = this.frt, [hw, hh] = halfView(refZ()); return hw * Math.abs(F.nx) + hh * Math.abs(F.ny) + 1; },
-  /** докуда линия доходит от центра кадра; на телефоне ближе: сверху карточка и шкала */
-  frtIn() { return this.frtD() * (Math.abs(this.frt.ny) > .5 ? FR_IN * .4 : FR_IN); },
-  /** сдвиг линии от центра кадра вдоль нормали */
-  frtOff() { const F = this.frt; return F.s - ((cam.x - F.ox) * F.nx + (cam.y - F.oy) * F.ny); },
-  /** @param {Q} o насколько частица впереди линии (меньше 0 — за ней) */
-  frtAhead(o) { const F = this.frt; return (o.x - F.ox) * F.nx + (o.y - F.oy) * F.ny - F.s; },
-  // линия одна на весь финал: поперёк длинной стороны экрана (на телефоне тяжёлое — снизу, под пальцем)
-  frtLine() {
-    const F = this.frt, a = G.W >= G.H ? (Math.random() < .5 ? 0 : Math.PI) + rnd(-.15, .15) : -Math.PI / 2;
-    F.nx = Math.cos(a); F.ny = Math.sin(a); F.ox = cam.x; F.oy = cam.y; F.s = Math.min(FR_FIRST, this.frtIn());
+  /** бозон Хиггса рождён рукой: здесь пойдёт круг поля @param {number} x @param {number} y */
+  hgAdd(x, y) {
+    const H = this.hg; if (this.ep !== 1 || H.st === 2) return;
+    if (H.st === 1) { H.n++; H.idle = 0; }
+    if (H.z.length && this.hgIn(x, y)) { if (this.higT >= 0) this.float(x, y - .6, 'здесь поле уже есть', [255, 215, 150], 13); return; }
+    H.z.push({ x, y, r: HG_R0 });
+    if (this.higT >= 0) { fxRing(x, y, .3, GOLD, HG_R0, 1); this.float(x, y - .6, 'новый круг поля', GOLD, 15); }
   },
-  // пара без массы впереди линии, в кадре: летит к линии и за ней тяжелеет
-  frtSpawn() {
-    const F = this.frt, fl = ['e', 'u', 'd'].filter(sp => Codex.has(sp)); if (!fl.length) return;
-    const [hw, hh] = halfView(refZ()); // от кадра-эталона: при ×2,2 / ×1 / ×0,55 пары были в 2,3 / 4,1 / 8,2 ед. от детектора (урок 134)
-    for (let i = 0; i < 24; i++) {
-      const x = cam.x + rnd(-.85, .85) * hw, y = cam.y + rnd(-.85, .85) * hh;
-      if (this.frtAhead(/** @type {Q} */ ({ x, y })) < .8 || Math.hypot(x - P.x, y - P.y) < this.hr() * 1.2) continue;
-      const a0 = Math.atan2(-F.ny, -F.nx) + rnd(-.5, .5), sp = pick(fl);
-      const [a, b] = [false, true].map(an => { const o = this.mk(sp, an, x, y, a0 + (an ? .05 : -.05), .05); this.frtThaw(o); return o; });
-      a.frM = b; b.frM = a; // вторая из пары: чтобы показать её кольцом и нитью
-      return;
-    }
-  },
-  // перед линией: массы нет — летит со скоростью света, поле не берёт
-  /** @param {Q} o */
-  frtThaw(o) { o.fzF = true; o.frz = false; o.calm = true; o.v = C_LIGHT; },
-  // за линией: масса есть — частица тяжелеет и плывёт медленно, поле может её взять
-  /** @param {Q} o */
-  frtFreeze(o) {
-    o.frz = true; if (o.fzF) { o.fzF = false; o.calm = false; }
-    o.v = undefined; o.p = this.meff(o) * .3; o.cd = .6;
-    if (onScreen(...W2S(o.x, o.y), 0)) fxRing(o.x, o.y, .05, FR_C, .35, .4);
-  },
-  // правило сторон — для всего свободного вещества (в руке и в полёте после броска — нет); чужое calm не трогаем
-  frtRule() {
+  // правило массы — для свободного вещества (в руке и в полёте после броска — нет; чужое calm не трогаем)
+  hgRule() {
     for (const o of this.p) {
       const k = SM[o.sp].kind;
       if (o.dead || o.cap || o.flung > 0 || o.fade >= 0 || k !== 'quark' && k !== 'lepton' || o.calm && !o.fzF) continue;
-      const h = this.frtAhead(o);
-      if (h > 0 && !o.fzF) this.frtThaw(o); else if (h <= 0 && !o.frz) this.frtFreeze(o);
+      const inF = this.hgIn(o.x, o.y);
+      if (!inF && !o.fzF) this.hgThaw(o); else if (inF && o.fzF) this.hgFreeze(o);
     }
   },
-  frtClear() { for (const o of this.p) { if (o.fzF && !o.dead) this.frtFreeze(o); o.frz = false; o.frM = null; } },
-  /** @param {number} dt */
-  tickFrt(dt) {
-    const F = this.frt;
-    if (this.ep !== 1) { if (F.st === 1) { F.st = 2; this.frtClear(); } return; }
-    if (F.st === 2) return;
-    if (F.st === 0) {
-      if (!this.finOn(7.5)) return;
-      F.st = 1; F.t = 0; F.n = 0; F.z = 0; F.a = 0; F.cd = FR_CD; F.idle = 0; this.frtLine(); Tel.ev('fin', { k: 'front', st: 'go' });
-      for (let i = 0; i < 4; i++) this.frtSpawn();
-      this.frtRule();
+  /** вне поля: массы нет — летит со скоростью света, поле не берёт @param {Q} o */
+  hgThaw(o) { o.fzF = true; o.calm = true; o.v = C_LIGHT; },
+  /** вошло в поле: масса есть — тяжелеет и плывёт медленно @param {Q} o */
+  hgFreeze(o) {
+    o.fzF = false; o.calm = false; o.v = undefined; o.p = this.meff(o) * .3; o.cd = .6;
+    if (onScreen(...W2S(o.x, o.y), 0)) fxRing(o.x, o.y, .05, GOLD, .35, .4);
+  },
+  hgClear() { for (const o of this.p) if (o.fzF && !o.dead) this.hgFreeze(o); },
+  // доля тора в поле — по сетке HG_GRID × HG_GRID вокруг детектора. Для стрелки вызова — ближайшая к детектору глубокая дыра:
+  // точка не ближе HG_GAP к полю (бозон у самой кромки почти не помогает); таких нет — самая далёкая от поля
+  hgCover() {
+    const H = this.hg, L = torL(this), n = HG_GRID; let k = 0, bd = 1e9, fm = 0, far = null; H.gap = null;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const x = P.x + (i + .5 - n / 2) * L / n, y = P.y + (j + .5 - n / 2) * L / n;
+      let m = Infinity; for (const z of H.z) m = Math.min(m, Math.hypot(torD(x - z.x, L), torD(y - z.y, L)) - z.r);
+      if (m < 0) { k++; continue; }
+      if (m > fm) { fm = m; far = { x, y }; }
+      const d = Math.hypot(x - P.x, y - P.y); if (m >= HG_GAP && d < bd) { bd = d; H.gap = { x, y }; }
+    }
+    if (!H.gap) H.gap = far;
+    H.cov = k / (n * n);
+  },
+  // насколько кругам ещё расти, чтобы поле было везде (по сетке): на вызове скорость — эта дорога за HGX_T с, то есть без
+  // единого бозона поле заполнится ровно к концу отсчёта, и каждый бозон — секунды в запас
+  hgNeed() {
+    const L = torL(this), n = HG_GRID; let need = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const x = P.x + (i + .5 - n / 2) * L / n, y = P.y + (j + .5 - n / 2) * L / n;
+      let m = Infinity; for (const z of this.hg.z) m = Math.min(m, Math.hypot(torD(x - z.x, L), torD(y - z.y, L)) - z.r);
+      need = Math.max(need, m);
+    }
+    return Math.max(.5, need);
+  },
+  // вызов: Вселенная подбрасывает пару глюонов туда, где поля нет, — в кадр, если там есть пустое место
+  hgSpawn() {
+    const [hw, hh] = halfView(refZ());
+    for (let i = 0; i < 24; i++) {
+      const x = cam.x + rnd(-.8, .8) * hw, y = cam.y + rnd(-.8, .8) * hh;
+      if (this.hgIn(x, y) || Math.hypot(x - P.x, y - P.y) < this.hr() * 1.5) continue;
+      const a = Math.random() * TAU;
+      for (const s of [-1, 1]) { const g = this.mk('g', false, x - s * .25 * Math.sin(a), y + s * .25 * Math.cos(a), a + s * .12, 3); g.cd = .3; }
       return;
     }
-    F.t += dt; F.idle += dt;
-    const off = this.frtOff(), D = this.frtIn(); // линию двигают удары (frtScore), но она держится в кадре: ушёл игрок — идёт за ним
-    F.s += clamp(off, -D, D) - off;
-    if ((F.cd -= dt) <= 0) { F.cd = FR_CD; this.frtSpawn(); }
-    this.frtRule();
-    if (F.t >= FR_T && F.n > 0) { this.endFrt(); return; }
-    if (F.idle > FR_IDLE && this.caption(atP(), `наведи круг на пару в кольцах, ${isTouch() ? 'держи ◉' : 'зажми'} и отпусти: +1 ✦.\nДержи до золотой полосы: родится Z, +${FR_Z} ✦`)) F.idle = 0;
   },
-  /** @param {Q[]} made @param {number} x @param {number} y */
-  frtScore(made, x, y) {
-    const F = this.frt, z = !!made[0] && made[0].sp === 'Z', v = z ? FR_Z : 1;
-    F.n += v; F.idle = 0; this.kn += v; if (z) F.z++; else F.a = (F.a || 0) + 1;
-    F.s += FR_GROW * (z ? 2 : 1); F.gT = G.T; // удар на золоте — золота больше (урок 195); в кадре линию держит tickFrt
-    this.float(x, y - .5, z ? `Z! +${v} ✦` : `+${v} ✦`, z ? GOLD : FR_C, z ? 17 : 13, -.4);
+  /** @param {number} dt */
+  tickHg(dt) {
+    const H = this.hg;
+    if (this.ep !== 1) { if (H.st < 2 && H.z.length) { H.st = 2; this.hgClear(); } return; }
+    if (this.higT < 0 || H.st === 2) return;
+    if (!H.z.length) H.z.push({ x: P.x, y: P.y, r: HG_R0 }); // поле проснулось без бозона рукой (повторный забег, чит): круг — у детектора
+    if (H.st === 0 && this.finOn(7.5)) { H.st = 1; H.t = 0; H.n = 0; H.idle = 0; H.cd = 0; H.v = this.hgNeed() / HGX_T; Sfx.play('ignite'); Tel.ev('fin', { k: 'higgs', st: 'go' }); }
+    const L = torL(this), v = H.st === 1 ? H.v || HG_V : HG_V;
+    for (const z of H.z) z.r = Math.min(L * .75, z.r + v * dt);
+    if ((H.covCd = (H.covCd || 0) - dt) <= 0) { H.covCd = .25; this.hgCover(); }
+    this.hgRule();
+    // до вызова: вещество нужно шагу, а детектор вне поля — сказать, где масса
+    if (H.st === 0) {
+      const cur = this.steps().find(s => !s.d), need = !!cur && (cur.t === 'Удержать вещество' || /новая частица Z/.test(cur.t));
+      H.out = need && this.hig >= 1 && !this.hgIn(P.x, P.y) ? (H.out || 0) + dt : 0;
+      if (H.out > HG_OUT && this.caption(atP(), 'здесь массы нет: ты вне поля Хиггса.\nВернись в золотой круг: там частицы можно взять')) H.out = 0;
+    }
+    if (H.st !== 1) return;
+    H.t += dt; H.idle += dt;
+    if ((H.cd -= dt) <= 0) { H.cd = HGX_CD; this.hgSpawn(); }
+    if (H.cov >= 1 || H.t >= HGX_T + 3) { this.endHg(); return; }
+    if (H.idle > HGX_IDLE && this.caption(atP(), `где поля нет, ${isTouch() ? 'держи ◉' : 'зажми'} у двух глюонов до ${zap(LV_N)} и отпусти:\nродится бозон Хиггса, а с ним новый круг поля`)) H.idle = 0;
   },
-  endFrt() {
-    const F = this.frt;
-    F.st = 2;
-    this.frtClear();
-    const rec = this.exEnd('Фронт', `Z ×${F.z}${F.a ? `, аннигиляций ×${F.a}` : ''}: +${F.n} ✦`, 'front', F.n, 'фронта', ' ✦');
-    Tel.ev('fin', { k: 'front', st: 'end', n: F.n, z: F.z, a: F.a || 0, rec });
+  endHg() {
+    const H = this.hg;
+    H.st = 2; H.doneT = G.T;
+    this.hgClear();
+    const s = Math.max(0, Math.round(HGX_T - H.t)), pay = Math.max(1, Math.ceil(s / HGX_PAY)); this.kn += pay;
+    const rec = this.exEnd('Хиггс', `поле везде за ${Math.round(H.t)} с, бозонов ${H.n}: в запасе ${s} с, +${pay} ✦`, 'higgs', s, 'Хиггса', ' с');
+    Tel.ev('fin', { k: 'higgs', st: 'end', n: H.n, s, rec });
   },
   // «Каскад», финал главы 5: CS_T с Вселенная рождает в кадре тяжёлое начало цепочки (t, b, τ — что уже создано),
   // не больше трёх живых звеньев сразу. Снимок вершины распада — звено (бесплатно, refund в snapshot): +k ✦, где k —
@@ -3870,46 +3881,25 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     const rec = this.exEnd('Волны', `отбито антикварков ${A.n}, волн ✓ ${A.w}${A.lost ? `, съедено кварков ${A.lost}` : ''}: +${pay} ✦`, 'anti', A.n, 'волн');
     Tel.ev('fin', { k: 'anti', st: 'end', n: A.n, w: A.w, lost: A.lost, rec });
   },
+  // вызов «Хиггс» и круги поля: без массы — росчерк света за спиной; на вызове — стрелка к ближайшему месту без поля и дуга времени
   /** @param {number} alpha */
-  drawFrt(alpha) {
-    const F = this.frt; if (F.st !== 1) return;
-    // точка линии, ближайшая к центру кадра: линия идёт через весь экран, где бы ни был игрок (урок 152; было — отрезок от места
-    // старта, его конец попадал в кадр)
-    const u = this.frtOff(), [sx, sy] = W2S(cam.x + F.nx * u, cam.y + F.ny * u), M = G.W + G.H, tx = -F.ny, ty = F.nx;
-    const ax = sx + tx * M, ay = sy + ty * M, bx = sx - tx * M, by = sy - ty * M;
-    // перед линией — холодная тёмная сторона, за ней — тёплая, у самой линии ярче
-    ctx.fillStyle = rgb([4, 8, 22], .6 * alpha); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx + F.nx * M, by + F.ny * M); ctx.lineTo(ax + F.nx * M, ay + F.ny * M); ctx.closePath(); ctx.fill();
-    const g = ctx.createLinearGradient(sx, sy, sx - F.nx * M, sy - F.ny * M), w = 2 * cam.z / M;
-    g.addColorStop(0, rgb(FR_C, .3 * alpha)); g.addColorStop(Math.min(.5, w), rgb(FR_C, .13 * alpha)); g.addColorStop(1, rgb(FR_C, .13 * alpha));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx - F.nx * M, by - F.ny * M); ctx.lineTo(ax - F.nx * M, ay - F.ny * M); ctx.closePath(); ctx.fill();
-    const gr = clamp(1 - (G.T - (F.gT ?? -9)) / .8, 0, 1); // линия сдвинулась от удара — вспыхивает
-    ctx.strokeStyle = rgb(FR_C, (.85 + .15 * gr) * alpha); ctx.lineWidth = 3 + 4 * gr; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-    // подписи сторон — у точки линии, ближайшей к детектору
-    // в стороне от детектора и от карточки задания
-    const t = (P.x - cam.x) * tx + (P.y - cam.y) * ty + (Math.abs(F.nx) > .5 ? this.hr() * 1.7 * Math.sign(ty) : 0), qx = sx + tx * t * cam.z, qy = sy + ty * t * cam.z;
-    if (onScreen(qx, qy, 0)) {
-      const dx = 30 + 80 * Math.abs(F.nx);
-      label('есть масса: бери', qx - F.nx * dx, qy - F.ny * dx, 15, FR_C, .95 * alpha, 700);
-      label('без массы: не взять', qx + F.nx * dx, qy + F.ny * dx, 15, [190, 215, 255], .9 * alpha, 700);
-    }
-    // тяжёлое — в кольце (можно взять), нить — к его паре; без массы — росчерк света за спиной. До ближайшей пары за краем экрана — стрелка
-    let best = null, bd = 1e9, seen = false; const pu = .6 + .4 * Math.sin(G.T * 6);
+  drawHgFin(alpha) {
+    if (!this.hgLive()) return;
     for (const o of this.p) {
-      if (o.dead || o.cap || !o.frz && !o.fzF) continue;
-      const m = o.frM, [x, y] = W2S(o.x, o.y), on = onScreen(x, y, 0);
-      if (o.fzF) { if (on) line(x, y, x - o.dx * 34, y - o.dy * 34, [190, 215, 255], .5 * alpha, 2); continue; }
-      if (on && o.born >= .5) ring(x, y, this.rad(o) * cam.z + 7, FR_C, .9 * pu * alpha, 2);
-      if (!m || m.dead || m.cap || !m.frz) continue;
-      if (!o.anti) { const [x2, y2] = W2S(m.x, m.y); line(x, y, x2, y2, FR_C, .45 * alpha, 1.4); }
-      if (on) seen = true; else { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; best = o; } }
+      if (o.dead || !o.fzF) continue;
+      const [x, y] = W2S(o.x, o.y); if (onScreen(x, y, 0)) line(x, y, x - o.dx * 34, y - o.dy * 34, [190, 215, 255], .45 * alpha, 2);
     }
-    if (!seen && best) {
-      const a = Math.atan2(best.y - P.y, best.x - P.x), [x0, y0] = W2S(P.x, P.y), R = this.hr() * cam.z + 26, x = x0 + Math.cos(a) * R, y = y0 + Math.sin(a) * R;
-      ctx.fillStyle = rgb(FR_C, .95 * alpha); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); ctx.lineTo(x + Math.cos(a + 2.3) * 9, y + Math.sin(a + 2.3) * 9); ctx.lineTo(x + Math.cos(a - 2.3) * 9, y + Math.sin(a - 2.3) * 9); ctx.closePath(); ctx.fill();
-      label('пара', x + Math.cos(a) * 26, y + Math.sin(a) * 26, 12, FR_C, .95 * alpha, 700);
-    }
-    const [px, py] = W2S(P.x, P.y), r = this.hr() * cam.z;
-    if (F.t < FR_T) arc(px, py, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - F.t / FR_T), FR_T - F.t < 5 ? [255, 170, 140] : FR_C, .7 * alpha, 3);
+    const H = this.hg, [px, py] = W2S(P.x, P.y), r = this.hr() * cam.z;
+    const arrow = (/** @type {{ x: number, y: number }} */ q, /** @type {string} */ txt) => {
+      if (onScreen(...W2S(q.x, q.y), -40)) return;
+      const a = Math.atan2(q.y - P.y, q.x - P.x), R = r + 26, x = px + Math.cos(a) * R, y = py + Math.sin(a) * R;
+      ctx.fillStyle = rgb(GOLD, .95 * alpha); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); ctx.lineTo(x + Math.cos(a + 2.3) * 9, y + Math.sin(a + 2.3) * 9); ctx.lineTo(x + Math.cos(a - 2.3) * 9, y + Math.sin(a - 2.3) * 9); ctx.closePath(); ctx.fill();
+      label(txt, x + Math.cos(a) * 34, y + Math.sin(a) * 30, 12, GOLD, .95 * alpha, 700);
+    };
+    // до вызова: детектор вне поля, а круг за кадром — стрелка к ближайшему кругу
+    if (H.st !== 1) { const z = this.hgNear(); if (z && !this.hgIn(P.x, P.y)) arrow(z, 'поле Хиггса'); return; }
+    if (H.gap) arrow(H.gap, 'поля нет');
+    if (H.t < HGX_T) arc(px, py, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - H.t / HGX_T), HGX_T - H.t < 5 ? [255, 170, 140] : GOLD, .7 * alpha, 3);
   },
   /** @param {number} alpha */
   drawCs(alpha) {
@@ -3928,7 +3918,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   /** @param {number} alpha */
   drawFin(alpha) {
     const W = this.wall, F = this.fc;
-    if (this.ep === 1) { this.drawFrt(alpha); return; }
+    if (this.ep === 1) { this.drawHgFin(alpha); return; }
     if (this.ep === 2) { this.drawCs(alpha); return; }
     if (this.ep !== 0) return;
     if (W.st > 0 && !(W.st === 2 && W.fx > 1.6)) {
@@ -4014,7 +4004,12 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       this.annMem = null;
       Spot.show({ x: 0, y: 0, ng: true, scr: () => [G.W / 2, G.H * .5, clamp(Math.min(G.W, G.H) * .2, 80, 130)], anim: A.anim }, 'Аннигиляция', why);
     }
-    if (this.ep === 1 && Codex.has('H') && this.hig >= 1) {
+    if (this.hgLive() && this.hig >= 1 && this.hg.z.length) { // круг поля — новое понятие (урок 244)
+      // цель — сам детектор, если он в круге, иначе ближайший к нему край круга: центр мог уйти за кадр
+      const c = /** @type {{ x: number, y: number, r: number }} */ (this.hgNear()), d = Math.hypot(P.x - c.x, P.y - c.y) || 1, k = Math.min(1, (c.r - .8) / d);
+      this.explain({ x: c.x + (P.x - c.x) * k, y: c.y + (P.y - c.y) * k, r: 2 }, 'Поле Хиггса', 'бозон разбудил поле.\nОно растекается кругом от места рождения.\nВ круге у частиц масса: их можно взять.\nСнаружи массы нет. Новый бозон: новый круг');
+    }
+    if (this.ep === 1 && Codex.has('H') && this.hig >= 1 && (Spot.had('Поле Хиггса') || !this.hgLive())) { // круги живы — сперва «Поле Хиггса»
       const o = this.p.find(o => !o.dead && !o.cap && !this.isQ(o) && this.grabbable(o) && o.born > .5 && seen(o));
       if (o) this.explain(at(o), 'Масса', 'у частиц теперь масса.\nОни медленнее света, и поле их удержит.\nЗажми у частицы и веди её за собой');
     }
@@ -4221,14 +4216,15 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
         // бозон Хиггса — исследованием (автор 05.12, урок 242): массы нет, пока его не открыл; снимок H — и поле застывает (higgsOn)
         { t: 'Исследовать максимальный удар глюонов', k: 'Удар глюонов', h: `найди два глюона и ${hold} у них до самой высокой ступени ${zap(LV_N)}. Что родится? ${tap[0].toUpperCase() + tap.slice(1)} по нему: снимок`, s: 'бозон Хиггса',
           hx: `найти два глюона g и ${hold} у них. Глюонов нет: удар в ${LV_N} ⚡ по двум фотонам родит глюон. Держать до ${LV_N} ⚡, полной силы (не хватает ⚡: поймать ещё свет). Отпустить: родится новое. Навести на него круг и ${tap}: снимок`, d: has('H'), rx: { l: [['g', 'boson'], ['g', 'boson']], r: [['?', 'boson']], k: LV_N }, sp: 'H' },
-        { t: 'Поле Хиггса застывает', h: 'смотри: частицы замедляются, им уже не лететь со скоростью света. У них появилась масса', s: 'у частиц есть масса', d: this.hig >= 1, wait: has('H') },
-        { t: 'Удержать вещество', h: 'с массой его можно удержать: создать пару и взять полем обе частицы', s: 'вещество в поле',
-          hx: `столкнуть два фотона на 1 ⚡: родятся e⁻ и e⁺. Пока они рядом, ${hold} у обоих. До поля Хиггса нельзя: без массы они улетали со скоростью света`, d: !!this.learn.pair2 },
+        // поле — кругами от места рождения бозона (урок 244): внутри масса, снаружи нет
+        { t: 'Поле Хиггса растекается', h: 'смотри: в золотом круге частицы замедляются, у них появилась масса. Снаружи они пролетают со скоростью света', s: 'у частиц есть масса', d: this.hig >= 1, wait: has('H') },
+        { t: 'Удержать вещество', h: 'в золотом круге у частиц масса, их можно удержать: создать пару и взять полем обе частицы', s: 'вещество в поле',
+          hx: `в золотом круге столкнуть два фотона на 1 ⚡: родятся e⁻ и e⁺. Пока они рядом, ${hold} у обоих. Вне круга нельзя: без массы они улетают со скоростью света`, d: !!this.learn.pair2 },
         { t: 'Столкнуть частицу с её античастицей: новая частица Z', h: 'отпустить, когда шкала в золотой полосе, и сделать снимок', s: 'Z открыт',
           hx: `взять полем частицу и античастицу, например e⁻ и e⁺. Шкала вокруг круга растёт: отпустить в золотой полосе «?», родится Z, иначе аннигиляция. Затем ${tap} по Z: снимок`, d: has('Z'), rx: { l: [['e⁻', 'lepton'], ['e⁺', 'lepton']], r: [['Z', 'boson']], k: 0 } },
-        // финал главы 4 «Фронт» (урок 99): на тёплой стороне линии у вещества есть масса: его можно взять и столкнуть; Z дороже
-        { k: 'Фронт', wait: this.frt.st === 1 && this.frt.t < FR_T, t: this.frtTitle(), h: `на золотой стороне у частиц есть масса: ${hold} у частицы и античастицы в кольцах, отпустить. Аннигиляция 1 ✦, Z в золотой полосе ${FR_Z} ✦`,
-          s: this.frt.st === 2 ? `фронт: Z ×${this.frt.z}, +${this.frt.n} ✦` : 'фронт пройден', d: this.frt.st === 2, ch: 7.5 },
+        // финал главы 4 «Хиггс» (урок 244): поле растекается быстро, бозоны там, где его нет, — ещё круги; счёт — секунды в запасе
+        { k: 'Хиггс', wait: this.hg.st === 1, t: 'Хиггс: заполнить Вселенную полем как можно быстрее', h: `рождай бозоны Хиггса там, где поля нет: ${hold} у двух глюонов до ${zap(LV_N)} и отпусти. Каждый бозон: новый круг поля. Стрелка у круга: где поля нет`,
+          s: this.hg.st === 2 ? `поле везде, бозонов ${this.hg.n}` : 'поле везде', d: this.hg.st === 2, ch: 7.5 },
       ];
       // Эпоха 3: золотой плашки «для задания» у законов нет (второе ревью №7c) — покупка здесь никогда не обязательна:
       // руками распад достижим (недостижимое и не созданное reachNeed2 заменяет), а созданное, но уже слишком тяжёлое
@@ -4579,7 +4575,8 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     for (let j = y0; j <= y1; j++) { const [, sy] = W2S(0, j * step); ctx.moveTo(0, sy); ctx.lineTo(G.W, sy); }
     ctx.stroke();
   },
-  // Решётка поля Хиггса: проявляется расходящейся волной и через несколько секунд гаснет
+  // Поле Хиггса — круги (урок 244): золотая заливка одним путём (объединение кругов), решётка внутри, край — пунктир, бегущий по
+  // кругу, и только там, где он не внутри другого круга. Поле везде (после вызова) — решётка гаснет за 3 с
   /** @param {number} alpha */
   drawHiggs(alpha) {
     const z = cam.z;
@@ -4588,10 +4585,32 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       ring(x, y, (.2 + k * 1.25) * z, GOLD, (1 - k) * .7 * alpha, 2);
     }
     if (this.higT < 0) return;
-    const p = clamp(this.higT / 4, 0, 1), fade = 1 - smooth(5, 10, this.higT);
-    const al = (p < 1 ? .18 * Math.sin(p * Math.PI) + .08 : .08) * fade * alpha;
-    if (al < .004) return;
-    const hc = this.higC, Rw = p * (viewRadius() * 1.2 + Math.hypot(P.x - hc.x, P.y - hc.y));
+    const H = this.hg, live = this.hgLive(), L = torL(this), hw = G.W / 2 / z + 1, hh = G.H / 2 / z + 1;
+    /** @type {{ x: number, y: number, r: number }[]} */
+    const im = [];
+    if (live) for (const c of H.z) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { // образы тора, что задевают кадр
+      const x = cam.x + torD(c.x - cam.x, L) + i * L, y = cam.y + torD(c.y - cam.y, L) + j * L;
+      if (Math.abs(x - cam.x) - c.r < hw && Math.abs(y - cam.y) - c.r < hh) im.push({ x, y, r: c.r });
+    }
+    const grow = smooth(0, 1.2, this.higT);
+    if (im.length) {
+      ctx.fillStyle = rgb(GOLD, (H.st === 1 ? .09 : .065) * alpha); ctx.beginPath();
+      for (const c of im) { const [sx, sy] = W2S(c.x, c.y), R = c.r * z * grow; ctx.moveTo(sx + R, sy); ctx.arc(sx, sy, R, 0, TAU); }
+      ctx.fill();
+      ctx.lineWidth = H.st === 1 ? 3 : 2; ctx.strokeStyle = rgb(GOLD, (H.st === 1 ? .85 : .6) * alpha);
+      ctx.setLineDash([10, 12]); ctx.lineDashOffset = -G.T * 24; ctx.beginPath();
+      for (const c of im) {
+        const n = clamp(Math.round(c.r * z * grow * .25), 24, 160); let pen = false;
+        for (let k = 0; k <= n; k++) {
+          const a = k / n * TAU, x = c.x + Math.cos(a) * c.r * grow, y = c.y + Math.sin(a) * c.r * grow;
+          if (im.some(d => d !== c && Math.hypot(x - d.x, y - d.y) < d.r * grow - .01)) { pen = false; continue; }
+          const [sx, sy] = W2S(x, y); if (pen) ctx.lineTo(sx, sy); else { ctx.moveTo(sx, sy); pen = true; }
+        }
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    const al = (live ? .08 : .1 * (1 - smooth(0, 3, G.T - (H.doneT ?? -99)))) * alpha;
+    if (al < .004 || live && !im.length) return;
     const step = .8, rowH = step * .866;
     const y0 = Math.floor((cam.y - G.H / 2 / z) / rowH), y1 = Math.ceil((cam.y + G.H / 2 / z) / rowH);
     const x0 = Math.floor((cam.x - G.W / 2 / z) / step) - 1, x1 = Math.ceil((cam.x + G.W / 2 / z) / step);
@@ -4600,12 +4619,11 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
     for (let j = y0; j <= y1; j++) {
       const wy = j * rowH, off = (j & 1) * step / 2;
       for (let i = x0; i <= x1; i++) {
-        const wx = i * step + off; if (Math.hypot(wx - hc.x, wy - hc.y) > Rw) continue;
+        const wx = i * step + off; if (live && !im.some(c => Math.hypot(wx - c.x, wy - c.y) < c.r * grow)) continue;
         const [sx, sy] = W2S(wx, wy); ctx.moveTo(sx + 2.2, sy); ctx.arc(sx, sy, 2.2, 0, TAU);
       }
     }
     ctx.stroke();
-    if (p < 1) { const [cx, cy] = W2S(hc.x, hc.y); ring(cx, cy, Rw * z, GOLD, .55 * alpha * fade, 2.5); }
   },
   // Пустой вакуум мерцает: виртуальные пары вспыхивают и гаснут — пока свет не начал рождаться сам
   /** @param {number} alpha */
@@ -4707,7 +4725,10 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
   isBg(o) {
     // аннигиляция: лептоны — фон, на виду кварки и антивещество (автор 04.12: «электроны путаются с кварками»)
     if (this.ep === 3) return SM[o.sp].kind === 'lepton' && !o.cap && Codex.has(o.sp);
-    if (this.isQ(o) || !Codex.has(o.sp) || o.mine > 0 || o.cap || this.wanted(o.sp, o)) return false;
+    if (this.isQ(o) || !Codex.has(o.sp) || o.cap) return false;
+    // поле Хиггса кругами (урок 244): вещество без массы, вне круга, — тусклое; в круге — яркое
+    if (this.hgLive() && (SM[o.sp].kind === 'quark' || SM[o.sp].kind === 'lepton')) return !!o.fzF;
+    if (o.mine > 0 || this.wanted(o.sp, o)) return false;
     if (this.willTell(o)) return false;
     if (this.hig > .5 && o.life < Infinity && this.paidDec(o.sp)) return false; // его распад оплачивается
     const f = this.focus, f0 = f && f.cap.length === 1 && f.cap[0];
@@ -5266,7 +5287,7 @@ ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда создашь
       [t, g] = onScreen(ux, uy, -20) ? [`новая частица ${sym}: навести на неё круг и ${tap}: снимок`, 'click'] : [`новая частица ${sym} за кадром: догнать по стрелке и снять`, 'move'];
       must = true; // новое не снято — строка не выгорает (просьба 28.11: «повторяет удары, но никто не показывает»)
     }
-    else if (this.frt.st === 1) { t = isTouch() ? 'пара в кольцах: держать ◉' : 'круг на пару в кольцах: зажать и отпустить'; g = 'holdrel'; }
+    else if (this.ep === 1 && this.hg.st === 1) { t = isTouch() ? 'где поля нет: держать ◉ у двух глюонов до 4 ⚡' : 'где поля нет: зажать у двух глюонов до 4 ⚡ и отпустить'; g = 'holdrel'; }
     else if (this.smashN < SMASH_LEARN && this.wh.st !== 1 && this.fieldOn() && (this.t - this.missT < 5 || this.twoNear())) { t = isTouch() ? 'для столкновения: держать ◉ у двух квантов, затем отпустить' : 'для столкновения: зажать у двух квантов и отпустить'; g = 'holdrel'; must = true; }
     else if (this.ep === 0 && !Codex.has('g') && this.p.some(o => !o.dead && o.sp === 'g' && onScreen(...W2S(o.x, o.y), 0)))
       [t, g] = this.canShot() ? [`глюон: навести круг и ${isTouch() ? 'нажать ◉' : 'кликнуть'} для снимка`, 'click'] : ['глюон: для снимка нужна ⚡ из фотонов', 'move'];
