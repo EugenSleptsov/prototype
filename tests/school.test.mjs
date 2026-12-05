@@ -135,7 +135,7 @@ test('школа «Рогатка»: сначала слегка; резинка
   assert.equal(spot(g), null); assert.match(cap(g), /сильнее/);
   // вывалился дважды (резинку делаем обычной: тугой со дна не перетянуть)
   for (let i = 0; i < 2; i++) {
-    g.step(60 * 6);
+    g.step(60 * 9); // та же надпись — не чаще CAP_CD (урок 229: 10 с)
     g.ev('G.stage.school.bw.stiff = false; G.stage.school.bw.kS = undefined');
     g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
     g.ev(`mouse.x = G.stage.school.bw.p0[0] + slingFullPx()`); g.step(1); g.ev('mouse.down = false'); g.step(60 * 2);
@@ -246,6 +246,8 @@ test('школа (урок 187): шкала удара копится плавн
 test('школа «Распад» (урок 187): где тяжёлое распалось — след, золотая вершина; её снимают как отдельное, шаг ждёт и её', () => {
   const g = toSchool();
   to(g, 'casc'); g.ev('Spot.q = []');
+  assert.ok(!g.ev(`G.stage.school.fl.some(b => b.kd === 'heavy')`), 'до кадра тяжёлого нет: влетит после него (урок 229)');
+  g.step(100);
   g.ev(`(() => { const b = G.stage.school.fl.find(b => b.kd === 'heavy'); b.life = .01; })()`); g.step(2);
   assert.ok(g.ev(`G.stage.school.fl.some(b => !b.dead && b.kd === 'vtx')`), 'след распада');
   assert.match(cap(g), /золотой след распада/, 'о следе сказал кадр «Распад», у вершины надпись (урок 227)');
@@ -338,7 +340,7 @@ test('школа «Разжать» (урок 188): два фотона стол
 test('школа «Распад» (урок 191): снято не всё, каскад кончился — новый тяжёлый, путь заново, надпись называет несделанное', () => {
   const g = toSchool();
   g.ev(`Known.add('spot:Задание')`);
-  to(g, 'casc'); g.play(150); skip(g); g.play(5);
+  to(g, 'casc'); g.play(150); skip(g); g.play(60);
   g.ev(`const S = G.stage.school; S.got = ['heavy', 'mid']; S.fl.forEach(b => b.dead = true)`);
   g.play(320); // новый тяжёлый влетает в кадр: стоп-кадр ждёт, пока он на экране
   assert.deepEqual(sch(g, 'G.stage.school.got'), [], 'снятое не засчитано: путь заново');
