@@ -3,6 +3,7 @@
 // тут сцепляют, делают кратнее, рвут и замыкают кольцо. Каталог узнаёт кольца: бензол C₆H₆ и циклогексан C₆H₁₂.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadGame } from './harness.mjs';
 
 // known — стоп-кадры обучения уже видены (жесты не встают на паузу); «Кольцо» не в их числе
@@ -210,4 +211,67 @@ test('глава 2 «Мир»: стоп-кадры не стеной — «Об�
   assert.equal(g.ev('Spot.had("Интенсивность")'), false, 'из облака ещё не брал');
   g.ev(`(() => { const o = S.cloud.find(q => !q.dead && !q.own && q.p.el.length === 1); const [x, y] = W2S(o.x, o.y); S.mine(o, x, y); })()`); watch(240);
   assert.deepEqual(seen.slice(-1), ['Интенсивность'], 'забрал атом из облака — «Интенсивность»');
+});
+
+test('рука (урок 269): клик по карточке ленты — вещество в руке; клик ставит одну штуку на стол, на атом, в облако, на карточку; правая кнопка — рука пуста', () => {
+  const g = table();
+  run(g, 400); // глава 1 началась: стоп-кадры учат с главы 1
+  const n = f => g.ev(`(S.slots[fk('${f}')] || { n: 0 }).n`), hand = () => g.ev('S.hand ? tbFormula(S.slots[S.hand.s].p) : null');
+  const [bx, by, bw, bh] = JSON.parse(g.ev('JSON.stringify(S.geo().bench)'));
+  assert.match(g.ev('S.gest().obj'), /^атом на ленте: кликнуть, он в руке/);
+  g.ev(`CL(S.cardPts(fk('H')).pts[0])`);
+  assert.equal(hand(), 'H', 'клик по карточке — H в руке');
+  assert.equal(n('H'), 10, 'из стопки не ушёл');
+  assert.equal(g.ev('S.canDrop()'), true, 'в руке — на сенсоре кнопка ✕');
+  assert.equal(g.ev('S.gest().obj'), 'клик: поставить · правая кнопка: убрать из руки');
+  run(g, 2);
+  assert.equal(g.ev('Spot.had("Рука")'), true, 'первое взятие — стоп-кадр «Рука»');
+  assert.equal(hand(), 'H', 'рука держит и после стоп-кадра');
+  g.ev(`CL([${bx + bw / 2}, ${by + bh / 2}])`);
+  assert.equal(g.ev('bf()'), 'H', 'клик по столу — одна штука легла');
+  assert.deepEqual([n('H'), hand()], [9, 'H'], 'стопка меньше на одну, рука осталась');
+  g.ev(`mouse.x = S.benchPts(0).pts[0][0]; mouse.y = S.benchPts(0).pts[0][1]; mouse.down = false; tick(1 / 60)`);
+  assert.equal(JSON.parse(g.ev('JSON.stringify(S.verdict())'))[0], 'связь H–H → H₂', 'подсказка-исход та же, что у перетаскивания');
+  g.ev(`CL(S.benchPts(0).pts[0])`);
+  assert.equal(g.ev('bf()'), 'H₂', 'клик по атому куска стола — связь');
+  assert.equal(n('H'), 8);
+  g.ev(`mouse.x = S.cardPts(fk('H')).pts[0][0]; mouse.y = S.cardPts(fk('H')).pts[0][1]; tick(1 / 60)`);
+  assert.equal(JSON.parse(g.ev('JSON.stringify(S.verdict())'))[0], 'убрать из руки', 'над своей карточкой');
+  g.ev('S.cloud = []');
+  assert.equal(g.ev('S.hitAt(30, 150).k'), 'void');
+  const th = g.ev('S.st.thrown');
+  g.ev('CL([30, 150])');
+  assert.deepEqual([g.ev('S.st.thrown') - th, n('H'), hand()], [1, 7, 'H'], 'клик в облако — одна штука в облаке');
+  g.ev(`CL(S.cardPts(fk('O')).pts[0])`);
+  assert.ok(g.ev(`fk('·OH') >= 0`), 'клик по другой карточке — сцепить: ·OH');
+  assert.deepEqual([n('H'), hand()], [6, 'H']);
+  // правая кнопка в руке: рука пуста, остаток на ленте, связь под курсором не рвётся
+  const mid = `(() => { const C = S.benchPts(0); return [(C.pts[0][0] + C.pts[1][0]) / 2, (C.pts[0][1] + C.pts[1][1]) / 2]; })()`;
+  g.ev(`(() => { const m = ${mid}; mouse.x = m[0]; mouse.y = m[1]; })()`);
+  assert.equal(g.ev('S.drop()'), true);
+  assert.deepEqual([hand(), n('H'), g.ev('bf()')], [null, 6, 'H₂'], 'рука пуста, H на ленте, H₂ целый');
+  g.ev('S.drop()');
+  assert.equal(g.ev('bf()'), 'H H', 'пустая рука: правая кнопка по связи рвёт, как раньше');
+  // пустая рука: клик по куску стола — на ленту (урок 265)
+  g.ev(`CL(S.benchPts(0).pts[0])`);
+  assert.equal(g.ev('S.bench.length'), 1, 'кусок стола ушёл на ленту');
+  // та же карточка — рука пуста; пустое место ленты — тоже
+  g.ev(`CL(S.cardPts(fk('O')).pts[0])`); assert.equal(hand(), 'O');
+  g.ev(`CL(S.cardPts(fk('O')).pts[0])`); assert.equal(hand(), null, 'клик по той же карточке — рука пуста (так и на сенсоре)');
+  // стопка кончилась — рука пустеет сама
+  g.ev(`CL(S.cardPts(fk('S')).pts[0])`); assert.equal(hand(), 'S');
+  g.ev(`CL([${bx + bw * .3}, ${by + bh * .4}])`);
+  assert.deepEqual([g.ev(`fk('S')`), hand()], [-1, null], 'последняя S на столе — рука пуста');
+  // перетаскивание с ленты — прежний жест, рука пустеет
+  g.ev(`CL(S.cardPts(fk('N')).pts[0])`); assert.equal(hand(), 'N');
+  g.ev(`DR(S.cardPts(fk('C')).pts[0], [${bx + bw * .7}, ${by + bh * .5}])`);
+  assert.equal(hand(), null);
+  assert.ok(g.ev(`S.bench.some(o => o.p.el.includes('C'))`), 'зажал и отпустил на столе — C на столе: ' + g.ev('bf()'));
+});
+
+test('рука (урок 269): обучение на клик — стол: «Кликни атом на ленте: он в руке», стоп-кадр «Рука» о правой кнопке', () => {
+  const src = readFileSync(new URL('../js/s3_table.js', import.meta.url), 'utf8');
+  assert.match(src, /'Экспериментальный стол', 'тут собирают молекулы\.\\nКликни атом на ленте: он в руке\.\\nКликни на столе: поставишь\.'/);
+  assert.match(src, /'Рука', `вещество в руке\.\\nКликни на столе: поставишь\. На атоме: связь\./);
+  assert.doesNotMatch(src, /Зажми атом на ленте и отпусти здесь/);
 });

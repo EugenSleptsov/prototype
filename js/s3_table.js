@@ -3,7 +3,9 @@
    Лента и экспериментальный стол посреди облака (урок 255). Лента — стопки в один ряд во всю ширину над лавкой; карточка — кусок со
    строением: атомы, связи, кратность; одинаковые лежат стопкой с числом. Над лентой — стол: куски крупно, тут собирают.
    Точки у атома — свободные связи (валентность VAL: H 1, O 2, N 3, C 4, S 2, P 5).
-   Глаголы: карточку зажать за атом и отпустить на столе (или кликнуть) — кусок ложится на стол; отпустить на атоме куска стола (или
+   Глаголы: карточку кликнуть — вещество в руке (урок 269), дальше каждый клик ставит одну штуку: на стол, на атом куска (связь),
+   в облако, на другую карточку; правая кнопка (на сенсоре ✕ или тап по той же карточке) — рука пуста, стопка кончилась — тоже.
+   Карточку зажать за атом и отпустить на столе — кусок ложится на стол; отпустить на атоме куска стола (или
    на атоме другой карточки) — связь, если у обоих есть свободная; на столе атом отпустить на атоме своего же куска — кольцо;
    кликнуть связь — кратнее (одинарная → двойная → тройная); правая кнопка по связи (на сенсоре — задержать палец) — разорвать;
    кусок стола кликнуть или отпустить на ленте — убрать в стопку (клик — урок 265); кликнуть атом в облаке — он летит на ленту; отпустить в облаке — выбросить
@@ -208,13 +210,16 @@ const tbHeavyN = (/** @type {{ el: string[] }} */ p) => p.el.filter(e => e !== '
 
 const Table = {
   key: 'molecules', name: 'Молекулы', bg: [6, 24, 44], finger: true,
-  get controls() { return 'Атом с ленты зажать и отпустить на столе · атом на атом: связь · атом на атом своего куска: кольцо · кликнуть связь: кратнее · кликнуть кусок стола: на ленту · ' + (isTouch() ? 'задержать палец на связи' : 'правая кнопка по связи') + ': разорвать · кликнуть атом в облаке: на ленту · три одинаковых в облаке: покупка «в мир»'; },
-  gest() { return { obj: 'атом: зажать, отпустить на другом · связь: кликнуть · кусок стола: кликнуть, уйдёт на ленту', empty: '' }; },
+  get controls() { return 'Кликнуть атом на ленте: он в руке, клик ставит его на стол, на атом, в облако · ' + (isTouch() ? '✕ или тап по карточке' : 'правая кнопка') + ': убрать из руки · атом с ленты зажать и отпустить на столе · атом на атом: связь · атом на атом своего куска: кольцо · кликнуть связь: кратнее · кликнуть кусок стола: на ленту · ' + (isTouch() ? 'задержать палец на связи' : 'правая кнопка по связи') + ': разорвать · кликнуть атом в облаке: на ленту · три одинаковых в облаке: покупка «в мир»'; },
+  gest() {
+    if (this.hand) return { obj: isTouch() ? 'тап: поставить · ✕ или тап по карточке: убрать из руки' : 'клик: поставить · правая кнопка: убрать из руки', empty: '' }; // в руке (урок 269)
+    return { obj: 'атом на ленте: кликнуть, он в руке · связь: кликнуть · кусок стола: кликнуть, уйдёт на ленту', empty: '' };
+  },
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
-      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exArm: null, exGo: null, oxC0: 1, exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
-      st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, zap: 0, gly: 0, life: /** @type {Record<string, boolean>} */ ({}), ring: 0, placed: 0, multi: 0, grew: 0, born: 0, paid: 0 }, ptsN: null });
+      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exArm: null, exGo: null, hand: null, oxC0: 1, exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
+      st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, held: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, zap: 0, gly: 0, life: /** @type {Record<string, boolean>} */ ({}), ring: 0, placed: 0, multi: 0, grew: 0, born: 0, paid: 0 }, ptsN: null });
     // карточка — пул целей: подсказка в ней только при застревании (лестница 30/60 с), не с первой секунды (урок 263)
     for (const k of ['tb.pool1', 'tb.pool2', 'tb.bowls']) Known.add('step:' + k);
     this.slots = /** @type {({ p: TbPiece, n: number, ns: number } | null)[]} */ (Array(TB_SLOTS).fill(null));
@@ -848,7 +853,7 @@ const Table = {
       const moved = Math.hypot(mx - pr.x, my - pr.y) > TB_DRAG, H = pr.hit;
       if (mouse.down) {
         pr.t += dt;
-        if (!this.drag && moved && H.k === 'card') { this.drag = { s: H.s, i: H.i, p: /** @type {any} */ (this.slots[H.s]).p, o: null }; Sfx.play('grab'); }
+        if (!this.drag && moved && H.k === 'card') { this.hand = null; this.drag = { s: H.s, i: H.i, p: /** @type {any} */ (this.slots[H.s]).p, o: null }; Sfx.play('grab'); } // перетаскивание с ленты — прежний жест, рука пустеет
         if (!this.drag && moved && H.k === 'bat' && this.bench[H.b]) { const o = this.bench[H.b]; this.drag = { s: -1, i: H.i, p: o.p, o }; Sfx.play('grab'); } // со стола: атом в руке, кусок лежит
         if (!this.drag && moved && H.k === 'cloud' && !H.o.dead) { // зажал кусок облака и потянул — он уже в руке, отпусти на ленте или на столе
           const o = H.o, s = this.grab(o, pr.x, pr.y); pr.hit = { k: 'void' };
@@ -859,10 +864,11 @@ const Table = {
           this.press = null;
         }
       } else {
-        if (this.drag) this.dropAt(mx, my); else if (!moved) this.tap(H, mx, my);
+        if (this.drag) this.dropAt(mx, my); else if (!moved) { if (this.hand) this.handTap(H, mx, my); else this.tap(H, mx, my); }
         this.drag = null; this.press = null;
       }
     }
+    this.handOk();
     this.hov = this.drag ? this.hitAt(mx, my, this.drag.s) : !mouse.down && mouse.has && !mouse.idle ? this.hitAt(mx, my) : null;
     // тащишь к краю ленты и держишь у стрелки — лента листается
     if (this.drag && this.hov && this.hov.k === 'arrow') { if ((this.ribT += dt) > .5) { this.ribT = 0; this.ribScroll(this.hov.d); } } else this.ribT = 0;
@@ -870,7 +876,7 @@ const Table = {
   /** клик без перетаскивания @param {any} h @param {number} x @param {number} y */
   tap(h, x, y) {
     if (h.k === 'card' && h.bi >= 0) this.bondUp(h.s, h.bi, x, y);
-    else if (h.k === 'card') this.place(h.s, x, y); // клик по карточке — кусок ложится на стол
+    else if (h.k === 'card') this.take1(h.s, h.i); // клик по карточке — вещество в руке (урок 269; прежде ложилось на стол)
     else if (h.k === 'bat' && h.bi >= 0) this.benchUp(h.b, h.bi, x, y);
     else if (h.k === 'bat') this.store(h.b, x, y); // клик по атому на столе — весь его кусок на ленту, в свою стопку (урок 265)
     else if (h.k === 'arrow') this.ribScroll(h.d);
@@ -879,6 +885,29 @@ const Table = {
     else if (h.k === 'bar') this.barTip = { b: h.b, t: G.T };
     else if (h.k === 'go') this.next();
     else if (h.k === 'ex') this.arm(h.e);
+  },
+  // ---------- рука (автор 06.12, урок 269): клик по карточке ленты — вещество в руке; клик рукой ставит одну штуку ----------
+  /** взять стопку s в руку, атом i — им цепляется @param {number} s @param {number} i */
+  take1(s, i) {
+    const S = this.slots[s]; if (!S) return;
+    this.hand = { s, i: tbFree(S.p, i) > 0 ? i : Math.max(0, S.p.el.findIndex((_, k) => tbFree(S.p, k) > 0)), k: S.p.k }; this.st.held++; Sfx.play('grab');
+  },
+  /** стопка в руке кончилась или на её месте другое — рука пуста */
+  handOk() { const H = this.hand; if (H && (!this.slots[H.s] || /** @type {any} */ (this.slots[H.s]).p.k !== H.k)) this.hand = null; },
+  /** рука как перетаскиваемое с ленты: для подсказки-исхода и рисования @returns {{ s: number, i: number, p: TbPiece, o: null, hand: true } | null} */
+  handD() { this.handOk(); const H = this.hand; return H ? { s: H.s, i: H.i, p: /** @type {any} */ (this.slots[H.s]).p, o: null, hand: true } : null; },
+  /** клик с веществом в руке: одна штука из стопки — на стол, на атом куска, в облако, на карточку; та же карточка или пустое место
+   * ленты — рука пуста; кнопки, стрелки, каталог — как без руки @param {any} h @param {number} x @param {number} y */
+  handTap(h, x, y) {
+    const R = /** @type {{ s: number, i: number }} */ (this.hand);
+    if (h.k === 'card' && h.s === R.s) { this.hand = null; Sfx.play('pop'); return; }
+    if (h.k === 'card') this.join(R.s, R.i, h.s, h.i, x, y);
+    else if (h.k === 'bat') this.joinIn(R.s, R.i, h.b, h.i, x, y);
+    else if (h.k === 'bench') this.place(R.s, x, y, this.benchFr(x, y));
+    else if (h.k === 'void' || h.k === 'cloud') this.toCloud(R.s, x, y);
+    else if (h.k === 'table' || h.k === 'slot') { this.hand = null; Sfx.play('pop'); return; }
+    else { if (h.k === 'go' || h.k === 'ex') this.hand = null; this.tap(h, x, y); return; }
+    this.handOk();
   },
   /** отпустил перетаскиваемое @param {number} x @param {number} y */
   dropAt(x, y) {
@@ -898,10 +927,11 @@ const Table = {
     else if (h.k === 'bench') this.place(D.s, x, y, this.benchFr(x, y));
     else if (h.k === 'void' || h.k === 'cloud') this.toCloud(D.s, x, y);
   },
-  canDrop() { return !!this.drag; },
-  // правая кнопка: тащишь — отмена; над связью — разорвать
+  canDrop() { return !!this.drag || !!this.hand; }, // в руке — на сенсоре кнопка ✕ (урок 269)
+  // правая кнопка (X, ✕ на сенсоре): тащишь — отмена; в руке — рука пуста, остаток на ленте, связь не рвётся; над связью — разорвать
   drop() {
     if (this.drag) { this.drag = null; this.press = null; return true; }
+    if (this.hand) { this.hand = null; Sfx.play('pop'); return true; }
     const h = this.hitAt(mouse.x, mouse.y);
     if (h.k === 'card' && h.bi >= 0) { this.cut(h.s, h.bi, mouse.x, mouse.y); return true; }
     if (h.k === 'bat' && h.bi >= 0) { this.benchCut(h.b, h.bi, mouse.x, mouse.y); return true; }
@@ -909,7 +939,8 @@ const Table = {
   },
   /** что выйдет, если отпустить здесь: [строка, годится] или null */
   verdict() {
-    const D = this.drag, h = this.hov; if (!D || !h) return null;
+    const D = this.drag || this.handD(), h = this.hov; if (!D || !h) return null;
+    if (!this.drag && (h.k === 'table' || h.k === 'slot' || (h.k === 'card' && h.s === D.s))) return ['убрать из руки', true]; // рука (урок 269)
     /** @param {TbPiece} B @param {number} j @returns {[string, boolean]} */
     const jv = (B, j) => { const why = this.joinNo(D.p, D.i, B, j); return why ? [why, false] : [`связь ${D.p.el[D.i]}–${B.el[j]} → ${tbFormula(tbJoin(B, j, D.p, D.i))}`, true]; };
     const out = /** @returns {[string, boolean] | null} */ () => {
@@ -1100,8 +1131,11 @@ const Table = {
     if (this.chap < 1 || this.banner < 1 || this.exRun) return; // идёт вызов на время — новое понятие подождёт его конца (урок 263)
     const g = this.geo(), [bx, by, bw, bh] = g.bench, hs = this.slots.findIndex(s => s && s.p.el.length === 1 && s.p.el[0] === 'H'), c = this.cardAt(hs);
     // экспериментальный стол — первым (урок 255): где собирают; потом свободная связь на карточке ленты
-    this.spot(this.wo(bx + bw / 2, by + bh / 2, Math.min(bw, bh, 180) / 2), 'Экспериментальный стол', 'тут собирают молекулы.\nЗажми атом на ленте и отпусти здесь.\nВторой атом отпусти на первом.');
+    this.spot(this.wo(bx + bw / 2, by + bh / 2, Math.min(bw, bh, 180) / 2), 'Экспериментальный стол', 'тут собирают молекулы.\nКликни атом на ленте: он в руке.\nКликни на столе: поставишь.');
     if (c && Spot.had('Экспериментальный стол')) this.spot(this.wo(c[0] + g.cw / 2, c[1] + g.ch / 2 - 6, g.cw / 2), 'Свободная связь', 'точка у атома: свободная связь.\nУ H одна, у O две, у N три, у C четыре.\nСвязь встаёт там, где точки есть у обоих.');
+    // «Рука» (урок 269): впервые взял вещество в руку — что она делает и как её опустеть; одно понятие, на карточке
+    const hc = this.hand ? this.cardAt(this.hand.s) : null;
+    if (hc) this.spot(this.wo(hc[0] + g.cw / 2, hc[1] + g.ch / 2 - 6, g.cw / 2), 'Рука', `вещество в руке.\nКликни на столе: поставишь. На атоме: связь.\n${isTouch() ? '✕ или тап по карточке' : 'Правая кнопка'}: убрать из руки.`);
     if (this.locked.size && Spot.had('Свободная связь')) this.spot(this.wo(bx + bw / 2, by - 12, 60), 'Не принёс', `${[...this.locked].join(', ')}: этого ты не принёс.\nВ облаке он редок. В мир его не пустить.`);
     // облако, шкалы, распространение — каждый стоп-кадр в свой момент, не стеной в начале главы 2 (урок 260)
     if (Spot.had('Свободная связь')) {
@@ -1158,14 +1192,16 @@ const Table = {
     }
     if (!Talk.blocked() && !this.drag) this.idle += dt;
   },
-  // призрак жеста: пока нет первой связи — курсор тащит водород с ленты на стол; на столе уже кусок — второй атом на него
+  // призрак жеста (урок 269): пока нет первой связи — курсор кликает водород на ленте и кликает на столе; на столе уже кусок —
+  // второй атом кликом на него; вещество уже в руке — только второй клик
   ghost(al) {
     if (this.st.bonds > 0 || this.idle < 4 || this.drag || Talk.blocked()) return;
     const one = (/** @type {string} */ e) => this.slots.findIndex(s => !!s && s.p.el.length === 1 && s.p.el[0] === e), [bx, by, bw, bh] = this.geo().bench;
-    const o = this.bench[0], A = this.cardPts(one(o && !o.p.el.includes('O') ? 'O' : 'H')); if (!A) return;
+    const o = this.bench[0], A = this.cardPts(this.hand ? this.hand.s : one(o && !o.p.el.includes('O') ? 'O' : 'H')); if (!A) return;
     const C = o ? this.benchPts(0) : null, to = C && o ? C.pts[Math.max(0, o.p.el.findIndex((_, i) => tbFree(o.p, i) > 0))] : [bx + bw / 2, by + bh / 2];
-    const k = (G.T % 2.4) / 2.4, f = smooth(.15, .75, k), x = lerp(A.pts[0][0], to[0], f), y = lerp(A.pts[0][1], to[1], f);
-    ghostCursor(x, y, k > .1 && k < .8, al * .85 * smooth(0, .1, k) * (1 - smooth(.88, 1, k)));
+    const k = (G.T % 2.4) / 2.4, f = this.hand ? 1 : smooth(.25, .6, k), x = lerp(A.pts[0][0], to[0], f), y = lerp(A.pts[0][1], to[1], f);
+    const press = (k > .1 && k < .18 && !this.hand) || (k > .68 && k < .76); // клик по карточке, клик на столе
+    ghostCursor(x, y, press, al * .85 * smooth(0, .1, k) * (1 - smooth(.88, 1, k)));
   },
 
   update(dt, act) {
@@ -1335,17 +1371,17 @@ const Table = {
   },
   drawPlayer(al) {
     if (!G.started) return;
-    const g = this.geo(), a = al, D = this.drag, ver = this.verdict(), h = this.hov, okC = /** @type {RGB} */ (ver && ver[1] ? [140, 235, 170] : [255, 130, 110]);
+    const g = this.geo(), a = al, D = this.drag || this.handD(), ver = this.verdict(), h = this.hov, okC = /** @type {RGB} */ (ver && ver[1] ? [140, 235, 170] : [255, 130, 110]);
     ctx.globalAlpha = 1;
     // экспериментальный стол (урок 255): куски крупно; над ним — дорога к венцу и чего не принёс
     const [bx, by, bw, bh] = g.bench, bv = !!D && !!h && (h.k === 'bench' || h.k === 'bat');
     ctx.fillStyle = rgb([12, 20, 38], .8 * a); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 14); ctx.fill();
     ctx.strokeStyle = rgb(bv ? okC : [150, 205, 255], (bv ? .75 : .3) * a); ctx.lineWidth = bv ? 2 : 1; ctx.stroke();
     labelL(`стол · ${this.bench.length} из ${TB_BENCH}`, bx + 10, by + 12, 12, [170, 190, 220], .8 * a, 700);
-    if (!this.bench.length) labelIn('отпусти сюда атом с ленты', bx + bw / 2, by + bh / 2, 13, [150, 165, 190], .7 * a, 600);
+    if (!this.bench.length) labelIn(this.hand ? 'кликни сюда: поставишь' : 'кликни атом на ленте, потом сюда', bx + bw / 2, by + bh / 2, 13, [150, 165, 190], .7 * a, 600);
     this.bench.forEach((o, b) => {
       const C = /** @type {{ F: any, pts: number[][] }} */ (this.benchPts(b)), mine = !!D && D.o === o, hb = !!h && h.k === 'bat' && h.b === b;
-      const hi = mine ? D.i : hb && h.bi < 0 ? h.i : -1, hiC = /** @type {RGB} */ (mine ? GOLD : D ? okC : [255, 255, 255]);
+      const hi = mine ? D.i : hb && (h.bi < 0 || !!D) ? h.i : -1, hiC = /** @type {RGB} */ (mine ? GOLD : D ? okC : [255, 255, 255]);
       this.drawPiece(o.p, C.F, a * (mine && h && h.k === 'bench' ? .45 : 1), { hi: D || !isTouch() ? hi : -1, hiC, star: o.star, big: true });
       if (hb && h.bi >= 0 && !D) { const [u, v] = o.p.b[h.bi]; ring((C.pts[u][0] + C.pts[v][0]) / 2, (C.pts[u][1] + C.pts[v][1]) / 2, Math.max(7, C.F.s * .25), GOLD, .9 * a, 2); }
       const sat = !tbFreeAll(o.p), cp = sat ? tbIdent(o.p) : null, xs = C.pts.reduce((t, q) => t + q[0], 0) / C.pts.length, ys = Math.max(...C.pts.map(q => q[1]));
@@ -1371,7 +1407,8 @@ const Table = {
       ctx.fillStyle = rgb([255, 255, 255], .06 * a); ctx.beginPath(); ctx.roundRect(c[0], c[1], g.cw, g.ch, 9); ctx.fill();
       const sat = !tbFreeAll(S.p), cp = sat ? tbIdent(S.p) : null;
       ctx.strokeStyle = rgb(sat ? cp ? [140, 235, 170] : [175, 185, 205] : [255, 255, 255], (sat ? .55 : .12) * a + (hov ? .25 : 0)); ctx.lineWidth = sat || hov ? 1.5 : 1; ctx.stroke();
-      const drag = D && D.s === s, left = drag ? S.n - 1 : S.n, ka = left > 0 ? 1 : .3, C = /** @type {any} */ (this.cardPts(s));
+      const inH = !!D && !!D.hand && D.s === s, drag = D && !D.hand && D.s === s, left = drag ? S.n - 1 : S.n, ka = left > 0 ? 1 : .3, C = /** @type {any} */ (this.cardPts(s));
+      if (inH) { ctx.strokeStyle = rgb(GOLD, .9 * a); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(c[0] - 2, c[1] - 2, g.cw + 4, g.ch + 4, 10); ctx.stroke(); labelL('в руке', c[0] + (S.ns > 0 ? 24 : 5), c[1] + 9, 10, GOLD, .95 * a, 800); } // внутри карточки: над ней шапка ленты // вещество в руке (урок 269)
       const hi = h && h.k === 'card' && h.s === s && h.bi < 0 ? h.i : -1;
       this.drawPiece(S.p, C.F, a * ka, { hi: D || !isTouch() ? hi : -1, hiC: D ? okC : [255, 255, 255], star: S.ns > 0 });
       if (h && h.k === 'card' && h.s === s && h.bi >= 0 && !D) { const [u, v] = S.p.b[h.bi], mx = (C.pts[u][0] + C.pts[v][0]) / 2, my = (C.pts[u][1] + C.pts[v][1]) / 2; ring(mx, my, Math.max(6, C.F.s * .25), GOLD, .9 * a, 1.8); }
@@ -1386,7 +1423,10 @@ const Table = {
       label(d < 0 ? '‹' : '›', r[0] + r[2] / 2, r[1] + r[3] / 2 - 4, 20, [220, 230, 245], (hid ? .95 : .25) * a, 800);
       if (hid) label(String(hid), r[0] + r[2] / 2, r[1] + r[3] - 8, 10, [190, 200, 220], .8 * a, 700);
     }
-    if (h && h.k === 'card' && !D) { const S = /** @type {any} */ (this.slots[h.s]), cp = !tbFreeAll(S.p) && tbIdent(S.p); if (cp) labelL(`${cp.f} · ${cp.n}`, g.x + g.w, g.y - 11, 12, [190, 235, 210], .85 * a, 700, 'right'); }
+    if (h && h.k === 'card' && !D) { // наведена карточка: в шапке ленты справа — «кликни: в руку» (урок 269), левее — имя готового
+      const S = /** @type {any} */ (this.slots[h.s]), cp = !tbFreeAll(S.p) && tbIdent(S.p), tip = h.bi < 0 && !isTouch(), tw = tip ? 150 : 0;
+      if (cp) labelL(`${cp.f} · ${cp.n}`, g.x + g.w - tw, g.y - 11, 12, [190, 235, 210], .85 * a, 700, 'right');
+      if (tip) labelIn('кликни: в руку', g.x + g.w - tw / 2 + 6, g.y - 11, 12, [200, 225, 255], .9 * a, 700); }
     this.drawCat(a); this.drawGo(a);
     // полёт со стола и на стол
     for (const f of this.flyers) { if (f.t < 0) continue; const k = smooth(0, 1, f.t / .6), x = lerp(f.x0, f.x1, k), y = lerp(f.y0, f.y1, k); this.drawPiece(f.p, this.fit(f.p, x - 16, y - 16, 32, 32, 20), a * (1 - k * .4)); }
@@ -1396,12 +1436,12 @@ const Table = {
       const tp = !h ? null : h.k === 'card' ? this.cardPts(h.s) : h.k === 'bat' ? this.benchPts(h.b) : null, tg = tp && h ? tp.pts[h.i] : null;
       const hx = mouse.x - 16, hy = mouse.y - 26, b = D.o ? this.bench.indexOf(D.o) : -1, BC = b >= 0 ? this.benchPts(b) : null;
       if (BC) { const [ax, ay] = BC.pts[D.i], [tx, ty] = tg || [mouse.x, mouse.y]; line(ax, ay, tx, ty, ver ? okC : [220, 230, 245], .85 * a, 2.5); }
-      if (!BC || !h || h.k !== 'bat') {
+      if ((!BC || !h || h.k !== 'bat') && !(D.hand && (isTouch() || !mouse.has || mouse.idle))) { // в руке: призрак у курсора (на сенсоре курсора нет — только карточка «в руке»)
         const F = this.fit(D.p, 0, 0, 140, 110, 32), [u, v] = D.p.xy[D.i]; F.ox = hx - u * F.s; F.oy = hy - v * F.s;
         if (tg && !BC) line(hx, hy, tg[0], tg[1], okC, .8 * a, 2);
-        this.drawPiece(D.p, F, a * (BC ? .6 : .9), { hi: D.i, hiC: GOLD });
+        this.drawPiece(D.p, F, a * (BC ? .6 : D.hand ? .55 : .9), { hi: D.i, hiC: GOLD });
       }
-      if (ver) tag(ver[0], clamp(mouse.x, 110, G.W - 110), mouse.y - 62, 14, ver[1] ? [140, 235, 170] : [255, 150, 130], a, 800);
+      if (ver && !(D.hand && isTouch())) tag(ver[0], clamp(mouse.x, 110, G.W - 110), mouse.y - 62, 14, ver[1] ? [140, 235, 170] : [255, 150, 130], a, 800);
     }
     this.ghost(a);
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.8 - fl.t, 0, 1), 700); }

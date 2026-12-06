@@ -162,6 +162,8 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     if (G.stage !== S) break;
     const busy = Cine.stop || Spot.on || Lore.run || !G.started || G.trans < 1;
     if (!busy && !gest.length && S.doneAt !== null && !S.advanced && !S.exRun && !S.exArm && !S.exGo && S.exRects().every(e => !more(e.k))) { const r = S.goRect(); if (r) { const x = r[0] + r[2] / 2, y = r[1] + r[3] / 2; acts.buy++; gest = [{ x, y, down: true, clicked: true }, { x, y, down: false }]; } } // кнопка «Дальше» над столом — клик
+    // клик без сдвига по карточке берёт вещество в руку (урок 269): бот рукой не ставит — опустеть её правой кнопкой, как игрок
+    if (!busy && !gest.length && S.hand) { acts.unhand = (acts.unhand || 0) + 1; stDrop(); }
     if (!busy && !gest.length) {
       const c = S.steps().find(s => !s.d), t = c ? c.t : 'end';
       if (t !== lastStep) { lastStep = t; stepAt = F; }

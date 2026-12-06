@@ -295,7 +295,10 @@ test('мышь: зажать атом, отпустить на другом — 
     const v = Table.verdict(); mouse.down = false; tick(1 / 60); return JSON.stringify(v); })()`);
   drag(`Table.cardPts(fk('O')).pts[0]`, `Table.cardPts(fk('O')).pts[0]`);
   assert.equal(g.ev(`fk('·O₂') >= 0`), false, 'без сдвига — клик, а не связь');
-  assert.equal(g.ev(`Table.bench.map(o => tbFormula(o.p)).join()`), 'O', 'клик по карточке — кусок лёг на экспериментальный стол (урок 255)');
+  assert.equal(g.ev('Table.hand && Table.hand.s'), g.ev(`fk('O')`), 'клик по карточке — вещество в руке (урок 269)');
+  g.ev(`(() => { const [bx, by, bw, bh] = Table.geo().bench; mouse.x = bx + bw / 2; mouse.y = by + bh / 2; mouse.down = true; mouse.clicked = true; tick(1 / 60); mouse.down = false; tick(1 / 60); })()`);
+  assert.equal(g.ev(`Table.bench.map(o => tbFormula(o.p)).join()`), 'O', 'клик рукой по столу — кусок лёг на экспериментальный стол');
+  g.ev('Table.drop()'); assert.equal(g.ev('Table.hand'), null, 'правая кнопка — рука пуста');
   g.ev(`(() => { const p = Table.cardPts(fk('O')).pts[0]; mouse.x = p[0]; mouse.y = p[1]; mouse.down = true; mouse.clicked = true; tick(1 / 60); mouse.x += 30; tick(1 / 60); mouse.x = p[0]; tick(1 / 60); mouse.down = false; tick(1 / 60); })()`);
   assert.ok(g.ev(`fk('·O₂') >= 0`), 'O на O из той же стопки');
   run(g, 3); // стоп-кадр «Обрывок» — как игрок, закрыть
