@@ -2,14 +2,15 @@
 /* Уровень 7. Органика — бульон нуклеотидов на время (автор 02.12: «для РНК меняем полностью концепцию. Первичный бульон
    как есть, собираем рогаткой. Игрок варится в бульоне и собирает буквы, дефектные и не дефектные. Несколько мелких
    шагов и покупок, но это происходит ограниченное время. По окончании времени бульон нуклеотидов застывает»).
-   Бульон «Молекул» — сырьё: каждое его соединение здесь — горсть частей (CARRY_K.organics): оснований A, U, G, C и остовов
-   (сахар рибоза с фосфатом). Масштаб — лужа на берегу, рогатка та же.
+   Бульон «Молекул» — сырьё: каждая его единица здесь — горсть частей (CARRY_K.organics), и кормит свою часть нуклеотида
+   («Рецепт жизни», урок 258): HCN и формамид — основания A, U, G, C, формальдегид — сахар, HPO₃ — фосфат, вода — сколько тел держит
+   лужа. Остов — сахар рибоза с фосфатом: остовов по меньшему из двух. Масштаб — лужа на берегу, рогатка та же.
    - Основание в остов — нуклеотид. Остов крутится, у него светлая дуга-метка: основание со стороны метки — ровный
      нуклеотид, мимо — кривой (дефектный). Нуклеотиды дальше не сцепляются: цепочки и матрицы — уровень 8 «Мир РНК».
    - Законы (лавка): «Самосборка» — лужа повторяет буквы, собранные тобой, вслепую (половина кривых); «Сахар» — сырьё:
      к букве без остова рождается остов, дугой к ней и не крутится (с ним и рука, и «Самосборка» собирают ровно; урок 148).
      Прежде «Сахар» собирал нуклеотид сам, вслепую, и от «Самосборки» не отличался.
-   - Приток с берега, пока не засуха: по части, чего меньше, пока в луже не O_FULL частей.
+   - Приток с берега, пока не засуха: по части, чего меньше, пока лужа не полна (до O_FULL частей, без воды меньше).
    - Три главы (автор 04.12: «Звёзды, атомы, молекулы, органика и мир рнк заметно проседают по наполнению и разнообразию
      механик», REVIEW_LEVELS_4_8 О1–О3, О5): 1 «Буквы» → проверка «Ровно»; 2 «Законы» (законы, поворот остова кликом,
      улучшение одно из трёх) → проверка «Пары»; 3 «Засуха»: берег наступает S_DRY с, у берега части вмерзают, рогаткой
@@ -24,8 +25,15 @@ const O_VMAX = 36, O_EA = 9;
 // сырьё: без «Молекул» — O_START оснований и остовов; меньше O_LOW того, из чего выйдут нуклеотиды, — приток раз в O_DRIP с,
 // иначе раз в O_DRIP_ON с; до O_FULL частей в луже (автор 02.12: «чтобы бульон весь заполнился в какой-то момент»)
 const O_START = 54, O_LOW = 14, O_DRIP = 3, O_DRIP_ON = 6, O_FULL = 240;
-// остовы — из фосфата бульона: каждый HPO₃ ×CARRY_K, и в луже он кольцо из трёх фосфатов (триметафосфат) — O_RING остовов
+// остовы — сахар с фосфатом: фосфат — каждый HPO₃ ×CARRY_K, в луже он кольцо из трёх фосфатов (триметафосфат), O_RING фосфатов;
+// сахар — каждый формальдегид ×CARRY_K (реакция Бутлерова: формальдегид собирается в сахара, среди них рибоза); остовов — по меньшему
 const O_RING = 3;
+// «Рецепт жизни» (автор 06.12, урок 258): какую часть нуклеотида кормит единица сырья «Молекул» (по формуле): b — основания (пять HCN
+// дают аденин, из формамида выходят основания), s — сахар, p — фосфат, w — вода (размер лужи). Прочего сырья здесь пока нет в деле
+const O_LIFE = /** @type {Record<string, string>} */ ({ 'HCN': 'b', 'HCONH₂': 'b', 'H₂CO': 's', 'HPO₃': 'p', 'H₂O': 'w' });
+const O_LIFE_N = /** @type {Record<string, string>} */ ({ b: 'основания', s: 'сахар', p: 'фосфат', w: 'лужа' });
+// лужа из «Молекул»: без воды держит O_FULL × O_WET0 частей, каждая единица воды прибавляет долю 1 / O_WET_N остатка, до O_FULL
+const O_WET0 = .5, O_WET_N = 2;
 // «Самосборка»: буквы, собранные руками, лужа собирает сама — раз в O_NAUTO с, основание и остов не дальше O_NAUTO_R
 const O_NAUTO = 1.5, O_NAUTO_R = 8;
 // метка остова: O_SOCK — полуширина дуги (рад), O_SPIN — как быстро остов крутится (до, рад/с); O_CROOK — доля кривых у Вселенной
@@ -108,12 +116,15 @@ const Orgs = {
     this.C = { x: P.x, y: P.y };
     this.picks = new Set(); this.ups = new Set(); this.gone3 = null; // магазин «одно из трёх» (core.js Shop3): главы выбора, взятое, гаснущие
     // сырьё из «Молекул» — их шкалы интенсивности на конце уровня (урок 254), списком soupList: каждая единица — горсть частей
-    // (×CARRY_K): фосфат HPO₃ — остовы (кольцо из O_RING), прочие — основания
-    const soup = prev && prev.soupList ? prev.soupList.length : null, K = CARRY_K.organics;
-    const phos = prev && prev.soupList ? prev.soupList.filter((/** @type {any} */ x) => x.f === 'HPO₃').length : 0;
-    this.fromSoup = soup; this.phos = phos;
-    this.startN = soup === null ? O_START : Math.max(O_LOW, (soup - phos) * K);
-    this.startS = soup === null ? O_START : phos ? phos * K * O_RING : O_LOW;
+    // (×CARRY_K) своей части нуклеотида (O_LIFE, урок 258): основания; сахар и фосфат (кольцо из O_RING) — остовы, по меньшему; вода —
+    // лужа. Чего нет — от O_LOW, остальное принесёт берег
+    const L = prev && prev.soupList ? prev.soupList : null, soup = L ? L.length : null, K = CARRY_K.organics;
+    const u = (/** @type {string} */ k) => L ? L.filter((/** @type {any} */ x) => O_LIFE[x.f] === k).length : 0;
+    const phos = u('p'), sug = u('s'), base = u('b'), wet = u('w');
+    this.fromSoup = soup; this.phos = phos; this.recipe = { b: base * K, s: sug * K, p: phos * K * O_RING, w: wet };
+    this.startN = soup === null ? O_START : Math.max(O_LOW, base * K);
+    this.startS = soup === null ? O_START : Math.max(O_LOW, Math.min(sug * K, phos * K * O_RING));
+    this.full = soup === null ? O_FULL : Math.round(O_FULL * (O_WET0 + (1 - O_WET0) * Math.min(1, wet / O_WET_N)));
     this.rich = Math.random() < .5 ? ['A', 'U'] : ['G', 'C']; this.poor = NT_L.filter(l => !this.rich.includes(l));
     const at = () => { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * O_POOL * .8; return [this.C.x + Math.cos(a) * d, this.C.y + Math.sin(a) * d]; };
     const nr = Math.round(this.startN * O_RICH), np = Math.floor((this.startN - 2 * nr) / 2); // частых по nr, редких по np, остаток — частым
@@ -121,10 +132,12 @@ const Orgs = {
     while (B.length < this.startN) B.push(this.rich[B.length % 2]);
     for (const l of B) { const [bx, by] = at(); this.addPart('b', l, bx, by); }
     for (let i = 0; i < this.startS; i++) { const [sx, sy] = at(); this.addPart('s', '', sx, sy); }
-    const parts = `оснований ${this.startN}, остовов ${this.startS}`;
+    const parts = `оснований ${this.startN}, остовов ${this.startS}`, Lf = this.recipe;
+    // откуда что пришло (урок 258): основания из HCN · сахар из H₂CO · фосфат из HPO₃ · лужа из воды; чего нет — его принесёт берег
     this.startMsg = soup === null ? `с нуля: в луже ${parts}`
       : !soup ? `сырья из «Молекул» нет: ${parts}, остальное принесёт берег`
-        : `из «Молекул» ×${K}: ${phos ? `фосфатов ${phos}, каждый кольцом из ${O_RING}: остовов ${this.startS}` : `фосфата нет: остовов ${this.startS}, их принесёт берег`} · прочего сырья ${soup - phos}: оснований ${this.startN}`;
+        : `из «Молекул»: ${base ? `основания из HCN ${Lf.b}` : 'оснований нет'} · ${sug ? `сахар из H₂CO ${Lf.s}` : 'сахара нет'} · ${phos ? `фосфат из HPO₃ ${Lf.p}` : 'фосфата нет'} · ` +
+          `остовов ${this.startS}${sug && phos ? '' : ': их принесёт берег'} · лужа из воды: ${this.full} мест`;
     this.startMsg += ` · много ${this.rich.join(' и ')}, мало ${this.poor.join(' и ')}`;
     this.shown = false;
     this.stars = pickStars(this.starPool());
@@ -419,7 +432,7 @@ const Orgs = {
     if (this.res.has('sugar') && Uni.on(this, 'sugar') && (this.sugarT -= dt) <= 0) { this.sugarT = O_SUGAR; this.autoSugar(); }
     // приток с берега (в засуху — к нынешнему берегу, в полосу льда): мало того, из чего выйдут нуклеотиды (пары основание–остов), — чаще; по одной части, чего меньше
     const nb = this.n.filter(o => o.k === 'b').length, ns = this.n.filter(o => o.k === 's').length;
-    if (this.n.length < O_FULL) {
+    if (this.n.length < (this.full || O_FULL)) {
       if ((this.dripT -= dt) <= 0) {
         this.dripT = (Math.min(nb, ns) < O_LOW ? O_DRIP : O_DRIP_ON) / (this.up === 'tide' ? S_TIDE : 1); const a = Math.random() * TAU, x = this.C.x + Math.cos(a) * R * .9, y = this.C.y + Math.sin(a) * R * .9;
         if (nb <= ns) this.addPart('b', this.letter(), x, y); else this.addPart('s', '', x, y);

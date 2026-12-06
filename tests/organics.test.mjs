@@ -14,21 +14,35 @@ const toMols = (seed = 3) => {
 const org = (seed = 3) => { const g = toMols(seed); g.ev('advance(); G.trans = 99; Spot.clear(); Cine.clear(); G.stage.shown = true; Known.add("spot:Кривой нуклеотид")'); g.step(1); return g; }; // кадр: переход кончился (G.prev)
 const cnt = (g, q) => g.ev(`G.stage.n.filter(o => !o.dead && ${q}).length`);
 
-test('«Молекулы» → «Органика»: фосфат бульона — остовы (×CARRY_K, кольцо из трёх), прочие соединения — основания ×CARRY_K', () => {
+// сырьё «Молекул» списком: { формула: единиц } (урок 258: каждая кормит свою часть нуклеотида)
+const soupOf = m => `G.stage.soupList = ${JSON.stringify(Object.entries(m).flatMap(([f, n]) => Array.from({ length: n }, () => ({ f, n: f, v: 60, src: 'bar', star: false }))))}`;
+
+test('«Рецепт жизни» (урок 258): HCN и формамид — основания ×CARRY_K, остовы — по меньшему из сахара H₂CO ×CARRY_K и фосфата HPO₃ (кольцо из трёх), вода — лужа; прочее — ничего', () => {
   const g = toMols();
-  g.ev(`G.stage.soupList = [...Array.from({ length: 7 }, () => ({ f: 'CH₄', n: 'метан', v: 60, src: 'hand', star: false })), ...Array.from({ length: 2 }, () => ({ f: 'HPO₃', n: 'метафосфат', v: 360, src: 'hand', star: false }))]`);
+  g.ev(soupOf({ HCN: 4, 'HCONH₂': 3, 'H₂CO': 4, 'HPO₃': 2, 'H₂O': 1, 'CH₄': 5, C: 2 }));
   g.ev('G.stage.endNow(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'organics');
-  assert.equal(g.ev('G.stage.startN'), 7 * g.ev('CARRY_K.organics'));
+  const K = g.ev('CARRY_K.organics');
+  assert.equal(g.ev('G.stage.startN'), 7 * K, 'основания — только HCN и формамид');
   assert.equal(cnt(g, `o.k === 'b'`), 42);
-  assert.equal(cnt(g, `o.k === 's'`), 2 * 6 * 3);
+  assert.equal(cnt(g, `o.k === 's'`), Math.min(4 * K, 2 * K * 3), 'остов = сахар + фосфат: по меньшему (сахара 24, фосфата 36)');
   assert.equal(cnt(g, `o.k === 'nt'`), 0, 'нуклеотидов в начале нет: их собирают');
-  assert.match(g.ev('G.stage.startMsg'), /из «Молекул» ×6: фосфатов 2, каждый кольцом из 3: остовов 36 · прочего сырья 7: оснований 42/);
+  assert.equal(g.ev('G.stage.full'), Math.round(g.ev('O_FULL') * .75), 'одна единица воды — лужа на три четверти');
+  assert.match(g.ev('G.stage.startMsg'), /^из «Молекул»: основания из HCN 42 · сахар из H₂CO 24 · фосфат из HPO₃ 36 · остовов 24 · лужа из воды: 180 мест/);
+});
+
+test('«Рецепт жизни»: много оснований без сахара — остовов от O_LOW, их несёт берег; без воды лужа вдвое меньше', () => {
+  const g = toMols();
+  g.ev(soupOf({ HCN: 6, 'HPO₃': 3 }));
+  g.ev('G.stage.endNow(); G.trans = 99');
+  assert.equal(cnt(g, `o.k === 's'`), g.ev('O_LOW'), 'сахара нет — фосфат один остова не даёт');
+  assert.equal(g.ev('G.stage.full'), g.ev('O_FULL') * g.ev('O_WET0'));
+  assert.match(g.ev('G.stage.startMsg'), /сахара нет · фосфат из HPO₃ 54 · остовов 14: их принесёт берег/);
 });
 
 test('«Молекулы» → «Органика»: без фосфата остовов мало, их несёт берег; одна пара букв частая, другая редкая', () => {
   const g = toMols();
-  g.ev(`G.stage.soupList = Array.from({ length: 10 }, () => ({ f: 'CH₄', n: 'метан', v: 60, src: 'hand', star: false }))`);
+  g.ev(soupOf({ HCN: 5, 'HCONH₂': 5 }));
   g.ev('G.stage.endNow(); G.trans = 99');
   assert.equal(cnt(g, `o.k === 's'`), g.ev('O_LOW'));
   assert.match(g.ev('G.stage.startMsg'), /фосфата нет/);

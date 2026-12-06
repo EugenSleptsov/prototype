@@ -18,7 +18,9 @@ const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip();';
 function toOrg(seed, soup, ph) {
   const g = loadGame({ mol0: true, seed });
   g.ev('G.started = true; for (let i = 0; i < 5; i++) { advance(); G.trans = 99; }');
-  g.ev(`G.stage.soupList = [...Array.from({ length: ${soup - ph} }, () => ({ f: 'CH₃OH', n: 'метанол', v: 150, src: 'hand', star: false })),
+  g.ev(`G.stage.soupList = [...Array.from({ length: ${soup - ph} }, () => ({ f: 'HCN', n: 'циановодород', v: 150, src: 'hand', star: false })),
+    ...Array.from({ length: ${ph} * O_RING }, () => ({ f: 'H₂CO', n: 'формальдегид', v: 150, src: 'hand', star: false })), // сахар к каждому фосфату (урок 258)
+    ...Array.from({ length: 2 }, () => ({ f: 'H₂O', n: 'вода', v: 60, src: 'hand', star: false })), // вода: лужа полная, O_FULL
     ...Array.from({ length: ${ph} }, () => ({ f: 'HPO₃', n: 'метафосфат', v: 360, src: 'hand', star: false }))]`);
   g.ev('G.stage.endNow(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'organics');

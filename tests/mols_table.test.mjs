@@ -94,8 +94,31 @@ test('котла нет: сырьё «Органики» — шкалы на к�
   assert.equal(L, 'C C N N O O HPO₃ HPO₃ S S');
   g.ev(`Table.bars.push(Table.mkBar(tbComp('NH₂CH₂COOH'), TB_CT, 1, TB_POOL)); Table.dip('C', 25)`);
   assert.equal(g.ev('Table.rawSum()'), 4 * 2 + 0 + 5 * 2, 'глицин — по два за тяжёлый атом; C на дне — round(0,1 × 2) = 0');
-  assert.equal(g.ev(`Table.steps0().find(s => s.k === 'Сырьё').t`), `Сырьё для «Органики»: ${TB(g, 'TB_RAW_GOAL')}`);
-  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(Table.steps0().find(s => s.k === 'Сырьё').p)`)), [4 * 2 + 5 * 2, TB(g, 'TB_RAW_GOAL')], 'шаг «Сырьё» — по объёму сырья (урок 256)');
+});
+
+test('«Рецепт жизни» (урок 258): HCN и формамид — основания, H₂CO — сахар, HPO₃ и фосфор — фосфат, вода — лужа; шаг «Сырьё» — все части', () => {
+  const g = table();
+  const sp = f => g.ev(`Table.bars.push(Table.mkBar(tbComp('${f}'), TB_CT, 1, TB_POOL))`);
+  assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 0, s: 0, p: 2, w: 0 }), 'с титула: только фосфор, P по полной — 2 фосфата');
+  const step = () => JSON.parse(g.ev(`JSON.stringify(Table.steps0().find(s => s.k === 'Сырьё'))`));
+  assert.equal(step().t, 'Сырьё жизни: основания, сахар, фосфат');
+  assert.match(step().h, /HCN → основания · H₂CO → сахар · HPO₃ → фосфат · H₂O → лужа/);
+  for (const f of ['HCN', 'H₂O', 'CH₄']) sp(f);
+  assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 4, s: 0, p: 2, w: 2 }), 'HCN — 4 основания, вода — 2, метан — ничего');
+  g.ev('Table.chap = 4; Table.update(1 / 60)');
+  assert.deepEqual(step().p, [2, 3], 'основания и фосфат есть, сахара нет');
+  assert.equal(step().d, false);
+  sp('H₂CO'); g.ev('Table.update(1 / 60)');
+  assert.equal(step().d, true, 'H₂CO в мире — сахар: все три части');
+  g.ev(`Table.dip('H₂CO', 99)`);
+  assert.equal(step().d, true, 'засчитано хоть раз');
+  // список «Органике» и строка итога
+  assert.match(g.ev('Table.endText(true)'), /Основания 4 · сахар 0 · фосфат 2 · вода 2\./, 'H₂CO на дне — round(0,1 × 4) = 0');
+  // фосфор не принёс — фосфата шаг не просит, строка говорит про берег
+  g.ev(`Table.locked = new Set(['P']); Table.st.life = {}`);
+  assert.equal(step().t, 'Сырьё жизни: основания, сахар');
+  assert.match(step().h, /фосфат принесёт берег/);
+  assert.match(g.ev(`(() => { Table.barTip = { b: Table.bars.findIndex(b => b.f === 'HCN'), t: G.T }; return Table.lifeOf(Table.bars[Table.barTip.b]); })()`), /^b$/);
 });
 
 test('законов нет (урок 256): ни «Закона», ни шагов о нём; глава 2 «В мир» — распространение; ★ «шкал соединений»', () => {
@@ -221,7 +244,7 @@ test('урок 240: шаги CO₂, HCN, «Каталог: 12 открытий»
   assert.equal(g.ev(`TB_CH[4.5].exam + ' ' + EXAM_U['m.shop'] + ' ' + Table.examCh(4.5) + ' ' + Table.examCh(4)`), 'm.shop очков true false');
   // всё до вызова сделано, экран ещё не показан — шаг «Задание выполнено» без слова о вызове
   g.ev(`(() => { const S = Table; S.chap = 4; for (const f of COMP.map(x => x.f).slice(0, 16)) if (!S.found.includes(f)) S.found.push(f);
-    Object.assign(S.st, { bonds: 9, frag: 1, dbl: 1, tri: 1, mined: 1, took: 1, trio: 1, spread: 2, rawMax: TB_RAW_GOAL });
+    Object.assign(S.st, { bonds: 9, frag: 1, dbl: 1, tri: 1, mined: 1, took: 1, trio: 1, spread: 2, life: { b: true, s: true, p: true } });
     for (const f of ['CO₂', 'HCN', 'HCONH₂', CROWN]) if (!S.found.includes(f)) S.found.push(f);
     })()`);
   const cur = JSON.parse(g.ev(`JSON.stringify(Table.steps().find(s => !s.d) || null)`));

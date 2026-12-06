@@ -9,7 +9,7 @@
 // Что строить — по шагу задания; как — рецептами из атомов (·OH = H + O, H₂O = H + ·OH …). Нужный кусок бот берёт так: стопка на
 // ленте → рождённое шкалой соединения в облаке (тот же ключ строения) → свободный атом облака → собрать по рецепту (сперва части).
 // Атома нигде нет — ждёт (учёт wait). Законов нет (урок 256): распространение — H₂O, ·OH, CH₃OH, CH₄, NH₃ по очереди: три одинаковых
-// в облако, кнопка лавки; рождённое забирает, когда шаг ждёт. Шаг новой главы — только после её ленты. Каталог — CH₄, NH₃, H₂O₂… пока не 12 открытий. Вызов
+// в облако, кнопка лавки; рождённое забирает, когда шаг ждёт. Шаг «Сырьё» (урок 258) — в мир HCN, H₂CO, HPO₃: чего не хватает. Шаг новой главы — только после её ленты. Каталог — CH₄, NH₃, H₂O₂… пока не 12 открытий. Вызов
 // «Мастерская» — собирает разное заново (build: последний жест, даже если такое лежит), сперва CO₂, HCN, H₂O₂.
 // Конец — кнопка «Дальше» в лавке (S.buy, как клик по кнопке).
 // Правила игры ради бота не менять; состояние уровня бот не подкручивает.
@@ -119,10 +119,10 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const own = nm => S.cloud.filter(o => !o.dead && o.own && o.p.k === R[nm].p.k).length;
   const toCloud = nm => { const s = slot(nm); if (s < 0) return null; if (!seen(s)) return scroll(s); const [wx, wy] = S.freeSpot(); acts.throw++; return drag(ptAt(s, S.slots[s].p.el.find(e => e !== 'H') || 'H'), W2S(wx, wy)); };
   const anySp = () => S.cloud.find(o => !o.dead && o.sp && vis(o)); // рождённое шкалой соединения
-  const spread = () => {
+  const spread = (list = ['W', 'OH', 'MeOH', 'CH4', 'NH3']) => {
     const i = S.shopItems().findIndex(it => it.key); if (i >= 0) { if (S.bal() < S.shopItems()[i].c) return 'wait'; acts.buy++; S.buy(i); return 'wait'; } // кнопка лавки — клик по ней
     if (!S.barsOn()) return 'wait';
-    for (const nm of ['W', 'OH', 'MeOH', 'CH4', 'NH3']) { if (S.bar(R[nm].p.k) || S.spreadNo(R[nm].p)) continue; if (own(nm) >= TB_THREE) return 'wait'; return cnt(nm) ? toCloud(nm) : build(nm); }
+    for (const nm of list) { if (S.bar(R[nm].p.k) || S.spreadNo(R[nm].p)) continue; if (own(nm) >= TB_THREE) return 'wait'; return cnt(nm) ? toCloud(nm) : build(nm); }
     return 'wait';
   };
   // ---- план по шагу задания ----
@@ -143,7 +143,9 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     if (/^Каталог/.test(t)) { for (const nm of CAT) { if (S.found.includes(fOf(nm))) continue; const g = get(nm); if (g && g !== 'wait') return g; } return 'wait'; }
     if (/^Мастерская/.test(t)) { if (!S.exRun) return 'wait'; for (const nm of SHOP) { if (S.exMade.has(fOf(nm))) continue; const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
     if (t === 'Собрать глицин') return get('GLY');
-    if (/^Сырьё/.test(t)) return spread(); // ещё шкала; все заняты — ждёт, пока шкалы отрастут
+    if (/^Сырьё/.test(t)) { // «Рецепт жизни» (урок 258): в мир то, чего не хватает: основания — HCN, сахар — H₂CO, фосфат — HPO₃
+      const need = S.lifeNeed().filter(k => !S.st.life[k]), L = need.flatMap(k => ({ b: ['HCN'], s: ['H2CO'], p: ['HPO3'] })[k] || []);
+      return spread(L.length ? L : undefined); }
     return 'wait';
   };
   while (F < maxSec * 60) {
