@@ -410,6 +410,49 @@ test('вызов «Кислород» (урок 263): O₂ сам в мире TB
   assert.equal(h.ev(`Table.barF('O₂')`), null, 'после вызова шкалы O₂ нет');
 });
 
+test('«Кислород» без пола (урок 270): углерод вычерпан до TB_IMIN — за 60 с счёт 0 %, рекорда нет, кнопка вызова вернулась; шкала сама не ниже TB_IMIN', () => {
+  const g = table();
+  run(g, 400);
+  g.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1;
+    for (const f of ['H₂O', 'H₂CO']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`);
+  run(g, 60 * 12);
+  g.ev(`Table.barF('H₂CO').v = TB_IMIN`); // вычерпал углерод заранее
+  g.ev(`Table.arm('ox'); Cine.t = 1; Cine.skip(true)`); run(g, 2);
+  assert.equal(g.ev('Table.exRun && Table.exRun.k'), 'ox');
+  run(g, 60 * 5);
+  assert.equal(g.ev('Table.exRun.s'), 0, 'счёт видит падение до нуля');
+  assert.equal(g.ev(`Table.barF('H₂CO').v`), g.ev('TB_IMIN'), 'сама шкала не ниже TB_IMIN');
+  assert.ok(g.ev('Table.exRun') != null, 'при 0 % вызов идёт до конца часов');
+  run(g, 60 * 56);
+  assert.equal(g.ev('Table.exRun'), null, 'часы вышли');
+  assert.equal(g.ev('Table.exRes.ox'), 0, 'AFK-рекорда нет: 0 %');
+  assert.equal(g.ev(`LB.best('m.ox')`), null, 'в таблицу рекордов не попал');
+  assert.ok(g.ev('Table.exList().some(x => x.k === "ox")'), 'кнопка «Кислорода» вернулась');
+  assert.match(g.ev(`[document.getElementById('cinein').innerHTML, ...Cine.q.map(x => x.html)].join()`), /Весь углерод сгорел/, 'свой экран, не «Вызов пройден»');
+  assert.equal(g.ev(`Table.barF('O₂')`), null, 'O₂ ушёл из мира');
+});
+
+test('«Кислород» (урок 270): новое за вызов — в счёт и в базу поровну: выше 100 % не поднимет, прежний урон не сотрёт', () => {
+  const g = table();
+  run(g, 400);
+  g.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1;
+    for (const f of ['H₂O', 'H₂CO']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`);
+  run(g, 60 * 12);
+  g.ev(`Table.barF('H₂CO').v = .05`);
+  g.ev(`Table.arm('ox'); Cine.t = 1; Cine.skip(true)`); run(g, 2);
+  run(g, 60 * 10);
+  assert.equal(g.ev('Table.exRun.s'), 0, 'H₂CO сгорела в счёте');
+  g.ev(`Table.bars.push(Table.mkBar(tbComp('CH₄'), TB_CT, 1, TB_POOL))`); // купил шкалу посреди вызова («способ 2»)
+  run(g, 2);
+  const s1 = g.ev('Table.exRun.s');
+  assert.ok(s1 < 100 && s1 > 80, `новая шкала разбавила урон, не стёрла: ${s1} %`);
+  assert.ok(Math.abs(g.ev('Table.oxC0') - 1.05) < 1e-9, 'база выросла на новую шкалу');
+  g.ev(`Table.barF('CH₄').v = 1; Table.barF('H₂CO').v = 1`); // молния и рост шкал: прибавка — и в базу
+  run(g, 2);
+  assert.ok(g.ev('Table.exRun.s') <= 100, 'выше 100 % не бывает');
+  assert.ok(g.ev('Table.exRun.s') < 100, 'урон до роста остался');
+});
+
 test('вызов «Венец» (урок 263): глицин за TB_CROWN_T с любым путём; рекорд — время, меньше лучше; не успел — можно снова', () => {
   const g = table();
   run(g, 400);

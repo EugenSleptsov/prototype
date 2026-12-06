@@ -218,7 +218,7 @@ const Table = {
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
-      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exArm: null, exGo: null, hand: null, oxC0: 1, exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
+      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exArm: null, exGo: null, hand: null, oxC0: 1, oxV: new Map(), exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
       st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, held: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, zap: 0, gly: 0, life: /** @type {Record<string, boolean>} */ ({}), ring: 0, placed: 0, multi: 0, grew: 0, born: 0, paid: 0 }, ptsN: null });
     // карточка — пул целей: подсказка в ней только при застревании (лестница 30/60 с), не с первой секунды (урок 263)
     for (const k of ['tb.pool1', 'tb.pool2', 'tb.bowls']) Known.add('step:' + k);
@@ -639,7 +639,12 @@ const Table = {
     const N2 = this.barF('N₂'), CH4 = this.barF('CH₄');
     if (N2 && CH4 && Math.random() < Math.min(N2.v, CH4.v) * (this.barF('H₂S') ? TB_ZAP_HS : 1) * dt / TB_ZAP_T) this.zap(N2, CH4);
     const O2 = this.barF('O₂'); // кислород окисляет: шкалы соединений с углеродом (кроме CO₂) медленно падают
-    if (O2) for (const B of this.bars) if (!B.atom && B.f !== 'CO₂' && B.p.el.includes('C')) B.v = Math.max(TB_IMIN, B.v - TB_OX * O2.v * dt);
+    // сама шкала не ниже TB_IMIN, а «Кислород» видит урон без пола: срезанное полом копится в oxL (урок 270)
+    const ox = !!(this.exRun && this.exRun.k === 'ox');
+    if (O2) for (const B of this.bars) if (!B.atom && B.f !== 'CO₂' && B.p.el.includes('C')) {
+      const want = B.v - TB_OX * O2.v * dt; B.v = Math.max(TB_IMIN, want);
+      if (ox) B.oxL = Math.min(B.v, (B.oxL || 0) + B.v - want);
+    }
     const A = this.barF('NH₃'), F = this.barF('H₂CO'), H = this.barF('HCN');
     if (A && F && H && this.cloud.length < TB_CAP && !this.cloud.some((/** @type {any} */ o) => !o.dead && o.sp === 'gly') && Math.random() < Math.min(A.v, F.v, H.v) * dt / TB_STR_T) this.strecker();
   },
@@ -1047,8 +1052,18 @@ const Table = {
   },
   /** шкалы, которые ест кислород: соединения с углеродом, кроме CO₂ */
   oxBars() { return this.bars.filter(B => !B.atom && B.f !== 'CO₂' && B.p.el.includes('C')); },
-  /** «Кислород»: сколько процентов углеродных шкал осталось от начала (новое, пущенное в мир, тоже в счёт; не больше 100) */
-  oxPct() { return clamp(Math.round(100 * this.oxBars().reduce((t, B) => t + B.v, 0) / this.oxC0), 1, 100); },
+  /** «Кислород»: сколько процентов углерода осталось (урок 270). Шкала в счёте — без пола: B.v минус срезанное полом oxL, до нуля.
+   * База — углерод в начале; новое за вызов (купленная шкала, рост от молнии, рождённое) входит и в счёт, и в базу поровну:
+   * выше 100 % не поднимет, прежний урон не сотрёт, только разбавит */
+  oxPct() {
+    let s = 0;
+    for (const B of this.oxBars()) {
+      const v0 = this.oxV.get(B);
+      if (v0 == null) this.oxC0 += B.v; else if (B.v > v0) this.oxC0 += B.v - v0;
+      this.oxV.set(B, B.v); s += Math.max(0, B.v - (B.oxL || 0));
+    }
+    return clamp(Math.round(100 * s / Math.max(.01, this.oxC0)), 0, 100);
+  },
   /** глицин в идущем «Венце» (руками или из облака): счёт — секунды @param {number} x @param {number} y */
   gotGly(x, y) {
     const R = this.exRun; if (!R || R.k !== 'crown' || R.m) return;
@@ -1069,6 +1084,9 @@ const Table = {
       const O2 = this.barF('O₂'); // своей шкалы O₂ вне вызова нет (урок 264): уходит вся, с рождённым ею
       if (O2) { this.bars.splice(this.bars.indexOf(O2), 1); for (const o of this.cloud) if (o.sp === O2.id) o.dead = true; }
       msg('O₂ ушёл из мира: его связали железо и камни', 5);
+      const f = this.exShow; this.exShow = null; this.oxV = new Map();
+      if (R.s > 0 && f) f(); // 0 % — без рекорда, кнопка вызова возвращается (урок 270)
+      else Cine.show(`<div class="exam exd"><div class="exk">Весь углерод сгорел</div><div class="cn">Кислород</div><div class="cp">${symHtml('Шкалы с углеродом упали до нуля. Вызов ждёт: кнопка над столом.')}</div></div>`, EXD_T, 0, true);
     }
     if (R.k === 'crown' || R.k === 'shop') { // без очка — «Время вышло», рекорда нет, кнопка вызова возвращается (урок 267: и «Мастерская»)
       const f = this.exShow; this.exShow = null;
@@ -1079,9 +1097,10 @@ const Table = {
   // что считается в вызове, остальное (отсчёт, плашка, рекорд, итог) у core.js Exam
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
-    if (k === 'ox') return { k, n: 'Кислород', lb: 'm.ox', T: TB_OX_T,
+    // T: null — кончается по часам и при 0 % (урок 270: счёт без пола, 0 % — «Весь углерод сгорел», рекорда нет)
+    if (k === 'ox') return { k, n: 'Кислород', lb: 'm.ox', T: null, hold: true, left: R => Math.max(0, TB_OX_T - R.t), over: R => R.t >= TB_OX_T,
       start: R => { if (!this.barF('O₂')) this.bars.push(this.mkBar(tbComp('O₂'), TB_CT, 1, TB_POOL)); // правило «кислород сжигает органику» — на экране вызова (урок 264)
-        this.oxC0 = Math.max(.01, this.oxBars().reduce((t, B) => t + B.v, 0)); R.s = 100; },
+        this.oxC0 = 0; this.oxV = new Map(); for (const B of this.bars) B.oxL = 0; R.s = this.oxPct(); },
       tick: (_dt, R) => { R.s = this.oxPct(); },
       hud: R => [`углерод ${R.s} %`, `O₂ забрал ${R.n}`], pay: R => Math.round(R.s / 5), sum: (R, pay) => `углерода осталось ${R.s} %: +${pay} ✦` };
     if (k === 'crown') return { k, n: 'Венец', lb: 'm.crown', T: null, low: true, hold: true, left: R => Math.max(0, TB_CROWN_T - R.t),
