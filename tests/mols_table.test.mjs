@@ -206,7 +206,7 @@ test('конец без часов: все шаги — кнопка «Даль�
   g.ev('mouse.down = false'); run(g, 600);
   assert.equal(g.ev('G.stage.key'), 'organics');
   assert.equal(g.ev('G.stage.fromSoup'), 14, 'C, N, O, P, S по 2 и шкалы H₂O и CH₄ по 2');
-  assert.equal(g.ev('G.stage.phos'), 2);
+  assert.equal(g.ev('G.stage.phos'), 0, 'фосфат — только от HPO₃ (урок 266): шкала атома P его не даёт');
 });
 
 test('кнопка «Дальше» (урок 259): появляется, когда в шкалах сырьё на все части нуклеотида; стоп-кадр; уйти можно раньше', () => {
@@ -218,6 +218,8 @@ test('кнопка «Дальше» (урок 259): появляется, ког
   sp('HCN'); run(g, 2);
   assert.equal(g.ev('Table.goOn'), false, 'сахара нет');
   sp('H₂CO'); run(g, 2);
+  assert.equal(g.ev('Table.goOn'), false, 'фосфата нет: шкала атома P его не даёт (урок 266)');
+  sp('HPO₃'); run(g, 2);
   assert.equal(g.ev('Table.goOn'), true, 'основания, сахар и фосфат есть');
   assert.equal(g.ev('Table.doneAt'), null, 'шаги не сделаны');
   run(g, 120);
