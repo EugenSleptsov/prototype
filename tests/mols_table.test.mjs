@@ -87,36 +87,43 @@ test('стол: разрыв — одинарная на два обрывка, 
   assert.ok(g.ev(`Table.floats.some(f => /не держится/.test(f.txt))`));
 });
 
-test('котла нет: сырьё «Органики» — шкалы на конце; фосфор — фосфат, соединение — по тяжёлым атомам (урок 254)', () => {
+test('котла нет: сырьё «Органики» — шкалы на конце; соединение — по тяжёлым атомам (урок 254); фосфор — просто P (урок 266)', () => {
   const g = table();
   assert.equal(g.ev('typeof Table.potNo'), 'undefined', 'котла нет');
   assert.equal(g.ev('Table.rawSum()'), 5 * TB(g, 'TB_RAW'), 'C, N, O, P, S по полной — по TB_RAW, водород не в счёт');
   const L = g.ev(`Table.rawList().map(x => x.f).join(' ')`);
-  assert.equal(L, 'C C N N O O HPO₃ HPO₃ S S');
+  assert.equal(L, 'C C N N O O P P S S', 'атом P — не фосфат (урок 266)');
   g.ev(`Table.bars.push(Table.mkBar(tbComp('NH₂CH₂COOH'), TB_CT, 1, TB_POOL)); Table.dip('C', 25)`);
   assert.equal(g.ev('Table.rawSum()'), 4 * 2 + 0 + 5 * 2, 'глицин — по два за тяжёлый атом; C на дне — round(0,1 × 2) = 0');
 });
 
-test('«Рецепт жизни» (уроки 258, 263): HCN и формамид — основания, H₂CO — сахар, HPO₃ и фосфор — фосфат, вода — лужа; миски — любые 3 из 4', () => {
+test('«Рецепт жизни» (уроки 258, 263, 266): HCN и формамид — основания, H₂CO — сахар, только HPO₃ — фосфат, вода — лужа; миски — любые 3 из 4', () => {
   const g = table();
   const sp = f => g.ev(`Table.bars.push(Table.mkBar(tbComp('${f}'), TB_CT, 1, TB_POOL))`);
-  assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 0, s: 0, p: 2, w: 0 }), 'с титула: только фосфор, P по полной — 2 фосфата');
+  assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 0, s: 0, p: 0, w: 0 }), 'с титула: шкала P фосфат не кормит (урок 266)');
   const step = () => JSON.parse(g.ev(`JSON.stringify(Table.steps0().find(s => s.k === 'tb.bowls'))`));
   assert.equal(step().t, 'Миски жизни: любые 3 из 4');
-  assert.deepEqual(step().items.map(x => x[0]), ['основания 0/2', 'сахар 0/2', 'фосфат 2/2', 'вода 0/2'], 'ещё ничего не засчитано');
+  assert.deepEqual(step().items.map(x => x[0]), ['основания 0/2', 'сахар 0/2', 'фосфат 0/2', 'вода 0/2'], 'ещё ничего не засчитано');
   assert.equal(step().h, 'пусти HCN в мир: он кормит основания', 'строка «как» — один путь к первой пустой миске');
   sp('HCN'); sp('CH₄');
-  assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 4, s: 0, p: 2, w: 0 }), 'HCN — 4 основания, метан — ничего');
+  assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 4, s: 0, p: 0, w: 0 }), 'HCN — 4 основания, метан — ничего');
   g.ev('Table.chap = 3; Table.update(1 / 60, true)');
-  assert.deepEqual(step().p, [2, 3], 'основания и фосфат есть');
-  assert.equal(step().d, false);
+  assert.deepEqual(step().p, [1, 3], 'только основания: одной миской главу не закрыть');
   sp('H₂O'); g.ev('Table.update(1 / 60, true)');
-  assert.equal(step().d, true, 'вода в мире — третья миска: глава закрыта, сахар не обязателен');
+  assert.deepEqual(step().p, [2, 3], 'основания и вода');
+  assert.equal(step().d, false);
+  assert.equal(step().h, 'пусти H₂CO в мир: он кормит сахар', 'строка «как» — к первой пустой миске');
+  g.ev(`Table.st.life.s = true; Table.update(1 / 60, true)`);
+  assert.match(step().h, /^HPO₃: к фосфору два O двойными и ·OH/, 'миска фосфата: дорога к HPO₃');
+  g.ev('Table.st.life.s = undefined');
+  sp('HPO₃'); g.ev('Table.update(1 / 60, true)');
+  assert.equal(g.ev('Table.lifeRaw().p'), 2 * 4, 'HPO₃ — по два за тяжёлый атом');
+  assert.equal(step().d, true, 'HPO₃ в мире — третья миска: глава закрыта, сахар не обязателен');
   assert.equal(g.ev('Table.st.life.s'), undefined);
   g.ev(`Table.dip(Table.barF('HCN').id, 99)`);
   assert.equal(step().d, true, 'засчитано хоть раз');
   // список «Органике» и строка итога
-  assert.match(g.ev('Table.endText(true)'), /Основания 0 · сахар 0 · фосфат 2 · вода 2\./, 'HCN на дне — round(0,1 × 2) = 0');
+  assert.match(g.ev('Table.endText(true)'), /Основания 0 · сахар 0 · фосфат 8 · вода 2\./, 'HCN на дне — round(0,1 × 2) = 0');
   // фосфор не принёс — миска фосфата полна сама: фосфат принесёт берег
   g.ev(`Table.locked = new Set(['P']); Table.st.life = {}`);
   assert.deepEqual(step().items[2], ['фосфат: принесёт берег', true]);

@@ -61,7 +61,8 @@ const TB_CH = {
 Object.assign(EXAM_U, { 'm.shop': 'очков', 'm.ox': '% углерода', 'm.crown': 'с' }); // единица рекорда на экране «Вызов»
 // сырьё «Органики» — шкалы интенсивности на конце уровня (автор 06.12, урок 254): шкала тяжёлого атома по полной — TB_RAW единиц,
 // шкала соединения — TB_RAW за каждый его тяжёлый атом (водород не в счёт). «Рецепт жизни» (урок 258): часть нуклеотида, которую
-// кормит шкала, — по O_LIFE (s4_organics.js): HCN и формамид — основания, H₂CO — сахар, HPO₃ (и фосфор, и всё с фосфором) — фосфат,
+// кормит шкала, — по O_LIFE (s4_organics.js): HCN и формамид — основания, H₂CO — сахар, только HPO₃ — фосфат (урок 266:
+// шкала атома P фосфат не кормит),
 // вода — размер лужи; прочее «Органике» пока не даёт ничего, только очки. Очков за единицу любой шкалы — TB_RAW_PTS; миска главы
 // «Рецепт» полна с TB_RAW_PART единиц своей части (хоть раз). Кнопки над столом («Дальше», вызовы) — шрифт TB_GO_PX
 const TB_RAW = 2, TB_RAW_PTS = 60, TB_RAW_PART = 2, TB_GO_PX = 13;
@@ -478,7 +479,7 @@ const Table = {
   rawSum() { return this.bars.reduce((s, B) => s + this.rawN(B), 0); },
   // «Рецепт жизни» (автор 06.12, урок 258): шкала кормит свою часть нуклеотида в «Органике»
   /** часть, которую кормит шкала: 'b' основания, 's' сахар, 'p' фосфат, 'w' лужа, '' — ничего @param {TbBar} B */
-  lifeOf(B) { return B.p.el.includes('P') ? 'p' : O_LIFE[B.f] || ''; },
+  lifeOf(B) { return O_LIFE[B.f] || ''; }, // фосфат — только шкала HPO₃: атом P миску не наполняет (урок 266)
   /** сырьё жизни сейчас: единиц на каждую часть */
   lifeRaw() { /** @type {Record<string, number>} */ const r = { b: 0, s: 0, p: 0, w: 0 }; for (const B of this.bars) { const k = this.lifeOf(B); if (k) r[k] += this.rawN(B); } return r; },
   /** части, нужные шагу «Сырьё»: основания, сахар, фосфат; фосфор не принёс — без фосфата (остовы принесёт берег «Органики») */
@@ -490,9 +491,9 @@ const Table = {
     /** @type {any[]} */ const L = [];
     for (const B of this.bars) {
       const n = this.rawN(B); if (!n) continue;
-      const ph = B.p.el.includes('P'), p = ph && B.atom ? tbComp(PHOS) : B.p, cp = ph ? COMP.find(x => x.f === PHOS) : tbIdent(B.p);
+      const p = B.p, cp = tbIdent(p); // атом P — просто P (урок 266): фосфат «Органике» несёт только шкала HPO₃
       const g = { a: p.el.map((e, i) => [e, p.xy[i][0] * 15, p.xy[i][1] * 15, 0]), b: p.b.map(x => x.slice()) }; // портрет — в масштабе прежних «Молекул»
-      for (let k = 0; k < n; k++) L.push({ f: ph ? PHOS : B.f, n: cp ? cp.n : B.f, v: TB_RAW_PTS, src: 'bar', star: false, g, unk: false });
+      for (let k = 0; k < n; k++) L.push({ f: B.f, n: cp ? cp.n : B.f, v: TB_RAW_PTS, src: 'bar', star: false, g, unk: false });
     }
     return L;
   },
@@ -1062,7 +1063,7 @@ const Table = {
         p: [Math.min(n, TB_POOL_N), TB_POOL_N], s: `глава «${TB_CH[ch].n}»`, d: n >= TB_POOL_N, ch };
     });
     const bw = this.bowls(), full = bw.filter(x => x.full).length, nx = bw.find(x => !x.full);
-    const how = /** @type {Record<string, string>} */ ({ b: 'пусти HCN в мир: он кормит основания', s: 'пусти H₂CO в мир: он кормит сахар', p: 'пусти HPO₃ в мир: он кормит фосфат', w: 'пусти воду в мир: H₂O наполнит лужу' });
+    const how = /** @type {Record<string, string>} */ ({ b: 'пусти HCN в мир: он кормит основания', s: 'пусти H₂CO в мир: он кормит сахар', p: 'HPO₃: к фосфору два O двойными и ·OH. Пусти его в мир: он кормит фосфат', w: 'пусти воду в мир: H₂O наполнит лужу' });
     L.push({ k: 'tb.bowls', t: `Миски жизни: любые ${TB_BOWL_N} из 4`, h: nx ? how[nx.k] : undefined,
       items: bw.map(x => /** @type {[string, boolean]} */ ([x.free ? `${x.t}: принесёт берег` : x.full ? x.t : `${x.t} ${Math.min(x.n, TB_RAW_PART)}/${TB_RAW_PART}`, x.full])),
       p: [Math.min(full, TB_BOWL_N), TB_BOWL_N], s: 'глава «Рецепт»', d: full >= TB_BOWL_N, ch: 3 });
