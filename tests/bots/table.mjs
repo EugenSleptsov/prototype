@@ -11,7 +11,7 @@
 // Конец — кнопка «Дальше» в лавке (S.buy, как клик по кнопке).
 // Правила игры ради бота не менять; состояние уровня бот не подкручивает.
 //
-// Возврат: { ok, why, secs, chapters: [{ ch, secs }], acts: { drag, bond, cloud, pot, law }, waitS, laws, soup, found, kn }.
+// Возврат: { ok, why, secs, chapters: [{ ch, secs }], acts: { drag, bond, cloud, throw, buy, law }, waitS, laws, soup, found, kn }.
 // Бот жмёт мгновенно, поэтому его секунды игры для новичка не мера: оценка по жестам — перетаскивание с поиском и мыслью DRAG_S,
 // клик CLICK_S (допущение, не мера), плюс ожидание атомов, как у бота.
 export const DRAG_S = 3, CLICK_S = 1.5;
@@ -20,7 +20,7 @@ export const handS = r => r.acts.drag * DRAG_S + (r.acts.bond + r.acts.cloud) * 
 export const BOT = String.raw`
 globalThis.__bot_molecules = (maxSec = 1200) => {
   const S = G.stage, L0 = __lv(), f0 = L0.f, dt = 1 / 60;
-  const acts = { drag: 0, bond: 0, cloud: 0, pot: 0, law: 0 }, chF = {}, laws = [];
+  const acts = { drag: 0, bond: 0, cloud: 0, throw: 0, buy: 0, law: 0 }, chF = {}, laws = [];
   let gest = [], F = 0, waitF = 0, stepAt = 0, lastStep = '';
   // ---- рецепты: имя → кусок (ключ строения) и как его собрать ----
   const A = e => tbMk([e], []);
@@ -51,7 +51,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const cnt = nm => { const s = slot(nm); return s < 0 ? 0 : S.slots[s].n; };
   // кусок облака под пальцем: у края экрана тоже (на телефоне облако тесное, атомы жмутся к краям)
   const vis = o => { const [x, y] = W2S(o.x, o.y); return o.age > 1.2 && x > 10 && x < G.W - 10 && y > 40 && y < G.H - 30 && S.hitAt(x, y).o === o; };
-  const inCloud = nm => S.cloud.filter(o => !o.dead && o.p.k === R[nm].p.k && vis(o)).sort((a, b) => (b.law ? 1 : 0) - (a.law ? 1 : 0))[0];
+  const inCloud = nm => S.cloud.filter(o => !o.dead && !o.own && o.p.k === R[nm].p.k && vis(o)).sort((a, b) => (b.law ? 1 : 0) - (a.law ? 1 : 0))[0];
   const ptAt = (s, e) => { const C = S.cardPts(s), p = S.slots[s].p, i = fi(p, e); return C.pts[Math.max(0, i)]; };
   const mid = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
   // ---- жесты: кадры мыши ----
@@ -79,12 +79,19 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     const sa = slot(a), sb = slot(b); if (sa < 0 || sb < 0) return 'wait';
     return drag(ptAt(sa, x), ptAt(sb, y));
   };
-  const toPot = nm => { const s = slot(nm); if (s < 0 || S.potNo(S.slots[s].p)) return null; acts.pot++; return drag(ptAt(s, S.slots[s].p.el.find(e => e !== 'H') || 'H'), mid(S.geo().pot)); };
+  // распространение (уроки 253–254): три одинаковых в облако, потом кнопка лавки; котла нет
+  const own = nm => S.cloud.filter(o => !o.dead && o.own && o.p.k === R[nm].p.k).length;
+  const toCloud = nm => { const s = slot(nm); if (s < 0) return null; const [wx, wy] = S.freeSpot(); acts.throw++; return drag(ptAt(s, S.slots[s].p.el.find(e => e !== 'H') || 'H'), W2S(wx, wy)); };
   const LAWS = ['O', 'OH', 'N', 'C'];
   const teach = nm => { const g = get(nm); if (g) return g; const s = slot(nm); if (S.lawNo(S.slots[s].p)) return null; acts.law++; laws.push(tbFormula(R[nm].p)); return drag(ptAt(s, R[nm].p.el[0]), mid(S.geo().law)); };
   const nextLaw = () => LAWS.find(nm => !S.res.has(R[nm].p.k));
   const anyLaw = () => S.cloud.find(o => !o.dead && o.law && vis(o));
-  const pot = () => { for (const nm of ['W', 'MeOH', 'O2', 'N2']) { const g = toPot(nm); if (g) return g; } return get('W'); };
+  const spread = () => {
+    const i = S.shopItems().findIndex(it => it.key); if (i >= 0) { if (S.bal() < S.shopItems()[i].c) return 'wait'; acts.buy++; S.buy(i); return 'wait'; } // кнопка лавки — клик по ней
+    if (!S.barsOn()) return 'wait';
+    for (const nm of ['W', 'MeOH', 'CH4', 'NH3']) { if (S.bar(R[nm].p.k)) continue; if (own(nm) >= TB_THREE) return 'wait'; return cnt(nm) ? toCloud(nm) : build(nm); }
+    return 'wait';
+  };
   // ---- план по шагу задания ----
   const plan = () => {
     if (S.doneAt !== null) return null;
@@ -99,18 +106,14 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     if (lw && S.lawsOn().length < TB_LAWS && S.bal() >= S.mCost() + 5) { const g = teach(lw); if (g && g !== 'wait') return g; }
     if (t === 'Двойная связь') return get('O2');
     if (t === 'Тройная связь') return get('N2');
-    if (t === 'Котёл: пять молекул') return pot();
+    if (t === 'Соединение в мир') return spread();
     if (t === 'Собрать углекислый газ') return get('CO2');
     if (t === 'Собрать циановодород') return get('HCN');
     if (t === 'Собрать формамид') return get('FA');
     if (/^Каталог/.test(t)) { for (const nm of CAT) { if (S.found.includes(fOf(nm))) continue; const g = get(nm); if (g && g !== 'wait') return g; } return 'wait'; }
     if (/^Мастерская/.test(t)) { if (!S.exRun) return 'wait'; for (const nm of SHOP) { if (S.exMade.has(fOf(nm))) continue; const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
     if (t === 'Собрать глицин') return get('GLY');
-    if (/^Первичный бульон/.test(t)) {
-      if (S.inSoup(PHOS) < M_PHOS) return toPot('HPO3') || get('HPO3');
-      if (S.inSoup(SULF) < M_SULF) return toPot('H2S') || get('H2S');
-      return pot();
-    }
+    if (/^Два соединения в мире/.test(t)) return spread();
     return 'wait';
   };
   while (F < maxSec * 60) {

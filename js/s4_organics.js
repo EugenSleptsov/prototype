@@ -107,7 +107,8 @@ const Orgs = {
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
     this.picks = new Set(); this.ups = new Set(); this.gone3 = null; // магазин «одно из трёх» (core.js Shop3): главы выбора, взятое, гаснущие
-    // сырьё из бульона: каждое соединение — горсть частей (×CARRY_K): фосфат HPO₃ — остовы (кольцо из O_RING), прочие — основания
+    // сырьё из «Молекул» — их шкалы интенсивности на конце уровня (урок 254), списком soupList: каждая единица — горсть частей
+    // (×CARRY_K): фосфат HPO₃ — остовы (кольцо из O_RING), прочие — основания
     const soup = prev && prev.soupList ? prev.soupList.length : null, K = CARRY_K.organics;
     const phos = prev && prev.soupList ? prev.soupList.filter((/** @type {any} */ x) => x.f === 'HPO₃').length : 0;
     this.fromSoup = soup; this.phos = phos;
@@ -122,8 +123,8 @@ const Orgs = {
     for (let i = 0; i < this.startS; i++) { const [sx, sy] = at(); this.addPart('s', '', sx, sy); }
     const parts = `оснований ${this.startN}, остовов ${this.startS}`;
     this.startMsg = soup === null ? `с нуля: в луже ${parts}`
-      : !soup ? `бульон пуст: ${parts}, остальное принесёт берег`
-        : `из бульона ×${K}: ${phos ? `фосфатов ${phos}, каждый кольцом из ${O_RING}: остовов ${this.startS}` : `фосфата нет: остовов ${this.startS}, их принесёт берег`} · прочих соединений ${soup - phos}: оснований ${this.startN}`;
+      : !soup ? `сырья из «Молекул» нет: ${parts}, остальное принесёт берег`
+        : `из «Молекул» ×${K}: ${phos ? `фосфатов ${phos}, каждый кольцом из ${O_RING}: остовов ${this.startS}` : `фосфата нет: остовов ${this.startS}, их принесёт берег`} · прочего сырья ${soup - phos}: оснований ${this.startN}`;
     this.startMsg += ` · много ${this.rich.join(' и ')}, мало ${this.poor.join(' и ')}`;
     this.shown = false;
     this.stars = pickStars(this.starPool());
