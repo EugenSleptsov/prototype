@@ -1,8 +1,11 @@
 // Бот уровня 6 «Молекулы» — стол элементов (урок 239; уровень — уроки 235, 238). Играет как игрок, только мышью, каждый кадр —
 // через __frame() из tests/bots/common.mjs: паузы закрывает ✕, мир идёт tick(1/60).
 //
-// Жесты: перетащить (нажать на атоме карточки, вести 8 кадров, отпустить на атоме другой карточки, в котле или в «Законе»), кликнуть
-// связь (кратнее), кликнуть кусок облака (на стол). Позиции — из того же, что рисует игра (cardPts, geo, W2S).
+// Жесты: перетащить (нажать на атоме карточки ленты, вести 8 кадров, отпустить на атоме другой карточки, на столе, в облаке или в
+// «Законе»), кликнуть связь (кратнее), кликнуть кусок облака (на ленту), кликнуть стрелку ленты (листать). Позиции — из того же, что
+// рисует игра (cardPts, benchPts, ribArrow, geo, W2S).
+// Лента и экспериментальный стол (урок 255): обе карточки видны — сцепляет на ленте; иначе кладёт одну на стол и цепляет вторую к
+// ней там; готовое со стола уносит на ленту. Нужной карточки не видно — листает ленту стрелкой, как игрок.
 // Что строить — по шагу задания; как — рецептами из атомов (·OH = H + O, H₂O = H + ·OH …). Нужный кусок бот берёт так: стопка на
 // столе → сваренное законом в облаке (тот же ключ строения) → свободный атом облака → собрать по рецепту (сперва части). Атома
 // нигде нет — ждёт (учёт wait). Законы: «Приток O», «Синтез ·OH», «Приток N», «Приток C» — когда шаг их ждёт или ✦ хватает;
@@ -53,6 +56,14 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const vis = o => { const [x, y] = W2S(o.x, o.y); return o.age > 1.2 && x > 10 && x < G.W - 10 && y > 40 && y < G.H - 30 && S.hitAt(x, y).o === o; };
   const inCloud = nm => S.cloud.filter(o => !o.dead && !o.own && o.p.k === R[nm].p.k && vis(o)).sort((a, b) => (b.law ? 1 : 0) - (a.law ? 1 : 0))[0];
   const ptAt = (s, e) => { const C = S.cardPts(s), p = S.slots[s].p, i = fi(p, e); return C.pts[Math.max(0, i)]; };
+  // лента и стол (урок 255)
+  const seen = s => s >= 0 && !!S.cardPts(s);
+  const onB = nm => S.bench.findIndex(o => o.p.k === R[nm].p.k);
+  const bpt = (b, e) => { const C = S.benchPts(b), p = S.bench[b].p, i = fi(p, e); return C.pts[Math.max(0, i)]; };
+  const ribPt = () => { const g = S.geo(); return [g.x + g.w / 2, g.y - 14]; }; // шапка ленты: туда отпускают кусок со стола
+  const benchPt = () => { const g = S.geo(), [bx, by, bw, bh] = g.bench, [fx, fy] = S.benchSpot(); return [bx + bw * fx, by + bh * fy]; };
+  const scroll = s => { const r = S.ribArrow(S.ribList().indexOf(s) < S.ribOff ? -1 : 1); return r ? click([r[0] + r[2] / 2, r[1] + r[3] / 2]) : 'wait'; };
+  const store = b => drag(bpt(b, S.bench[b].p.el[0]), ribPt());
   const mid = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
   // ---- жесты: кадры мыши ----
   const drag = (a, b, back) => { const fr = [{ x: a[0], y: a[1], down: true, clicked: true }];
@@ -64,6 +75,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   // ---- добыть кусок nm: жест, 'wait' или null (уже на столе; need — сколько штук нужно в стопке) ----
   const get = (nm, need = 1) => {
     if (cnt(nm) >= need) return null;
+    const b = onB(nm); if (b >= 0) return store(b); // готовое лежит на столе — на ленту
     const o = inCloud(nm); if (o) return take(o);
     return build(nm);
   };
@@ -71,19 +83,38 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const build = nm => {
     const r = R[nm]; if (r.atom) return 'wait';
     const [k, a, x, b, y] = r.op;
-    if (k === 'u') { const g = get(a); if (g) return g; const s = slot(a), p = S.slots[s].p, C = S.cardPts(s);
-      const bi = p.b.findIndex(([i, j, o]) => o < 3 && [p.el[i], p.el[j]].sort().join() === [x, b].sort().join() && tbFree(p, i) > 0 && tbFree(p, j) > 0); if (bi < 0) return 'wait'; // у 'u': x, b — концы связи
-      const [i, j] = p.b[bi]; acts.bond++; return click([(C.pts[i][0] + C.pts[j][0]) / 2, (C.pts[i][1] + C.pts[j][1]) / 2]); }
-    if (a === b) { const g = get(a, 2); if (g) return g; const s = slot(a); return drag(ptAt(s, x), ptAt(s, y), true); }
+    if (k === 'u') { // у 'u': x, b — концы связи; кусок на столе — клик по связи там, иначе на карточке ленты
+      const ob = onB(a), p = ob >= 0 ? S.bench[ob].p : null;
+      if (!p) { const g = get(a); if (g) return g; }
+      const s = slot(a), pp = p || S.slots[s].p; if (!p && !seen(s)) return scroll(s);
+      const C = p ? S.benchPts(ob) : S.cardPts(s);
+      const bi = pp.b.findIndex(([i, j, o]) => o < 3 && [pp.el[i], pp.el[j]].sort().join() === [x, b].sort().join() && tbFree(pp, i) > 0 && tbFree(pp, j) > 0); if (bi < 0) return 'wait';
+      const [i, j] = pp.b[bi]; acts.bond++; return click([(C.pts[i][0] + C.pts[j][0]) / 2, (C.pts[i][1] + C.pts[j][1]) / 2]); }
+    if (a === b) { // два одинаковых: один на стол, второй к нему
+      const ob = onB(a); if (ob >= 0) { // первый уже на столе; второго на ленте нет — из облака или собрать (не трогая лежащий на столе)
+        if (!cnt(a)) { const o = inCloud(a); if (o) return take(o); return R[a].atom ? 'wait' : build(a); }
+        const s = slot(a); if (!seen(s)) return scroll(s); return drag(ptAt(s, x), bpt(ob, y)); }
+      const g = get(a, 2); if (g) return g; const s = slot(a); if (!seen(s)) return scroll(s); return drag(ptAt(s, x), ptAt(s, y), true); }
+    const ba = onB(a), bb = onB(b);
+    if (ba >= 0 && bb >= 0 && ba !== bb) return drag(bpt(bb, y), bpt(ba, x)); // оба на столе
+    if (ba >= 0 || bb >= 0) { // один на столе — второй с ленты к нему
+      const [on, onE, nm2, e2] = ba >= 0 ? [ba, x, b, y] : [bb, y, a, x];
+      if (!cnt(nm2)) { const g = get(nm2); if (g) return g; }
+      const s = slot(nm2); if (s < 0) return 'wait'; if (!seen(s)) return scroll(s);
+      return drag(ptAt(s, e2), bpt(on, onE));
+    }
     const ga = get(a); if (ga) return ga; const gb = get(b); if (gb) return gb;
     const sa = slot(a), sb = slot(b); if (sa < 0 || sb < 0) return 'wait';
-    return drag(ptAt(sa, x), ptAt(sb, y));
+    if (seen(sa) && seen(sb)) return drag(ptAt(sa, x), ptAt(sb, y)); // обе видны — прямо на ленте
+    if (S.bench.length >= TB_BENCH) return store(0); // стол полон — старое на ленту
+    if (!seen(sa)) return scroll(sa);
+    return drag(ptAt(sa, x), benchPt()); // первую — на стол
   };
   // распространение (уроки 253–254): три одинаковых в облако, потом кнопка лавки; котла нет
   const own = nm => S.cloud.filter(o => !o.dead && o.own && o.p.k === R[nm].p.k).length;
-  const toCloud = nm => { const s = slot(nm); if (s < 0) return null; const [wx, wy] = S.freeSpot(); acts.throw++; return drag(ptAt(s, S.slots[s].p.el.find(e => e !== 'H') || 'H'), W2S(wx, wy)); };
+  const toCloud = nm => { const s = slot(nm); if (s < 0) return null; if (!seen(s)) return scroll(s); const [wx, wy] = S.freeSpot(); acts.throw++; return drag(ptAt(s, S.slots[s].p.el.find(e => e !== 'H') || 'H'), W2S(wx, wy)); };
   const LAWS = ['O', 'OH', 'N', 'C'];
-  const teach = nm => { const g = get(nm); if (g) return g; const s = slot(nm); if (S.lawNo(S.slots[s].p)) return null; acts.law++; laws.push(tbFormula(R[nm].p)); return drag(ptAt(s, R[nm].p.el[0]), mid(S.geo().law)); };
+  const teach = nm => { const g = get(nm); if (g) return g; const s = slot(nm); if (S.lawNo(S.slots[s].p)) return null; if (!seen(s)) return scroll(s); acts.law++; laws.push(tbFormula(R[nm].p)); return drag(ptAt(s, R[nm].p.el[0]), mid(S.geo().law)); };
   const nextLaw = () => LAWS.find(nm => !S.res.has(R[nm].p.k));
   const anyLaw = () => S.cloud.find(o => !o.dead && o.law && vis(o));
   const spread = () => {

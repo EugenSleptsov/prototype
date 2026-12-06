@@ -1,10 +1,13 @@
 "use strict";
 /* Уровень 6. Молекулы — стол элементов (автор 05.12, уроки 234–235; прежний уровень с рогаткой — s3_molecules.js, ?mol=0).
-   Стол посреди облака. Карточка — кусок со строением: атомы, связи, кратность; одинаковые лежат стопкой с числом.
+   Лента и экспериментальный стол посреди облака (урок 255). Лента — стопки в один ряд во всю ширину над лавкой; карточка — кусок со
+   строением: атомы, связи, кратность; одинаковые лежат стопкой с числом. Над лентой — стол: куски крупно, тут собирают.
    Точки у атома — свободные связи (валентность VAL: H 1, O 2, N 3, C 4, S 2, P 5).
-   Глаголы: зажать карточку за атом и отпустить на атоме другой — связь, если у обоих есть свободная; кликнуть связь —
-   кратнее (одинарная → двойная → тройная); правая кнопка по связи (на сенсоре — задержать палец) — разорвать;
-   кликнуть атом в облаке — он летит на стол; отпустить в облаке — выбросить (готовое остаётся в мире, котла нет, урок 254).
+   Глаголы: карточку зажать за атом и отпустить на столе (или кликнуть) — кусок ложится на стол; отпустить на атоме куска стола (или
+   на атоме другой карточки) — связь, если у обоих есть свободная; на столе атом отпустить на атоме своего же куска — кольцо;
+   кликнуть связь — кратнее (одинарная → двойная → тройная); правая кнопка по связи (на сенсоре — задержать палец) — разорвать;
+   кусок стола отпустить на ленте — убрать в стопку; кликнуть атом в облаке — он летит на ленту; отпустить в облаке — выбросить
+   (готовое остаётся в мире, котла нет, урок 254).
    Источники карточек: перенос из «Атомов» (CARRY_K.molecules), добыча из облака, свой стол и законы (урок 238): карточку со
    стола отпускаешь в «Закон» — Вселенная сама рождает такие же в облаке (атом — «Приток», остальное — «Синтез»), свободных атомов
    облака не трогает; забирать сваренное — кликом или зажать и тащить на стол. Чего не принёс — под замком: законы его не делают,
@@ -30,15 +33,19 @@ const TB_HEAVY = /** @type {[string, number][]} */ ([['C', 2], ['N', 1], ['O', 2
 const TB_IDROP = .04, TB_IREC = .003, TB_IMIN = .1, TB_THREE = 3, TB_BUY = 8, TB_CT = 8, TB_SPREADS = 4, TB_BAR_H = 28;
 // ввод: дальше TB_DRAG px — перетаскивание, а не клик; задержать палец на связи TB_LP с — разорвать (сенсор)
 const TB_DRAG = 8, TB_LP = .5;
-// место под лавкой от низа экрана, px: стол встаёт над ним и не прыгает, когда лавка появляется; карточка не шире TB_CW px;
-// место «Закон» высотой TB_LAW_H px — правее стола (на узком экране — под ним)
-const TB_SHOP_H = 100, TB_CW = 112, TB_LAW_H = 84;
+// место под лавкой от низа экрана, px: лента встаёт над ним и не прыгает, когда лавка появляется; карточка ленты не шире TB_CW px;
+// место «Закон» высотой TB_LAW_H px — правее стола (на узком экране — полосой над шкалами)
+const TB_SHOP_H = 100, TB_CW = 96, TB_LAW_H = 84;
+// лента и экспериментальный стол (автор 06.12, урок 255): лента — стопки в один ряд во всю ширину; карточка сжимается до TB_RIB_MIN px
+// (на узком экране — до TB_RIB_MIN × 0,8), дальше лента листается стрелками ‹ ›. Стол над лентой держит до TB_BENCH кусков, связь на
+// нём — TB_BS px (на узком — TB_BS × 0,8); кольцо замыкается из TB_RING атомов и больше
+const TB_RIB_MIN = 62, TB_BENCH = 4, TB_BS = 56, TB_RING = 3;
 // главы (как у уровней 1–4: похвала, BEAT_T, лента «Глава M из K»); в конце «Венца» — вызов «Мастерская» (автор 05.12, урок 240):
 // TB_EX_T с собирай разные молекулы, очко за тяжёлый атом; каталог: TB_FIND открытий из 22 — шаг «Венца»
 const TB_CHN = 4, TB_EX_T = 60, TB_FIND = 12;
 /** @type {Record<number, { n: string, line: string, k?: string, exam?: string }>} */
 const TB_CH = {
-  1: { n: 'Стол', line: 'Твои атомы на столе.\nЗажми атом и отпусти на другом.\nОни сцепятся.' },
+  1: { n: 'Стол', line: 'Твои атомы лежат на ленте.\nЗажми атом и отпусти на столе.\nВторой атом отпусти на первом.' },
   2: { n: 'Закон', line: 'Научи Вселенную своему.\nОтпусти карточку в «Закон».\nТакие будут рождаться в облаке сами.' },
   3: { n: 'Связи', line: 'Кликни связь: она станет двойной.\nЕщё раз: тройной.\nТри одинаковых отпусти в облаке.' },
   4: { n: 'Венец', line: 'Венец облака: глицин.\nК нему ведут HCN и формамид.\nШкалы мира уйдут в «Органику».' },
@@ -63,7 +70,7 @@ const tbCounts = p => { /** @type {Record<string, number>} */ const c = {}; for 
 /** соседи атомов: [j, кратность] @param {{ el: string[], b: number[][] }} p */
 const tbNb = p => { const nb = p.el.map(() => /** @type {number[][]} */ ([])); for (const [i, j, o] of p.b) { nb[i].push([j, o]); nb[j].push([i, o]); } return nb; };
 // ключ строения: одинаковые куски — одна стопка. Уточнение меток по соседям (как у Вейсфейлера — Лемана), три круга: для
-// молекул стола (до двух десятков атомов, без колец) различает изомеры (этанол и эфир, ·CH₂OH и ·OCH₃)
+// молекул стола (до двух десятков атомов) различает изомеры (этанол и эфир, ·CH₂OH и ·OCH₃) и кольцо от цепочки того же состава
 /** @param {{ el: string[], b: number[][] }} p */
 function tbKey(p) {
   const nb = tbNb(p); let lab = p.el.slice();
@@ -71,30 +78,67 @@ function tbKey(p) {
   return lab.slice().sort().join('|');
 }
 // раскладка на плоскости: дерево от самого связанного тяжёлого атома; у атома направления поровну — к соседям и свободным
-// связям; у атома с двумя направлениями — угол 120° (зигзаг), а не прямая
+// связям; у атома с двумя направлениями — угол 120° (зигзаг), а не прямая. Кольцо (урок 255) — правильный многоугольник со
+// стороной 1, ветви и точки смотрят наружу; от него дерево идёт как обычно. Второе кольцо — просто линия между уже стоящими атомами
 /** @param {{ el: string[], b: number[][] }} p */
 function tbLay(p) {
   const n = p.el.length, nb = tbNb(p), xy = /** @type {number[][]} */ (Array(n)), dots = /** @type {number[][]} */ ([]);
   const hv = (/** @type {number} */ i) => p.el[i] !== 'H';
-  let root = 0; for (let i = 1; i < n; i++) if ((hv(i) && !hv(root)) || (hv(i) === hv(root) && nb[i].length > nb[root].length)) root = i;
-  xy[root] = [0, 0];
   /** @type {[number, number, number, number][]} */
-  const q = [[root, -1, -Math.PI / 2, 0]]; // атом, родитель, направление от родителя, глубина
+  const q = []; // атом, родитель, направление от родителя, глубина
+  const sg = /** @type {number[]} */ (Array(n).fill(0)); // в какую сторону повернёт цепь у атома: +1 / −1
+  const cyc = tbRing(p);
+  if (cyc.length) {
+    const m = cyc.length, R = 1 / (2 * Math.sin(Math.PI / m)), on = new Set(cyc);
+    cyc.forEach((u, k) => { const a = -Math.PI / 2 + k * TAU / m; xy[u] = [Math.cos(a) * R, Math.sin(a) * R]; });
+    cyc.forEach((u, k) => {
+      const a = -Math.PI / 2 + k * TAU / m, outs = nb[u].filter(([j]) => !on.has(j)).sort((x, y) => +hv(y[0]) - +hv(x[0])), fr = tbFree(p, u), c = outs.length + fr;
+      const ang = Array.from({ length: c }, (_, t) => a + (t - (c - 1) / 2) * .9);
+      let t = 0;
+      for (const [j] of outs) { if (xy[j]) { t++; continue; } const th = ang[t++], L = hv(u) && hv(j) ? 1 : .78; xy[j] = [xy[u][0] + Math.cos(th) * L, xy[u][1] + Math.sin(th) * L]; q.push([j, u, th, 1]); }
+      for (let f = 0; f < fr; f++) dots.push([u, ang[t++] ?? a]);
+    });
+  } else {
+    let root = 0; for (let i = 1; i < n; i++) if ((hv(i) && !hv(root)) || (hv(i) === hv(root) && nb[i].length > nb[root].length)) root = i;
+    xy[root] = [0, 0]; q.push([root, -1, -Math.PI / 2, 0]);
+  }
   while (q.length) {
     const [u, par, ain, dep] = /** @type {[number, number, number, number]} */ (q.shift());
     const kids = nb[u].filter(([j]) => j !== par).sort((a, b) => +hv(b[0]) - +hv(a[0])), fr = tbFree(p, u), m = kids.length + fr + (par >= 0 ? 1 : 0);
+    const hk = kids.filter(([j]) => hv(j)).length, sgn = sg[u] || 1, two = par < 0 && (m === 2 || hk === 2);
     /** @type {number[]} */ const ang = [];
-    if (par < 0 && m === 2) ang.push(ain - Math.PI / 3, ain + Math.PI / 3);
+    // цепь — зигзагом по прямой (урок 255): тяжёлый сосед под 120° к родителю, повороты по очереди в разные стороны; водород и
+    // точки — веером в большой дуге. У середины цепи два тяжёлых соседа под 120°, водород и точки — в дуге напротив
+    if (two) { ang.push(ain - Math.PI / 3, ain + Math.PI / 3); for (let t = 1; t <= m - 2; t++) ang.push(ain + Math.PI / 3 + 4 * Math.PI / 3 * t / (m - 1)); }
     else if (par < 0) for (let k = 0; k < m; k++) ang.push(ain + k * TAU / m);
-    else if (m === 2) ang.push(ain + (dep % 2 ? 1 : -1) * (Math.PI / 3));
+    else if (m === 2 || hk === 1) { const tk = ain + sgn * Math.PI / 3; ang.push(tk); for (let t = 1; t <= m - 2; t++) ang.push(tk - sgn * 4 * Math.PI / 3 * t / (m - 1)); }
     else for (let k = 1; k < m; k++) ang.push(ain + Math.PI + k * TAU / m);
     let a = 0;
-    for (const [j] of kids) { const th = ang[a++] ?? ain, L = hv(u) && hv(j) ? 1 : .78; xy[j] = [xy[u][0] + Math.cos(th) * L, xy[u][1] + Math.sin(th) * L]; q.push([j, u, th, dep + 1]); }
+    for (const [j] of kids) { const th = ang[a] ?? ain, s0 = two ? (a === 0 ? -1 : 1) : -sgn; a++; if (xy[j]) continue; sg[j] = s0; const L = hv(u) && hv(j) ? 1 : .78; xy[j] = [xy[u][0] + Math.cos(th) * L, xy[u][1] + Math.sin(th) * L]; q.push([j, u, th, dep + 1]); } // уже стоит — замыкание кольца
     for (let f = 0; f < fr; f++) dots.push([u, ang[a++] ?? ain + f]);
   }
   for (let i = 0; i < n; i++) if (!xy[i]) xy[i] = [0, 0];
   const R = .42, ext = [Math.min(...xy.map(v => v[0])) - R, Math.min(...xy.map(v => v[1])) - R, Math.max(...xy.map(v => v[0])) + R, Math.max(...xy.map(v => v[1])) + R];
   return { xy, dots, ext };
+}
+// кольцо куска: атомы по кругу или [] (колец нет). Дерево обхода в ширину; первая связь мимо дерева замыкает кольцо: путь от её
+// концов к общему предку
+/** @param {{ el: string[], b: number[][] }} p @returns {number[]} */
+function tbRing(p) {
+  const n = p.el.length; if (p.b.length < n) return []; // связей меньше атомов — дерево (кусок всегда связный)
+  const nb = tbNb(p), par = Array(n).fill(-2), dep = Array(n).fill(0); par[0] = -1;
+  const q = [0], tree = new Set();
+  while (q.length) { const u = /** @type {number} */ (q.shift()); for (const [j] of nb[u]) if (par[j] === -2) { par[j] = u; dep[j] = dep[u] + 1; tree.add(Math.min(u, j) + ':' + Math.max(u, j)); q.push(j); } }
+  const e = p.b.find(([i, j]) => !tree.has(Math.min(i, j) + ':' + Math.max(i, j))); if (!e) return [];
+  let [a, b] = e; const A = [a], B = [b];
+  while (a !== b) { if (dep[a] >= dep[b]) { a = par[a]; A.push(a); } else { b = par[b]; B.push(b); } }
+  return [...A, ...B.slice(0, -1).reverse()];
+}
+/** путь между атомами i и j куска: сколько связей, -1 — не связаны @param {{ el: string[], b: number[][] }} p @param {number} i @param {number} j */
+function tbDist(p, i, j) {
+  const nb = tbNb(p), d = p.el.map(() => -1), q = [i]; d[i] = 0;
+  while (q.length) { const u = /** @type {number} */ (q.shift()); if (u === j) return d[u]; for (const [v] of nb[u]) if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); } }
+  return -1;
 }
 /** @param {string[]} el @param {number[][]} b @returns {TbPiece} */
 function tbMk(el, b) { const p = { el, b }; return /** @type {TbPiece} */ ({ el, b, k: tbKey(p), ...tbLay(p) }); }
@@ -132,12 +176,13 @@ function tbCond(p) {
   for (const [e, h] of tok) { const l = m[m.length - 1]; if (l && !h && !l[1] && l[0] === e) l[2]++; else m.push([e, h, 1]); }
   return m.map(([e, h, k]) => e + (k > 1 ? sub(k) : '') + (h ? 'H' + (h > 1 ? sub(h) : '') : '')).join('');
 }
-/** связь bi: кратная — на одну слабее, одинарная — два куска @param {TbPiece} p @param {number} bi @returns {TbPiece[]} */
+/** связь bi: кратная — на одну слабее, одинарная — два куска (в кольце — раскрытое кольцо) @param {TbPiece} p @param {number} bi @returns {TbPiece[]} */
 function tbCut(p, bi) {
   const [i, j, o] = p.b[bi];
   if (o > 1) return [tbMk(p.el.slice(), p.b.map((x, k) => k === bi ? [i, j, o - 1] : x.slice()))];
   const rest = p.b.filter((_, k) => k !== bi), side = new Set([i]), st = [i];
   while (st.length) { const u = /** @type {number} */ (st.pop()); for (const [a, b2] of rest) for (const [x, y] of [[a, b2], [b2, a]]) if (x === u && !side.has(y)) { side.add(y); st.push(y); } }
+  if (side.size === p.el.length) return [tbMk(p.el.slice(), rest.map(x => x.slice()))]; // связь кольца: кольцо раскрылось, кусок один (урок 255)
   const part = (/** @type {boolean} */ inS) => { const idx = p.el.map((_, k) => k).filter(k => side.has(k) === inS), map = new Map(idx.map((k, n) => [k, n]));
     return tbMk(idx.map(k => p.el[k]), rest.filter(x => side.has(x[0]) === inS).map(x => [/** @type {number} */ (map.get(x[0])), /** @type {number} */ (map.get(x[1])), x[2]])); };
   return [part(true), part(false)];
@@ -146,13 +191,13 @@ const tbHeavyN = (/** @type {{ el: string[] }} */ p) => p.el.filter(e => e !== '
 
 const Table = {
   key: 'molecules', name: 'Молекулы', bg: [6, 24, 44], finger: true,
-  get controls() { return 'Зажать атом, отпустить на другом · кликнуть связь: кратнее · ' + (isTouch() ? 'задержать палец на связи' : 'правая кнопка по связи') + ': разорвать · кликнуть атом в облаке: на стол'; },
+  get controls() { return 'Атом с ленты зажать и отпустить на столе · атом на атом: связь · атом на атом своего куска: кольцо · кликнуть связь: кратнее · ' + (isTouch() ? 'задержать палец на связи' : 'правая кнопка по связи') + ': разорвать · кликнуть атом в облаке: на ленту'; },
   gest() { return { obj: 'атом: зажать, отпустить на другом · связь: кликнуть', empty: '' }; },
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, kn: 0, spent: 0, uni: [], uniOff: new Set(), res: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
-      floats: [], said: false, tk: {}, cloud: [], flyers: [], laws: new Map(), press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exMade: new Set(), catOpen: false, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [], lawT: {},
-      st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, crownStar: 0, thrown: 0, spread: 0 } });
+      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, uniT: -1, uniV: false, laws: new Map(), press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exMade: new Set(), catOpen: false, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [], lawT: {},
+      st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, crownStar: 0, thrown: 0, spread: 0, ring: 0, placed: 0 } });
     this.slots = /** @type {({ p: TbPiece, n: number, ns: number } | null)[]} */ (Array(TB_SLOTS).fill(null));
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     // brought — сколько твоих C, N, O, P, S пришло из «Атомов» (null — уровень открыт с титула); starN — с искрой твоей звезды
@@ -207,7 +252,7 @@ const Table = {
     return true;
   },
   /** @param {TbPiece} p @param {number} sx @param {number} sy */
-  full(sx, sy) { const o = this.wo(sx, sy); this.float(o.x, o.y, 'стол полон. Лишнее отпусти в облаке', [255, 170, 140], 14); Sfx.play('fizzle'); tipMsg('tb:full', isTouch() ? 'Стол полон. Лишнее отпусти в облаке. Задержи палец на связи, и она порвётся' : 'Стол полон. Лишнее отпусти в облаке. Правая кнопка по связи её рвёт'); },
+  full(sx, sy) { const o = this.wo(sx, sy); this.float(o.x, o.y, 'лента полна. Лишнее отпусти в облаке', [255, 170, 140], 14); Sfx.play('fizzle'); tipMsg('tb:full', isTouch() ? 'Лента полна. Лишнее отпусти в облаке. Задержи палец на связи, и она порвётся' : 'Лента полна. Лишнее отпусти в облаке. Правая кнопка по связи её рвёт'); },
   /** отказ: строка у места @param {number} sx @param {number} sy @param {string} t */
   no(sx, sy, t) { const o = this.wo(sx, sy); this.float(o.x, o.y, t, [255, 170, 140], 14); Sfx.play('fizzle'); },
 
@@ -252,6 +297,124 @@ const Table = {
     parts.forEach((q, k) => this.putN(q, 1, star && k === big ? 1 : 0, k === 0 && !this.slots[s] ? s : -1));
     this.st.broke++; Sfx.play('decay');
   },
+  // ---------- экспериментальный стол (автор 06.12, урок 255) ----------
+  // до TB_BENCH кусков крупно; кусок стола — { p, star, x, y }: x, y — центр в долях стола. Сюда кладут с ленты, тут сцепляют, делают
+  // кратнее, рвут и замыкают кольцо; готовое уносят на ленту, в облако или в «Закон»
+  /** место нового куска на столе: дальше всего от лежащих (доли) */
+  benchSpot() {
+    let best = [.5, .5], bd = -1;
+    for (const x of [.2, .5, .8]) for (const y of [.36, .7]) { const d = Math.min(9, ...this.bench.map(o => Math.hypot(o.x - x, (o.y - y) * .6))); if (d > bd) { bd = d; best = [x, y]; } }
+    return best;
+  },
+  /** точка экрана → доли стола @param {number} sx @param {number} sy */
+  benchFr(sx, sy) { const [bx, by, bw, bh] = this.geo().bench; return [clamp((sx - bx) / bw, .08, .92), clamp((sy - by) / bh, .12, .88)]; },
+  /** с ленты на стол один кусок стопки s; fr — доли стола (нет — место найдётся само); номер на столе или -1 @param {number} s @param {number} sx @param {number} sy @param {number[] | null} [fr] */
+  place(s, sx, sy, fr = null) {
+    const S = this.slots[s]; if (!S) return -1;
+    if (this.bench.length >= TB_BENCH) { this.no(sx, sy, 'стол полон: готовое отнеси на ленту'); return -1; }
+    const p = S.p, star = this.take(s), [x, y] = fr || this.benchSpot();
+    this.bench.push({ p, star, x, y }); this.st.placed++; Sfx.play('pop');
+    return this.bench.length - 1;
+  },
+  /** экранные точки атомов куска b стола и масштаб @param {number} b */
+  benchPts(b) {
+    const o = this.bench[b]; if (!o) return null;
+    const g = this.geo(), [bx, by, bw, bh] = g.bench, [e0, e1, e2, e3] = o.p.ext, s = Math.min(g.narrow ? TB_BS * .8 : TB_BS, (bw - 20) / (e2 - e0), (bh - 34) / (e3 - e1));
+    const hw = (e2 - e0) / 2 * s, hh = (e3 - e1) / 2 * s, cx = clamp(bx + o.x * bw, bx + hw + 8, bx + bw - hw - 8), cy = clamp(by + o.y * bh, by + hh + 20, by + bh - hh - 14);
+    const F = { s, ox: cx - (e0 + e2) / 2 * s, oy: cy - (e1 + e3) / 2 * s };
+    return { F, pts: o.p.xy.map(([u, v]) => [F.ox + u * F.s, F.oy + v * F.s]) };
+  },
+  /** почему не сцепить A[i] с B[j]: '' — можно @param {TbPiece} A @param {number} i @param {TbPiece} B @param {number} j */
+  joinNo(A, i, B, j) {
+    if (tbFree(A, i) < 1) return `у ${A.el[i]} нет свободной связи`;
+    if (tbFree(B, j) < 1) return `у ${B.el[j]} нет свободной связи`;
+    return tbUnstable(tbJoin(B, j, A, i)) ? 'так не держится' : '';
+  },
+  /** стопка s (атом i) — к куску b стола (атом j); новое лежит на столе @param {number} s @param {number} i @param {number} b @param {number} j @param {number} sx @param {number} sy */
+  joinIn(s, i, b, j, sx, sy) {
+    const S = this.slots[s], o = this.bench[b]; if (!S || !o) return;
+    const A = o.p, B = S.p, why = this.joinNo(B, i, A, j); if (why) { this.no(sx, sy, why); return; }
+    const R = tbJoin(A, j, B, i), star = this.take(s); o.p = R; o.star = o.star || star;
+    this.st.bonds++; if (A.el.length > 1 && B.el.length > 1) this.st.frag++;
+    Sfx.play('snap'); const w = this.wo(sx, sy); fxFlash(w.x, w.y, 6, [190, 230, 255], .35);
+    this.made(R, o.star, sx, sy);
+  },
+  /** кусок a стола (атом i) — к куску b (атом j); новое — на месте b @param {number} a @param {number} i @param {number} b @param {number} j @param {number} sx @param {number} sy */
+  joinBench(a, i, b, j, sx, sy) {
+    const P = this.bench[a], Q = this.bench[b]; if (!P || !Q || a === b) return;
+    const why = this.joinNo(P.p, i, Q.p, j); if (why) { this.no(sx, sy, why); return; }
+    const R = tbJoin(Q.p, j, P.p, i), two = P.p.el.length > 1 && Q.p.el.length > 1;
+    Q.p = R; Q.star = Q.star || P.star; this.bench.splice(a, 1);
+    this.st.bonds++; if (two) this.st.frag++;
+    Sfx.play('snap'); const w = this.wo(sx, sy); fxFlash(w.x, w.y, 6, [190, 230, 255], .35);
+    this.made(R, Q.star, sx, sy);
+  },
+  /** кусок p с замкнутой связью i–j @param {TbPiece} p @param {number} i @param {number} j */
+  ringed(p, i, j) { return tbMk(p.el.slice(), [...p.b.map(x => x.slice()), [i, j, 1]]); },
+  /** почему не замкнуть кольцо i–j в куске p: '' — можно @param {TbPiece} p @param {number} i @param {number} j */
+  ringNo(p, i, j) {
+    if (i === j) return 'это тот же атом';
+    if (tbFree(p, i) < 1) return `у ${p.el[i]} нет свободной связи`;
+    if (tbFree(p, j) < 1) return `у ${p.el[j]} нет свободной связи`;
+    const d = tbDist(p, i, j);
+    if (d === 1) return 'уже связаны: кликни связь, она станет кратнее';
+    if (d + 1 < TB_RING) return `кольцо: хотя бы ${TB_RING} атома`;
+    return tbUnstable(this.ringed(p, i, j)) ? 'так не держится' : '';
+  },
+  /** на столе атом i куска b — к его же атому j: кольцо @param {number} b @param {number} i @param {number} j @param {number} sx @param {number} sy */
+  ring(b, i, j, sx, sy) {
+    const o = this.bench[b]; if (!o) return;
+    const why = this.ringNo(o.p, i, j); if (why) { this.no(sx, sy, why); return; }
+    const n = tbDist(o.p, i, j) + 1, R = this.ringed(o.p, i, j);
+    o.p = R; this.st.bonds++; this.st.ring++;
+    Sfx.play('snap'); const w = this.wo(sx, sy); fxRing(w.x, w.y, 4, [190, 230, 255], 22, .5);
+    const C = this.benchPts(b), cyc = tbRing(R);
+    if (C && cyc.length) { const cx = cyc.reduce((t, k) => t + C.pts[k][0], 0) / cyc.length, cy = cyc.reduce((t, k) => t + C.pts[k][1], 0) / cyc.length;
+      this.spot(this.wo(cx, cy, C.F.s * 1.2), 'Кольцо', `концы цепочки сцепились.\nЭто кольцо из ${n} атомов.\nВ каталоге есть кольца из шести C.`); }
+    this.made(R, o.star, sx, sy);
+  },
+  /** клик по связи на столе: кратнее @param {number} b @param {number} bi @param {number} sx @param {number} sy */
+  benchUp(b, bi, sx, sy) {
+    const o = this.bench[b]; if (!o) return;
+    const p = o.p, [i, j, k] = p.b[bi];
+    if (k >= 3) { this.no(sx, sy, 'тройная: крепче не бывает'); return; }
+    if (tbFree(p, i) < 1 || tbFree(p, j) < 1) { this.no(sx, sy, `нужны свободные связи у ${p.el[i]} и у ${p.el[j]}`); return; }
+    o.p = tbMk(p.el.slice(), p.b.map((x, n) => n === bi ? [i, j, k + 1] : x.slice()));
+    if (k + 1 === 2) this.st.dbl++; else this.st.tri++;
+    Sfx.play('snap'); const w = this.wo(sx, sy); fxRing(w.x, w.y, 3, [190, 230, 255], 14, .4);
+    this.made(o.p, o.star, sx, sy);
+  },
+  /** правая кнопка по связи на столе: кратная — слабее, одинарная — два куска (тесно — меньший на ленту), в кольце — кольцо раскрылось @param {number} b @param {number} bi @param {number} sx @param {number} sy */
+  benchCut(b, bi, sx, sy) {
+    const o = this.bench[b]; if (!o) return;
+    const parts = tbCut(o.p, bi);
+    if (parts.length > 1) {
+      const big = tbHeavyN(parts[1]) > tbHeavyN(parts[0]) ? 1 : 0, sm = parts[1 - big];
+      if (this.bench.length >= TB_BENCH) { if (!this.fits([sm], [])) { this.full(sx, sy); return; } this.ribShow(this.putN(sm, 1, 0)); }
+      else this.bench.push({ p: sm, star: false, x: clamp(o.x + .2, .08, .92), y: clamp(o.y + .12, .12, .88) });
+      o.p = parts[big];
+    } else o.p = parts[0];
+    this.st.broke++; Sfx.play('decay');
+  },
+  /** кусок b со стола — на ленту @param {number} b @param {number} sx @param {number} sy */
+  store(b, sx, sy) {
+    const o = this.bench[b]; if (!o) return;
+    if (!this.fits([o.p], [])) { this.full(sx, sy); return; }
+    this.bench.splice(b, 1); this.ribShow(this.putN(o.p, 1, o.star ? 1 : 0)); Sfx.play('grab');
+  },
+  /** кусок b со стола — в облако @param {number} b @param {number} sx @param {number} sy */
+  benchOut(b, sx, sy) { const o = this.bench[b]; if (!o) return; this.bench.splice(b, 1); this.release(o.p, o.star, sx, sy); },
+
+  // ---------- лента ----------
+  /** места ленты по порядку: только занятые (лента сжата, пустых нет) @returns {number[]} */
+  ribList() { /** @type {number[]} */ const L = []; this.slots.forEach((S, i) => { if (S) L.push(i); }); return L; },
+  /** листнуть ленту, чтобы стопка s была видна @param {number} s */
+  ribShow(s) { if (s < 0) return; const g = this.geo(), k = this.ribList().indexOf(s); if (k < 0) return; if (k < this.ribOff) this.ribOff = k; else if (k >= this.ribOff + g.cols) this.ribOff = k - g.cols + 1; },
+  /** листнуть на страницу: d −1 — назад, 1 — вперёд @param {number} d */
+  ribScroll(d) { const g = this.geo(), n = this.ribList().length; this.ribOff = clamp(this.ribOff + d * Math.max(1, g.cols - 1), 0, Math.max(0, n - g.cols)); Sfx.play('pop'); },
+  /** стрелка ленты (экран): d −1 — ‹, 1 — ›; null — лента видна вся @param {number} d */
+  ribArrow(d) { const g = this.geo(); return !g.over ? null : d < 0 ? [g.x, g.y, 20, g.ch] : [g.x + g.w - 20, g.y, 20, g.ch]; },
+
   // новое на столе: насыщенное из каталога — открытие (+15 ✦), венец — сцена; обрывок — стоп-кадр понятия
   /** @param {TbPiece} p @param {boolean} star @param {number} sx @param {number} sy */
   made(p, star, sx, sy) {
@@ -311,9 +474,10 @@ const Table = {
     const [hw, hh] = halfView(), a = Math.random() * TAU, ex = Math.cos(a), ey = Math.sin(a), k = 1 / Math.max(Math.abs(ex) / hw, Math.abs(ey) / hh);
     const o = this.addCloud(tbMk([el], []), cam.x + ex * (k + 6), cam.y + ey * (k + 6)); o.vx = -ex * rnd(5, 9); o.vy = -ey * rnd(5, 9); o.age = 0;
   },
-  /** прямоугольники экрана, куда облако не заходит: стол, «Закон», карточка задания */
+  /** прямоугольники экрана, куда облако не заходит: лента со шкалами, стол, «Закон», карточка задания */
   keepOut() {
-    const g = this.geo(), R = [[g.x - 12, g.y - 32 - TB_BAR_H, g.w + 24, g.h + 56 + TB_BAR_H], [g.law[0] - 10, g.law[1] - 10, g.law[2] + 20, g.law[3] + 20]];
+    const g = this.geo(), [bx, by, bw, bh] = g.bench;
+    const R = [[g.x - 12, g.y - 34 - TB_BAR_H, g.w + 24, g.h + 46 + TB_BAR_H], [bx - 10, by - 26, bw + 20, bh + 36], [g.law[0] - 10, g.law[1] - 10, g.law[2] + 20, g.law[3] + 20]];
     const tr = /** @type {number[] | undefined} */ (G.taskRect); if (tr) R.push([tr[0] - 8, tr[1] - 8, tr[2] + 16, tr[3] + 16]);
     const C = this.catGeo(); if (C && !C.narrow) R.push([C.x - 8, C.y - 8, C.w + 16, C.h + 16]);
     // столбец кнопок сенсора и панель «Законы Вселенной»: под ними кусок не взять
@@ -357,12 +521,15 @@ const Table = {
   },
   /** клик по куску облака — он летит на стол @param {any} o @param {number} sx @param {number} sy */
   mine(o, sx, sy) {
-    const s = this.grab(o, sx, sy), g = this.geo(), c = this.cardAt(s); if (s < 0) return;
+    const s = this.grab(o, sx, sy); if (s < 0) return; this.ribShow(s);
+    const g = this.geo(), c = this.cardAt(s);
     this.flyers.push({ p: o.p, x0: sx, y0: sy, x1: c ? c[0] + g.cw / 2 : G.W / 2, y1: c ? c[1] + g.ch / 2 : G.H / 2, t: 0 });
   },
   /** стопка s — один кусок в облако (выбросить) @param {number} s @param {number} sx @param {number} sy */
-  toCloud(s, sx, sy) {
-    const p = /** @type {any} */ (this.slots[s]).p, star = this.take(s), [x, y] = S2W(sx, sy), o = this.addCloud(p, x, y); o.star = star; o.age = 0; o.own = true; this.st.thrown++; Sfx.play('pop');
+  toCloud(s, sx, sy) { const p = /** @type {any} */ (this.slots[s]).p, star = this.take(s); this.release(p, star, sx, sy); },
+  /** кусок p — в облако (со стопки или со стола) @param {TbPiece} p @param {boolean} star @param {number} sx @param {number} sy */
+  release(p, star, sx, sy) {
+    const [x, y] = S2W(sx, sy), o = this.addCloud(p, x, y); o.star = star; o.age = 0; o.own = true; this.st.thrown++; Sfx.play('pop');
     // три одинаковых соединения в облаке — покупка в лавке (урок 253): счёт строкой у места
     if (p.el.length < 2 || !this.barsOn() || this.bar(p.k)) return;
     const n = this.cloud.filter((/** @type {any} */ q) => !q.dead && q.own && q.p.k === p.k).length, f = tbFormula(p), why = this.spreadNo(p);
@@ -441,11 +608,12 @@ const Table = {
     Uni.learn(this, p.k, f, cp ? `${name}: ${cp.n}` : name, UNI_LVL);
   },
   /** отпустил стопку s в «Законе»: Вселенная учится делать такое же @param {number} s @param {number} sx @param {number} sy */
-  teachLaw(s, sx, sy) {
-    const S = this.slots[s]; if (!S) return;
-    const why = this.lawNo(S.p); if (why) { this.no(sx, sy, why); if (why.startsWith('нужно')) noFunds(this.wo(sx, sy), this.mCost(), this.bal()); return; }
-    const c = this.mCost(); this.spent += c; this.addLaw(S.p); Sfx.play('upgrade');
-    const o = this.wo(sx, sy); this.float(o.x, o.y, `${this.lawName(S.p)} ${tbFormula(S.p)}: закон Вселенной`, GOLD, 16); fxRing(o.x, o.y, 6, GOLD, 36, .8);
+  teachLaw(s, sx, sy) { const S = this.slots[s]; if (S) this.teachP(S.p, sx, sy); },
+  /** образец p (со стопки или со стола) — закон; сам кусок остаётся, где был @param {TbPiece} p @param {number} sx @param {number} sy */
+  teachP(p, sx, sy) {
+    const why = this.lawNo(p); if (why) { this.no(sx, sy, why); if (why.startsWith('нужно')) noFunds(this.wo(sx, sy), this.mCost(), this.bal()); return; }
+    const c = this.mCost(); this.spent += c; this.addLaw(p); Sfx.play('upgrade');
+    const o = this.wo(sx, sy); this.float(o.x, o.y, `${this.lawName(p)} ${tbFormula(p)}: закон Вселенной`, GOLD, 16); fxRing(o.x, o.y, 6, GOLD, 36, .8);
   },
   /** свободная точка облака в кадре, мимо стола, «Закона» и карточки (мир) */
   freeSpot() {
@@ -468,43 +636,50 @@ const Table = {
   },
 
   // ---------- раскладка экрана ----------
-  // стол — сетка мест над лавкой; справа «Закон» (узкий экран — под столом); строка венца — под столом
+  // снизу вверх (урок 255): место лавки, лента в один ряд во всю ширину, полоса шкал, экспериментальный стол; «Закон» — правее стола
+  // (на узком экране — полосой между столом и шкалами)
   geo() {
-    // на сенсоре справа столбец кнопок (#tbar: 56 px от края 16) — узкий стол встаёт левее него
-    // справа внизу — панель «Законы Вселенной» (#uni: 230 px от края 16): широкий стол со столбцом встаёт левее неё
-    const narrow = G.W < 700, cols = narrow ? 4 : 6, rows = TB_SLOTS / cols, gap = 8, rail = narrow && isTouch() ? 80 : 0, colW = 170, uniW = narrow ? 0 : 262;
-    // стол стоит прямо над лавкой (автор 05.12): низ — по месту лавки, даже пока её нет (стол не прыгает, когда она появится)
-    // на узком экране панель законов лежит над лавкой во всю ширину — «Закон» встаёт ещё на 40 px выше
-    // над столом — полоса шкал интенсивности (урок 253)
-    const top = Math.max((G.taskY || 160) + 34 + TB_BAR_H + 6, G.H * .2), botY = G.H - TB_SHOP_H - 30 - (narrow ? 40 : 0), k = narrow ? .86 : .9;
-    const byH = ((botY - top - (narrow ? 64 + 40 : 26)) - (rows - 1) * gap) / rows / k; // карточки мельчают, если экран низкий
-    const cw = Math.max(narrow ? 40 : 60, Math.min(narrow ? 86 : TB_CW, byH, narrow ? (G.W - 32 - rail - (cols - 1) * gap) / cols : (G.W - uniW - 32 - colW - 18 - (cols - 1) * gap) / cols)), ch = Math.round(cw * k);
-    const w = cols * cw + (cols - 1) * gap, h = rows * ch + (rows - 1) * gap, lawH = narrow ? 64 : TB_LAW_H;
-    const full = h + (narrow ? lawH + 40 : 26), y = Math.max(top, botY - full);
-    const x = narrow ? Math.max(16, (G.W - rail - w) / 2) : Math.max(16, (G.W - uniW - w - colW - 18) / 2);
-    const law = narrow ? [x, y + h + 34, w, lawH] : [x + w + 18, y, colW, TB_LAW_H];
-    return { x, y, w, h, cw, ch, gap, cols, law, narrow };
+    // на сенсоре справа столбец кнопок (#tbar: 56 px от края 16) — узкая лента и стол встают левее него
+    // справа внизу — панель «Законы Вселенной» (#uni: 230 px от края 16): широкая лента и стол встают левее неё
+    const narrow = G.W < 700, gap = 6, arw = 22, rail = narrow && isTouch() ? 80 : 0, uniW = narrow ? 0 : 262, colW = 170, k = .9, lawH = narrow ? 50 : TB_LAW_H;
+    // лента — во всю ширину; когда на экране панель «Законы Вселенной», лента кончается левее неё. Стол и «Закон» место панели держат всегда
+    const x = 16, wb = G.W - 32 - rail - uniW, w = narrow || this.uniOn() ? wb : G.W - 32, n = Math.max(1, this.ribList().length);
+    // лента стоит прямо над лавкой: низ — по месту лавки, даже пока её нет; на узком экране панель законов лежит над лавкой — ещё 40 px
+    const botY = G.H - TB_SHOP_H - 30 - (narrow ? 40 : 0), top = Math.max((G.taskY || 160) + 30, G.H * .16);
+    const under = 28 + TB_BAR_H + 10 + (narrow ? lawH + 8 : 0), byH = (botY - top - under - (narrow ? 150 : 120)) / k; // стол не ниже 120–150 px
+    const mn = Math.max(40, Math.min(narrow ? TB_RIB_MIN * .8 : TB_RIB_MIN, byH)), mx = Math.max(mn, Math.min(TB_CW, byH));
+    const cw = clamp((w + gap) / Math.max(n, narrow ? 4 : 8) - gap, mn, mx), ch = Math.round(cw * k);
+    let cols = Math.floor((w + gap) / (cw + gap)); const over = n > cols; if (over) cols = Math.max(1, Math.floor((w - 2 * arw + gap) / (cw + gap)));
+    const y = botY - ch, yb = y - 28 - TB_BAR_H, by = narrow ? yb - 16 - lawH : yb - 10; // верх полосы шкал, низ стола
+    const bh = clamp(by - top, 90, narrow ? 320 : 280), bw = narrow ? wb : wb - colW - 18, bench = [x, by - bh, bw, bh];
+    const law = narrow ? [x, yb - 8 - lawH, wb, lawH] : [x + bw + 18, by - bh, colW, TB_LAW_H];
+    return { x, y, w, h: ch, cw, ch, gap, cols, over, cx0: x + (over ? arw : 0), law, bench, narrow };
   },
-  // полоса шкал интенсивности над столом (урок 253): на широком — над столом и столбцом, на узком — над столом
+  /** панель «Законы Вселенной» на экране (раз за кадр) */
+  uniOn() {
+    if (this.uniT !== G.T) { const el = document.getElementById('uni'), r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null; this.uniT = G.T; this.uniV = !!r && r.width > 0 && r.height > 0; }
+    return !!this.uniV;
+  },
+  // полоса шкал интенсивности над лентой (урок 253): во всю ширину ленты
   barGeo() {
-    const g = this.geo(), w = g.narrow ? g.w + 20 : g.law[0] + g.law[2] - g.x + 20;
-    return { x: g.x - 10, y: g.y - 26 - TB_BAR_H, w, h: TB_BAR_H, iw: (w - 12) / Math.max(6, this.bars.length) };
+    const g = this.geo(), w = g.w + 20;
+    return { x: g.x - 10, y: g.y - 28 - TB_BAR_H, w, h: TB_BAR_H, iw: (w - 12) / Math.max(6, this.bars.length) };
   },
   /** место шкалы i в полосе: x, y, w, h (экран) @param {number} i */
   barAt(i) { if (i < 0) return null; const B = this.barGeo(); return [B.x + 6 + i * B.iw, B.y, B.iw, B.h]; },
-  // каталог (урок 240): 22 молекулы, несобранные — серым силуэтом с составом. Широкий экран — столбец над «Законами Вселенной»;
-  // узкий — значок «каталог N/22» в шапке стола, клик раскрывает список поверх стола
-  // столбцу нет места правее «Закона» — значок, как на узком
-  catTight() { const g = this.geo(); return g.narrow || G.W - 246 < g.law[0] + g.law[2] + 12; },
+  // каталог (урок 240): все молекулы COMP, несобранные — серым силуэтом с составом. Широкий экран — столбец над «Законами Вселенной»;
+  // узкий — значок «каталог N/25» в шапке стола, клик раскрывает список поверх стола
+  // столбцу нет места правее «Закона» или он налез бы на карточку задания (440 px посреди экрана) — значок, как на узком
+  catTight() { const g = this.geo(); return g.narrow || G.W - 246 < g.law[0] + g.law[2] + 12 || G.W - 246 < G.W / 2 + 228; },
   catOn() { return this.chap >= 4 && (Spot.had('Каталог') || (Spot.on && Spot.txt === 'Каталог')); },
   /** @returns {{ x: number, y: number, w: number, h: number, cols: number, rh: number, narrow: boolean, chip: number[] } | null} */
   catGeo() {
     if (!this.catOn()) return null;
-    const g = this.geo(), chip = [g.x + g.w - 118, g.y - 21, 118, 20];
-    const small = this.catOpen ? { x: g.x - 10, y: g.y - 22, w: g.w + 20, h: g.h + 32, cols: 3, rh: Math.min(22, (g.h + 32 - 52) / 8), narrow: true, chip } : { x: 0, y: 0, w: 0, h: 0, cols: 3, rh: 0, narrow: true, chip };
+    const [bx, by, bw, bh] = this.geo().bench, chip = [bx + bw - 124, by + 4, 118, 20];
+    const small = this.catOpen ? { x: bx, y: by, w: bw, h: bh, cols: 3, rh: Math.min(22, (bh - 52) / Math.ceil(COMP.length / 3)), narrow: true, chip } : { x: 0, y: 0, w: 0, h: 0, cols: 3, rh: 0, narrow: true, chip };
     if (this.catTight()) return this.exRun ? null : small; // во время вызова плашка счёта в шапке стола — значок прячется
     const el = document.getElementById('uni'), r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-    const y = 64, bot = (r && r.height ? r.top : G.H - 110) - 12, rh = Math.min(17, (bot - y - 44) / Math.ceil(COMP.length / 2));
+    const g = this.geo(), y = 64, bot = Math.min((r && r.height ? r.top : G.H - 110), g.x + g.w > G.W - 246 ? g.y - 34 - TB_BAR_H : 1e9) - 12, rh = Math.min(17, (bot - y - 44) / Math.ceil(COMP.length / 2));
     return rh < 12 ? small : { x: G.W - 246, y, w: 230, h: 44 + rh * Math.ceil(COMP.length / 2), cols: 2, rh, narrow: false, chip };
   },
   /** клетка каталога под точкой: индекс в COMP, -1 — мимо @param {number} x @param {number} y */
@@ -513,8 +688,8 @@ const Table = {
     const cw = (C.w - 20) / C.cols, c = Math.floor((x - C.x - 10) / cw), r = Math.floor((y - C.y - 26) / C.rh), rows = Math.ceil(COMP.length / C.cols), i = c * rows + r;
     return c >= 0 && c < C.cols && r >= 0 && r < rows && i < COMP.length ? i : -1;
   },
-  /** левый верхний угол места s (экран) @param {number} s */
-  cardAt(s) { if (s < 0) return null; const g = this.geo(), c = s % g.cols, r = Math.floor(s / g.cols); return [g.x + c * (g.cw + g.gap), g.y + r * (g.ch + g.gap)]; },
+  /** левый верхний угол карточки стопки s на ленте (экран); null — стопки нет или она за краем ленты @param {number} s */
+  cardAt(s) { if (s < 0 || !this.slots[s]) return null; const g = this.geo(), k = this.ribList().indexOf(s) - this.ribOff; return k < 0 || k >= g.cols ? null : [g.cx0 + k * (g.cw + g.gap), g.y]; },
   /** раскладка куска в рамке: масштаб и сдвиг @param {TbPiece} p @param {number} x @param {number} y @param {number} w @param {number} h @param {number} [mx] */
   fit(p, x, y, w, h, mx = 34) {
     const [a, b, c, d] = p.ext, s = Math.min(w / (c - a), h / (d - b), mx);
@@ -523,17 +698,18 @@ const Table = {
   /** экранные точки атомов карточки места s @param {number} s */
   cardPts(s) {
     const S = this.slots[s], c = this.cardAt(s); if (!S || !c) return null;
-    const g = this.geo(), F = this.fit(S.p, c[0] + 6, c[1] + 6, g.cw - 12, g.ch - 30, g.narrow ? 34 : 38);
+    const g = this.geo(), F = this.fit(S.p, c[0] + 5, c[1] + 5, g.cw - 10, g.ch - 26, g.narrow ? 26 : 30);
     return { F, pts: S.p.xy.map(([u, v]) => [F.ox + u * F.s, F.oy + v * F.s]) };
   },
-  // что под точкой экрана: карточка (атом, связь), «Закон», кусок облака, пустое место стола, пустота
-  /** @param {number} x @param {number} y @param {number} [skip] место, которое сейчас тащат, — его кусок уже в руке */
+  // что под точкой экрана: карточка ленты (атом, связь), стрелка ленты, кусок стола (атом, связь), пустой стол, «Закон», шкала,
+  // кусок облака, пустота
+  /** @param {number} x @param {number} y @param {number} [skip] стопка, которую сейчас тащат, — её кусок уже в руке */
   hitAt(x, y, skip = -1) {
     const g = this.geo(), CG = this.catGeo();
     if (CG && CG.narrow && !this.drag) { const [cx, cy, cw, chh] = CG.chip; if (this.catOpen || (x > cx && x < cx + cw && y > cy - 6 && y < cy + chh + 6)) return { k: 'cat' }; }
-    for (let s = 0; s < TB_SLOTS; s++) {
-      const c = /** @type {number[]} */ (this.cardAt(s)); if (x < c[0] || x > c[0] + g.cw || y < c[1] || y > c[1] + g.ch) continue;
-      const S = this.slots[s]; if (!S || (s === skip && S.n < 2)) return { k: 'slot', s };
+    for (const s of this.ribList()) {
+      const c = this.cardAt(s); if (!c || x < c[0] || x > c[0] + g.cw || y < c[1] || y > c[1] + g.ch) continue;
+      const S = /** @type {{ p: TbPiece, n: number }} */ (this.slots[s]); if (s === skip && S.n < 2) return { k: 'slot', s };
       const C = /** @type {{ F: any, pts: number[][] }} */ (this.cardPts(s)), d = C.pts.map(([px, py]) => Math.hypot(px - x, py - y)), dm = Math.min(...d);
       let i = d.indexOf(dm); // атом без свободной связи сцепить нельзя — берётся ближайший свободный
       const fr = d.map((v, k) => tbFree(S.p, k) > 0 ? v : 1e9), fm = Math.min(...fr); if (fm < 1e9) i = fr.indexOf(fm);
@@ -541,10 +717,21 @@ const Table = {
       if (bd > Math.min(dm, C.F.s * .32)) bi = -1;
       return { k: 'card', s, i, bi };
     }
+    for (const d of [-1, 1]) { const r = this.ribArrow(d); if (r && x > r[0] - 2 && x < r[0] + r[2] + 2 && y > r[1] - 4 && y < r[1] + r[3] + 4) return { k: 'arrow', d }; }
+    if (x > g.x - 10 && x < g.x + g.w + 10 && y > g.y - 22 && y < g.y + g.h + 10) return { k: 'table' };
+    const [bx, by, bw, bh] = g.bench;
+    if (x > bx && x < bx + bw && y > by && y < by + bh) { // стол: сверху — последний положенный; атом крупный — берётся ближайший
+      for (let b = this.bench.length - 1; b >= 0; b--) {
+        const C = /** @type {{ F: any, pts: number[][] }} */ (this.benchPts(b)), p = this.bench[b].p, d = C.pts.map(([px, py]) => Math.hypot(px - x, py - y)), dm = Math.min(...d), i = d.indexOf(dm);
+        let bi = -1, bd = 1e9; p.b.forEach(([u, v], k) => { const mx = (C.pts[u][0] + C.pts[v][0]) / 2, my = (C.pts[u][1] + C.pts[v][1]) / 2, dd = Math.hypot(mx - x, my - y); if (dd < bd) { bd = dd; bi = k; } });
+        if (bd > Math.min(dm, C.F.s * .3)) bi = -1;
+        if (dm < C.F.s * .55 || bi >= 0) return { k: 'bat', b, i, bi };
+      }
+      return { k: 'bench' };
+    }
     const L0 = g.law; if (x > L0[0] && x < L0[0] + L0[2] && y > L0[1] && y < L0[1] + L0[3]) return { k: 'law' };
     const BG = this.barsOn() ? this.barGeo() : null;
     if (BG && x > BG.x && x < BG.x + BG.w && y > BG.y && y < BG.y + BG.h) { const b = Math.floor((x - BG.x - 6) / BG.iw); return b >= 0 && b < this.bars.length ? { k: 'bar', b } : { k: 'table' }; }
-    if (x > g.x - 10 && x < g.x + g.w + 10 && y > g.y - 10 && y < g.y + g.h + 10) return { k: 'table' };
     let best = null, bd = 1e9;
     for (const o of this.cloud) { if (o.dead) continue; const [sx, sy] = W2S(o.x, o.y), r = (this.cloudR(o) * cam.z) + 12, d = Math.hypot(sx - x, sy - y); if (d < r && d < bd) { bd = d; best = o; } }
     return best ? { k: 'cloud', o: best } : { k: 'void' };
@@ -560,57 +747,91 @@ const Table = {
     if (mouse.clicked) { mouse.clicked = false; this.press = { x: mx, y: my, t: 0, hit: this.hitAt(mx, my) }; this.idle = 0; }
     const pr = this.press;
     if (pr) {
-      const moved = Math.hypot(mx - pr.x, my - pr.y) > TB_DRAG;
+      const moved = Math.hypot(mx - pr.x, my - pr.y) > TB_DRAG, H = pr.hit;
       if (mouse.down) {
         pr.t += dt;
-        if (!this.drag && moved && pr.hit.k === 'card') { this.drag = { s: pr.hit.s, i: pr.hit.i, p: /** @type {any} */ (this.slots[pr.hit.s]).p }; Sfx.play('grab'); }
-        if (!this.drag && moved && pr.hit.k === 'cloud' && !pr.hit.o.dead) { // зажал кусок облака и потянул — он уже в руке, отпусти на столе
-          const o = pr.hit.o, s = this.grab(o, pr.x, pr.y); pr.hit = { k: 'void' };
-          if (s >= 0) { const p = /** @type {any} */ (this.slots[s]).p, i = Math.max(0, p.el.findIndex((/** @type {string} */ _, k) => tbFree(p, k) > 0)); this.drag = { s, i, p }; }
+        if (!this.drag && moved && H.k === 'card') { this.drag = { s: H.s, i: H.i, p: /** @type {any} */ (this.slots[H.s]).p, o: null }; Sfx.play('grab'); }
+        if (!this.drag && moved && H.k === 'bat' && this.bench[H.b]) { const o = this.bench[H.b]; this.drag = { s: -1, i: H.i, p: o.p, o }; Sfx.play('grab'); } // со стола: атом в руке, кусок лежит
+        if (!this.drag && moved && H.k === 'cloud' && !H.o.dead) { // зажал кусок облака и потянул — он уже в руке, отпусти на ленте или на столе
+          const o = H.o, s = this.grab(o, pr.x, pr.y); pr.hit = { k: 'void' };
+          if (s >= 0) { const p = /** @type {any} */ (this.slots[s]).p, i = Math.max(0, p.el.findIndex((/** @type {string} */ _, k) => tbFree(p, k) > 0)); this.drag = { s, i, p, o: null }; }
         }
-        if (!this.drag && !moved && pr.hit.k === 'card' && pr.hit.bi >= 0 && isTouch() && pr.t > TB_LP) { this.cut(pr.hit.s, pr.hit.bi, mx, my); this.press = null; }
+        if (!this.drag && !moved && H.bi >= 0 && isTouch() && pr.t > TB_LP) { // задержал палец на связи — разорвать
+          if (H.k === 'card') this.cut(H.s, H.bi, mx, my); else if (H.k === 'bat') this.benchCut(H.b, H.bi, mx, my);
+          this.press = null;
+        }
       } else {
-        if (this.drag) this.dropAt(mx, my); else if (!moved) this.tap(pr.hit, mx, my);
+        if (this.drag) this.dropAt(mx, my); else if (!moved) this.tap(H, mx, my);
         this.drag = null; this.press = null;
       }
     }
     this.hov = this.drag ? this.hitAt(mx, my, this.drag.s) : !mouse.down && mouse.has && !mouse.idle ? this.hitAt(mx, my) : null;
+    // тащишь к краю ленты и держишь у стрелки — лента листается
+    if (this.drag && this.hov && this.hov.k === 'arrow') { if ((this.ribT += dt) > .5) { this.ribT = 0; this.ribScroll(this.hov.d); } } else this.ribT = 0;
   },
   /** клик без перетаскивания @param {any} h @param {number} x @param {number} y */
   tap(h, x, y) {
     if (h.k === 'card' && h.bi >= 0) this.bondUp(h.s, h.bi, x, y);
+    else if (h.k === 'card') this.place(h.s, x, y); // клик по карточке — кусок ложится на стол
+    else if (h.k === 'bat' && h.bi >= 0) this.benchUp(h.b, h.bi, x, y);
+    else if (h.k === 'arrow') this.ribScroll(h.d);
     else if (h.k === 'cloud') this.mine(h.o, x, y);
     else if (h.k === 'cat') { this.catOpen = !this.catOpen; Sfx.play('pop'); }
   },
   /** отпустил перетаскиваемое @param {number} x @param {number} y */
   dropAt(x, y) {
-    const D = this.drag, h = this.hitAt(x, y, D.s); if (!this.slots[D.s]) return;
+    const D = this.drag, h = this.hitAt(x, y, D.s);
+    if (D.o) { // со стола
+      const b = this.bench.indexOf(D.o); if (b < 0) return;
+      if (h.k === 'bat' && h.b === b) this.ring(b, D.i, h.i, x, y);
+      else if (h.k === 'bat') this.joinBench(b, D.i, h.b, h.i, x, y);
+      else if (h.k === 'bench') { const [fx, fy] = this.benchFr(x, y); D.o.x = fx; D.o.y = fy; } // переложить на столе
+      else if (h.k === 'card' || h.k === 'table' || h.k === 'slot' || h.k === 'arrow') this.store(b, x, y);
+      else if (h.k === 'law') this.teachP(D.o.p, x, y);
+      else if (h.k === 'void' || h.k === 'cloud') this.benchOut(b, x, y);
+      return;
+    }
+    if (!this.slots[D.s]) return;
     if (h.k === 'card') this.join(D.s, D.i, h.s, h.i, x, y);
+    else if (h.k === 'bat') this.joinIn(D.s, D.i, h.b, h.i, x, y);
+    else if (h.k === 'bench') this.place(D.s, x, y, this.benchFr(x, y));
     else if (h.k === 'law') this.teachLaw(D.s, x, y);
-    else if (h.k === 'slot' && h.s !== D.s) { this.slots[h.s] = this.slots[D.s]; this.slots[D.s] = null; } // на пустое место — переложить стопку
     else if (h.k === 'void' || h.k === 'cloud') this.toCloud(D.s, x, y);
   },
   canDrop() { return !!this.drag; },
   // правая кнопка: тащишь — отмена; над связью — разорвать
   drop() {
     if (this.drag) { this.drag = null; this.press = null; return true; }
-    const h = this.hitAt(mouse.x, mouse.y); if (h.k === 'card' && h.bi >= 0) { this.cut(h.s, h.bi, mouse.x, mouse.y); return true; }
+    const h = this.hitAt(mouse.x, mouse.y);
+    if (h.k === 'card' && h.bi >= 0) { this.cut(h.s, h.bi, mouse.x, mouse.y); return true; }
+    if (h.k === 'bat' && h.bi >= 0) { this.benchCut(h.b, h.bi, mouse.x, mouse.y); return true; }
     return false;
   },
   /** что выйдет, если отпустить здесь: [строка, годится] или null */
   verdict() {
     const D = this.drag, h = this.hov; if (!D || !h) return null;
+    /** @param {TbPiece} B @param {number} j @returns {[string, boolean]} */
+    const jv = (B, j) => { const why = this.joinNo(D.p, D.i, B, j); return why ? [why, false] : [`связь ${D.p.el[D.i]}–${B.el[j]} → ${tbFormula(tbJoin(B, j, D.p, D.i))}`, true]; };
+    const out = /** @returns {[string, boolean] | null} */ () => {
+      if (h.k === 'law') { const why = this.lawNo(D.p); return [why || `закон «${this.lawName(D.p)} ${tbFormula(D.p)}» · ${this.mCost()} ✦`, !why]; }
+      if (h.k === 'void' || h.k === 'cloud') return ['в облако', true];
+      return null;
+    };
+    if (D.o) { // со стола
+      const b = this.bench.indexOf(D.o);
+      if (h.k === 'bat' && h.b === b) { if (h.i === D.i) return null; const why = this.ringNo(D.p, D.i, h.i); return why ? [why, false] : [`кольцо из ${tbDist(D.p, D.i, h.i) + 1} → ${tbFormula(this.ringed(D.p, D.i, h.i))}`, true]; }
+      if (h.k === 'bat') return jv(this.bench[h.b].p, h.i);
+      if (h.k === 'bench') return ['переложить', true];
+      if (h.k === 'card' || h.k === 'table' || h.k === 'slot' || h.k === 'arrow') return this.fits([D.p], []) ? ['на ленту', true] : ['лента полна', false];
+      return out();
+    }
     if (h.k === 'card') {
       const B = /** @type {any} */ (this.slots[h.s]).p; if (h.s === D.s && /** @type {any} */ (this.slots[D.s]).n < 2) return null;
-      if (tbFree(D.p, D.i) < 1) return [`у ${D.p.el[D.i]} нет свободной связи`, false];
-      if (tbFree(B, h.i) < 1) return [`у ${B.el[h.i]} нет свободной связи`, false];
-      const R = tbJoin(D.p, D.i, B, h.i); if (tbUnstable(R)) return ['так не держится', false];
-      return [`связь ${D.p.el[D.i]}–${B.el[h.i]} → ${tbFormula(R)}`, true];
+      return jv(B, h.i);
     }
-    if (h.k === 'law') { const why = this.lawNo(D.p); return [why || `закон «${this.lawName(D.p)} ${tbFormula(D.p)}» · ${this.mCost()} ✦`, !why]; }
-    if (h.k === 'slot') return h.s === D.s ? null : ['переложить сюда', true];
-    if (h.k === 'void' || h.k === 'cloud') return ['в облако', true];
-    return null;
+    if (h.k === 'bat') return jv(this.bench[h.b].p, h.i);
+    if (h.k === 'bench') return this.bench.length >= TB_BENCH ? ['стол полон: готовое отнеси на ленту', false] : ['на стол', true];
+    return out();
   },
 
   // ---------- главы и задание ----------
@@ -646,13 +867,13 @@ const Table = {
   steps0() {
     const fd = this.found, st = this.st;
     return [
-      { t: 'Сцепить два атома', h: 'зажми атом и отпусти на другом', s: 'первая связь', d: st.bonds > 0, ch: 1 },
+      { t: 'Сцепить два атома', h: 'зажми атом на ленте, отпусти на столе. Второй отпусти на первом', s: 'первая связь', d: st.bonds > 0, ch: 1 },
       { t: 'Собрать воду', h: 'кислороду нужны два водорода', s: 'вода H₂O', d: fd.includes('H₂O'), ch: 1 },
       { t: 'Сцепить два обрывка', h: 'у обрывка остались точки. Например ·CH₃ и ·OH', s: 'два обрывка', d: st.frag > 0, ch: 1 },
       { t: 'Первый закон', h: `зажми карточку и отпусти в «Закон». Цена ${this.mCost()} ✦`, s: 'первый закон', d: this.res.size > 0, ch: 2 },
-      { t: 'Забрать сваренное', h: 'кликни кусок в голубом кольце: он прилетит на стол', s: 'сваренное на столе', d: st.took > 0, ch: 2 },
+      { t: 'Забрать сваренное', h: 'кликни кусок в голубом кольце: он прилетит на ленту', s: 'сваренное на ленте', d: st.took > 0, ch: 2 },
       { t: 'Два закона', h: `ещё одну карточку в «Закон». Цена ${this.mCost()} ✦`, p: [Math.min(this.res.size, 2), 2], s: 'два закона', d: this.res.size >= 2, ch: 2 },
-      { t: 'Двойная связь', h: 'кликни связь, у концов которой есть точки. Например O–O', s: 'двойная связь', d: st.dbl > 0, ch: 3 },
+      { t: 'Двойная связь', h: 'кликни связь на столе, у концов которой есть точки. Например O–O', s: 'двойная связь', d: st.dbl > 0, ch: 3 },
       { t: 'Тройная связь', h: 'кликни двойную связь ещё раз. Например N=N', s: 'тройная связь', d: st.tri > 0, ch: 3 },
       { t: 'Собрать углекислый газ', h: 'O=C=O: к углероду два O, обе связи двойные', s: 'углекислый газ CO₂', d: fd.includes('CO₂'), ch: 3 },
       { t: 'Соединение в мир', h: 'три одинаковых отпусти в облаке, потом купи в лавке', p: [Math.min(st.spread, 1), 1], s: 'соединение в мире', d: st.spread > 0, ch: 3 },
@@ -671,16 +892,24 @@ const Table = {
       { t: `законов сразу: ${TB_LAWS}`, ok: () => this.lawsOn().length >= TB_LAWS },
       { t: 'этанол и эфир', ok: () => this.found.includes('C₂H₅OH') && this.found.includes('CH₃OCH₃') },
       { t: `сырья для «Органики» ${TB_STAR_RAW}`, ok: () => this.rawSum() >= TB_STAR_RAW },
+      { t: 'кольцо из шести C', ok: () => this.found.includes('C₆H₆') || this.found.includes('C₆H₁₂'), can: () => !this.locked.has('C') },
     ];
+  },
+  /** в куске есть два тяжёлых атома с точками не по соседству — можно замкнуть кольцо @param {TbPiece} p */
+  canRing(p) {
+    const hv = p.el.map((e, i) => e !== 'H' && tbFree(p, i) > 0 ? i : -1).filter(i => i >= 0);
+    return hv.some((i, k) => hv.slice(k + 1).some(j => tbDist(p, i, j) + 1 >= Math.max(TB_RING, 3)));
   },
   // новое понятие — стоп-кадр (раз за игру); цель на столе — точка экрана в мир @param {any} o @param {string} t @param {string} sub
   spot(o, t, sub) { Spot.show(o, t, sub, Math.max(o.R || 0, 6) * 1.2); },
   spotOk() { return !this.drag && !this.advanced; },
   teach(dt) {
     if (this.chap < 1 || this.banner < 1) return;
-    const g = this.geo(), hs = this.slots.findIndex(s => s && s.p.el.length === 1 && s.p.el[0] === 'H'), c = this.cardAt(hs);
-    if (c) this.spot(this.wo(c[0] + g.cw / 2, c[1] + g.ch / 2 - 8, g.cw / 2), 'Свободная связь', 'точка у атома: свободная связь.\nУ H одна, у O две, у N три, у C четыре.\nЗажми атом и отпусти на другом.');
-    if (this.locked.size && Spot.had('Свободная связь')) this.spot(this.wo(g.x + g.w / 2, g.y + g.h + 14, 60), 'Не принёс', `${[...this.locked].join(', ')}: этого ты не принёс.\nВ облаке он редок. Законы его не делают.`);
+    const g = this.geo(), [bx, by, bw, bh] = g.bench, hs = this.slots.findIndex(s => s && s.p.el.length === 1 && s.p.el[0] === 'H'), c = this.cardAt(hs);
+    // экспериментальный стол — первым (урок 255): где собирают; потом свободная связь на карточке ленты
+    this.spot(this.wo(bx + bw / 2, by + bh / 2, Math.min(bw, bh, 180) / 2), 'Экспериментальный стол', 'тут собирают молекулы.\nЗажми атом на ленте и отпусти здесь.\nВторой атом отпусти на первом.');
+    if (c && Spot.had('Экспериментальный стол')) this.spot(this.wo(c[0] + g.cw / 2, c[1] + g.ch / 2 - 6, g.cw / 2), 'Свободная связь', 'точка у атома: свободная связь.\nУ H одна, у O две, у N три, у C четыре.\nСвязь встаёт там, где точки есть у обоих.');
+    if (this.locked.size && Spot.had('Свободная связь')) this.spot(this.wo(bx + bw / 2, by - 12, 60), 'Не принёс', `${[...this.locked].join(', ')}: этого ты не принёс.\nВ облаке он редок. Законы его не делают.`);
     if (Spot.had('Свободная связь') && (this.st.mined > 0 || Spot.had('Облако'))) { // шкалы — после первой добычи из облака (урок 253)
       const BG = this.barGeo(); this.spot(this.wo(BG.x + BG.w / 2, BG.y + BG.h / 2, Math.min(BG.w / 2, 90)), 'Интенсивность', 'шкала: как часто облако рождает атом.\nЗабрал атом из облака: шкала чуть падает.\nПотом она медленно растёт.');
     }
@@ -689,27 +918,37 @@ const Table = {
     if (this.chap >= 2) {
       this.spot(this.wo(g.law[0] + g.law[2] / 2, g.law[1] + g.law[3] / 2, Math.min(g.law[2], g.law[3]) / 2), 'Закон', `отпусти сюда карточку.\nВселенная будет делать такие сама.\nОни появятся в облаке.`);
       const w = this.cloud.find((/** @type {any} */ q) => !q.dead && q.law && onScreen(...W2S(q.x, q.y), -30));
-      if (w) this.spot(w, 'Сварено', 'это сделала Вселенная.\nКликни: оно прилетит на стол.\nИли зажми и тащи прямо к карточке.');
+      if (w) this.spot(w, 'Сварено', 'это сделала Вселенная.\nКликни: оно прилетит на ленту.\nИли зажми и тащи прямо на стол.');
       const o = this.cloud.find((/** @type {any} */ q) => !q.dead && !q.law && q.p.el.length === 1 && q.p.el[0] !== 'H' && onScreen(...W2S(q.x, q.y), -30));
-      if (o && Spot.had('Сварено')) this.spot(o, 'Облако', 'тут плавают и свои атомы.\nКликни: атом прилетит на стол.\nЗаконы их не трогают.');
+      if (o && Spot.had('Сварено')) this.spot(o, 'Облако', 'тут плавают и свои атомы.\nКликни: атом прилетит на ленту.\nЗаконы их не трогают.');
       if (this.st.broke === 0 && this.clock > 150) tipMsg('tb:cut', isTouch() ? 'Задержи палец на связи: она порвётся' : 'Правая кнопка по связи: она порвётся');
     }
     if (this.chap >= 3) {
-      const up = this.slots.findIndex(s => s && s.p.b.some(([i, j, k]) => k < 3 && tbFree(s.p, i) > 0 && tbFree(s.p, j) > 0)), uc = this.cardAt(up);
-      if (uc) this.spot(this.wo(uc[0] + g.cw / 2, uc[1] + g.ch / 2 - 8, g.cw / 2), 'Кратная связь', 'кликни связь.\nОна станет двойной. Ещё раз: тройной.');
+      // кратная связь — на столе, если там есть что сделать кратнее; иначе на карточке ленты
+      /** @param {TbPiece} p */ const upB = p => p.b.findIndex(([i, j, k]) => k < 3 && tbFree(p, i) > 0 && tbFree(p, j) > 0);
+      const ob = this.bench.findIndex(o => upB(o.p) >= 0), C = ob >= 0 ? this.benchPts(ob) : null;
+      if (C) { const [i, j] = this.bench[ob].p.b[upB(this.bench[ob].p)]; this.spot(this.wo((C.pts[i][0] + C.pts[j][0]) / 2, (C.pts[i][1] + C.pts[j][1]) / 2, C.F.s * .7), 'Кратная связь', 'кликни связь.\nОна станет двойной. Ещё раз: тройной.'); }
+      else {
+        const up = this.slots.findIndex(s => !!s && upB(s.p) >= 0), uc = this.cardAt(up);
+        if (uc) this.spot(this.wo(uc[0] + g.cw / 2, uc[1] + g.ch / 2 - 6, g.cw / 2), 'Кратная связь', 'кликни связь.\nОна станет двойной. Ещё раз: тройной.');
+      }
+      // кольцо (урок 255): на столе цепочка, у концов которой есть точки, — подсказка один раз
+      if (!this.st.ring && !Spot.on && this.bench.some(o => this.canRing(o.p))) tipMsg('tb:ring', 'Зажми атом на столе и отпусти на другом атоме того же куска. Замкнётся кольцо');
     }
     if (this.chap >= 4) { // каталог — с главы 4, где его шаг (урок 240)
       const tt = this.catTight(), ca = tt ? this.wo(g.x + g.w - 59, g.y - 11, 50) : this.wo(G.W - 131, 64 + 60, 90);
-      this.spot(ca, 'Каталог', tt ? `все ${COMP.length} молекулы облака.\nКликни значок: откроется список.\nСерые ты ещё не собирал.` : `все ${COMP.length} молекулы облака.\nСерые ты ещё не собирал: виден состав.\nНаведи: узнаешь имя.`);
+      const n = COMP.length, mw = n % 10 === 1 && n % 100 !== 11 ? 'молекула' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'молекулы' : 'молекул'; // 25 молекул
+      this.spot(ca, 'Каталог', tt ? `все ${n} ${mw} облака.\nКликни значок: откроется список.\nСерые ты ещё не собирал.` : `все ${n} ${mw} облака.\nСерые ты ещё не собирал: виден состав.\nНаведи: узнаешь имя.`);
     }
     if (!Talk.blocked() && !this.drag) this.idle += dt;
   },
-  // призрак жеста: пока нет первой связи — курсор тащит водород на кислород
+  // призрак жеста: пока нет первой связи — курсор тащит водород с ленты на стол; на столе уже кусок — второй атом на него
   ghost(al) {
     if (this.st.bonds > 0 || this.idle < 4 || this.drag || Talk.blocked()) return;
-    const one = (/** @type {string} */ e) => this.slots.findIndex(s => !!s && s.p.el.length === 1 && s.p.el[0] === e), a = one('H'), b = one('O');
-    const A = this.cardPts(a), B = this.cardPts(b); if (!A || !B) return;
-    const k = (G.T % 2.4) / 2.4, f = smooth(.15, .75, k), x = lerp(A.pts[0][0], B.pts[0][0], f), y = lerp(A.pts[0][1], B.pts[0][1], f);
+    const one = (/** @type {string} */ e) => this.slots.findIndex(s => !!s && s.p.el.length === 1 && s.p.el[0] === e), [bx, by, bw, bh] = this.geo().bench;
+    const o = this.bench[0], A = this.cardPts(one(o && !o.p.el.includes('O') ? 'O' : 'H')); if (!A) return;
+    const C = o ? this.benchPts(0) : null, to = C && o ? C.pts[Math.max(0, o.p.el.findIndex((_, i) => tbFree(o.p, i) > 0))] : [bx + bw / 2, by + bh / 2];
+    const k = (G.T % 2.4) / 2.4, f = smooth(.15, .75, k), x = lerp(A.pts[0][0], to[0], f), y = lerp(A.pts[0][1], to[1], f);
     ghostCursor(x, y, k > .1 && k < .8, al * .85 * smooth(0, .1, k) * (1 - smooth(.88, 1, k)));
   },
 
@@ -721,6 +960,7 @@ const Table = {
     for (const f of this.flyers) f.t += dt; this.flyers = this.flyers.filter((/** @type {any} */ f) => f.t < .6);
     P.vx = P.vy = 0;
     this.tickCloud(dt);
+    this.ribOff = clamp(this.ribOff, 0, Math.max(0, this.ribList().length - this.geo().cols)); // стопки ушли — лента не висит пустой
     if (!run) { if (act) mouse.clicked = false; return; }
     if (this.land.length && this.banner > 0) { // сцена входа: твои атомы летят в свои стопки
       for (const o of this.land) { const s = this.slots.findIndex(q => q && q.p.el.length === 1 && q.p.el[0] === o.el), c = this.cardAt(s), g = this.geo(), [sx, sy] = W2S(o.x, o.y); if (c) this.flyers.push({ p: tbMk([o.el], []), x0: sx, y0: sy, x1: c[0] + g.cw / 2, y1: c[1] + g.ch / 2, t: -Math.random() * .5 }); }
@@ -790,7 +1030,7 @@ const Table = {
   // ---------- итоги ----------
   tally() {
     const s = this.st;
-    return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['связей рукой', s.bonds], ['из облака на стол', s.mined], ['законов · сварили', `${this.res.size} · ${s.auto}`], ...(s.spread ? [['в мир из лавки', s.spread]] : []), ['вызов: мастерская', this.exRes.shop ?? 'нет'],
+    return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['связей рукой', s.bonds], ['из облака на ленту', s.mined], ['законов · сварили', `${this.res.size} · ${s.auto}`], ...(s.spread ? [['в мир из лавки', s.spread]] : []), ['вызов: мастерская', this.exRes.shop ?? 'нет'],
       [`сырьё для «Органики» ${this.soupList.length || this.rawSum()}`, '+' + (this.soupList.length || this.rawSum()) * TB_RAW_PTS, 'tb']], auto: [s.took, Math.max(1, s.mined + s.bonds)], stars: this.stars,
       ...(this.art ? { svg: soupSvg(this.soupList, true), foot: this.endText(true), rec: this.art.rec } : {}) };
   },
@@ -804,10 +1044,10 @@ const Table = {
   },
 
   // ---------- рисование ----------
-  /** кусок: связи, атомы, точки свободных связей; F — масштаб и сдвиг (экран), rot — поворот @param {TbPiece} p @param {{ s: number, ox: number, oy: number }} F @param {number} al @param {{ rot?: number, hi?: number, hiC?: RGB, dots?: boolean, star?: boolean }} [o] */
+  /** кусок: связи, атомы, точки свободных связей; F — масштаб и сдвиг (экран), rot — поворот, big — крупно (стол) @param {TbPiece} p @param {{ s: number, ox: number, oy: number }} F @param {number} al @param {{ rot?: number, hi?: number, hiC?: RGB, dots?: boolean, star?: boolean, big?: boolean }} [o] */
   drawPiece(p, F, al, o = {}) {
     const r0 = o.rot || 0, cs = Math.cos(r0), sn = Math.sin(r0), at = (/** @type {number} */ i) => { const [u, v] = p.xy[i]; return [F.ox + (u * cs - v * sn) * F.s, F.oy + (u * sn + v * cs) * F.s]; };
-    const pts = p.el.map((_, i) => at(i)), rr = (/** @type {string} */ e) => Math.min(16, F.s * (e === 'H' ? .27 : .36));
+    const pts = p.el.map((_, i) => at(i)), rr = (/** @type {string} */ e) => Math.min(o.big ? 22 : 16, F.s * (e === 'H' ? .27 : .36));
     for (const [i, j, k] of p.b) {
       const [x1, y1] = pts[i], [x2, y2] = pts[j], L = Math.hypot(x2 - x1, y2 - y1) || 1, gp = Math.max(2.2, F.s * .1);
       for (let q = 0; q < k; q++) { const off = (q - (k - 1) / 2) * gp, ox = -(y2 - y1) / L * off, oy = (x2 - x1) / L * off; line(x1 + ox, y1 + oy, x2 + ox, y2 + oy, k > 1 ? [190, 230, 255] : [220, 230, 245], .85 * al, Math.max(1.2, F.s * (k > 1 ? .05 : .08))); }
@@ -836,32 +1076,53 @@ const Table = {
   },
   drawPlayer(al) {
     if (!G.started) return;
-    const g = this.geo(), a = al, D = this.drag, ver = this.verdict();
+    const g = this.geo(), a = al, D = this.drag, ver = this.verdict(), h = this.hov, okC = /** @type {RGB} */ (ver && ver[1] ? [140, 235, 170] : [255, 130, 110]);
     ctx.globalAlpha = 1;
-    // стол
+    // экспериментальный стол (урок 255): куски крупно; над ним — дорога к венцу и чего не принёс
+    const [bx, by, bw, bh] = g.bench, bv = !!D && !!h && (h.k === 'bench' || h.k === 'bat');
+    ctx.fillStyle = rgb([12, 20, 38], .8 * a); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 14); ctx.fill();
+    ctx.strokeStyle = rgb(bv ? okC : [150, 205, 255], (bv ? .75 : .3) * a); ctx.lineWidth = bv ? 2 : 1; ctx.stroke();
+    labelL(`стол · ${this.bench.length} из ${TB_BENCH}`, bx + 10, by + 12, 12, [170, 190, 220], .8 * a, 700);
+    if (!this.bench.length) labelIn('отпусти сюда атом с ленты', bx + bw / 2, by + bh / 2, 13, [150, 165, 190], .7 * a, 600);
+    this.bench.forEach((o, b) => {
+      const C = /** @type {{ F: any, pts: number[][] }} */ (this.benchPts(b)), mine = !!D && D.o === o, hb = !!h && h.k === 'bat' && h.b === b;
+      const hi = mine ? D.i : hb && h.bi < 0 ? h.i : -1, hiC = /** @type {RGB} */ (mine ? GOLD : D ? okC : [255, 255, 255]);
+      this.drawPiece(o.p, C.F, a * (mine && h && h.k === 'bench' ? .45 : 1), { hi: D || !isTouch() ? hi : -1, hiC, star: o.star, big: true });
+      if (hb && h.bi >= 0 && !D) { const [u, v] = o.p.b[h.bi]; ring((C.pts[u][0] + C.pts[v][0]) / 2, (C.pts[u][1] + C.pts[v][1]) / 2, Math.max(7, C.F.s * .25), GOLD, .9 * a, 2); }
+      const sat = !tbFreeAll(o.p), cp = sat ? tbIdent(o.p) : null, xs = C.pts.reduce((t, q) => t + q[0], 0) / C.pts.length, ys = Math.max(...C.pts.map(q => q[1]));
+      label(cp ? `${cp.f} · ${cp.n}` : tbFormula(o.p), xs, Math.min(by + bh - 8, ys + C.F.s * .3 + 10), 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .9 * a, 800);
+    });
+    const road = ['HCN', 'HCONH₂', CROWN].map(f => (this.found.includes(f) ? '✓ ' : '') + (f === CROWN ? 'глицин' : f === 'HCONH₂' ? 'формамид' : f)).join(' → ');
+    labelL(`венец: ${road}`, bx + 4, by - 11, 12, this.found.includes(CROWN) ? GOLD : [200, 190, 150], .85 * a, 700);
+    if (this.locked.size && !g.narrow) labelL(`не принёс: ${[...this.locked].join(' · ')}`, bx + bw - 4, by - 11, 12, [255, 175, 150], .85 * a, 700, 'right');
+    // лента: стопки в один ряд; не влезли — стрелки ‹ › и сколько за краем
+    const rl = this.ribList();
     ctx.fillStyle = rgb([10, 16, 30], .72 * a); ctx.beginPath(); ctx.roundRect(g.x - 10, g.y - 22, g.w + 20, g.h + 32, 14); ctx.fill();
     ctx.strokeStyle = rgb([150, 205, 255], .25 * a); ctx.lineWidth = 1; ctx.stroke();
-    labelL(`стол · ${this.slots.filter(Boolean).length} из ${TB_SLOTS}`, g.x, g.y - 11, 12, [170, 190, 220], .8 * a, 700);
+    labelL(`лента · ${rl.length} из ${TB_SLOTS}${this.locked.size && g.narrow ? ` · не принёс: ${[...this.locked].join(' ')}` : ''}`, g.x, g.y - 11, 12, [170, 190, 220], .8 * a, 700);
     if (this.barsOn()) this.drawBars(a);
-    for (let s = 0; s < TB_SLOTS; s++) {
-      const c = /** @type {number[]} */ (this.cardAt(s)), S = this.slots[s], hov = this.hov && this.hov.s === s;
-      ctx.fillStyle = rgb([255, 255, 255], (S ? .06 : .025) * a); ctx.beginPath(); ctx.roundRect(c[0], c[1], g.cw, g.ch, 9); ctx.fill();
-      if (!S) { if (D && hov) { ctx.strokeStyle = rgb([140, 235, 170], .6 * a); ctx.lineWidth = 1.5; ctx.stroke(); } continue; }
+    for (const s of rl) {
+      const c = this.cardAt(s), S = /** @type {{ p: TbPiece, n: number, ns: number }} */ (this.slots[s]); if (!c) continue;
+      const hov = !!h && h.s === s && (h.k === 'card' || h.k === 'slot');
+      ctx.fillStyle = rgb([255, 255, 255], .06 * a); ctx.beginPath(); ctx.roundRect(c[0], c[1], g.cw, g.ch, 9); ctx.fill();
       const sat = !tbFreeAll(S.p), cp = sat ? tbIdent(S.p) : null;
       ctx.strokeStyle = rgb(sat ? cp ? [140, 235, 170] : [175, 185, 205] : [255, 255, 255], (sat ? .55 : .12) * a + (hov ? .25 : 0)); ctx.lineWidth = sat || hov ? 1.5 : 1; ctx.stroke();
       const drag = D && D.s === s, left = drag ? S.n - 1 : S.n, ka = left > 0 ? 1 : .3, C = /** @type {any} */ (this.cardPts(s));
-      const h = this.hov, hi = h && h.k === 'card' && h.s === s && h.bi < 0 ? h.i : -1, ok = ver ? ver[1] : true;
-      this.drawPiece(S.p, C.F, a * ka, { hi: D || !isTouch() ? hi : -1, hiC: D ? ok ? [140, 235, 170] : [255, 130, 110] : [255, 255, 255], star: S.ns > 0 });
+      const hi = h && h.k === 'card' && h.s === s && h.bi < 0 ? h.i : -1;
+      this.drawPiece(S.p, C.F, a * ka, { hi: D || !isTouch() ? hi : -1, hiC: D ? okC : [255, 255, 255], star: S.ns > 0 });
       if (h && h.k === 'card' && h.s === s && h.bi >= 0 && !D) { const [u, v] = S.p.b[h.bi], mx = (C.pts[u][0] + C.pts[v][0]) / 2, my = (C.pts[u][1] + C.pts[v][1]) / 2; ring(mx, my, Math.max(6, C.F.s * .25), GOLD, .9 * a, 1.8); }
-      label(tbFormula(S.p), c[0] + g.cw / 2, c[1] + g.ch - 11, 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .95 * a * ka, 800);
-      labelL(`×${left}`, c[0] + g.cw - 5, c[1] + 10, 12, [220, 225, 240], .9 * a * ka, 800, 'right');
-      if (S.ns > 0) { glow(c[0] + 10, c[1] + 10, 6, GOLD, .5 * a); ball(c[0] + 10, c[1] + 10, 2.4, [255, 235, 160], a); labelL(String(S.ns), c[0] + 16, c[1] + 10, 11, GOLD, .9 * a, 800); }
+      label(tbFormula(S.p), c[0] + g.cw / 2, c[1] + g.ch - 9, g.cw < 70 ? 11 : 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .95 * a * ka, 800);
+      labelL(`×${left}`, c[0] + g.cw - 4, c[1] + 9, 11, [220, 225, 240], .9 * a * ka, 800, 'right');
+      if (S.ns > 0) { glow(c[0] + 9, c[1] + 9, 6, GOLD, .5 * a); ball(c[0] + 9, c[1] + 9, 2.4, [255, 235, 160], a); labelL(String(S.ns), c[0] + 15, c[1] + 9, 10, GOLD, .9 * a, 800); }
     }
-    // строка под столом: венец и чего не принёс
-    const road = ['HCN', 'HCONH₂', CROWN].map(f => (this.found.includes(f) ? '✓ ' : '') + (f === CROWN ? 'глицин' : f === 'HCONH₂' ? 'формамид' : f)).join(' → ');
-    labelL(`венец: ${road}`, g.x, g.y + g.h + 14, 12, this.found.includes(CROWN) ? GOLD : [200, 190, 150], .85 * a, 700);
-    if (this.locked.size) labelL(`не принёс: ${[...this.locked].join(' · ')}`, g.x + g.w, g.y + g.h + 14, 12, [255, 175, 150], .85 * a, 700, 'right');
-    if (this.hov && this.hov.k === 'card' && !D) { const S = /** @type {any} */ (this.slots[this.hov.s]), cp = !tbFreeAll(S.p) && tbIdent(S.p); if (cp) label(`${cp.f} · ${cp.n}`, g.x + g.w / 2, g.y + g.h + 30, 12, [190, 235, 210], .85 * a, 700); }
+    for (const d of [-1, 1]) {
+      const r = this.ribArrow(d); if (!r) continue;
+      const hid = d < 0 ? this.ribOff : Math.max(0, rl.length - this.ribOff - g.cols), hv = !!h && h.k === 'arrow' && h.d === d;
+      ctx.fillStyle = rgb([255, 255, 255], (hid ? hv ? .2 : .1 : .03) * a); ctx.beginPath(); ctx.roundRect(r[0], r[1], r[2], r[3], 7); ctx.fill();
+      label(d < 0 ? '‹' : '›', r[0] + r[2] / 2, r[1] + r[3] / 2 - 4, 20, [220, 230, 245], (hid ? .95 : .25) * a, 800);
+      if (hid) label(String(hid), r[0] + r[2] / 2, r[1] + r[3] - 8, 10, [190, 200, 220], .8 * a, 700);
+    }
+    if (h && h.k === 'card' && !D) { const S = /** @type {any} */ (this.slots[h.s]), cp = !tbFreeAll(S.p) && tbIdent(S.p); if (cp) labelL(`${cp.f} · ${cp.n}`, g.x + g.w, g.y - 11, 12, [190, 235, 210], .85 * a, 700, 'right'); }
     // «Закон»: отпусти карточку — Вселенная будет делать такие сама; цена, работающие законы и сколько сваренного ждёт в облаке
     if (this.chap >= 2 || this.res.size) {
       const [lx, ly, lw, lh] = g.law, lv = D && this.hov && this.hov.k === 'law' && ver, lok = lv && ver[1];
@@ -877,12 +1138,17 @@ const Table = {
     this.drawCat(a);
     // полёт со стола и на стол
     for (const f of this.flyers) { if (f.t < 0) continue; const k = smooth(0, 1, f.t / .6), x = lerp(f.x0, f.x1, k), y = lerp(f.y0, f.y1, k); this.drawPiece(f.p, this.fit(f.p, x - 16, y - 16, 32, 32, 20), a * (1 - k * .4)); }
-    // в руке: кусок над курсором (не закрывает атом, на который отпускаешь), от взятого атома к цели — будущая связь
+    // в руке: с ленты — кусок над курсором (не закрывает атом, на который отпускаешь), от взятого атома к цели — будущая связь;
+    // со стола — резинка от взятого атома к цели, кусок у курсора, только когда несёшь его прочь с места
     if (D) {
-      const F = this.fit(D.p, 0, 0, 140, 110, 32), [u, v] = D.p.xy[D.i], hx = mouse.x - 16, hy = mouse.y - 26; F.ox = hx - u * F.s; F.oy = hy - v * F.s;
-      const h = this.hov, tp = h && h.k === 'card' && this.cardPts(h.s);
-      if (tp) { const [tx, ty] = tp.pts[h.i]; line(hx, hy, tx, ty, ver && ver[1] ? [140, 235, 170] : [255, 130, 110], .8 * a, 2); }
-      this.drawPiece(D.p, F, a * .9, { hi: D.i, hiC: GOLD });
+      const tp = !h ? null : h.k === 'card' ? this.cardPts(h.s) : h.k === 'bat' ? this.benchPts(h.b) : null, tg = tp && h ? tp.pts[h.i] : null;
+      const hx = mouse.x - 16, hy = mouse.y - 26, b = D.o ? this.bench.indexOf(D.o) : -1, BC = b >= 0 ? this.benchPts(b) : null;
+      if (BC) { const [ax, ay] = BC.pts[D.i], [tx, ty] = tg || [mouse.x, mouse.y]; line(ax, ay, tx, ty, ver ? okC : [220, 230, 245], .85 * a, 2.5); }
+      if (!BC || !h || h.k !== 'bat') {
+        const F = this.fit(D.p, 0, 0, 140, 110, 32), [u, v] = D.p.xy[D.i]; F.ox = hx - u * F.s; F.oy = hy - v * F.s;
+        if (tg && !BC) line(hx, hy, tg[0], tg[1], okC, .8 * a, 2);
+        this.drawPiece(D.p, F, a * (BC ? .6 : .9), { hi: D.i, hiC: GOLD });
+      }
       if (ver) tag(ver[0], clamp(mouse.x, 110, G.W - 110), mouse.y - 62, 14, ver[1] ? [140, 235, 170] : [255, 150, 130], a, 800);
     }
     this.ghost(a);
@@ -936,9 +1202,9 @@ const Table = {
     const end = this.doneAt !== null;
     hudClock(al, (end ? '✓ ' : '') + fmtClock(this.doneAt ?? this.clock), end ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
     if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${TB_CHN}`, this.steps(), this.stars, 'Мир готов');
-    // вызов: время и счёт плашкой над столом (core.js Exam)
+    // вызов: время и счёт плашкой над экспериментальным столом (core.js Exam)
     const EC = TB_CH[this.exRun ? this.exRun.ch : this.exCh];
-    if (!G.prev && EC && EC.k && !Spot.on && !Cine.stop) { const g = this.geo(); Exam.draw(this, Exam.hud(this, this.exSpec()), EC.n, g.x + g.w / 2, g.y, 0, g.y - 16); }
+    if (!G.prev && EC && EC.k && !Spot.on && !Cine.stop) { const [bx, by, bw] = this.geo().bench; Exam.draw(this, Exam.hud(this, this.exSpec()), EC.n, bx + bw / 2, by, 0, by - 16); }
     hudBanner(this.banner, 'УРОВЕНЬ 6 · миллиард лет после Большого взрыва', 'Молекулы', 'стол элементов: сцепляй атомы в молекулы', al, 'атомы → молекулы → первые кирпичики жизни');
     ctx.globalAlpha = 1;
   },

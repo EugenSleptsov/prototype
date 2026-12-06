@@ -154,6 +154,9 @@ const COMP = [
   { f: 'HCONH₂', n: 'формамид', c: { C: 1, H: 3, N: 1, O: 1 }, mb: 2 }, { f: 'NH₂CH₂COOH', n: 'глицин', c: { C: 2, H: 5, N: 1, O: 2 }, mb: 2 },
   // сера и фосфор: сероводород H–S–H и метафосфат O=P(=O)–OH
   { f: 'H₂S', n: 'сероводород', c: { H: 2, S: 1 } }, { f: 'HPO₃', n: 'метафосфорная кислота', c: { H: 1, P: 1, O: 3 }, mb: 2 },
+  // кольца (урок 255): шесть углеродов, концы цепочки сцеплены; собираются только на экспериментальном столе «Молекул» (ring — сколько
+  // атомов в кольце). Бензол — по Кекуле: двойные через одну; циклогексан — все одинарные
+  { f: 'C₆H₆', n: 'бензол', c: { C: 6, H: 6 }, mb: 2, ring: 6 }, { f: 'C₆H₁₂', n: 'циклогексан', c: { C: 6, H: 12 }, ring: 6 },
 ];
 // Строение соединений — каркас из тяжёлых атомов и связей между ними [i, j, кратность]; водород садится на свободные
 // связи каркаса. По нему «Синтез» строит только то, что ведёт к цели: кусок должен быть частью готовой молекулы
@@ -167,6 +170,8 @@ const SK = {
   'HCN': [['C', 'N'], [[0, 1, 3]]], 'C₂H₄': [['C', 'C'], [[0, 1, 2]]], 'C₂H₂': [['C', 'C'], [[0, 1, 3]]],
   'HCONH₂': [['C', 'O', 'N'], [[0, 1, 2], [0, 2, 1]]], 'NH₂CH₂COOH': [['N', 'C', 'C', 'O', 'O'], [[0, 1, 1], [1, 2, 1], [2, 3, 2], [2, 4, 1]]],
   'H₂S': [['S'], []], 'HPO₃': [['P', 'O', 'O', 'O'], [[0, 1, 2], [0, 2, 2], [0, 3, 1]]],
+  'C₆H₆': [['C', 'C', 'C', 'C', 'C', 'C'], [[0, 1, 2], [1, 2, 1], [2, 3, 2], [3, 4, 1], [4, 5, 2], [5, 0, 1]]],
+  'C₆H₁₂': [['C', 'C', 'C', 'C', 'C', 'C'], [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [4, 5, 1], [5, 0, 1]]],
 };
 const VAL = /** @type {Record<string, number>} */ ({ H: 1, C: 4, N: 3, O: 2, P: 5, S: 2 });
 // Кусок {el: [], b: [[i, j, кратность]]} — часть соединения f? Каркас куска ложится на каркас цели (те же элементы, те же
@@ -184,7 +189,7 @@ function partOf(f, pc) {
   const used = new Set(), map = /** @type {number[]} */ ([]);
   const ok = () => hv.every((i, k) => hHave[k] <= hGoal[map[k]]) &&
     hh.every(x => ord(map[hv.indexOf(x[0])], map[hv.indexOf(x[1])]) === x[2]) &&
-    sb.filter(x => used.has(x[0]) && used.has(x[1])).length === hh.length; // каркас цели без лишних связей внутри куска (колец нет)
+    sb.filter(x => used.has(x[0]) && used.has(x[1])).length === hh.length; // каркас цели без лишних связей внутри куска (кольцо — целиком)
   const go = (/** @type {number} */ k) => {
     if (k === hv.length) return ok();
     for (let t = 0; t < els.length; t++) if (!used.has(t) && els[t] === pc.el[hv[k]]) { used.add(t); map[k] = t; if (go(k + 1)) return true; used.delete(t); }
@@ -1134,7 +1139,7 @@ const Mols = {
     const pa = this.piece(T), pb = this.piece(r), off = pa.el.length, el = [...pa.el, ...pb.el], out = /** @type {number[][]} */ ([]);
     const b0 = [...pa.b, ...pb.b.map((/** @type {number[]} */ x) => [x[0] + off, x[1] + off, x[2]])];
     for (let i = 0; i < T.atoms.length; i++) if (this.freeAt(T, i)) for (let j = 0; j < r.atoms.length; j++) if (this.freeAt(r, j)) {
-      const pc = { el, b: [...b0, [i, j + off, 1]] }; if (!COMP.some(c => partOf(c.f, pc))) out.push([i, j]);
+      const pc = { el, b: [...b0, [i, j + off, 1]] }; if (!COMP.some(c => !c.ring && partOf(c.f, pc))) out.push([i, j]); // кольца рогаткой не собрать
     }
     return out;
   },

@@ -191,6 +191,7 @@ test('мышь: зажать атом, отпустить на другом — 
     const v = Table.verdict(); mouse.down = false; tick(1 / 60); return JSON.stringify(v); })()`);
   drag(`Table.cardPts(fk('O')).pts[0]`, `Table.cardPts(fk('O')).pts[0]`);
   assert.equal(g.ev(`fk('·O₂') >= 0`), false, 'без сдвига — клик, а не связь');
+  assert.equal(g.ev(`Table.bench.map(o => tbFormula(o.p)).join()`), 'O', 'клик по карточке — кусок лёг на экспериментальный стол (урок 255)');
   g.ev(`(() => { const p = Table.cardPts(fk('O')).pts[0]; mouse.x = p[0]; mouse.y = p[1]; mouse.down = true; mouse.clicked = true; tick(1 / 60); mouse.x += 30; tick(1 / 60); mouse.x = p[0]; tick(1 / 60); mouse.down = false; tick(1 / 60); })()`);
   assert.ok(g.ev(`fk('·O₂') >= 0`), 'O на O из той же стопки');
   run(g, 3); // стоп-кадр «Обрывок» — как игрок, закрыть
@@ -205,7 +206,7 @@ test('мышь: зажать атом, отпустить на другом — 
   assert.ok(g.ev(`fk('·NH') >= 0`));
 });
 
-test('стол прямо над лавкой: ниже середины, низ у места лавки, с лавкой и без неё — на одном месте (урок 236)', () => {
+test('лента прямо над лавкой: ниже середины, низ у места лавки, с лавкой и без неё — на одном месте (уроки 236, 255)', () => {
   const g = table();
   run(g, 30);
   const r = JSON.parse(g.ev(`JSON.stringify((() => { const a = Table.geo(), y0 = a.y; Table.chap = 3; Table.found.push('H₂O'); Table.renderShop(byId('shop')); const b = Table.geo(); return { y0, y1: b.y, bot: a.y + a.h, H: G.H, place: G.H - TB_SHOP_H }; })())`));
@@ -249,7 +250,7 @@ test('вызов «Мастерская»: разная молекула рук�
   assert.equal(g.ev('Table.kn') - kn, 3, 'очки вызова — ✦');
 });
 
-test('каталог: с главы 4 после стоп-кадра; широкий — столбец, тесно — значок «каталог N/23», клик раскрывает и закрывает', () => {
+test('каталог: с главы 4 после стоп-кадра; широкий — столбец, тесно — значок «каталог N/25», клик раскрывает и закрывает', () => {
   const g = table();
   assert.equal(g.ev('Table.catGeo()'), null, 'до главы 4 каталога нет');
   g.ev(`Table.chap = 4; Known.add('spot:Каталог')`);
@@ -260,7 +261,7 @@ test('каталог: с главы 4 после стоп-кадра; широк
   assert.ok(wide.x > gg.law[0] + gg.law[2], 'столбец правее «Закона»');
   assert.equal(g.ev(`Table.catAt(${wide.x + 15}, ${wide.y + 26 + wide.rh / 2})`), 0, 'первая клетка — H₂');
   g.ev(`G.W = 800; G.H = 600`);
-  assert.equal(g.ev('Table.catTight()'), true, 'на 800 × 600 столбцу нет места — значок');
+  assert.equal(g.ev('Table.catTight()'), true, 'на 800 × 600 столбец налез бы на карточку задания — значок');
   const C = JSON.parse(g.ev('JSON.stringify(Table.catGeo())'));
   const [x, y, w, h] = C.chip;
   g.ev(`mouse.has = true; mouse.x = ${x + w / 2}; mouse.y = ${y + h / 2}; mouse.down = true; mouse.clicked = true`); run(g, 2); g.ev('mouse.down = false'); run(g, 2);

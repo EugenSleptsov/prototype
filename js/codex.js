@@ -160,11 +160,12 @@ const ATOM_INFO = {
   16: ['сера', 2, 'Две связи, как у кислорода. Сероводород, белки.'],
 };
 // неоткрытое — не пустое «собрать из атомов»: какие элементы и сколько атомов (не формула — её откроешь сам)
-const molHow = (/** @type {{c: Record<string, number>, mb?: number, cc?: number}} */ c) => {
+const molHow = (/** @type {{c: Record<string, number>, mb?: number, cc?: number, ring?: number}} */ c) => {
   const els = Object.keys(c.c), n = els.reduce((s, e) => s + c.c[e], 0), w = n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20) ? 'атома' : 'атомов';
   return `${els.length > 1 ? 'Нужны ' + els.slice(0, -1).join(', ') + ' и ' + els[els.length - 1] : 'Только ' + els[0]}, всего ${n} ${w}.` +
     (c.mb ? ` Нужна ${c.mb === 3 ? 'тройная' : 'двойная'} связь: бросить сильнее (засечки на дуге).` : '') +
-    (c.cc === undefined ? '' : c.cc ? ' Углероды связаны между собой.' : ' Углероды не связаны: оба на кислороде.'); // изомеры C₂H₆O
+    (c.cc === undefined ? '' : c.cc ? ' Углероды связаны между собой.' : ' Углероды не связаны: оба на кислороде.') + // изомеры C₂H₆O
+    (c.ring ? ` Углероды замкнуты в кольцо из ${c.ring}: на экспериментальном столе атом отпусти на атоме того же куска.` : ''); // урок 255
 };
 // строение по каркасу SK (s3_molecules.js): связи тяжёлых атомов — «–», «=», «≡»; водород — на остальных
 /** @param {string} f */
@@ -197,6 +198,8 @@ const MOL_FACT = {
   'HPO₃': 'Метафосфорная кислота: фосфор с тремя кислородами. Из фосфата строится остов РНК, звено к звену.',
   'H₂S': 'Сероводород: сера держит два водорода, как кислород в воде. Пахнет тухлыми яйцами.',
   'NH₂CH₂COOH': 'Глицин NH₂–CH₂–COOH: простейшая аминокислота, аминогруппа и карбоксил на одном углероде. Найден в пыли кометы Чурюмова–Герасименко.',
+  'C₆H₆': 'Бензол: шесть углеродов кольцом, у каждого один водород. Двойные связи через одну, а на деле электроны размазаны по всему кольцу поровну.',
+  'C₆H₁₂': 'Циклогексан: шесть углеродов кольцом, все связи одинарные. Кольцо не плоское, оно изогнуто креслом.',
 };
 const HAD_ORDER = ['p', 'n', 'delta', 'meson', 'lam', 'sig', 'xi', 'omega', 'lamc', 'lamb', 'tetra', 'penta', 'hexa'];
 const HAD_LIFE = { p: 'стабилен', n: 'в ядре стабилен', delta: 'мгновения → нуклон + пион', meson: 'π⁰ живёт миг, π± дольше',
@@ -390,16 +393,21 @@ function cxMol(f) {
   if (sk) sk[0].forEach((e, i) => { for (let h = VAL[e] - b.reduce((s, x) => s + (x[0] === i || x[1] === i ? x[2] : 0), 0); h > 0; h--) { els.push('H'); b.push([i, els.length - 1, 1]); } });
   const nb = els.map((_, i) => b.filter(x => x[0] === i || x[1] === i).map(x => [x[0] === i ? x[1] : x[0], x[2]]));
   const pos = /** @type {number[][]} */ ([]), root = nb.reduce((r, n, i) => n.length > nb[r].length ? i : r, 0);
+  if (cp.ring && sk) { // кольцо (урок 255): углероды правильным многоугольником, водород наружу веером
+    const m = cp.ring, L = CHEM.C.r * 2 * .78, R = L / (2 * Math.sin(Math.PI / m));
+    for (let k = 0; k < m; k++) { const a = -Math.PI / 2 + k * TAU / m; pos[k] = [Math.cos(a) * R, Math.sin(a) * R]; const hs = nb[k].filter(([j]) => j >= m).map(([j]) => j);
+      hs.forEach((j, t) => { const th = a + (t - (hs.length - 1) / 2) * .9, l = (CHEM.C.r + CHEM.H.r) * .78; pos[j] = [pos[k][0] + Math.cos(th) * l, pos[k][1] + Math.sin(th) * l]; }); }
+  }
   const go = (/** @type {number} */ i, /** @type {number} */ from, /** @type {number} */ dir) => { // dir — откуда пришли
     const N = nb[i], bent = N.length === 2 && (els[i] === 'O' || els[i] === 'S'), step = bent ? 104.5 * DEG : TAU / Math.max(2, N.length);
     let k = from < 0 ? 0 : 1; const sg = i % 2 ? 1 : -1;
     for (const [j] of N.slice().sort((x, y) => +(els[x[0]] === 'H') - +(els[y[0]] === 'H'))) {
-      if (j === from) continue;
+      if (j === from || pos[j]) continue; // уже стоит (кольцо) — не обходить по кругу
       const a = dir + sg * step * k++, L = (CHEM[els[i]].r + CHEM[els[j]].r) * .78;
       pos[j] = [pos[i][0] + Math.cos(a) * L, pos[i][1] + Math.sin(a) * L]; go(j, i, a + Math.PI);
     }
   };
-  pos[root] = [0, 0]; go(root, -1, els[root] === 'O' || els[root] === 'S' ? Math.PI / 2 - 52 * DEG : 0);
+  if (!pos.length) { pos[root] = [0, 0]; go(root, -1, els[root] === 'O' || els[root] === 'S' ? Math.PI / 2 - 52 * DEG : 0); }
   const cx = (Math.min(...pos.map(p => p[0])) + Math.max(...pos.map(p => p[0]))) / 2, cy = (Math.min(...pos.map(p => p[1])) + Math.max(...pos.map(p => p[1]))) / 2;
   return { atoms: els.map((el, i) => ({ el, lx: pos[i][0] - cx, ly: pos[i][1] - cy, base: 0, b: [0], star: false })), bonds: b.flatMap(([i, j, o]) => Array.from({ length: o }, () => [i, j])) };
 }
