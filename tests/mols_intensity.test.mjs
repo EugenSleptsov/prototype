@@ -12,6 +12,7 @@ function table(seed = 3) {
   g.ev(`globalThis.S = Table; globalThis.B = id => S.bar(id); globalThis.fk = f => S.slots.findIndex(s => s && tbFormula(s.p) === f)`);
   return g;
 }
+const fkN = (g, f) => g.ev(`(S.slots[fk('${f}')] || { n: 0 }).n`);
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} ≠ ${b}`);
 
 test('интенсивность: шкалы элементов с начала, с титула все полные', () => {
@@ -115,4 +116,28 @@ test('интенсивность: не хватает ✦ — покупки н�
     assert.ok(r.sep && r.inS && r.wide && r.under, `${w}×${h}: ${JSON.stringify(r)}`);
     if (w < 700) assert.ok(r.rows > 1, `на узком экране — перенос: рядов ${r.rows}`);
   }
+});
+
+test('урок 268: шкала падает до 1 % (TB_IMIN): тяжёлый — 25 взятых, водород — 83, соединение — 16; при минимуме — раз в 500, 150 и 800 с', () => {
+  const g = table();
+  assert.equal(g.ev('TB_IMIN'), .01, 'автор: «интенсивность должна уходить до минимума в 1%»');
+  const cnt = sel => g.ev(`(() => { const b = ${sel}; let n = 0; while (b.v > TB_IMIN && n < 999) { S.dip(b.id, 1); n++; } return n; })()`);
+  assert.equal(cnt(`B('C')`), 25, 'тяжёлый: 25 атомов до минимума');
+  assert.equal(cnt(`B('H')`), 83, 'водород: 83');
+  g.ev(`S.bars.push(S.mkBar(tbComp('CH₄'), TB_CT, 1, TB_POOL))`);
+  assert.equal(cnt('S.bars.at(-1)'), 16, 'соединение: 16 взятых');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([TB_DRIP, TB_HDRIP, TB_CT].map(T => Math.round(T / TB_IMIN)))')), [500, 150, 800]);
+});
+
+test('урок 268: все шкалы атомов у минимума — тупика нет: три воды с ленты в мир, рождённая вода рвётся на атомы', () => {
+  const g = table();
+  g.ev(`for (const b of S.bars) b.v = TB_IMIN; S.cloud = []; S.kn = 100; S.chap = 2`);
+  g.ev(`S.putN(tbComp('H₂O'), 3, 0); for (let k = 0; k < 3; k++) S.toCloud(fk('H₂O'), 300 + k * 20, 300); S.buy(0)`);
+  assert.equal(g.ev(`B(tbComp('H₂O').k).v`), 1, 'покупка — новая полная шкала');
+  const born = g.ev(`(() => { for (let k = 0; k < 60 * 30; k++) S.tickCloud(1 / 60); return S.cloud.filter(o => !o.dead && o.sp).length; })()`);
+  assert.ok(born >= 1, `вода рождается, хоть атомы у минимума: ${born}`);
+  g.ev(`S.grab(S.cloud.find(o => !o.dead && o.sp), 1, 1)`);
+  assert.ok(fkN(g, 'H₂O') >= 1, 'рождённая вода на ленте');
+  g.ev(`S.place(fk('H₂O'), 300, 300); S.benchCut(0, 0, 1, 1)`);
+  assert.deepEqual(g.ev(`S.bench.map(o => tbFormula(o.p)).sort().join(' ')`).split(' ').sort(), ['H', '·OH'].sort(), 'разорвал рождённое — свободный водород и ·OH');
 });
