@@ -11,7 +11,7 @@
 // Атома нигде нет — ждёт (учёт wait). Законов нет (урок 256): распространение — H₂O, ·OH, CH₃OH, CH₄, NH₃ по очереди: три одинаковых
 // в облако, кнопка лавки; рождённое забирает, когда шаг ждёт. Шаг «Сырьё» (урок 258) — в мир HCN, H₂CO, HPO₃: чего не хватает. Шаг новой главы — только после её ленты. Каталог — CH₄, NH₃, H₂O₂… пока не 12 открытий. Вызов
 // «Мастерская» — собирает разное заново (build: последний жест, даже если такое лежит), сперва CO₂, HCN, H₂O₂.
-// Конец — кнопка «Дальше» в лавке (S.buy, как клик по кнопке).
+// Конец — кнопка «Дальше: Органика» над экспериментальным столом (урок 259): клик мышью, когда все шаги сделаны.
 // Правила игры ради бота не менять; состояние уровня бот не подкручивает.
 //
 // Возврат: { ok, why, secs, chapters: [{ ch, secs }], acts: { drag, bond, cloud, throw, buy }, waitS, spreads, soup, found, kn }.
@@ -151,7 +151,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   while (F < maxSec * 60) {
     if (G.stage !== S) break;
     const busy = Cine.stop || Spot.on || Lore.run || !G.started || G.trans < 1;
-    if (!busy && S.doneAt !== null && !S.advanced) S.buy(S.shopItems().findIndex(i => i.k === 'next'));
+    if (!busy && !gest.length && S.doneAt !== null && !S.advanced) { const r = S.goRect(); if (r) { const x = r[0] + r[2] / 2, y = r[1] + r[3] / 2; acts.buy++; gest = [{ x, y, down: true, clicked: true }, { x, y, down: false }]; } } // кнопка «Дальше» над столом — клик
     if (!busy && !gest.length) {
       const c = S.steps().find(s => !s.d), t = c ? c.t : 'end';
       if (t !== lastStep) { lastStep = t; stepAt = F; }

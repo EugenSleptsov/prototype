@@ -185,19 +185,41 @@ test('перенос из «Атомов»: твои атомы ×3 стопка
   assert.equal(g.ev(`Table.spreadNo(tbComp('H₂O'))`), '');
 });
 
-test('конец без часов: все шаги — «Дальше» в лавке, уровень ждёт; сырьё из шкал уходит в «Органику»', () => {
+test('конец без часов: все шаги — кнопка «Дальше» над столом, уровень ждёт; сырьё из шкал уходит в «Органику»', () => {
   const g = table();
   run(g, 120);
   g.ev('Table.cheat(); Table.chap = 4; Table.cheat()');
   run(g, 240);
   assert.notEqual(g.ev('Table.doneAt'), null);
   assert.equal(g.ev('G.stage === Table'), true, 'сам не уходит');
-  assert.equal(g.ev('Table.shopItems()[0].k'), 'next');
-  g.ev('Table.buy(0)');
-  run(g, 600);
+  assert.equal(g.ev('Table.shopItems().some(i => i.k === "next")'), false, 'в лавке «Дальше» нет (урок 259)');
+  const [x, y] = JSON.parse(g.ev('JSON.stringify((r => [r[0] + r[2] / 2, r[1] + r[3] / 2])(Table.goRect()))'));
+  assert.equal(g.ev(`Table.hitAt(${x}, ${y}).k`), 'go');
+  g.ev(`mouse.has = true; mouse.x = ${x}; mouse.y = ${y}; mouse.down = true; mouse.clicked = true`); run(g, 1);
+  g.ev('mouse.down = false'); run(g, 600);
   assert.equal(g.ev('G.stage.key'), 'organics');
   assert.equal(g.ev('G.stage.fromSoup'), 14, 'C, N, O, P, S по 2 и шкалы H₂O и CH₄ по 2');
   assert.equal(g.ev('G.stage.phos'), 2);
+});
+
+test('кнопка «Дальше» (урок 259): появляется, когда в шкалах сырьё на все части нуклеотида; стоп-кадр; уйти можно раньше', () => {
+  const g = table();
+  const sp = f => g.ev(`Table.bars.push(Table.mkBar(tbComp('${f}'), TB_CT, 1, TB_POOL))`);
+  run(g, 30);
+  assert.equal(g.ev('Table.goRect()'), null, 'с титула: сырья на основания и сахар нет');
+  assert.equal(g.ev('Table.next(); Table.advanced'), false, 'кнопки нет — и уйти нельзя');
+  sp('HCN'); run(g, 2);
+  assert.equal(g.ev('Table.goOn'), false, 'сахара нет');
+  sp('H₂CO'); run(g, 2);
+  assert.equal(g.ev('Table.goOn'), true, 'основания, сахар и фосфат есть');
+  assert.equal(g.ev('Table.doneAt'), null, 'шаги не сделаны');
+  run(g, 120);
+  assert.equal(g.ev('Spot.had("Дальше")'), true, 'первое появление — стоп-кадр');
+  assert.match(g.ev('Table.goText()'), /^Дальше: Органика · сырьё \d+ →$/);
+  g.ev(`for (const B of Table.bars) if (!B.atom) B.v = TB_IMIN`); run(g, 2);
+  assert.notEqual(g.ev('Table.goRect()'), null, 'шкалы упали — кнопка остаётся');
+  g.ev('Spot.clear(); Table.next()'); run(g, 600);
+  assert.equal(g.ev('G.stage.key'), 'organics', 'ушёл раньше всех шагов');
 });
 
 test('мышь: зажать атом, отпустить на другом — связь; клик по связи — двойная; правая кнопка — разрыв', () => {

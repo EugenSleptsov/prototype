@@ -58,7 +58,7 @@ Object.assign(EXAM_U, { 'm.shop': 'очков' }); // единица рекор�
 // кормит шкала, — по O_LIFE (s4_organics.js): HCN и формамид — основания, H₂CO — сахар, HPO₃ (и фосфор, и всё с фосфором) — фосфат,
 // вода — размер лужи; прочее «Органике» пока не даёт ничего, только очки. Очков за единицу любой шкалы — TB_RAW_PTS; шаг «Сырьё»
 // главы 4 — по TB_RAW_PART единиц на каждую нужную часть (хоть раз), испытание ★ — сырья всего TB_STAR_RAW
-const TB_RAW = 2, TB_RAW_PTS = 60, TB_RAW_PART = 2, TB_STAR_RAW = 20;
+const TB_RAW = 2, TB_RAW_PTS = 60, TB_RAW_PART = 2, TB_STAR_RAW = 20, TB_GO_PX = 13;
 
 // ---------- кусок: { el: элементы, b: [[i, j, кратность]], k: ключ строения, xy: раскладка, dots: свободные связи } ----------
 /** @typedef {{ el: string[], b: number[][], k: string, xy: number[][], dots: number[][], ext: number[] }} TbPiece */
@@ -198,7 +198,7 @@ const Table = {
   gest() { return { obj: 'атом: зажать, отпустить на другом · связь: кликнуть', empty: '' }; },
 
   enter(prev) {
-    Object.assign(this, { t: 0, clock: 0, doneAt: null, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
+    Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
       floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exMade: new Set(), catOpen: false, barTip: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
       st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, life: /** @type {Record<string, boolean>} */ ({}), ring: 0, placed: 0 } });
     this.slots = /** @type {({ p: TbPiece, n: number, ns: number } | null)[]} */ (Array(TB_SLOTS).fill(null));
@@ -726,6 +726,7 @@ const Table = {
   hitAt(x, y, skip = -1) {
     const g = this.geo(), CG = this.catGeo();
     if (CG && CG.narrow && !this.drag) { const [cx, cy, cw, chh] = CG.chip; if (this.catOpen || (x > cx && x < cx + cw && y > cy - 6 && y < cy + chh + 6)) return { k: 'cat' }; }
+    const GR = this.drag ? null : this.goRect(); if (GR && x > GR[0] - 4 && x < GR[0] + GR[2] + 4 && y > GR[1] - 4 && y < GR[1] + GR[3] + 2) return { k: 'go' };
     for (const s of this.ribList()) {
       const c = this.cardAt(s); if (!c || x < c[0] || x > c[0] + g.cw || y < c[1] || y > c[1] + g.ch) continue;
       const S = /** @type {{ p: TbPiece, n: number }} */ (this.slots[s]); if (s === skip && S.n < 2) return { k: 'slot', s };
@@ -796,6 +797,7 @@ const Table = {
     else if (h.k === 'cloud') this.mine(h.o, x, y);
     else if (h.k === 'cat') { this.catOpen = !this.catOpen; Sfx.play('pop'); }
     else if (h.k === 'bar') this.barTip = { b: h.b, t: G.T };
+    else if (h.k === 'go') this.next();
   },
   /** отпустил перетаскиваемое @param {number} x @param {number} y */
   dropAt(x, y) {
@@ -945,6 +947,8 @@ const Table = {
       const c = this.steps().find(s => !s.d);
       if (c && c.k === 'Сырьё') { const BG = this.barGeo(); this.spot(this.wo(BG.x + BG.w / 2, BG.y + BG.h / 2, Math.min(BG.w / 2, 90)), 'Части жизни', 'вода, HCN, H₂CO, HPO₃: части будущей жизни.\nHCN даст основания, H₂CO сахар, HPO₃ фосфат.\nВода: лужа, где они встретятся.'); }
     }
+    const GR = this.goRect(); // кнопка «Дальше» появилась (урок 259) — один раз за игру
+    if (GR) this.spot(this.wo(GR[0] + GR[2] / 2, GR[1] + GR[3] / 2, GR[2] / 2), 'Дальше', 'мир готов дать жизнь.\nНажми, когда захочешь дальше.\nЧем полнее шкалы, тем богаче «Органика».');
     if (this.chap >= 3) {
       // кратная связь — на столе, если там есть что сделать кратнее; иначе на карточке ленты
       /** @param {TbPiece} p */ const upB = p => p.b.findIndex(([i, j, k]) => k < 3 && tbFree(p, i) > 0 && tbFree(p, j) > 0);
@@ -994,20 +998,25 @@ const Table = {
       msg(B ? got ? `Из «Атомов»: ${got}` : 'Из «Атомов» ни C, ни N, ни O. Их принесёт облако' : 'С нуля: стартовый набор', 4);
     }
     this.tickChapter(); this.tickExam(dt); this.input(dt); this.teach(dt);
-    if (this.chap >= 4) { const r = this.lifeRaw(); for (const k of this.lifeNeed()) if (r[k] >= TB_RAW_PART) this.st.life[k] = true; } // шаг «Сырьё»: каждая часть хоть раз
+    const LR = this.lifeRaw();
+    if (this.chap >= 4) for (const k of this.lifeNeed()) if (LR[k] >= TB_RAW_PART) this.st.life[k] = true; // шаг «Сырьё»: каждая часть хоть раз
+    // кнопка «Дальше» (урок 259): в шкалах сырьё на все части нуклеотида (без фосфора — на две) или всё сделано; раз появилась — остаётся
+    if (!this.goOn && (this.doneAt !== null || this.lifeNeed().every(k => LR[k] >= TB_RAW_PART))) this.goOn = true;
     if (this.doneAt === null) {
       tickStars(this.stars, false, () => { this.kn += 10; this.float(P.x, P.y - 10, '★ +10 ✦', GOLD, 17); });
       if (this.steps().every(s => s.d)) this.finish();
     }
   },
-  // всё сделано: бонус, итог в очки; играть можно дальше, кнопка «Дальше» в лавке
+  // всё сделано: испытания, сырьё в очки; играть можно дальше, кнопка «Дальше» над столом
   finish() {
     this.doneAt = this.clock; tickStars(this.stars, true, () => { this.kn += 10; }); addScore(this.rawSum() * TB_RAW_PTS); Sfx.play('goal');
     const g = this.geo(), o = this.wo(G.W / 2, g.y - 10); this.float(o.x, o.y, 'Мир готов. Играй, сколько хочешь', [140, 235, 170], 18);
     msg('Мир готов. Дальше, когда наиграешься: кнопка «Дальше». С собой уйдут шкалы', 5);
   },
+  // кнопка «Дальше» (урок 259): уйти можно и раньше, чем сделаны все шаги — испытания считаются на этот миг, сырьё в очки
   next() {
-    if (this.advanced || this.doneAt === null) return;
+    if (this.advanced || (!this.goOn && this.doneAt === null)) return;
+    if (this.doneAt === null) { this.doneAt = this.clock; tickStars(this.stars, true, () => { this.kn += 10; }); addScore(this.rawSum() * TB_RAW_PTS); Sfx.play('goal'); }
     this.soupList = this.rawList(); // сырьё «Органики» — шкалы на этот миг (урок 254)
     if (G.stageI < STAGES.length - 1) { this.art = this.endArt(); this.advanced = true; advance(); return; }
     this.advanced = true; Tally.show(this); endGame(this.endText());
@@ -1029,16 +1038,33 @@ const Table = {
 
   // ---------- лавка ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  // в лавке — покупки «в мир» (три одинаковых в облаке, урок 253) и «Дальше» в конце
+  // в лавке — только покупки «в мир» (три одинаковых в облаке, урок 253); «Дальше» — кнопка над столом (урок 259)
   shopItems() {
     if (G.prev || this.advanced) return [];
-    const sp = this.offers().map(p => { const f = tbFormula(p); return { k: 'sp:' + p.k, key: p.k, ic: '≋', name: `${f} в мир`, about: `облако будет рождать ${f} само`, c: this.spreadCost(p) }; });
-    return /** @type {any[]} */ ([...sp, ...(this.doneAt !== null ? [{ k: 'next', ic: '→', name: 'Дальше', about: 'Органика', c: 0, opt: true }] : [])]);
+    return /** @type {any[]} */ (this.offers().map(p => { const f = tbFormula(p); return { k: 'sp:' + p.k, key: p.k, ic: '≋', name: `${f} в мир`, about: `облако будет рождать ${f} само`, c: this.spreadCost(p) }; }));
   },
   buy(i) {
     const it = this.shopItems()[i]; if (!it || !G.started || G.paused) return;
-    if (it.k === 'next') this.next();
-    else if (it.key) this.spread(it.key);
+    if (it.key) this.spread(it.key);
+  },
+  // кнопка «Дальше: Органика» (урок 259): правый край строки над экспериментальным столом — внутри его запретной для облака рамки
+  goText() { return this.geo().narrow ? 'Дальше →' : `Дальше: Органика · сырьё ${this.rawSum()} →`; },
+  /** @returns {number[] | null} */
+  goRect() {
+    if (!this.goOn || this.advanced || G.prev || this.exRun || !G.started) return null;
+    const [bx, by, bw] = this.geo().bench; ctx.font = `800 ${TB_GO_PX}px system-ui,sans-serif`;
+    const w = Math.min(bw, ctx.measureText(this.goText()).width + 26);
+    return [bx + bw - w, by - 25, w, 22];
+  },
+  /** @param {number} a */
+  drawGo(a) {
+    const r = this.goRect(); if (!r) return;
+    const [x, y, w, h] = r, hv = !!this.hov && this.hov.k === 'go', pu = .5 + .5 * Math.sin(G.T * 3);
+    glow(x + w / 2, y + h / 2, w * .45, [140, 235, 170], (.12 + .1 * pu) * a);
+    ctx.fillStyle = rgb(hv ? [50, 120, 80] : [30, 80, 55], .95 * a); ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+    ctx.strokeStyle = rgb([140, 235, 170], (.6 + .4 * pu) * a); ctx.lineWidth = hv ? 2 : 1.5; ctx.stroke();
+    label(this.goText(), x + w / 2, y + h / 2 + 1, TB_GO_PX, [215, 255, 225], a, 800);
+    if (hv) { const r = this.lifeRaw(); tag(`основания ${r.b} · сахар ${r.s} · фосфат ${r.p} · вода ${r.w}. Шаги можно доиграть`, clamp(x + w / 2, 200, G.W - 200), y - 16, 13, [190, 245, 205], a, 700); }
   },
   renderShop(el) {
     const items = this.shopItems(); if (!G.started || G.prev || !items.length) { el.style.display = 'none'; return; }
@@ -1113,8 +1139,9 @@ const Table = {
       label(cp ? `${cp.f} · ${cp.n}` : tbFormula(o.p), xs, Math.min(by + bh - 8, ys + C.F.s * .3 + 10), 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .9 * a, 800);
     });
     const road = ['HCN', 'HCONH₂', CROWN].map(f => (this.found.includes(f) ? '✓ ' : '') + (f === CROWN ? 'глицин' : f === 'HCONH₂' ? 'формамид' : f)).join(' → ');
-    labelL(`венец: ${road}`, bx + 4, by - 11, 12, this.found.includes(CROWN) ? GOLD : [200, 190, 150], .85 * a, 700);
-    if (this.locked.size && !g.narrow) labelL(`не принёс: ${[...this.locked].join(' · ')}`, bx + bw - 4, by - 11, 12, [255, 175, 150], .85 * a, 700, 'right');
+    const GR = this.goRect(); // кнопка «Дальше» занимает правый край строки — венец обрезается по ней, «не принёс» встаёт левее
+    labelL(GR ? fitText(`венец: ${road}`, 12, 700, GR[0] - bx - 12) : `венец: ${road}`, bx + 4, by - 11, 12, this.found.includes(CROWN) ? GOLD : [200, 190, 150], .85 * a, 700);
+    if (this.locked.size && !g.narrow) labelL(`не принёс: ${[...this.locked].join(' · ')}`, GR ? GR[0] - 10 : bx + bw - 4, by - 11, 12, [255, 175, 150], .85 * a, 700, 'right');
     // лента: стопки в один ряд; не влезли — стрелки ‹ › и сколько за краем
     const rl = this.ribList();
     ctx.fillStyle = rgb([10, 16, 30], .72 * a); ctx.beginPath(); ctx.roundRect(g.x - 10, g.y - 22, g.w + 20, g.h + 32, 14); ctx.fill();
@@ -1143,7 +1170,7 @@ const Table = {
       if (hid) label(String(hid), r[0] + r[2] / 2, r[1] + r[3] - 8, 10, [190, 200, 220], .8 * a, 700);
     }
     if (h && h.k === 'card' && !D) { const S = /** @type {any} */ (this.slots[h.s]), cp = !tbFreeAll(S.p) && tbIdent(S.p); if (cp) labelL(`${cp.f} · ${cp.n}`, g.x + g.w, g.y - 11, 12, [190, 235, 210], .85 * a, 700, 'right'); }
-    this.drawCat(a);
+    this.drawCat(a); this.drawGo(a);
     // полёт со стола и на стол
     for (const f of this.flyers) { if (f.t < 0) continue; const k = smooth(0, 1, f.t / .6), x = lerp(f.x0, f.x1, k), y = lerp(f.y0, f.y1, k); this.drawPiece(f.p, this.fit(f.p, x - 16, y - 16, 32, 32, 20), a * (1 - k * .4)); }
     // в руке: с ленты — кусок над курсором (не закрывает атом, на который отпускаешь), от взятого атома к цели — будущая связь;
