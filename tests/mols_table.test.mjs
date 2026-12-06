@@ -222,7 +222,7 @@ test('кнопка «Дальше» (урок 259): появляется, ког
   assert.equal(g.ev('G.stage.key'), 'organics', 'ушёл раньше всех шагов');
 });
 
-test('«Мир реагирует» (урок 261): молния N₂ + CH₄ → HCN, кислород ест углеродные шкалы, Штреккер рождает глицин, роли на шкале', () => {
+test('«Мир реагирует» (урок 261): молния N₂ + CH₄ → HCN, кислород (только в вызове, урок 264) ест углеродные шкалы, Штреккер рождает глицин, роли на шкале', () => {
   const g = table();
   const sp = f => g.ev(`Table.bars.push(Table.mkBar(tbComp('${f}'), TB_CT, 1, TB_POOL))`), v = f => g.ev(`Table.barF('${f}') ? +Table.barF('${f}').v.toFixed(3) : null`);
   // молния: шкалы HCN нет — появляется; N₂ и CH₄ падают; рядом рождённый HCN; первая — стоп-кадр на нём
@@ -237,7 +237,7 @@ test('«Мир реагирует» (урок 261): молния N₂ + CH₄ �
   run(g, 60 * 60);
   assert.ok(g.ev('Table.st.zap') >= 2, `молния бьёт сама: ${g.ev('Table.st.zap')}`);
   assert.equal(g.ev('Spot.had("Молния")'), true, 'первая молния — стоп-кадр');
-  // кислород: углеродные шкалы падают (CO₂ и атомы — нет), не ниже TB_IMIN
+  // кислород: шкала O₂ бывает только в вызове «Кислород» (урок 264); пока есть — углеродные шкалы падают (CO₂ и атомы — нет), не ниже TB_IMIN
   sp('O₂'); sp('CO₂'); sp('H₂CO');
   const c0 = g.ev(`Table.bar('C').v`);
   g.ev('Table.react(10)');
@@ -255,15 +255,23 @@ test('«Мир реагирует» (урок 261): молния N₂ + CH₄ �
   // роли на шкале
   assert.match(g.ev(`Table.roles(Table.barF('N₂')).join()`), /N₂ \+ CH₄: молния → HCN/);
   assert.match(g.ev(`Table.roles(Table.barF('CH₄')).join()`), /парник/);
-  assert.match(g.ev(`Table.roles(Table.barF('O₂')).join()`), /сжигает органику/);
+  assert.equal(g.ev(`Table.roles(Table.barF('O₂')).join()`), '', 'вне вызова строки про O₂ нет');
+  g.ev(`Table.exRun = { k: 'ox' }`);
+  assert.match(g.ev(`Table.roles(Table.barF('O₂')).join()`), /сжигает органику/, 'в вызове «Кислород» — роль на шкале');
+  g.ev('Table.exRun = null');
   assert.match(g.ev(`Table.roles(Table.barF('HCN')).join()`), /NH₃ \+ H₂CO \+ HCN → глицин/);
 });
 
-test('«Мир реагирует» (урок 261): лавка честно предупреждает про O₂; миски засчитываются и до главы «Рецепт»', () => {
+test('кислород — только событие (урок 264): три O₂ в облаке — покупки нет, шкалы нет, стоп-кадра нет; миски засчитываются и до главы «Рецепт»', () => {
   const g = table();
   g.ev(`Known.add('spot:Интенсивность'); Table.chap = 2; Table.kn = 100; Table.putN(tbComp('O₂'), 3, 0)`);
   g.ev(`for (let k = 0; k < 3; k++) Table.toCloud(fk('O₂'), 300 + k * 20, 300)`);
-  assert.equal(g.ev(`Table.shopItems()[0].about`), 'кислород сжигает органику');
+  assert.equal(g.ev(`Table.cloud.filter(o => !o.dead && o.own && tbFormula(o.p) === 'O₂').length`), 3, 'три O₂ в облаке');
+  assert.equal(g.ev(`Table.offers().length + Table.shopItems().length`), 0, 'O₂ в мир не купить');
+  assert.match(g.ev(`Table.spreadNo(tbComp('O₂'))`), /железо и камни/);
+  run(g, 120);
+  assert.equal(g.ev(`Table.barF('O₂')`), null, 'своей шкалы O₂ нет: пущенный O₂ ничего не ест');
+  assert.equal(g.ev('Spot.had("Кислород")'), false, 'O₂ в облаке — без паузы');
   const h = loadGame({ seed: 3 }); h.ev(`G.started = true; jumpTo(5); G.trans = 99; Cine.clear(); Spot.clear()`);
   h.ev(`Table.bars.push(Table.mkBar(tbComp('HCN'), TB_CT, 1, TB_POOL))`); run(h, 5);
   assert.equal(h.ev('Table.chap < 3 && Table.st.life.b === true'), true, 'основания засчитаны в главе 1');
@@ -365,7 +373,9 @@ test('вызов «Кислород» (урок 263): O₂ сам в мире TB
   assert.ok(g.ev('Table.exList().some(x => x.k === "ox")'), 'глава «Мир» закрыта — открыт «Кислород»');
   g.ev(`Table.arm('ox'); Cine.t = 1; Cine.skip(true)`); run(g, 2);
   assert.deepEqual(JSON.parse(g.ev(`JSON.stringify([Table.exRun.k, Table.exRun.s, !!Table.barF('O₂'), Table.oxC0])`)), ['ox', 100, true, 1], 'O₂ пришёл сам; углерод — одна шкала H₂CO');
-  assert.equal(g.ev('Spot.had("Кислород")'), true, 'экран вызова объяснил — стоп-кадра посреди нет');
+  assert.match(g.ev('TB_CH[2.5].line'), /кислород сжигает органику/, 'правило — на экране вызова (урок 264)');
+  assert.equal(g.ev('Spot.had("Кислород")'), false, 'стоп-кадра посреди вызова нет');
+  assert.match(g.ev(`Table.roles(Table.barF('O₂')).join()`), /сжигает органику/, 'в вызове — роль на шкале');
   run(g, 60 * 30);
   const mid = g.ev('Table.exRun.s');
   assert.ok(mid < 100 && mid > 50, `за 30 с шкала H₂CO упала: ${mid} %`);
@@ -375,16 +385,16 @@ test('вызов «Кислород» (урок 263): O₂ сам в мире TB
   assert.ok(s >= 1 && s < mid, `итог ${s} %`);
   assert.equal(g.ev(`Table.barF('O₂')`), null, 'O₂ ушёл из мира');
   assert.equal(g.ev(`LB.best('m.ox').s`), s);
-  // свой O₂ был — шкала вернулась, какой была; без углеродных шкал вызов не принять
+  // без углеродных шкал вызов не принять; второй раз — снова O₂ на время вызова и снова уходит
   const h = table(); run(h, 400);
   h.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1;
-    for (const f of ['O₂', 'H₂O']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; } Table.barF('O₂').v = .5`);
+    for (const f of ['N₂', 'H₂O']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`);
   run(h, 60 * 12);
   h.ev(`Table.arm('ox')`); assert.equal(h.ev('Table.exArm'), null, 'шкал с углеродом нет — вызов не принять');
   h.ev(`Table.bars.push(Table.mkBar(tbComp('CH₄'), TB_CT, 1, TB_POOL)); Table.arm('ox'); Cine.t = 1; Cine.skip(true)`); run(h, 2);
   assert.equal(h.ev(`Table.barF('O₂').v`), 1);
   run(h, 60 * 62);
-  assert.equal(h.ev(`Table.barF('O₂').v`), .5, 'свой O₂ остался, как был');
+  assert.equal(h.ev(`Table.barF('O₂')`), null, 'после вызова шкалы O₂ нет');
 });
 
 test('вызов «Венец» (урок 263): глицин за TB_CROWN_T с любым путём; рекорд — время, меньше лучше; не успел — можно снова', () => {

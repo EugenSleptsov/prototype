@@ -54,7 +54,7 @@ const TB_CH = {
   1: { n: 'Руки', line: 'Твои атомы на ленте.\nСобирай на столе, что хочешь.\nЛюбые три цели из пяти: глава пройдена.' },
   1.5: { n: 'Мастерская', line: `${TB_EX_T} секунд. Собирай разные молекулы.\nКаждая: очко за тяжёлый атом в ней.\nОдна и та же второй раз не в счёт.`, k: 'shop', exam: 'm.shop' },
   2: { n: 'Мир', line: 'Мир живёт и без тебя.\nПускай своё в мир, лови рождённое.\nЛюбые три цели из пяти.' },
-  2.5: { n: 'Кислород', line: `${TB_OX_T} секунд. O₂ сам пришёл в мир.\nОн сжигает шкалы с углеродом.\nЗабирай O₂ из облака, пускай в мир новое.\nРекорд: сколько углерода осталось.`, k: 'ox', exam: 'm.ox' },
+  2.5: { n: 'Кислород', line: `${TB_OX_T} секунд. O₂ сам пришёл в мир.\nПравило игры: кислород сжигает органику.\nШкалы с углеродом падают.\nЗабирай O₂ из облака, пускай в мир новое.\nРекорд: сколько углерода осталось.`, k: 'ox', exam: 'm.ox' },
   3: { n: 'Рецепт', line: 'Четыре миски будущей жизни.\nОснования, сахар, фосфат, вода.\nНаполни любые три шкалами мира.' },
   3.5: { n: 'Венец', line: `Глицин за ${TB_CROWN_T} секунд.\nРуками или облаком: как хочешь.\nРекорд: время, меньше лучше.`, k: 'crown', exam: 'm.crown' },
 };
@@ -67,8 +67,8 @@ Object.assign(EXAM_U, { 'm.shop': 'очков', 'm.ox': '% углерода', 'm
 const TB_RAW = 2, TB_RAW_PTS = 60, TB_RAW_PART = 2, TB_GO_PX = 13;
 // «Мир реагирует» (слой 2, урок 261) — правила игры с опорой на химию ранней Земли. Молния: пока есть шкалы N₂ и CH₄, раз в
 // TB_ZAP_T с (при полных шкалах; реже — по меньшей из двух, с шкалой H₂S в TB_ZAP_HS раза чаще) бьёт молния: шкала HCN растёт на
-// TB_ZAP_UP (нет — появляется), N₂ и CH₄ падают на TB_ZAP_DN, рядом рождается HCN. Кислород: шкала O₂ ест шкалы углеродных
-// соединений (кроме CO₂) — TB_OX в секунду × шкалу O₂, не ниже TB_IMIN. Штреккер: пока есть шкалы NH₃, H₂CO и HCN, раз в
+// TB_ZAP_UP (нет — появляется), N₂ и CH₄ падают на TB_ZAP_DN, рядом рождается HCN. Кислород (только вызов «Кислород», урок 264): шкала O₂ ест шкалы углеродных
+// соединений (кроме CO₂) — TB_OX в секунду × шкалу O₂, не ниже TB_IMIN; вне вызова шкалы O₂ нет, купить её нельзя. Штреккер: пока есть шкалы NH₃, H₂CO и HCN, раз в
 // TB_STR_T с (по меньшей из трёх) облако рождает глицин, не больше одного сразу
 const TB_ZAP_T = 8, TB_ZAP_UP = .25, TB_ZAP_DN = .04, TB_ZAP_HS = 1.5, TB_OX = .01, TB_STR_T = 30;
 
@@ -211,7 +211,7 @@ const Table = {
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
-      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exArm: null, exGo: null, oxC0: 1, oxWas: null, exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
+      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exArm: null, exGo: null, oxC0: 1, exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
       st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, zap: 0, gly: 0, life: /** @type {Record<string, boolean>} */ ({}), ring: 0, placed: 0, multi: 0, grew: 0, born: 0 } });
     // карточка — пул целей: подсказка в ней только при застревании (лестница 30/60 с), не с первой секунды (урок 263)
     for (const k of ['tb.pool1', 'tb.pool2', 'tb.bowls']) Known.add('step:' + k);
@@ -596,7 +596,7 @@ const Table = {
     const n = this.cloud.filter((/** @type {any} */ q) => !q.dead && q.own && q.p.k === p.k).length, f = tbFormula(p), why = this.spreadNo(p);
     if (why) { if (n >= TB_THREE) this.float(x, y - 4, why, [255, 170, 140], 13); return; }
     if (n <= TB_THREE) this.float(x, y - 4, `${f} в облаке ${n}/${TB_THREE}`, [205, 180, 255], 14);
-    if (n === TB_THREE) { this.st.trio++; msg(f === 'O₂' ? 'В лавке: O₂ в мир. Осторожно: кислород сжигает органику' : `В лавке: ${f} в мир. Облако будет рождать ${f} само`, 4); }
+    if (n === TB_THREE) { this.st.trio++; msg(`В лавке: ${f} в мир. Облако будет рождать ${f} само`, 4); }
   },
 
   // ---------- интенсивность (автор 06.12, урок 253) ----------
@@ -651,7 +651,7 @@ const Table = {
     const f = B.f, r = [];
     if (f === 'N₂' || f === 'CH₄') r.push('N₂ + CH₄: молния → HCN');
     if (f === 'CH₄' || f === 'CO₂') r.push('парник: бульон «Органики» живёт дольше');
-    if (f === 'O₂') r.push('сжигает органику: шкалы с C падают');
+    if (f === 'O₂' && this.exRun && this.exRun.k === 'ox') r.push('сжигает органику: шкалы с C падают'); // шкала O₂ — только в вызове (урок 264)
     if (f === 'NH₃' || f === 'H₂CO' || f === 'HCN') r.push('NH₃ + H₂CO + HCN → глицин');
     if (f === 'H₂S') r.push('молния чаще');
     return r;
@@ -663,6 +663,7 @@ const Table = {
   spreadNo(p) {
     if (p.el.length < 2) return 'атом и так в облаке';
     const lk = p.el.find(e => this.locked.has(e)); if (lk) return `${lk} ты не принёс: Вселенная его не делает`;
+    if (tbFormula(p) === 'O₂') return 'O₂ в мире не живёт: его связывают железо и камни'; // кислород — только событие вызова (урок 264)
     return '';
   },
   /** цена: TB_BUY ✦ за тяжёлый атом @param {TbPiece} p */
@@ -1023,9 +1024,8 @@ const Table = {
   /** вызов кончился: «Кислород» уводит O₂ из мира; «Венец» без глицина — свой экран (не «пройден») @param {ExamRun} R */
   exDone(R) {
     if (R.k === 'ox') {
-      const O2 = this.barF('O₂');
-      if (O2 && this.oxWas === null) { this.bars.splice(this.bars.indexOf(O2), 1); for (const o of this.cloud) if (o.sp === O2.id) o.dead = true; }
-      else if (O2) O2.v = /** @type {number} */ (this.oxWas);
+      const O2 = this.barF('O₂'); // своей шкалы O₂ вне вызова нет (урок 264): уходит вся, с рождённым ею
+      if (O2) { this.bars.splice(this.bars.indexOf(O2), 1); for (const o of this.cloud) if (o.sp === O2.id) o.dead = true; }
       msg('O₂ ушёл из мира: его связали железо и камни', 5);
     }
     if (R.k === 'crown') {
@@ -1038,8 +1038,8 @@ const Table = {
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
     if (k === 'ox') return { k, n: 'Кислород', lb: 'm.ox', T: TB_OX_T,
-      start: R => { const O2 = this.barF('O₂'); this.oxWas = O2 ? O2.v : null; if (O2) O2.v = 1; else this.bars.push(this.mkBar(tbComp('O₂'), TB_CT, 1, TB_POOL));
-        this.oxC0 = Math.max(.01, this.oxBars().reduce((t, B) => t + B.v, 0)); Known.add('spot:Кислород'); R.s = 100; },
+      start: R => { if (!this.barF('O₂')) this.bars.push(this.mkBar(tbComp('O₂'), TB_CT, 1, TB_POOL)); // правило «кислород сжигает органику» — на экране вызова (урок 264)
+        this.oxC0 = Math.max(.01, this.oxBars().reduce((t, B) => t + B.v, 0)); R.s = 100; },
       tick: (_dt, R) => { R.s = this.oxPct(); },
       hud: R => [`углерод ${R.s} %`, `O₂ забрал ${R.n}`], pay: R => Math.round(R.s / 5), sum: (R, pay) => `углерода осталось ${R.s} %: +${pay} ✦` };
     if (k === 'crown') return { k, n: 'Венец', lb: 'm.crown', T: null, low: true, hold: true, left: R => Math.max(0, TB_CROWN_T - R.t),
@@ -1111,8 +1111,6 @@ const Table = {
       // слой 2 «Мир реагирует» (урок 261): правило — стоп-кадром в миг, когда оно впервые сработало, на том, что вышло
       const see = (/** @type {any} */ q) => !q.dead && onScreen(...W2S(q.x, q.y), -30), gk = ['CO₂', 'CH₄'].map(f => this.barF(f)).filter(B => !!B).map(B => /** @type {TbBar} */ (B).id);
       if (this.zapAt) this.spot(this.zapAt, 'Молния', 'правило игры: в облаке бьёт молния.\nОна рвёт азот: из N₂ и метана выходит HCN.\nТак было в опыте Миллера.');
-      const ox = this.cloud.find(q => see(q) && q.p.el.length === 2 && q.p.el[0] === 'O' && q.p.el[1] === 'O' && q.p.b[0][2] === 2);
-      if (ox) this.spot(ox, 'Кислород', 'правило игры: кислород сжигает органику.\nПустишь O₂ в мир: шкалы с углеродом будут падать.\nОснований и сахара станет меньше.');
       const gh = this.cloud.find(q => see(q) && q.sp && gk.includes(q.sp));
       if (gh) this.spot(gh, 'Парник', 'правило игры: CO₂ и метан держат тепло.\nМолодое Солнце тусклое, без них холодно.\nС ними бульон «Органики» живёт дольше.');
       const gl = this.cloud.find(q => see(q) && q.sp === 'gly');
@@ -1223,7 +1221,7 @@ const Table = {
   // в лавке — только покупки «в мир» (три одинаковых в облаке, урок 253); «Дальше» — кнопка над столом (урок 259)
   shopItems() {
     if (G.prev || this.advanced) return [];
-    return /** @type {any[]} */ (this.offers().map(p => { const f = tbFormula(p); return { k: 'sp:' + p.k, key: p.k, ic: '≋', name: `${f} в мир`, about: f === 'O₂' ? 'кислород сжигает органику' : `облако будет рождать ${f} само`, c: this.spreadCost(p), warn: f === 'O₂' }; }));
+    return /** @type {any[]} */ (this.offers().map(p => { const f = tbFormula(p); return { k: 'sp:' + p.k, key: p.k, ic: '≋', name: `${f} в мир`, about: `облако будет рождать ${f} само`, c: this.spreadCost(p) }; }));
   },
   buy(i) {
     const it = this.shopItems()[i]; if (!it || !G.started || G.paused) return;
@@ -1266,7 +1264,7 @@ const Table = {
   },
   renderShop(el) {
     const items = this.shopItems(); if (!G.started || G.prev || !items.length) { el.style.display = 'none'; return; }
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'pri' : r.warn ? 'warn' : 'sec'} ${this.bal() >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i>${r.c ? `<em>${r.c} ✦</em>` : ''}</button>`).join('');
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'pri' : 'sec'} ${this.bal() >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i>${r.c ? `<em>${r.c} ✦</em>` : ''}</button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
     el.style.display = 'flex';
