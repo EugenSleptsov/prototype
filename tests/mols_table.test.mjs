@@ -347,11 +347,11 @@ test('вызовы зовут, но не тащат (урок 263): кнопка
   assert.equal(g.ev('Cine.on && Cine.ex && Table.exArm'), 'shop', 'экран «Вызов» с правилами');
   assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /Принять вызов/);
   g.ev('Cine.t = 1; Cine.skip(false)'); run(g, 2);
-  assert.deepEqual(g.ev('[Table.exArm, Table.exGo, !!Table.exRun]'), [null, null, false], '✕ — не сейчас');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([Table.exArm, Table.exGo, !!Table.exRun])')), [null, null, false], '✕ — не сейчас');
   assert.equal(g.ev('Table.exRects()[0].k'), 'shop', 'кнопка осталась: вернуться можно');
   run(g, 60 * 3); assert.equal(g.ev('Table.exRun'), null, 'сам не стартует');
   press(); g.ev('Cine.t = 1; Cine.skip(true)'); run(g, 2);
-  assert.deepEqual(g.ev('[Table.exRun.k, Table.exRun.ch]'), ['shop', 1.5], '«Принять вызов» — старт');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([Table.exRun.k, Table.exRun.ch])')), ['shop', 1.5], '«Принять вызов» — старт');
   assert.equal(JSON.stringify(g.ev('Table.exRects()')), '[]', 'идёт вызов — кнопок нет');
   assert.equal(g.ev(`TB_CH[1.5].exam + ' ' + EXAM_U['m.shop'] + ' ' + Table.examCh(1.5) + ' ' + Table.examCh(1)`), 'm.shop очков true false');
 });
@@ -364,7 +364,7 @@ test('вызов «Кислород» (урок 263): O₂ сам в мире TB
   run(g, 60 * 12);
   assert.ok(g.ev('Table.exList().some(x => x.k === "ox")'), 'глава «Мир» закрыта — открыт «Кислород»');
   g.ev(`Table.arm('ox'); Cine.t = 1; Cine.skip(true)`); run(g, 2);
-  assert.deepEqual(g.ev(`[Table.exRun.k, Table.exRun.s, !!Table.barF('O₂'), Table.oxC0]`), ['ox', 100, true, 1], 'O₂ пришёл сам; углерод — одна шкала H₂CO');
+  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify([Table.exRun.k, Table.exRun.s, !!Table.barF('O₂'), Table.oxC0])`)), ['ox', 100, true, 1], 'O₂ пришёл сам; углерод — одна шкала H₂CO');
   assert.equal(g.ev('Spot.had("Кислород")'), true, 'экран вызова объяснил — стоп-кадра посреди нет');
   run(g, 60 * 30);
   const mid = g.ev('Table.exRun.s');
@@ -420,8 +420,8 @@ test('урок 263, плейтест: рождённое — целые моле
     h.ev(`Table.putN(tbComp('H₂O'), 1, 0); ${born ? "Table.bornK.add(tbComp('H₂O').k);" : ''} Table.place(fk('H₂O'), 300, 300); Table.benchCut(0, 0, 1, 1)`);
     h.ev(`(() => { const b = Table.bench.findIndex(o => o.p.el.includes('O')), j = Table.bench[b].p.el.findIndex((e, i) => e === 'O' && tbFree(Table.bench[b].p, i) > 0), s = fk('C'); Table.joinIn(s, at(s, 'C'), b, j, 1, 1); })()`);
     return h.ev(`[Table.st.grew, Table.goals(2).find(x => x.k === 'grew').ok()]`); };
-  assert.deepEqual(grow(true), [1, 'руками из рождённого'], 'кусок разорванного рождённого — тоже рождённое');
-  assert.deepEqual(grow(false), [0, ''], 'своя вода — не «из рождённого»');
+  assert.deepEqual([...grow(true)], [1, 'руками из рождённого'], 'кусок разорванного рождённого — тоже рождённое');
+  assert.deepEqual([...grow(false)], [0, ''], 'своя вода — не «из рождённого»');
   // идёт вызов: у шага главы wait (лестницы «как» нет), новое понятие ждёт конца
   g.ev(`Table.arm('shop'); Cine.t = 1; Cine.skip(true)`); run(g, 2);
   assert.equal(g.ev('Table.exRun.k'), 'shop');
