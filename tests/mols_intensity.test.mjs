@@ -1,7 +1,7 @@
 // Уровень 6 «Молекулы»: интенсивность (автор 06.12, урок 253; правда — design/6_molecules.md). У элемента шкала, шанс облака
 // родить атом за время пропорционален ей; забрал атом из облака — шкала падает. Три одинаковых куска (молекула или обрывок), отпущенных
 // в облако, открывают покупку в лавке: они уходят из облака, шкалы их элементов падают, у соединения — своя шкала, облако рождает его
-// само и платит за каждое TB_SPAY ✦ (урок 256: законов на уровне нет).
+// само и платит за каждое TB_SPAY ✦ (урок 256: законов на уровне нет). Шкалы обратно не растут, соединений в мире сколько угодно (урок 257).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
@@ -28,7 +28,7 @@ test('интенсивность: чего не принёс — низкая ш
   assert.equal(g.ev(`S.spreadNo(tbComp('HPO₃'))`), 'P ты не принёс: Вселенная его не делает');
 });
 
-test('интенсивность: забрал атом из облака — шкала падает; своё выброшенное — нет; растёт обратно', () => {
+test('интенсивность: забрал атом из облака — шкала падает; своё выброшенное — нет; обратно не растёт (урок 257)', () => {
   const g = table();
   g.ev(`S.cloud = []; S.grab(S.addCloud(tbMk(['C'], []), 0, 0), 1, 1)`);
   near(g.ev(`B('C').v`), 1 - g.ev('TB_IDROP'), 'тяжёлый: ровно TB_IDROP');
@@ -39,7 +39,8 @@ test('интенсивность: забрал атом из облака — ш
   g.ev(`for (let k = 0; k < 30; k++) S.dip('N', 1)`);
   near(g.ev(`B('N').v`), g.ev('TB_IMIN'), 'ниже TB_IMIN не падает');
   g.ev(`S.cloud = []; for (let k = 0; k < 600; k++) { S.cloud = []; S.tickCloud(1 / 60); }`);
-  near(g.ev(`B('N').v`), g.ev('TB_IMIN + TB_IREC * 10'), 'за 10 с шкала выросла на TB_IREC × 10');
+  near(g.ev(`B('N').v`), g.ev('TB_IMIN'), 'за 10 с шкала не выросла: атомы в мире кончаются');
+  assert.ok(g.ev('TB_IMIN') > 0, 'при TB_IMIN атом всё же рождается: тупика нет');
 });
 
 test('интенсивность: шанс родить атом пропорционален шкале', () => {
@@ -87,12 +88,28 @@ test('интенсивность: три одинаковых в облаке �
   assert.equal(g.ev('S.st.spread'), 1);
 });
 
-test('интенсивность: не хватает ✦ — покупки нет; соединений со шкалой не больше TB_SPREADS', () => {
+test('интенсивность: не хватает ✦ — покупки нет; соединений со шкалой сколько угодно, облако не переполняется (урок 257)', () => {
   const g = table();
   g.ev(`S.cloud = []; S.kn = 0; S.spent = 0; S.putN(tbComp('H₂O'), 3, 0); for (let k = 0; k < 3; k++) S.toCloud(fk('H₂O'), 300 + k * 20, 300)`);
   g.ev(`S.buy(0)`);
   assert.equal(g.ev(`!!B(tbComp('H₂O').k)`), false);
-  g.ev(`for (const f of ['CH₄', 'NH₃', 'O₂', 'N₂']) S.bars.push(S.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`);
-  assert.equal(g.ev(`S.spreadNo(tbComp('H₂O'))`), `в мире уже ${g.ev('TB_SPREADS')} соединения`);
-  assert.equal(g.ev(`S.shopItems().length`), 0);
+  assert.equal(g.ev(`S.shopItems().length`), 1, 'покупка видна, но ✦ не хватает');
+  g.ev(`for (const f of ['CH₄', 'NH₃', 'O₂', 'N₂', 'CO₂', 'HCN', 'CH₃OH', 'H₂CO', 'C₂H₆', 'H₂O₂', 'N₂H₄', 'HCONH₂']) S.bars.push(S.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`);
+  assert.equal(g.ev(`S.spreadNo(tbComp('H₂O'))`), '', 'предела шкал соединений нет');
+  g.ev(`S.kn = 100; S.buy(0)`);
+  assert.equal(g.ev(`!!B(tbComp('H₂O').k)`), true, 'четырнадцатое соединение в мире');
+  const n = g.ev(`(() => { let mx = 0; for (let k = 0; k < 60 * 120; k++) { S.tickCloud(1 / 60); mx = Math.max(mx, S.cloud.length); } return mx; })()`);
+  assert.ok(n <= g.ev('TB_CAP'), `облако не больше TB_CAP: ${n}`);
+  assert.ok(g.ev(`S.bars.filter(b => !b.atom).every(b => S.inCloud(b) <= TB_POOL)`), 'рождённого каждой шкалой — не больше TB_POOL');
+  // полоса шкал вмещает все (урок 257): тесно — переносится в ряды; атом не уже TB_BAR_MIN, соединение не уже TB_BAR_CW, шкалы не
+  // налезают друг на друга и не выходят за полосу; на узком экране рядов больше одного, стол над полосой
+  for (const [w, h] of [[1000, 700], [375, 812]]) {
+    const r = g.ev(`(() => { G.W = ${w}; G.H = ${h}; const BG = S.barGeo(), R = S.bars.map((_, i) => S.barAt(i)), e = 1e-6;
+      const sep = R.every((a, i) => R.every((b, j) => i === j || a[0] + a[2] <= b[0] + e || b[0] + b[2] <= a[0] + e || a[1] + a[3] <= b[1] + e || b[1] + b[3] <= a[1] + e));
+      const inS = R.every(q => q[0] >= BG.x - e && q[0] + q[2] <= BG.x + BG.w - 6 + e && q[1] >= BG.y - e && q[1] + q[3] <= BG.y + BG.h + e);
+      const wide = S.bars.every((b, i) => R[i][2] >= (b.atom ? TB_BAR_MIN : TB_BAR_CW) - e), bench = S.geo().bench;
+      return { sep, inS, wide, rows: BG.h / TB_BAR_H, under: bench[1] + bench[3] <= BG.y + e }; })()`);
+    assert.ok(r.sep && r.inS && r.wide && r.under, `${w}×${h}: ${JSON.stringify(r)}`);
+    if (w < 700) assert.ok(r.rows > 1, `на узком экране — перенос: рядов ${r.rows}`);
+  }
 });

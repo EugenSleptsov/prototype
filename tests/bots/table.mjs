@@ -61,7 +61,11 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const onB = nm => S.bench.findIndex(o => o.p.k === R[nm].p.k);
   const bpt = (b, e) => { const C = S.benchPts(b), p = S.bench[b].p, i = fi(p, e); return C.pts[Math.max(0, i)]; };
   const ribPt = () => { const g = S.geo(); return [g.x + g.w / 2, g.y - 14]; }; // шапка ленты: туда отпускают кусок со стола
-  const benchPt = () => { const g = S.geo(), [bx, by, bw, bh] = g.bench, [fx, fy] = S.benchSpot(); return [bx + bw * fx, by + bh * fy]; };
+  // пустое место стола: точка, где отпущенное ляжет, а не сцепится с атомом лежащего (как глазами игрока); нет — null
+  const benchPt = () => { const g = S.geo(), [bx, by, bw, bh] = g.bench, [fx, fy] = S.benchSpot(), p0 = [bx + bw * fx, by + bh * fy];
+    if (S.hitAt(p0[0], p0[1]).k === 'bench') return p0;
+    for (const y of [.3, .55, .8]) for (const x of [.12, .32, .5, .68, .88]) { const p = [bx + bw * x, by + bh * y]; if (S.hitAt(p[0], p[1]).k === 'bench') return p; }
+    return null; };
   const scroll = s => { const r = S.ribArrow(S.ribList().indexOf(s) < S.ribOff ? -1 : 1); return r ? click([r[0] + r[2] / 2, r[1] + r[3] / 2]) : 'wait'; };
   const store = b => drag(bpt(b, S.bench[b].p.el[0]), ribPt());
   const sps = () => S.bars.filter(B => !B.atom).map(B => B.f); // что пустил в мир
@@ -108,7 +112,8 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     if (seen(sa) && seen(sb)) return drag(ptAt(sa, x), ptAt(sb, y)); // обе видны — прямо на ленте
     if (S.bench.length >= TB_BENCH) return store(0); // стол полон — старое на ленту
     if (!seen(sa)) return scroll(sa);
-    return drag(ptAt(sa, x), benchPt()); // первую — на стол
+    const bp = benchPt(); if (!bp) return store(0); // пустого места нет — старое на ленту
+    return drag(ptAt(sa, x), bp); // первую — на стол
   };
   // распространение (уроки 253, 256): три одинаковых в облако, потом кнопка лавки; котла и законов нет
   const own = nm => S.cloud.filter(o => !o.dead && o.own && o.p.k === R[nm].p.k).length;

@@ -106,7 +106,7 @@ test('законов нет (урок 256): ни «Закона», ни шаго
   assert.deepEqual(of(2), ['Три одинаковых в облако', 'Первая покупка', 'Забрать рождённое', 'Два в мире']);
   assert.equal(of(3).some(t => /в мир/i.test(t)), false, 'шаг «соединение в мир» ушёл из главы 3');
   assert.equal(of(4).some(t => /в мире/.test(t)), false, 'глава 4 не повторяет главу 2');
-  assert.equal(g.ev('Table.starPool().some(s => s.t === "шкал соединений: " + TB_SPREADS)'), true);
+  assert.equal(g.ev('Table.starPool().some(s => s.t === "шкал соединений сразу: " + TB_STAR_SP)'), true);
   assert.equal(g.ev('Table.shopItems().length'), 0, 'в лавке пусто, пока нет трёх одинаковых в облаке');
 });
 

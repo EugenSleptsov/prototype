@@ -24,12 +24,15 @@ const TB_H = 8, TB_HDRIP = 1.5, TB_DRIP = 5, TB_RARE = 30, TB_CAP = 40, TB_BL = 
 const TB_HEAVY = /** @type {[string, number][]} */ ([['C', 2], ['N', 1], ['O', 2], ['P', 1], ['S', 1]]);
 // интенсивность (автор 06.12, урок 253): у каждого элемента шкала 0…1, шанс облака родить атом за dt — шкала × dt / период
 // (водород TB_HDRIP, тяжёлые TB_DRIP; не принёс — шкала TB_DRIP / TB_RARE). Забрал из облака атом — его шкала падает на
-// TB_IDROP × период / TB_DRIP (за тяжёлый ровно TB_IDROP), не ниже TB_IMIN; сама растёт обратно на TB_IREC в секунду до своего уровня.
+// TB_IDROP × период / TB_DRIP (за тяжёлый ровно TB_IDROP), не ниже TB_IMIN и обратно не растёт (урок 257: атомы в мире кончаются;
+// при TB_IMIN атом рождается редко, но рождается — тупика нет).
 // Три одинаковых куска (TB_THREE: молекула или обрывок), отпущенных в облако, открывают в лавке покупку: TB_BUY ✦ за тяжёлый атом;
 // покупка убирает их из облака, роняет шкалы их элементов, как будто столько атомов собрано, и заводит шкалу соединения: по полной
 // оно рождается раз в TB_CT с, несобранного не больше TB_POOL, за каждое рождённое TB_SPAY ✦ (урок 256: доход уровня, прежде — от
-// законов). Шкал соединений не больше TB_SPREADS; полоса шкал над столом — TB_BAR_H px
-const TB_IDROP = .04, TB_IREC = .003, TB_IMIN = .1, TB_THREE = 3, TB_BUY = 8, TB_CT = 8, TB_POOL = 3, TB_SPAY = 3, TB_SPREADS = 4, TB_BAR_H = 28;
+// законов). Шкал соединений сколько угодно (урок 257): облако держит не больше TB_CAP кусков, рождённого каждой — не больше TB_POOL;
+// испытание ★ — шкал соединений сразу TB_STAR_SP. Полоса шкал над столом — ряд TB_BAR_H px; тесно — шкала атома TB_BAR_MIN px,
+// соединения не уже TB_BAR_CW px, не влезло — следующий ряд (полоса растёт вверх, стол над ней)
+const TB_IDROP = .04, TB_IMIN = .1, TB_THREE = 3, TB_BUY = 8, TB_CT = 8, TB_POOL = 3, TB_SPAY = 3, TB_STAR_SP = 6, TB_BAR_H = 28, TB_BAR_MIN = 26, TB_BAR_CW = 40;
 // ввод: дальше TB_DRAG px — перетаскивание, а не клик; задержать палец на связи TB_LP с — разорвать (сенсор)
 const TB_DRAG = 8, TB_LP = .5;
 // место под лавкой от низа экрана, px: лента встаёт над ним и не прыгает, когда лавка появляется; карточка ленты не шире TB_CW px
@@ -57,7 +60,7 @@ const TB_RAW = 2, TB_RAW_PTS = 60, TB_RAW_GOAL = 16, TB_STAR_RAW = 20;
 
 // ---------- кусок: { el: элементы, b: [[i, j, кратность]], k: ключ строения, xy: раскладка, dots: свободные связи } ----------
 /** @typedef {{ el: string[], b: number[][], k: string, xy: number[][], dots: number[][], ext: number[] }} TbPiece */
-/** шкала интенсивности: id — элемент или ключ строения соединения, v — сейчас, base — к чему растёт, T — период по полной, cap — несобранного в облаке не больше, hit — когда упала
+/** шкала интенсивности: id — элемент или ключ строения соединения, v — сейчас, base — с чего начала, T — период по полной, cap — несобранного в облаке не больше, hit — когда упала
  * @typedef {{ id: string, f: string, p: TbPiece, atom: boolean, v: number, base: number, T: number, cap: number, hit: number }} TbBar */
 /** свободных связей у атома i @param {{ el: string[], b: number[][] }} p @param {number} i */
 const tbFree = (p, i) => VAL[p.el[i]] - p.b.reduce((s, x) => s + (x[0] === i || x[1] === i ? x[2] : 0), 0);
@@ -194,7 +197,7 @@ const Table = {
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
-      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exMade: new Set(), catOpen: false, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
+      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exMade: new Set(), catOpen: false, barTip: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
       st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, rawMax: 0, ring: 0, placed: 0 } });
     this.slots = /** @type {({ p: TbPiece, n: number, ns: number } | null)[]} */ (Array(TB_SLOTS).fill(null));
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
@@ -467,19 +470,37 @@ const Table = {
   },
   /** свободный атом el в облаке @param {any} o @param {string} el */
   isAtom(o, el) { return !o.dead && o.p.el.length === 1 && o.p.el[0] === el; },
-  /** новый кусок из-за края кадра, течение несёт внутрь @param {string} el */
+  /** новый кусок из-за края кадра, течение несёт внутрь. Край — там, где за ним свободно (урок 257): не снизу, где лента и
+   * лавка, и не за столом или карточкой @param {string} el */
   inflow(el) {
-    const [hw, hh] = halfView(), a = Math.random() * TAU, ex = Math.cos(a), ey = Math.sin(a), k = 1 / Math.max(Math.abs(ex) / hw, Math.abs(ey) / hh);
+    const [hw, hh] = halfView(), R = this.keepOut(), bot = Math.min(aboveShop(), G.H - 60) - 14;
+    let ex = 0, ey = -1;
+    for (let k = 0; k < 12; k++) {
+      const a = Math.random() * TAU; ex = Math.cos(a); ey = Math.sin(a);
+      if (ey > .35) { ey = -ey; } // снизу — панели: течение идёт сверху и с боков
+      const q = 1 / Math.max(Math.abs(ex) / hw, Math.abs(ey) / hh), [sx, sy] = W2S(cam.x + ex * q * .92, cam.y + ey * q * .92);
+      if (sy < bot && !R.some(([x, y, w, h]) => sx > x && sx < x + w && sy > y && sy < y + h)) break;
+    }
+    const k = 1 / Math.max(Math.abs(ex) / hw, Math.abs(ey) / hh);
     const o = this.addCloud(tbMk([el], []), cam.x + ex * (k + 6), cam.y + ey * (k + 6)); o.vx = -ex * rnd(5, 9); o.vy = -ey * rnd(5, 9); o.age = 0;
   },
-  /** прямоугольники экрана, куда облако не заходит: лента со шкалами, стол, карточка задания */
+  /** точка экрана под панелью → ближайшая свободная за краем этой панели (null — точка свободна); pad — радиус куска, px
+   * @param {number} sx @param {number} sy @param {number[][]} R @param {number} pad @param {number} top @param {number} bot @returns {number[] | null} */
+  outOf(sx, sy, R, pad, top, bot) {
+    const inside = (/** @type {number} */ x, /** @type {number} */ y) => R.find(([rx, ry, rw, rh]) => x > rx - pad && x < rx + rw + pad && y > ry - pad && y < ry + rh + pad);
+    const r = inside(sx, sy); if (!r) return null;
+    const [rx, ry, rw, rh] = r;
+    const C = [[rx - pad - 1, sy], [rx + rw + pad + 1, sy], [sx, ry - pad - 1], [sx, ry + rh + pad + 1]].sort((a, b) => Math.hypot(a[0] - sx, a[1] - sy) - Math.hypot(b[0] - sx, b[1] - sy));
+    return C.find(([x, y]) => x > 0 && x < G.W && y > top && y < bot && !inside(x, y)) || [sx, ry - pad - 1];
+  },
+  /** прямоугольники экрана, куда облако не заходит: лента со шкалами, стол, карточка задания, каталог, лавка и кнопки */
   keepOut() {
     const g = this.geo(), [bx, by, bw, bh] = g.bench;
-    const R = [[g.x - 12, g.y - 34 - TB_BAR_H, g.w + 24, g.h + 46 + TB_BAR_H], [bx - 10, by - 26, bw + 20, bh + 36]];
+    const R = [[g.x - 12, g.y - 34 - g.barH, g.w + 24, g.h + 46 + g.barH], [bx - 10, by - 26, bw + 20, bh + 36]];
     const tr = /** @type {number[] | undefined} */ (G.taskRect); if (tr) R.push([tr[0] - 8, tr[1] - 8, tr[2] + 16, tr[3] + 16]);
     const C = this.catGeo(); if (C && !C.narrow) R.push([C.x - 8, C.y - 8, C.w + 16, C.h + 16]);
     // столбец кнопок сенсора и панель «Законы Вселенной» (на этом уровне её нет, но прятать облако под ней — правило общее)
-    for (const id of isTouch() ? ['tbar', 'uni'] : ['uni']) { const el = document.getElementById(id), r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null; if (r && r.width) R.push([r.left - 8, r.top - 8, r.width + 16, r.height + 16]); }
+    for (const id of isTouch() ? ['tbar', 'uni', 'shop'] : ['uni', 'shop']) { const el = document.getElementById(id), r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null; if (r && r.width) R.push([r.left - 8, r.top - 8, r.width + 16, r.height + 16]); }
     return R;
   },
   /** @param {number} dt */
@@ -488,24 +509,30 @@ const Table = {
     for (const o of this.cloud) {
       o.age += dt; o.a += o.w * dt;
       const j = 1.6 * Math.sqrt(dt); o.vx += randn() * j; o.vy += randn() * j; const dr = Math.exp(-dt * .5); o.vx *= dr; o.vy *= dr;
-      if (run && o.age > 1.2) { // в кадре, мимо стола и карточки
+      if (run && o.age > 1.2) { // в кадре: края мягко толкают внутрь
         const [sx, sy] = W2S(o.x, o.y), m = 30;
         if (sx < m) o.vx += 14 * dt; if (sx > G.W - m) o.vx -= 14 * dt; if (sy < top) o.vy += 14 * dt; if (sy > bot) o.vy -= 14 * dt;
-        for (const [x, y, w, h] of R) if (sx > x && sx < x + w && sy > y && sy < y + h) {
-          const l = sx - x, r = x + w - sx, u = sy - y, d = y + h - sy, mn = Math.min(l, r, u, d), f = 40 * dt / z * 6;
-          if (mn === l) o.vx -= f; else if (mn === r) o.vx += f; else if (mn === u) o.vy -= f; else o.vy += f;
-        }
       }
       o.x += o.vx * dt; o.y += o.vy * dt;
+      // под панели облако не заходит (автор 06.12, урок 257): кусок в кадре под столом, лентой, лавкой, карточкой — выплывает за
+      // ближайший свободный край (быстро, но не скачком), скорость внутрь гаснет. Под панелью его не взять — поэтому не пускаем
+      if (run) {
+        const [sx, sy] = W2S(o.x, o.y);
+        if (sx > -10 && sx < G.W + 10 && sy > -10 && sy < G.H + 10) {
+          const pad = Math.min(18, this.cloudR(o) * z), to = this.outOf(sx, sy, R, pad, top, bot + 14);
+          if (to) {
+            const dx = to[0] - sx, dy = to[1] - sy, d = Math.hypot(dx, dy) || 1, st = Math.min(d, 420 * dt);
+            o.x += dx / d * st / z; o.y += dy / d * st / z;
+            const vn = (o.vx * dx + o.vy * dy) / d; if (vn < 0) { o.vx -= vn * dx / d; o.vy -= vn * dy / d; }
+          }
+        }
+      }
     }
     this.cloud = this.cloud.filter((/** @type {any} */ o) => !o.dead);
     if (!run) return;
-    // приток по шкалам интенсивности (урок 253): шанс за dt — шкала × dt / период, пока несобранного меньше нормы; шкала растёт
-    // обратно к своему уровню
-    for (const B of this.bars) {
-      if (B.v < B.base) B.v = Math.min(B.base, B.v + TB_IREC * dt);
-      if (this.inCloud(B) < B.cap && Math.random() < B.v * dt / B.T) this.birth(B);
-    }
+    // приток по шкалам интенсивности (урок 253): шанс за dt — шкала × dt / период, пока несобранного меньше нормы и облако не
+    // полно (TB_CAP); сама шкала обратно не растёт (урок 257)
+    for (const B of this.bars) if (this.cloud.length < TB_CAP && this.inCloud(B) < B.cap && Math.random() < B.v * dt / B.T) this.birth(B);
     // переполнено — старый свободный водород уходит
     while (this.cloud.length > TB_CAP) { const i = this.cloud.findIndex((/** @type {any} */ o) => this.isAtom(o, 'H')); if (i < 0) break; this.cloud.splice(i, 1); }
   },
@@ -553,11 +580,11 @@ const Table = {
   },
   /** из мира взято n штук: шкала падает (за тяжёлый атом — TB_IDROP), не ниже TB_IMIN @param {string} id @param {number} n */
   dip(id, n) { const B = this.bar(id); if (!B) return; B.v = Math.max(TB_IMIN, B.v - n * TB_IDROP * B.T / TB_DRIP); B.hit = G.T; },
-  /** кусок (молекулу или обрывок) можно пустить в мир? '' — да. Голый атом — нет: атомы облака и так по шкалам @param {TbPiece} p */
+  /** кусок (молекулу или обрывок) можно пустить в мир? '' — да. Голый атом — нет: атомы облака и так по шкалам. Сколько соединений
+   * уже в мире — не важно (урок 257): сдерживают ✦ и шкалы элементов @param {TbPiece} p */
   spreadNo(p) {
     if (p.el.length < 2) return 'атом и так в облаке';
     const lk = p.el.find(e => this.locked.has(e)); if (lk) return `${lk} ты не принёс: Вселенная его не делает`;
-    if (this.bars.filter(B => !B.atom).length >= TB_SPREADS) return `в мире уже ${TB_SPREADS} соединения`;
     return '';
   },
   /** цена: TB_BUY ✦ за тяжёлый атом @param {TbPiece} p */
@@ -610,22 +637,44 @@ const Table = {
     const x = 16, w = G.W - 32 - rail, n = Math.max(1, this.ribList().length);
     // лента стоит прямо над лавкой: низ — по месту лавки, даже пока её нет; на узком экране — ещё 40 px запаса
     const botY = G.H - TB_SHOP_H - 30 - (narrow ? 40 : 0), top = Math.max((G.taskY || 160) + 30, G.H * .16);
-    const under = 28 + TB_BAR_H + 10, byH = (botY - top - under - (narrow ? 150 : 120)) / k; // стол не ниже 120–150 px
+    const barH = this.barCells(w + 20).rows * TB_BAR_H, under = 28 + barH + 10, byH = (botY - top - under - (narrow ? 150 : 120)) / k; // стол не ниже 120–150 px
     const mn = Math.max(40, Math.min(narrow ? TB_RIB_MIN * .8 : TB_RIB_MIN, byH)), mx = Math.max(mn, Math.min(TB_CW, byH));
     const cw = clamp((w + gap) / Math.max(n, narrow ? 4 : 8) - gap, mn, mx), ch = Math.round(cw * k);
     let cols = Math.floor((w + gap) / (cw + gap)); const over = n > cols; if (over) cols = Math.max(1, Math.floor((w - 2 * arw + gap) / (cw + gap)));
-    const y = botY - ch, by = y - 28 - TB_BAR_H - 10; // низ стола — над полосой шкал
+    const y = botY - ch, by = y - 28 - barH - 10; // низ стола — над полосой шкал
     // столбец каталога (catGeo: 230 px от края 16) стол обходит всегда, когда экран для него широк: стол не прыгает в главе 4
     const bh = clamp(by - top, 90, narrow ? 320 : 280), bw = this.catTight() ? w : G.W - 246 - 12 - x, bench = [x, by - bh, bw, bh];
-    return { x, y, w, h: ch, cw, ch, gap, cols, over, cx0: x + (over ? arw : 0), bench, narrow };
+    return { x, y, w, h: ch, cw, ch, gap, cols, over, cx0: x + (over ? arw : 0), bench, narrow, barH };
   },
-  // полоса шкал интенсивности над лентой (урок 253): во всю ширину ленты
+  // полоса шкал интенсивности над лентой (урок 253): во всю ширину ленты. Шкал соединений сколько угодно (урок 257): поровну в один
+  // ряд, пока шкала не уже 44 px; теснее — атом (одна буква) TB_BAR_MIN, соединение не уже TB_BAR_CW, не влезло — следующий ряд
+  // (переносится, а не сжимается: подпись читается). Ряд делит остаток между соединениями (не больше +30 px); подпись длиннее места
+  // — «…», целиком — при наведении или касании
+  /** @param {number} w ширина полосы @returns {{ rows: number, cells: number[][] }} cells — [сдвиг x, ряд, ширина] */
+  barCells(w) {
+    const inner = w - 12, n = this.bars.length, iw0 = inner / Math.max(6, n);
+    if (iw0 >= 44) return { rows: 1, cells: this.bars.map((_, i) => [i * iw0, 0, iw0]) };
+    /** @type {number[][]} */ const rows = [[]]; let used = 0;
+    this.bars.forEach((B, i) => { const m = B.atom ? TB_BAR_MIN : TB_BAR_CW; if (used + m > inner + 1e-6 && rows[rows.length - 1].length) { rows.push([]); used = 0; } rows[rows.length - 1].push(i); used += m; });
+    const cells = /** @type {number[][]} */ (Array(n));
+    rows.forEach((L, r) => {
+      const am = L.filter(i => this.bars[i].atom).length, cm = L.length - am, ex = Math.max(0, inner - am * TB_BAR_MIN - cm * TB_BAR_CW);
+      const aw = cm ? TB_BAR_MIN : Math.min(44, TB_BAR_MIN + ex / Math.max(1, am)), cw = TB_BAR_CW + (cm ? Math.min(30, ex / cm) : 0); let x = 0;
+      for (const i of L) { const ww = this.bars[i].atom ? aw : cw; cells[i] = [x, r, ww]; x += ww; }
+    });
+    return { rows: rows.length, cells };
+  },
   barGeo() {
     const g = this.geo(), w = g.w + 20;
-    return { x: g.x - 10, y: g.y - 28 - TB_BAR_H, w, h: TB_BAR_H, iw: (w - 12) / Math.max(6, this.bars.length) };
+    return { x: g.x - 10, y: g.y - 28 - g.barH, w, h: g.barH };
   },
-  /** место шкалы i в полосе: x, y, w, h (экран) @param {number} i */
-  barAt(i) { if (i < 0) return null; const B = this.barGeo(); return [B.x + 6 + i * B.iw, B.y, B.iw, B.h]; },
+  /** место шкалы i в полосе: x, y, w, h (экран); атомы — первыми @param {number} i */
+  barAt(i) {
+    if (i < 0 || i >= this.bars.length) return null; const B = this.barGeo(), c = this.barCells(B.w).cells[i];
+    return [B.x + 6 + c[0], B.y + c[1] * TB_BAR_H, c[2], TB_BAR_H];
+  },
+  /** номер шкалы под точкой экрана или -1 @param {number} x @param {number} y */
+  barIdx(x, y) { for (let i = 0; i < this.bars.length; i++) { const r = /** @type {number[]} */ (this.barAt(i)); if (x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]) return i; } return -1; },
   // каталог (урок 240): все молекулы COMP, несобранные — серым силуэтом с составом. Широкий экран — столбец правее стола;
   // узкий — значок «каталог N/25» в шапке стола, клик раскрывает список поверх стола
   // столбец налез бы на карточку задания (440 px посреди экрана) — значок, как на узком
@@ -638,7 +687,7 @@ const Table = {
     const small = this.catOpen ? { x: bx, y: by, w: bw, h: bh, cols: 3, rh: Math.min(22, (bh - 52) / Math.ceil(COMP.length / 3)), narrow: true, chip } : { x: 0, y: 0, w: 0, h: 0, cols: 3, rh: 0, narrow: true, chip };
     if (this.catTight()) return this.exRun ? null : small; // во время вызова плашка счёта в шапке стола — значок прячется
     const el = document.getElementById('uni'), r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-    const g = this.geo(), y = 64, bot = Math.min((r && r.height ? r.top : G.H - 110), g.x + g.w > G.W - 246 ? g.y - 34 - TB_BAR_H : 1e9) - 12, rh = Math.min(17, (bot - y - 44) / Math.ceil(COMP.length / 2));
+    const g = this.geo(), y = 64, bot = Math.min((r && r.height ? r.top : G.H - 110), g.x + g.w > G.W - 246 ? g.y - 34 - g.barH : 1e9) - 12, rh = Math.min(17, (bot - y - 44) / Math.ceil(COMP.length / 2));
     return rh < 12 ? small : { x: G.W - 246, y, w: 230, h: 44 + rh * Math.ceil(COMP.length / 2), cols: 2, rh, narrow: false, chip };
   },
   /** клетка каталога под точкой: индекс в COMP, -1 — мимо @param {number} x @param {number} y */
@@ -689,7 +738,7 @@ const Table = {
       return { k: 'bench' };
     }
     const BG = this.barsOn() ? this.barGeo() : null;
-    if (BG && x > BG.x && x < BG.x + BG.w && y > BG.y && y < BG.y + BG.h) { const b = Math.floor((x - BG.x - 6) / BG.iw); return b >= 0 && b < this.bars.length ? { k: 'bar', b } : { k: 'table' }; }
+    if (BG && x > BG.x && x < BG.x + BG.w && y > BG.y && y < BG.y + BG.h) { const b = this.barIdx(x, y); return b >= 0 ? { k: 'bar', b } : { k: 'table' }; }
     let best = null, bd = 1e9;
     for (const o of this.cloud) { if (o.dead) continue; const [sx, sy] = W2S(o.x, o.y), r = (this.cloudR(o) * cam.z) + 12, d = Math.hypot(sx - x, sy - y); if (d < r && d < bd) { bd = d; best = o; } }
     return best ? { k: 'cloud', o: best } : { k: 'void' };
@@ -735,6 +784,7 @@ const Table = {
     else if (h.k === 'arrow') this.ribScroll(h.d);
     else if (h.k === 'cloud') this.mine(h.o, x, y);
     else if (h.k === 'cat') { this.catOpen = !this.catOpen; Sfx.play('pop'); }
+    else if (h.k === 'bar') this.barTip = { b: h.b, t: G.T };
   },
   /** отпустил перетаскиваемое @param {number} x @param {number} y */
   dropAt(x, y) {
@@ -844,7 +894,7 @@ const Table = {
     return [
       { t: 'глицин из атома твоей звезды', ok: () => this.st.crownStar > 0, can: () => this.starN > 0 },
       { t: 'шестнадцать открытий', ok: () => this.found.length >= 16 },
-      { t: `шкал соединений: ${TB_SPREADS}`, ok: () => this.bars.filter(B => !B.atom).length >= TB_SPREADS },
+      { t: `шкал соединений сразу: ${TB_STAR_SP}`, ok: () => this.bars.filter(B => !B.atom).length >= TB_STAR_SP },
       { t: 'этанол и эфир', ok: () => this.found.includes('C₂H₅OH') && this.found.includes('CH₃OCH₃') },
       { t: `сырья для «Органики» ${TB_STAR_RAW}`, ok: () => this.rawSum() >= TB_STAR_RAW },
       { t: 'кольцо из шести C', ok: () => this.found.includes('C₆H₆') || this.found.includes('C₆H₁₂'), can: () => !this.locked.has('C') },
@@ -867,7 +917,7 @@ const Table = {
     if (this.locked.size && Spot.had('Свободная связь')) this.spot(this.wo(bx + bw / 2, by - 12, 60), 'Не принёс', `${[...this.locked].join(', ')}: этого ты не принёс.\nВ облаке он редок. В мир его не пустить.`);
     // шкалы — после первой добычи из облака (урок 253); в главе 2 — после стоп-кадра «Распространение»: он первый (урок 256)
     if (Spot.had('Свободная связь') && (this.st.mined > 0 || Spot.had('Облако')) && (this.chap < 2 || Spot.had('Распространение'))) {
-      const BG = this.barGeo(); this.spot(this.wo(BG.x + BG.w / 2, BG.y + BG.h / 2, Math.min(BG.w / 2, 90)), 'Интенсивность', 'шкала: как часто облако рождает атом.\nЗабрал атом из облака: шкала чуть падает.\nПотом она медленно растёт.');
+      const BG = this.barGeo(); this.spot(this.wo(BG.x + BG.w / 2, BG.y + BG.h / 2, Math.min(BG.w / 2, 90)), 'Интенсивность', 'шкала: как часто облако рождает атом.\nЗабрал атом: шкала падает.\nАтомы в мире кончаются.');
     }
     if (this.barsOn() && !Spot.on && !this.st.spread && this.slots.some(s => !!s && s.n >= TB_THREE && !this.spreadNo(s.p)))
       tipMsg('tb:three', 'Отпусти в облаке три одинаковых куска. В лавке появится покупка «в мир»');
@@ -1105,14 +1155,15 @@ const Table = {
     ctx.fillStyle = rgb([10, 16, 30], .72 * a); ctx.beginPath(); ctx.roundRect(BG.x, BG.y, BG.w, BG.h, 10); ctx.fill();
     ctx.strokeStyle = rgb([205, 180, 255], .22 * a); ctx.lineWidth = 1; ctx.stroke();
     this.bars.forEach((B, i) => {
-      const [x, y, w] = /** @type {number[]} */ (this.barAt(i)), fs = clamp(w / 5.5, 9, 12), c0 = B.atom ? CHEM[B.id].c : [205, 180, 255];
+      const [x, y, w] = /** @type {number[]} */ (this.barAt(i)), fs = clamp(w / 4.5, 9, 12), c0 = B.atom ? CHEM[B.id].c : [205, 180, 255];
       const c = /** @type {RGB} */ (c0.map(v => Math.round(v + (255 - v) * .35))), fl = clamp(1 - (G.T - B.hit) / .8, 0, 1), bx = x + 3, bw = w - 8, by = y + 18, bh = 5;
-      labelL(B.f, bx, y + 9, fs, c, (B.base < 1 ? .6 : .95) * a, 800);
+      labelL(fitText(B.f, fs, 800, w - 4), bx, y + 9, fs, c, (B.base < 1 ? .6 : .95) * a, 800);
       ctx.fillStyle = rgb([255, 255, 255], .1 * a); ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = rgb(fl > 0 ? [255, 170, 140] : c, (.75 + .25 * fl) * a); ctx.fillRect(bx, by, bw * B.v, bh);
       if (B.base < 1) { ctx.fillStyle = rgb([255, 255, 255], .45 * a); ctx.fillRect(bx + bw * B.base - 1, by - 2, 2, bh + 4); }
     });
-    if (h && h.k === 'bar' && !this.drag) { const B = this.bars[h.b]; tag(`${B.f}: интенсивность ${Math.round(B.v * 100)} % · в облаке ${this.inCloud(B)}`, clamp(mouse.x, 150, G.W - 150), BG.y - 14, 13, [215, 200, 255], a, 700); }
+    const tb = h && h.k === 'bar' && !this.drag ? h.b : this.barTip && G.T - this.barTip.t < 2.5 ? this.barTip.b : -1; // касание шкалы — строка на 2,5 с
+    if (tb >= 0 && this.bars[tb]) { const B = this.bars[tb]; tag(`${B.f}: интенсивность ${Math.round(B.v * 100)} % · в облаке ${this.inCloud(B)}`, clamp(mouse.x, 150, G.W - 150), BG.y - 14, 13, [215, 200, 255], a, 700); }
   },
   // каталог: собранное зелёным, несобранное серым «C₂H₄ ?», непринесённое тускло с замком; наведённое — имя под списком
   /** @param {number} a */
