@@ -27,7 +27,7 @@ test('«Рецепт жизни» (урок 258): HCN и формамид — о
   assert.equal(cnt(g, `o.k === 'b'`), 42);
   assert.equal(cnt(g, `o.k === 's'`), Math.min(4 * K, 2 * K * 3), 'остов = сахар + фосфат: по меньшему (сахара 24, фосфата 36)');
   assert.equal(cnt(g, `o.k === 'nt'`), 0, 'нуклеотидов в начале нет: их собирают');
-  assert.equal(g.ev('G.stage.full'), Math.round(g.ev('O_FULL') * .75), 'одна единица воды — лужа на три четверти');
+  assert.equal(g.ev('G.stage.cap'), Math.round(g.ev('O_FULL') * .75), 'одна единица воды — лужа на три четверти');
   assert.match(g.ev('G.stage.startMsg'), /^из «Молекул»: основания из HCN 42 · сахар из H₂CO 24 · фосфат из HPO₃ 36 · остовов 24 · лужа из воды: 180 мест/);
 });
 
@@ -36,7 +36,7 @@ test('«Рецепт жизни»: много оснований без саха
   g.ev(soupOf({ HCN: 6, 'HPO₃': 3 }));
   g.ev('G.stage.endNow(); G.trans = 99');
   assert.equal(cnt(g, `o.k === 's'`), g.ev('O_LOW'), 'сахара нет — фосфат один остова не даёт');
-  assert.equal(g.ev('G.stage.full'), g.ev('O_FULL') * g.ev('O_WET0'));
+  assert.equal(g.ev('G.stage.cap'), g.ev('O_FULL') * g.ev('O_WET0'));
   assert.match(g.ev('G.stage.startMsg'), /сахара нет · фосфат из HPO₃ 54 · остовов 14: их принесёт берег/);
 });
 

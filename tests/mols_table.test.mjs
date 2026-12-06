@@ -106,12 +106,12 @@ test('«Рецепт жизни» (урок 258): HCN и формамид — о
   assert.match(step().h, /HCN → основания · H₂CO → сахар · HPO₃ → фосфат · H₂O → лужа/);
   for (const f of ['HCN', 'H₂O', 'CH₄']) sp(f);
   assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 4, s: 0, p: 2, w: 2 }), 'HCN — 4 основания, вода — 2, метан — ничего');
-  g.ev('Table.chap = 4; Table.update(1 / 60)');
+  g.ev('Table.chap = 4; Table.update(1 / 60, true)');
   assert.deepEqual(step().p, [2, 3], 'основания и фосфат есть, сахара нет');
   assert.equal(step().d, false);
-  sp('H₂CO'); g.ev('Table.update(1 / 60)');
+  sp('H₂CO'); g.ev('Table.update(1 / 60, true)');
   assert.equal(step().d, true, 'H₂CO в мире — сахар: все три части');
-  g.ev(`Table.dip('H₂CO', 99)`);
+  g.ev(`Table.dip(Table.barF('H₂CO').id, 99)`);
   assert.equal(step().d, true, 'засчитано хоть раз');
   // список «Органике» и строка итога
   assert.match(g.ev('Table.endText(true)'), /Основания 4 · сахар 0 · фосфат 2 · вода 2\./, 'H₂CO на дне — round(0,1 × 4) = 0');
@@ -206,7 +206,7 @@ test('конец без часов: все шаги — кнопка «Даль�
 test('кнопка «Дальше» (урок 259): появляется, когда в шкалах сырьё на все части нуклеотида; стоп-кадр; уйти можно раньше', () => {
   const g = table();
   const sp = f => g.ev(`Table.bars.push(Table.mkBar(tbComp('${f}'), TB_CT, 1, TB_POOL))`);
-  run(g, 30);
+  run(g, 400); // глава 1 началась: стоп-кадры учат с главы 1
   assert.equal(g.ev('Table.goRect()'), null, 'с титула: сырья на основания и сахар нет');
   assert.equal(g.ev('Table.next(); Table.advanced'), false, 'кнопки нет — и уйти нельзя');
   sp('HCN'); run(g, 2);

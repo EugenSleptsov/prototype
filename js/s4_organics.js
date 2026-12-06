@@ -127,7 +127,7 @@ const Orgs = {
     this.fromSoup = soup; this.phos = phos; this.recipe = { b: base * K, s: sug * K, p: phos * K * O_RING, w: wet };
     this.startN = soup === null ? O_START : Math.max(O_LOW, base * K);
     this.startS = soup === null ? O_START : Math.max(O_LOW, Math.min(sug * K, phos * K * O_RING));
-    this.full = soup === null ? O_FULL : Math.round(O_FULL * (O_WET0 + (1 - O_WET0) * Math.min(1, wet / O_WET_N)));
+    this.cap = soup === null ? O_FULL : Math.round(O_FULL * (O_WET0 + (1 - O_WET0) * Math.min(1, wet / O_WET_N)));
     this.gh = L ? Math.min(O_GH_MAX, L.filter((/** @type {any} */ x) => O_GREEN.includes(x.f)).length * O_GH_S) : 0; // парник: засуха дольше
     this.rich = Math.random() < .5 ? ['A', 'U'] : ['G', 'C']; this.poor = NT_L.filter(l => !this.rich.includes(l));
     const at = () => { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * O_POOL * .8; return [this.C.x + Math.cos(a) * d, this.C.y + Math.sin(a) * d]; };
@@ -141,7 +141,7 @@ const Orgs = {
     this.startMsg = soup === null ? `с нуля: в луже ${parts}`
       : !soup ? `сырья из «Молекул» нет: ${parts}, остальное принесёт берег`
         : `из «Молекул»: ${base ? `основания из HCN ${Lf.b}` : 'оснований нет'} · ${sug ? `сахар из H₂CO ${Lf.s}` : 'сахара нет'} · ${phos ? `фосфат из HPO₃ ${Lf.p}` : 'фосфата нет'} · ` +
-          `остовов ${this.startS}${sug && phos ? '' : ': их принесёт берег'} · лужа из воды: ${this.full} мест`;
+          `остовов ${this.startS}${sug && phos ? '' : ': их принесёт берег'} · лужа из воды: ${this.cap} мест`;
     if (this.gh) this.startMsg += ` · парник CO₂ и CH₄: засуха на ${this.gh} с дольше`;
     this.startMsg += ` · много ${this.rich.join(' и ')}, мало ${this.poor.join(' и ')}`;
     this.shown = false;
@@ -439,7 +439,7 @@ const Orgs = {
     if (this.res.has('sugar') && Uni.on(this, 'sugar') && (this.sugarT -= dt) <= 0) { this.sugarT = O_SUGAR; this.autoSugar(); }
     // приток с берега (в засуху — к нынешнему берегу, в полосу льда): мало того, из чего выйдут нуклеотиды (пары основание–остов), — чаще; по одной части, чего меньше
     const nb = this.n.filter(o => o.k === 'b').length, ns = this.n.filter(o => o.k === 's').length;
-    if (this.n.length < (this.full || O_FULL)) {
+    if (this.n.length < (this.cap || O_FULL)) {
       if ((this.dripT -= dt) <= 0) {
         this.dripT = (Math.min(nb, ns) < O_LOW ? O_DRIP : O_DRIP_ON) / (this.up === 'tide' ? S_TIDE : 1); const a = Math.random() * TAU, x = this.C.x + Math.cos(a) * R * .9, y = this.C.y + Math.sin(a) * R * .9;
         if (nb <= ns) this.addPart('b', this.letter(), x, y); else this.addPart('s', '', x, y);

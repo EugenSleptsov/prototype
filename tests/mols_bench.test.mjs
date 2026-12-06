@@ -172,7 +172,8 @@ test('глава 2 «В мир»: стоп-кадры не стеной — «О
   g.ev(`S.putN(tbComp('H₂O'), 3, 0); S.toCloud(fk('H₂O'), 300, 300)`); watch(240);
   assert.deepEqual(seen.slice(-1), ['Облако'], 'отпустил своё в облако — «Облако»');
   g.ev(`S.toCloud(fk('H₂O'), 320, 300); S.toCloud(fk('H₂O'), 340, 300)`); watch(240);
-  assert.deepEqual(seen.slice(-1), ['Распространение'], 'три одинаковых в облаке, покупка зажглась — «Распространение»');
+  // пятно на кнопке лавки (sel): в vm страницы нет, кадр ждёт её в очереди — в браузере он на кнопке «в мир»
+  assert.equal(g.ev('Spot.q.some(s => s.txt === "Распространение")'), true, 'три одинаковых в облаке, покупка зажглась — «Распространение»');
   assert.equal(g.ev('Spot.had("Интенсивность")'), false, 'из облака ещё не брал');
   g.ev(`(() => { const o = S.cloud.find(q => !q.dead && !q.own && q.p.el.length === 1); const [x, y] = W2S(o.x, o.y); S.mine(o, x, y); })()`); watch(240);
   assert.deepEqual(seen.slice(-1), ['Интенсивность'], 'забрал атом из облака — «Интенсивность»');
