@@ -154,7 +154,7 @@ test('стол держит TB_BENCH кусков; полный — карточ
   for (let k = 0; k < 4; k++) g.ev(`S.place(fk('C'), 100, 100)`);
   assert.equal(g.ev('S.bench.length'), g.ev('TB_BENCH'));
   assert.equal(g.ev(`S.place(fk('C'), 100, 100)`), -1, 'пятый не влез');
-  assert.ok(g.ev(`S.floats.some(f => f.txt === 'стол полон: готовое отнеси на ленту')`));
+  assert.ok(g.ev(`S.floats.some(f => f.txt === 'стол полон: кликни готовое, оно уйдёт на ленту')`));
   g.ev(`S.bench[0].p = tbMk(['C', 'O'], [[0, 1, 1]])`);
   const n0 = g.ev(`fk('O') < 0 ? 0 : S.slots[fk('O')].n`);
   g.ev(`S.benchCut(0, 0, 100, 100)`);
