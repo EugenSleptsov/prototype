@@ -1,6 +1,7 @@
 // Уровень 6 «Молекулы»: интенсивность (автор 06.12, урок 253; правда — design/6_molecules.md). У элемента шкала, шанс облака
-// родить атом за время пропорционален ей; забрал атом из облака — шкала падает. Три одинаковых соединения, отпущенных в облако,
-// открывают покупку в лавке: они уходят из облака, шкалы их элементов падают, у соединения — своя шкала, и облако рождает его само.
+// родить атом за время пропорционален ей; забрал атом из облака — шкала падает. Три одинаковых куска (молекула или обрывок), отпущенных
+// в облако, открывают покупку в лавке: они уходят из облака, шкалы их элементов падают, у соединения — своя шкала, облако рождает его
+// само и платит за каждое TB_SPAY ✦ (урок 256: законов на уровне нет).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
@@ -27,14 +28,14 @@ test('интенсивность: чего не принёс — низкая ш
   assert.equal(g.ev(`S.spreadNo(tbComp('HPO₃'))`), 'P ты не принёс: Вселенная его не делает');
 });
 
-test('интенсивность: забрал атом из облака — шкала падает; своё выброшенное и сваренное законом — нет; растёт обратно', () => {
+test('интенсивность: забрал атом из облака — шкала падает; своё выброшенное — нет; растёт обратно', () => {
   const g = table();
   g.ev(`S.cloud = []; S.grab(S.addCloud(tbMk(['C'], []), 0, 0), 1, 1)`);
   near(g.ev(`B('C').v`), 1 - g.ev('TB_IDROP'), 'тяжёлый: ровно TB_IDROP');
   g.ev(`S.grab(S.addCloud(tbMk(['H'], []), 0, 0), 1, 1)`);
   near(g.ev(`B('H').v`), 1 - g.ev('TB_IDROP * TB_HDRIP / TB_DRIP'), 'водород падает меньше: его рождается больше');
-  g.ev(`(() => { const o = S.addCloud(tbMk(['O'], []), 0, 0); o.own = true; S.grab(o, 1, 1); const q = S.addCloud(tbMk(['O'], []), 0, 0); q.law = 'x'; S.grab(q, 1, 1); })()`);
-  assert.equal(g.ev(`B('O').v`), 1, 'своё и сваренное законом шкалу не трогают');
+  g.ev(`(() => { const o = S.addCloud(tbMk(['O'], []), 0, 0); o.own = true; S.grab(o, 1, 1); })()`);
+  assert.equal(g.ev(`B('O').v`), 1, 'своё выброшенное шкалу не трогает');
   g.ev(`for (let k = 0; k < 30; k++) S.dip('N', 1)`);
   near(g.ev(`B('N').v`), g.ev('TB_IMIN'), 'ниже TB_IMIN не падает');
   g.ev(`S.cloud = []; for (let k = 0; k < 600; k++) { S.cloud = []; S.tickCloud(1 / 60); }`);
@@ -74,10 +75,13 @@ test('интенсивность: три одинаковых в облаке �
   const w = g.ev(`(() => { const b = B(tbComp('H₂O').k); return b && [b.f, b.v, b.T, b.cap].join(); })()`);
   assert.equal(w, ['H₂O', 1, g.ev('TB_CT'), g.ev('TB_POOL')].join());
   assert.equal(g.ev(`S.shopItems().length`), 0, 'второй раз не продаётся');
-  assert.equal(g.ev(`Spot.q.some(s => s.txt === 'Распространение') || Spot.txt === 'Распространение'`), true, 'стоп-кадр первой покупки');
-  // облако само рождает воду; забрал — шкала воды падает
+  assert.equal(g.ev(`Spot.q.some(s => s.txt === 'Распространение') || Spot.txt === 'Распространение'`), false, 'у покупки паузы нет: стоп-кадр — в начале главы 2 (урок 256)');
+  // облако само рождает воду и платит TB_SPAY ✦ за каждую; забрал — шкала воды падает
+  const kn0 = g.ev('S.kn');
   const born = g.ev(`(() => { for (let k = 0; k < 60 * 60; k++) S.tickCloud(1 / 60); return S.cloud.filter(o => !o.dead && o.sp).length; })()`);
   assert.ok(born >= 1 && born <= g.ev('TB_POOL'), `рождено водой: ${born}`);
+  assert.equal(g.ev('S.st.auto'), born);
+  assert.equal(g.ev('S.kn') - kn0, born * g.ev('TB_SPAY'), 'за каждое рождённое — TB_SPAY ✦');
   g.ev(`S.grab(S.cloud.find(o => !o.dead && o.sp), 1, 1)`);
   assert.ok(g.ev(`B(tbComp('H₂O').k).v`) < 1, 'собрал соединение из мира — его шкала упала');
   assert.equal(g.ev('S.st.spread'), 1);

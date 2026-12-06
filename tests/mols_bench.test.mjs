@@ -9,7 +9,7 @@ import { loadGame } from './harness.mjs';
 function table(seed = 3, known = true) {
   const g = loadGame({ seed });
   g.ev(`G.started = true; jumpTo(5); G.trans = 99; Cine.clear(); Spot.clear()`);
-  if (known) g.ev(`for (const t of ['Экспериментальный стол', 'Свободная связь', 'Обрывок', 'Не из каталога', 'Интенсивность', 'Кратная связь', 'Закон', 'Не принёс']) Known.add('spot:' + t)`);
+  if (known) g.ev(`for (const t of ['Экспериментальный стол', 'Свободная связь', 'Обрывок', 'Не из каталога', 'Интенсивность', 'Кратная связь', 'Распространение', 'Облако', 'Рождено', 'Не принёс']) Known.add('spot:' + t)`);
   g.ev(`(() => { const S = globalThis.S = Table;
     globalThis.fk = f => S.slots.findIndex(s => s && tbFormula(s.p) === f);
     globalThis.bf = () => S.bench.map(o => tbFormula(o.p)).join(' ');
@@ -135,6 +135,7 @@ test('лента: один ряд во всю ширину, сжимается �
   const a = g.ev(`(() => { const G0 = S.geo(); return { y: G0.y, w: G0.w, over: G0.over, n: S.ribList().length, cw: G0.cw, W: G.W }; })()`);
   assert.equal(a.over, false, 'шесть стопок влезают');
   assert.equal(a.w, a.W - 32, 'панели законов нет — лента во всю ширину');
+  assert.equal(g.ev('S.geo().bench[2]'), a.w, 'места «Закон» нет (урок 256): на 800 × 600 стол во всю ширину, как лента');
   assert.equal(g.ev(`S.ribList().every(s => S.cardAt(s)[1] === ${a.y})`), true, 'все карточки в одном ряду');
   g.ev(`for (const f of ['H₂O', 'CH₄', 'NH₃', 'CO₂', 'HCN', 'O₂', 'N₂', 'CH₃OH', 'H₂O₂', 'C₂H₆', 'H₂CO', 'C₂H₄', 'C₂H₂']) S.putN(tbComp(f), 1, 0); S.ribOff = 0`);
   const b = g.ev(`(() => { const G0 = S.geo(); return { over: G0.over, cols: G0.cols, cw: G0.cw, n: S.ribList().length }; })()`);
@@ -155,4 +156,18 @@ test('обучение: первым стоп-кадр «Эксперимент�
   for (let k = 0; k < 600 && seen.length < 2; k++) { const t = g.ev('Spot.on ? Spot.txt : ""'); if (t && seen[seen.length - 1] !== t) seen.push(t); g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } tick(1 / 60)'); }
   assert.deepEqual(seen, ['Экспериментальный стол', 'Свободная связь']);
   assert.match(g.ev('TB_CH[1].line'), /на ленте[\s\S]*на столе/);
+});
+
+test('глава 2 «В мир» (урок 256): первым стоп-кадр «Распространение», «Интенсивность» — после него', () => {
+  const g = table(3, false);
+  g.ev(`for (const t of ['Экспериментальный стол', 'Свободная связь', 'Обрывок']) Known.add('spot:' + t);
+    Object.assign(S.st, { bonds: 2, frag: 1, mined: 1 }); S.found.push('H₂O', 'CH₃OH')`); // глава 1 сделана, из облака уже брал
+  const seen = [];
+  for (let k = 0; k < 900 && seen.length < 2; k++) {
+    const t = g.ev('Spot.on && S.chap >= 2 ? Spot.txt : ""'); if (t && seen[seen.length - 1] !== t) seen.push(t);
+    g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } tick(1 / 60)');
+  }
+  assert.equal(g.ev('S.chap'), 2);
+  assert.equal(seen[0], 'Распространение');
+  assert.equal(g.ev('S.barsOn()'), true, 'с главы 2 шкалы на экране');
 });
