@@ -774,7 +774,7 @@ const Exam = {
     S.exRun = null;
     const pay = sp.pay ? sp.pay(R) : 0; if (pay > 0) S.kn = (S.kn || 0) + pay;
     (S.exRes ||= {})[sp.k] = R.s;
-    const r = this.record(sp.lb, R.s, !!S.cheated);
+    const r = this.record(sp.lb, R.s, !!S.cheated, !!sp.low);
     Sfx.play(r.rec ? 'star' : 'goal'); Tel.ev('fin', { k: sp.k, st: 'end', s: R.s, n: R.n, best: R.best, rec: r.rec });
     const show = () => this.done(S, sp.n, sp.sum(R, pay), r.line);
     if (sp.hold) S.exShow = show; else show();

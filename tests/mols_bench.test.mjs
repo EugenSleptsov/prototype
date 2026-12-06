@@ -158,10 +158,10 @@ test('обучение: первым стоп-кадр «Эксперимент�
   assert.match(g.ev('TB_CH[1].line'), /на ленте[\s\S]*на столе/);
 });
 
-test('глава 2 «В мир»: стоп-кадры не стеной — «Облако», «Распространение», «Интенсивность» каждый в свой момент (урок 260)', () => {
+test('глава 2 «Мир»: стоп-кадры не стеной — «Облако», «Распространение», «Интенсивность» каждый в свой момент (уроки 260, 263)', () => {
   const g = table(3, false);
   g.ev(`for (const t of ['Экспериментальный стол', 'Свободная связь', 'Обрывок']) Known.add('spot:' + t);
-    Object.assign(S.st, { bonds: 2, frag: 1 }); S.found.push('H₂O', 'CH₃OH')`); // глава 1 сделана, из облака не брал
+    Object.assign(S.st, { bonds: 2, frag: 1, multi: 1 }); S.found.push('H₂O', 'CH₄')`); // глава 1 сделана (три цели из пяти), из облака не брал
   const seen = [], watch = n => { for (let k = 0; k < n; k++) {
     const t = g.ev('Spot.on ? Spot.txt : ""'); if (t && seen[seen.length - 1] !== t) seen.push(t);
     g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } mouse.has = false; tick(1 / 60)'); } };

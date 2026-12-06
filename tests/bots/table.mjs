@@ -6,15 +6,17 @@
 // рисует игра (cardPts, benchPts, ribArrow, geo, W2S).
 // Лента и экспериментальный стол (урок 255): обе карточки видны — сцепляет на ленте; иначе кладёт одну на стол и цепляет вторую к
 // ней там; готовое со стола уносит на ленту. Нужной карточки не видно — листает ленту стрелкой, как игрок.
-// Что строить — по шагу задания; как — рецептами из атомов (·OH = H + O, H₂O = H + ·OH …). Нужный кусок бот берёт так: стопка на
+// Главы — пулы целей (урок 263): «Руки» — вода, метан, кратная связь (O₂), собранные последним жестом (build: даже если такое
+// лежит), три разных подряд выходят сами; «Мир» — в мир CH₄, N₂, H₂O… (молния бьёт сама); «Рецепт» — в мир то, чего не хватает
+// мискам: HCN, H₂CO, HPO₃, H₂O. Как — рецептами из атомов (·OH = H + O, H₂O = H + ·OH …). Нужный кусок бот берёт так: стопка на
 // ленте → рождённое шкалой соединения в облаке (тот же ключ строения) → свободный атом облака → собрать по рецепту (сперва части).
-// Атома нигде нет — ждёт (учёт wait). Законов нет (урок 256): распространение — H₂O, ·OH, CH₃OH, CH₄, NH₃ по очереди: три одинаковых
-// в облако, кнопка лавки; рождённое забирает, когда шаг ждёт. Шаг «Сырьё» (урок 258) — в мир HCN, H₂CO, HPO₃: чего не хватает. Шаг новой главы — только после её ленты. Каталог — CH₄, NH₃, H₂O₂… пока не 12 открытий. Вызов
-// «Мастерская» — собирает разное заново (build: последний жест, даже если такое лежит), сперва CO₂, HCN, H₂O₂.
-// Конец — кнопка «Дальше: Органика» над экспериментальным столом (урок 259): клик мышью, когда все шаги сделаны.
+// Атома нигде нет — ждёт (учёт wait). Распространение: три одинаковых в облако, кнопка лавки. Цели новой главы — только после её ленты.
+// Вызовы — кнопка над столом, как встала (каждый по разу; экран «Вызов» __frame закрывает «Принять вызов»): «Мастерская» — разное
+// заново, сперва CO₂, HCN, H₂O₂; «Кислород» — забирает O₂ из облака; «Венец» — глицин из облака или руками.
+// Конец — кнопка «Дальше: Органика» над экспериментальным столом (урок 259): клик мышью, когда главы закрыты и вызовы сыграны.
 // Правила игры ради бота не менять; состояние уровня бот не подкручивает.
 //
-// Возврат: { ok, why, secs, chapters: [{ ch, secs }], acts: { drag, bond, cloud, throw, buy }, waitS, spreads, soup, found, kn }.
+// Возврат: { ok, why, shop, ox, crown, secs, chapters: [{ ch, secs }], acts: { drag, bond, cloud, throw, buy }, waitS, spreads, soup, found, kn }.
 // Бот жмёт мгновенно, поэтому его секунды игры для новичка не мера: оценка по жестам — перетаскивание с поиском и мыслью DRAG_S,
 // клик CLICK_S (допущение, не мера), плюс ожидание атомов, как у бота.
 export const DRAG_S = 3, CLICK_S = 1.5;
@@ -25,6 +27,8 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const S = G.stage, L0 = __lv(), f0 = L0.f, dt = 1 / 60;
   const acts = { drag: 0, bond: 0, cloud: 0, throw: 0, buy: 0 }, chF = {};
   let gest = [], F = 0, waitF = 0, stepAt = 0, lastStep = '';
+  /** @type {Record<string, number>} */ const tried = {}; // сколько раз бот принимал вызов: каждый — раз, неудачный «Венец» — до трёх, как игрок снова
+  const more = (/** @type {string} */ k) => !tried[k] || (k === 'crown' && !S.exRes.crown && tried[k] < 3);
   // ---- рецепты: имя → кусок (ключ строения) и как его собрать ----
   const A = e => tbMk([e], []);
   const fi = (p, e) => p.el.findIndex((x, i) => x === e && tbFree(p, i) > 0);
@@ -47,8 +51,10 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   jn('CN', 'C', 'C', 'N', 'N'); up('CdN', 'CN', 'C', 'N'); up('CtN', 'CdN', 'C', 'N'); jn('HCN', 'H', 'H', 'CtN', 'C'); // H–C≡N
   jn('CH4', 'H', 'H', 'CH3', 'C'); jn('NH3', 'H', 'H', 'NH2', 'N'); jn('H2O2', 'OH', 'O', 'OH', 'O'); jn('H2CO', 'H', 'H', 'CHO', 'C'); jn('C2H6', 'CH3', 'C', 'CH3', 'C');
   const fOf = nm => { const c = tbIdent(R[nm].p); return c ? c.f : ''; };
-  // каталог: что собрать ради открытий; вызов «Мастерская»: разное, сперва тяжёлое и короткое
-  const CAT = ['CH4', 'NH3', 'H2O2', 'H2CO', 'C2H6', 'CO2', 'HCN'], SHOP = ['CO2', 'HCN', 'H2O2', 'O2', 'N2', 'MeOH', 'C2H6', 'H2CO', 'FA', 'W', 'CH4', 'NH3', 'GLY'];
+  // вызов «Мастерская»: разное, сперва тяжёлое и короткое
+  const SHOP = ['CO2', 'HCN', 'H2O2', 'O2', 'N2', 'MeOH', 'C2H6', 'H2CO', 'FA', 'W', 'CH4', 'NH3', 'GLY'];
+  // вызов «Венец»: куски рецепта глицина (остальное со стола бот уносит на ленту)
+  const GLY_P = new Set(['GLY', 'CH2N', 'COOH', 'NH2', 'NH', 'CH2', 'CH', 'OH', 'CdO', 'CO', 'H', 'C', 'N', 'O'].map(n => R[n].p.k));
   // ---- что где ----
   const slot = nm => S.slots.findIndex(s => s && s.p.k === R[nm].p.k);
   const cnt = nm => { const s = slot(nm); return s < 0 ? 0 : S.slots[s].n; };
@@ -100,7 +106,10 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
         const s = slot(a); if (!seen(s)) return scroll(s); return drag(ptAt(s, x), bpt(ob, y)); }
       const g = get(a, 2); if (g) return g; const s = slot(a); if (!seen(s)) return scroll(s); return drag(ptAt(s, x), ptAt(s, y), true); }
     const ba = onB(a), bb = onB(b);
-    if (ba >= 0 && bb >= 0 && ba !== bb) return drag(bpt(bb, y), bpt(ba, x)); // оба на столе
+    if (ba >= 0 && bb >= 0 && ba !== bb) { // оба на столе; атом-цель закрыт соседом (куски налезли) — сперва отодвинуть соседа, как игрок
+      const ta = bpt(ba, x), hit = S.hitAt(ta[0], ta[1]);
+      if (hit.k === 'bat' && hit.b === ba) return drag(bpt(bb, y), ta);
+      const bp = benchPt(); return bp ? drag(ta, bp) : store(hit.k === 'bat' ? hit.b : bb); }
     if (ba >= 0 || bb >= 0) { // один на столе — второй с ленты к нему
       const [on, onE, nm2, e2] = ba >= 0 ? [ba, x, b, y] : [bb, y, a, x];
       if (!cnt(nm2)) { const g = get(nm2); if (g) return g; }
@@ -125,33 +134,34 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     for (const nm of list) { if (S.bar(R[nm].p.k) || S.spreadNo(R[nm].p)) continue; if (own(nm) >= TB_THREE) return 'wait'; return cnt(nm) ? toCloud(nm) : build(nm); }
     return 'wait';
   };
-  // ---- план по шагу задания ----
+  // ---- вызовы (урок 263): идёт — играть его; кнопка встала — нажать (каждый по разу) ----
+  const exPlay = () => {
+    const R = S.exRun; if (!R) return null;
+    if (R.k === 'shop') { for (const nm of SHOP) { if (S.exMade.has(fOf(nm))) continue; const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
+    if (R.k === 'ox') { const B = S.barF('O₂'), o = B && S.cloud.find(q => !q.dead && q.sp === B.id && vis(q)); return o ? take(o) : 'wait'; }
+    const o = S.cloud.find(q => !q.dead && q.sp === 'gly' && vis(q)); if (o) return take(o); // «Венец»: глицин облака или руками
+    const junk = S.bench.findIndex(q => !GLY_P.has(q.p.k)); if (junk >= 0) return store(junk); // чужое со стола — на ленту: в тесноте бот промахивается
+    return build('GLY');
+  };
+  const exBtn = () => { if (S.exArm || S.exGo) return null; const E = S.exRects().find(e => more(e.k)); if (!E) return null; tried[E.k] = (tried[E.k] || 0) + 1; acts.cloud++; return click([E.r[0] + E.r[2] / 2, E.r[1] + E.r[3] / 2]); };
+  // ---- план по главе: пул целей, миски ----
   const plan = () => {
-    if (S.doneAt !== null) return null;
+    const ep = exPlay(); if (ep) return ep;
+    const eb = exBtn(); if (eb) return eb;
+    if (S.doneAt !== null || S.exArm || S.exGo) return S.doneAt !== null ? null : 'wait';
     const c = S.steps().find(s => !s.d); if (!c) return null;
     if (c.ch > S.chap) return 'wait'; // новое — после ленты своей главы (и первой тоже), как игрок
-    const t = c.t;
-    if (t === 'Сцепить два атома' || t === 'Собрать воду') return get('W');
-    if (t === 'Сцепить два обрывка') return get('MeOH');
-    if (t === 'Три одинаковых в облако' || t === 'Первая покупка' || t === 'Два в мире') return spread();
-    if (t === 'Забрать рождённое') { const o = anySp(); return o ? take(o) : 'wait'; }
-    if (t === 'Двойная связь') return get('O2');
-    if (t === 'Тройная связь') return get('N2');
-    if (t === 'Собрать углекислый газ') return get('CO2');
-    if (t === 'Собрать циановодород') return get('HCN');
-    if (t === 'Собрать формамид') return get('FA');
-    if (/^Каталог/.test(t)) { for (const nm of CAT) { if (S.found.includes(fOf(nm))) continue; const g = get(nm); if (g && g !== 'wait') return g; } return 'wait'; }
-    if (/^Мастерская/.test(t)) { if (!S.exRun) return 'wait'; for (const nm of SHOP) { if (S.exMade.has(fOf(nm))) continue; const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
-    if (t === 'Собрать глицин') return get('GLY');
-    if (/^Сырьё/.test(t)) { // «Рецепт жизни» (урок 258): в мир то, чего не хватает: основания — HCN, сахар — H₂CO, фосфат — HPO₃
-      const need = S.lifeNeed().filter(k => !S.st.life[k]), L = need.flatMap(k => ({ b: ['HCN'], s: ['H2CO'], p: ['HPO3'] })[k] || []);
+    if (c.k === 'tb.pool1') { for (const [k, nm] of [['water', 'W'], ['ch4', 'CH4'], ['multi', 'O2'], ['three', 'H2O2']]) if (!S.gl[k]) { const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
+    if (c.k === 'tb.pool2') return spread(['CH4', 'N2', 'W', 'MeOH', 'NH3']);
+    if (c.k === 'tb.bowls') { // миски: в мир то, чего не хватает: основания — HCN, сахар — H₂CO, фосфат — HPO₃, вода — H₂O
+      const need = ['b', 's', 'p', 'w'].filter(k => !S.st.life[k] && !(k === 'p' && S.locked.has('P'))), L = need.flatMap(k => ({ b: ['HCN'], s: ['H2CO'], p: ['HPO3'], w: ['W'] })[k]);
       return spread(L.length ? L : undefined); }
     return 'wait';
   };
   while (F < maxSec * 60) {
     if (G.stage !== S) break;
     const busy = Cine.stop || Spot.on || Lore.run || !G.started || G.trans < 1;
-    if (!busy && !gest.length && S.doneAt !== null && !S.advanced) { const r = S.goRect(); if (r) { const x = r[0] + r[2] / 2, y = r[1] + r[3] / 2; acts.buy++; gest = [{ x, y, down: true, clicked: true }, { x, y, down: false }]; } } // кнопка «Дальше» над столом — клик
+    if (!busy && !gest.length && S.doneAt !== null && !S.advanced && !S.exRun && !S.exArm && !S.exGo && S.exRects().every(e => !more(e.k))) { const r = S.goRect(); if (r) { const x = r[0] + r[2] / 2, y = r[1] + r[3] / 2; acts.buy++; gest = [{ x, y, down: true, clicked: true }, { x, y, down: false }]; } } // кнопка «Дальше» над столом — клик
     if (!busy && !gest.length) {
       const c = S.steps().find(s => !s.d), t = c ? c.t : 'end';
       if (t !== lastStep) { lastStep = t; stepAt = F; }
@@ -165,7 +175,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     chF[S.chap] = (chF[S.chap] || 0) + 1;
   }
   const ok = G.stage !== S && G.stage && G.stage.key === 'organics';
-  return { ok, why: ok ? '' : 'время вышло', shop: S.exRes.shop, secs: Math.round((L0.f - f0) / 60), chapters: Object.keys(chF).map(ch => ({ ch: +ch, secs: Math.round(chF[ch] / 60) })),
+  return { ok, why: ok ? '' : 'время вышло', shop: S.exRes.shop, ox: S.exRes.ox, crown: S.exRes.crown, secs: Math.round((L0.f - f0) / 60), chapters: Object.keys(chF).map(ch => ({ ch: +ch, secs: Math.round(chF[ch] / 60) })),
     acts, waitS: Math.round(waitF / 60), spreads: sps(), soup: S.soupList.map(x => x.f).join(' '), found: S.found.join(' '), kn: S.bal(), clock: Math.round(S.doneAt ?? S.clock) };
 };
 `;

@@ -241,7 +241,7 @@ addEventListener('pointerdown', e => {
   Sfx.unlock(); G.inT = G.T; // звук включается первым жестом игрока (так требует браузер); inT — игрок здесь (законы платят)
   if (Lore.run) { e.stopPropagation(); Lore.hit(e.target); return; } // лор: клик — быстрее, ✕ — закрыть серию (урок 205)
   // кадр-пауза и стоп-кадр закрываются только кнопкой ✕ (автор 01.12): нажатие мимо в игру не идёт и паузу не снимает
-  if (Cine.stop) { e.stopPropagation(); const t = /** @type {any} */ (e.target); if (t && t.closest && t.closest('#cine .cx')) Cine.skip(); if (e.pointerType !== 'mouse') touchMode(); return; }
+  if (Cine.stop) { e.stopPropagation(); const t = /** @type {any} */ (e.target); if (t && t.closest && t.closest('#cine .cx')) Cine.skip(!!t.closest('#cine .cx.go')); if (e.pointerType !== 'mouse') touchMode(); return; }
   if (Spot.on) { e.stopPropagation(); if (Spot.hitX(e.clientX, e.clientY)) Spot.skip(); return; }
   // открытый список законов (телефон): касание мимо — свернуть; касание поля только сворачивает и в игру не идёт
   { const u = byId('uni'); if (u.classList.contains('open') && !(e.target instanceof Node && u.contains(e.target))) { u.classList.remove('open'); if (e.target === cv) { e.stopPropagation(); return; } } }

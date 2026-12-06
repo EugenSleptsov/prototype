@@ -350,7 +350,7 @@ interface ExamHud { left: number | null; /** часы с нуля вместо �
  *  (start, tick, over); hold — экран итога уровень покажет сам (exShow) */
 interface ExamSpec { k: string; n: string; lb: string; T: number | null; left?: (R: ExamRun) => number | null;
   start?: (R: ExamRun) => void; tick?: (dt: number, R: ExamRun) => void; over?: (R: ExamRun) => boolean;
-  hud: (R: ExamRun) => string[]; sum: (R: ExamRun, pay: number) => string; pay?: (R: ExamRun) => number; hold?: boolean }
+  hud: (R: ExamRun) => string[]; sum: (R: ExamRun, pay: number) => string; pay?: (R: ExamRun) => number; hold?: boolean; /** рекорд — меньше лучше (время, урок 263) */ low?: boolean }
 /** Уровень с проверками глав: какая глава — проверка, текущая глава и состояние потока (core.js Exam) */
 interface ExamStage { chap: number; exCh: number; exT: number; exPreAt?: number; exRun?: ExamRun | null; exRes?: Record<string, number>;
   exShow?: (() => void) | null; examCh(ch: number): boolean; kn?: number; cheated?: boolean }

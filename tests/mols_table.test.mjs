@@ -97,39 +97,38 @@ test('котла нет: сырьё «Органики» — шкалы на к�
   assert.equal(g.ev('Table.rawSum()'), 4 * 2 + 0 + 5 * 2, 'глицин — по два за тяжёлый атом; C на дне — round(0,1 × 2) = 0');
 });
 
-test('«Рецепт жизни» (урок 258): HCN и формамид — основания, H₂CO — сахар, HPO₃ и фосфор — фосфат, вода — лужа; шаг «Сырьё» — все части', () => {
+test('«Рецепт жизни» (уроки 258, 263): HCN и формамид — основания, H₂CO — сахар, HPO₃ и фосфор — фосфат, вода — лужа; миски — любые 3 из 4', () => {
   const g = table();
   const sp = f => g.ev(`Table.bars.push(Table.mkBar(tbComp('${f}'), TB_CT, 1, TB_POOL))`);
   assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 0, s: 0, p: 2, w: 0 }), 'с титула: только фосфор, P по полной — 2 фосфата');
-  const step = () => JSON.parse(g.ev(`JSON.stringify(Table.steps0().find(s => s.k === 'Сырьё'))`));
-  assert.equal(step().t, 'Сырьё жизни: основания, сахар, фосфат');
-  assert.match(step().h, /HCN → основания · H₂CO → сахар · HPO₃ → фосфат · H₂O → лужа/);
-  for (const f of ['HCN', 'H₂O', 'CH₄']) sp(f);
-  assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 4, s: 0, p: 2, w: 2 }), 'HCN — 4 основания, вода — 2, метан — ничего');
-  g.ev('Table.chap = 4; Table.update(1 / 60, true)');
-  assert.deepEqual(step().p, [2, 3], 'основания и фосфат есть, сахара нет');
+  const step = () => JSON.parse(g.ev(`JSON.stringify(Table.steps0().find(s => s.k === 'tb.bowls'))`));
+  assert.equal(step().t, 'Миски жизни: любые 3 из 4');
+  assert.deepEqual(step().items.map(x => x[0]), ['основания 0/2', 'сахар 0/2', 'фосфат 2/2', 'вода 0/2'], 'ещё ничего не засчитано');
+  assert.equal(step().h, 'пусти HCN в мир: он кормит основания', 'строка «как» — один путь к первой пустой миске');
+  sp('HCN'); sp('CH₄');
+  assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 4, s: 0, p: 2, w: 0 }), 'HCN — 4 основания, метан — ничего');
+  g.ev('Table.chap = 3; Table.update(1 / 60, true)');
+  assert.deepEqual(step().p, [2, 3], 'основания и фосфат есть');
   assert.equal(step().d, false);
-  sp('H₂CO'); g.ev('Table.update(1 / 60, true)');
-  assert.equal(step().d, true, 'H₂CO в мире — сахар: все три части');
-  g.ev(`Table.dip(Table.barF('H₂CO').id, 99)`);
+  sp('H₂O'); g.ev('Table.update(1 / 60, true)');
+  assert.equal(step().d, true, 'вода в мире — третья миска: глава закрыта, сахар не обязателен');
+  assert.equal(g.ev('Table.st.life.s'), undefined);
+  g.ev(`Table.dip(Table.barF('HCN').id, 99)`);
   assert.equal(step().d, true, 'засчитано хоть раз');
   // список «Органике» и строка итога
-  assert.match(g.ev('Table.endText(true)'), /Основания 4 · сахар 0 · фосфат 2 · вода 2\./, 'H₂CO на дне — round(0,1 × 4) = 0');
-  // фосфор не принёс — фосфата шаг не просит, строка говорит про берег
+  assert.match(g.ev('Table.endText(true)'), /Основания 0 · сахар 0 · фосфат 2 · вода 2\./, 'HCN на дне — round(0,1 × 2) = 0');
+  // фосфор не принёс — миска фосфата полна сама: фосфат принесёт берег
   g.ev(`Table.locked = new Set(['P']); Table.st.life = {}`);
-  assert.equal(step().t, 'Сырьё жизни: основания, сахар');
-  assert.match(step().h, /фосфат принесёт берег/);
+  assert.deepEqual(step().items[2], ['фосфат: принесёт берег', true]);
+  assert.equal(g.ev(`Table.bowlBy('p')`), 'принесёт берег');
   assert.match(g.ev(`(() => { Table.barTip = { b: Table.bars.findIndex(b => b.f === 'HCN'), t: G.T }; return Table.lifeOf(Table.bars[Table.barTip.b]); })()`), /^b$/);
 });
 
-test('законов нет (урок 256): ни «Закона», ни шагов о нём; глава 2 «В мир» — распространение; ★ «шкал соединений»', () => {
+test('законов нет (урок 256): ни «Закона», ни шагов о нём; глава 2 «Мир» — распространение и что мир делает сам; ★ «шкал соединений»', () => {
   const g = table();
   assert.equal(g.ev('[typeof Table.teachLaw, typeof Table.mCost, typeof Table.tickLaws, typeof Table.geo().law].join()'), 'undefined,undefined,undefined,undefined');
-  assert.equal(g.ev('TB_CH[2].n'), 'В мир');
-  const of = ch => JSON.parse(g.ev(`JSON.stringify(Table.steps0().filter(s => s.ch === ${ch}).map(s => s.t))`));
-  assert.deepEqual(of(2), ['Три одинаковых в облако', 'Первая покупка', 'Забрать рождённое', 'Два в мире']);
-  assert.equal(of(3).some(t => /в мир/i.test(t)), false, 'шаг «соединение в мир» ушёл из главы 3');
-  assert.equal(of(4).some(t => /в мире/.test(t)), false, 'глава 4 не повторяет главу 2');
+  assert.equal(g.ev('TB_CH[2].n'), 'Мир');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.goals(2).map(x => x.t))')), ['первое в мире', 'облако родило', 'ударила молния', 'из рождённого крупнее', 'две шкалы соединений']);
   assert.equal(g.ev('Table.starPool().some(s => s.t === "шкал соединений сразу: " + TB_STAR_SP)'), true);
   assert.equal(g.ev('Table.shopItems().length'), 0, 'в лавке пусто, пока нет трёх одинаковых в облаке');
 });
@@ -189,7 +188,7 @@ test('перенос из «Атомов»: твои атомы ×3 стопка
 test('конец без часов: все шаги — кнопка «Дальше» над столом, уровень ждёт; сырьё из шкал уходит в «Органику»', () => {
   const g = table();
   run(g, 120);
-  g.ev('Table.cheat(); Table.chap = 4; Table.cheat()');
+  g.ev('Table.cheat(); Table.chap = 3; Table.cheat()');
   run(g, 240);
   assert.notEqual(g.ev('Table.doneAt'), null);
   assert.equal(g.ev('G.stage === Table'), true, 'сам не уходит');
@@ -260,14 +259,14 @@ test('«Мир реагирует» (урок 261): молния N₂ + CH₄ �
   assert.match(g.ev(`Table.roles(Table.barF('HCN')).join()`), /NH₃ \+ H₂CO \+ HCN → глицин/);
 });
 
-test('«Мир реагирует» (урок 261): лавка честно предупреждает про O₂; сырьё жизни засчитывается и до главы 4', () => {
+test('«Мир реагирует» (урок 261): лавка честно предупреждает про O₂; миски засчитываются и до главы «Рецепт»', () => {
   const g = table();
   g.ev(`Known.add('spot:Интенсивность'); Table.chap = 2; Table.kn = 100; Table.putN(tbComp('O₂'), 3, 0)`);
   g.ev(`for (let k = 0; k < 3; k++) Table.toCloud(fk('O₂'), 300 + k * 20, 300)`);
   assert.equal(g.ev(`Table.shopItems()[0].about`), 'кислород сжигает органику');
   const h = loadGame({ seed: 3 }); h.ev(`G.started = true; jumpTo(5); G.trans = 99; Cine.clear(); Spot.clear()`);
   h.ev(`Table.bars.push(Table.mkBar(tbComp('HCN'), TB_CT, 1, TB_POOL))`); run(h, 5);
-  assert.equal(h.ev('Table.chap < 4 && Table.st.life.b === true'), true, 'основания засчитаны в главе 1');
+  assert.equal(h.ev('Table.chap < 3 && Table.st.life.b === true'), true, 'основания засчитаны в главе 1');
 });
 
 test('мышь: зажать атом, отпустить на другом — связь; клик по связи — двойная; правая кнопка — разрыв', () => {
@@ -302,28 +301,149 @@ test('лента прямо над лавкой: ниже середины, ни
   assert.equal(r.y1, r.y0, 'лавка появилась — стол не прыгнул');
 });
 
-test('урок 240: шаги CO₂, HCN, «Каталог: 12 открытий»; вызов «Мастерская» — глава 4.5, перед ним «Задание выполнено»', () => {
+test('главы без рельсов (урок 263): три главы; «Руки» и «Мир» — любые 3 цели из 5 в любом порядке, сделанное засчитано заранее', () => {
   const g = table();
-  const st = JSON.parse(g.ev(`JSON.stringify(Table.steps0().map(s => [s.t, s.ch, !!s.wait]))`));
-  const at = t => st.find(s => s[0].startsWith(t));
-  assert.equal(at('Собрать углекислый газ')[1], 3);
-  assert.equal(at('Собрать циановодород')[1], 4);
-  assert.equal(at('Каталог: 12')[1], 4);
-  assert.deepEqual(at('Мастерская'), ['Мастерская: разные молекулы за 60 с', 4.5, true], 'вызов — последний шаг, глава 4.5');
-  assert.equal(st[st.length - 1][0].startsWith('Мастерская'), true);
-  assert.equal(g.ev(`TB_CH[4.5].exam + ' ' + EXAM_U['m.shop'] + ' ' + Table.examCh(4.5) + ' ' + Table.examCh(4)`), 'm.shop очков true false');
-  // всё до вызова сделано, экран ещё не показан — шаг «Задание выполнено» без слова о вызове
-  g.ev(`(() => { const S = Table; S.chap = 4; for (const f of COMP.map(x => x.f).slice(0, 16)) if (!S.found.includes(f)) S.found.push(f);
-    Object.assign(S.st, { bonds: 9, frag: 1, dbl: 1, tri: 1, mined: 1, took: 1, trio: 1, spread: 2, life: { b: true, s: true, p: true } });
-    for (const f of ['CO₂', 'HCN', 'HCONH₂', CROWN]) if (!S.found.includes(f)) S.found.push(f);
-    })()`);
-  const cur = JSON.parse(g.ev(`JSON.stringify(Table.steps().find(s => !s.d) || null)`));
-  assert.deepEqual([cur.t, cur.ch], ['Задание выполнено', 4.5]);
+  assert.equal(g.ev('TB_CHN'), 3);
+  const st = () => JSON.parse(g.ev('JSON.stringify(Table.steps0())'));
+  assert.deepEqual(st().map(s => [s.k, s.ch]), [['tb.pool1', 1], ['tb.pool2', 2], ['tb.bowls', 3]]);
+  assert.deepEqual(st()[0].items.map(x => x[0]), ['вода', 'метан или аммиак', 'кратная связь', 'кольцо', 'три разных подряд']);
+  assert.equal(st()[0].t, 'Любые 3 цели из 5');
+  assert.equal(g.ev('Known.has("step:tb.pool1") && Known.has("step:tb.bowls")'), true, 'строка «как» — только при застревании (лестница 30/60 с)');
+  assert.equal(g.ev('[TB_CH[1].n, TB_CH[2].n, TB_CH[3].n].join()'), 'Руки,Мир,Рецепт');
+  run(g, 400); assert.equal(g.ev('Table.chap'), 1);
+  // кратная связь рукой: O–O, клик по связи — O₂; молния в главе 1 — цель главы 2 запомнена молча
+  g.ev(`J('O', 'O', 'O', 'O'); U('·O₂', 'O', 'O')`);
+  g.ev(`Table.bars.push(Table.mkBar(tbComp('N₂'), TB_CT, 1, 0), Table.mkBar(tbComp('CH₄'), TB_CT, 1, 0)); Table.zap(Table.barF('N₂'), Table.barF('CH₄'))`); // cap 0 — сами не рождают
+  g.ev('Table.update(1 / 60, true)');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.gl)')), { multi: 'руками', zap: 'молния', two: 'молния сделала за тебя' }, 'путь запомнен: молния сделала за тебя');
+  const said = () => g.ev('[Talk.cur, ...Talk.q].filter(Boolean).map(x => x.t).join("|")');
+  assert.match(said(), /✓ кратная связь/); assert.doesNotMatch(said(), /молния/, 'цель чужой главы — без вспышки');
+  // кольцо и три разных подряд — без воды и метана: глава закрыта, порядок свой
+  g.ev(`Table.st.ring = 1; Table.last3 = ['O₂', 'H₂O₂', 'N₂']; Table.update(1 / 60, true)`);
+  assert.equal(g.ev('Table.chDone(1)'), true, 'любые три из пяти');
+  run(g, 60 * 5);
+  assert.equal(g.ev('Table.chap'), 2, 'глава 2 «Мир»');
+  const pre = st()[1].items.filter(x => x[1]).map(x => x[0]);
+  assert.ok(pre.includes('ударила молния') && pre.includes('две шкалы соединений') && !pre.includes('первое в мире'), `сделанное заранее — уже отмечено: ${pre}`);
+  assert.equal(st()[1].h, 'отпусти в облаке три одинаковых куска. В лавке зажжётся покупка «в мир»', 'строка «как» — один путь');
+  assert.equal(g.ev(`Table.bowlBy('b')`), 'молния сделала за тебя', 'миска оснований от молнии называет путь');
+  // ★ — потолок глав
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.starPool().map(x => x.t))')), ['глицин из атома твоей звезды', 'все пять целей главы «Руки»', 'шкал соединений сразу: 6', 'все четыре миски жизни', 'шестнадцать открытий', 'кольцо из шести C']);
+});
+
+test('вызовы зовут, но не тащат (урок 263): кнопка над столом; ✕ на экране — не сейчас; «Принять вызов» — старт', () => {
+  const g = table();
+  run(g, 400);
+  assert.equal(JSON.stringify(g.ev('Table.exRects()')), '[]', 'глава не закрыта — вызова нет');
+  g.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1`); run(g, 60 * 5);
+  assert.equal(g.ev('Table.chap'), 2);
+  const E = JSON.parse(g.ev('JSON.stringify(Table.exRects()[0])'));
+  assert.deepEqual([E.k, E.t, E.ch], ['shop', 'Вызов: Мастерская', 1.5]);
+  assert.equal(g.ev('Spot.had("Вызов ждёт")'), true, 'кнопка встала — стоп-кадр «Вызов ждёт»');
+  const [x, y] = [E.r[0] + E.r[2] / 2, E.r[1] + E.r[3] / 2];
+  assert.equal(g.ev(`Table.hitAt(${x}, ${y}).k`), 'ex');
+  const press = () => { g.ev(`mouse.has = true; mouse.x = ${x}; mouse.y = ${y}; mouse.down = true; mouse.clicked = true; tick(1 / 60); mouse.down = false; tick(1 / 60)`); };
+  press();
+  assert.equal(g.ev('Cine.on && Cine.ex && Table.exArm'), 'shop', 'экран «Вызов» с правилами');
+  assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /Принять вызов/);
+  g.ev('Cine.t = 1; Cine.skip(false)'); run(g, 2);
+  assert.deepEqual(g.ev('[Table.exArm, Table.exGo, !!Table.exRun]'), [null, null, false], '✕ — не сейчас');
+  assert.equal(g.ev('Table.exRects()[0].k'), 'shop', 'кнопка осталась: вернуться можно');
+  run(g, 60 * 3); assert.equal(g.ev('Table.exRun'), null, 'сам не стартует');
+  press(); g.ev('Cine.t = 1; Cine.skip(true)'); run(g, 2);
+  assert.deepEqual(g.ev('[Table.exRun.k, Table.exRun.ch]'), ['shop', 1.5], '«Принять вызов» — старт');
+  assert.equal(JSON.stringify(g.ev('Table.exRects()')), '[]', 'идёт вызов — кнопок нет');
+  assert.equal(g.ev(`TB_CH[1.5].exam + ' ' + EXAM_U['m.shop'] + ' ' + Table.examCh(1.5) + ' ' + Table.examCh(1)`), 'm.shop очков true false');
+});
+
+test('вызов «Кислород» (урок 263): O₂ сам в мире TB_OX_T с, рекорд — процент углеродных шкал; потом O₂ уходит', () => {
+  const g = table();
+  run(g, 400);
+  g.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1;
+    for (const f of ['H₂O', 'H₂CO']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`);
+  run(g, 60 * 12);
+  assert.ok(g.ev('Table.exList().some(x => x.k === "ox")'), 'глава «Мир» закрыта — открыт «Кислород»');
+  g.ev(`Table.arm('ox'); Cine.t = 1; Cine.skip(true)`); run(g, 2);
+  assert.deepEqual(g.ev(`[Table.exRun.k, Table.exRun.s, !!Table.barF('O₂'), Table.oxC0]`), ['ox', 100, true, 1], 'O₂ пришёл сам; углерод — одна шкала H₂CO');
+  assert.equal(g.ev('Spot.had("Кислород")'), true, 'экран вызова объяснил — стоп-кадра посреди нет');
+  run(g, 60 * 30);
+  const mid = g.ev('Table.exRun.s');
+  assert.ok(mid < 100 && mid > 50, `за 30 с шкала H₂CO упала: ${mid} %`);
+  g.ev(`(() => { const B = Table.barF('O₂'), o = Table.cloud.find(q => !q.dead && q.sp === B.id); if (o) { const [x, y] = W2S(o.x, o.y); Table.mine(o, x, y); } })()`);
+  run(g, 60 * 31);
+  const s = g.ev('Table.exRes.ox');
+  assert.ok(s >= 1 && s < mid, `итог ${s} %`);
+  assert.equal(g.ev(`Table.barF('O₂')`), null, 'O₂ ушёл из мира');
+  assert.equal(g.ev(`LB.best('m.ox').s`), s);
+  // свой O₂ был — шкала вернулась, какой была; без углеродных шкал вызов не принять
+  const h = table(); run(h, 400);
+  h.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1;
+    for (const f of ['O₂', 'H₂O']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; } Table.barF('O₂').v = .5`);
+  run(h, 60 * 12);
+  h.ev(`Table.arm('ox')`); assert.equal(h.ev('Table.exArm'), null, 'шкал с углеродом нет — вызов не принять');
+  h.ev(`Table.bars.push(Table.mkBar(tbComp('CH₄'), TB_CT, 1, TB_POOL)); Table.arm('ox'); Cine.t = 1; Cine.skip(true)`); run(h, 2);
+  assert.equal(h.ev(`Table.barF('O₂').v`), 1);
+  run(h, 60 * 62);
+  assert.equal(h.ev(`Table.barF('O₂').v`), .5, 'свой O₂ остался, как был');
+});
+
+test('вызов «Венец» (урок 263): глицин за TB_CROWN_T с любым путём; рекорд — время, меньше лучше; не успел — можно снова', () => {
+  const g = table();
+  run(g, 400);
+  g.ev(`Object.assign(Table.st, { multi: 1, born: 1, spread: 2, life: { b: true, s: true, p: true } }); Table.found.push('H₂O', 'CH₄');
+    for (const f of ['H₂O', 'CH₄']) Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`);
+  run(g, 60 * 3);
+  assert.ok(g.ev('Table.exList().some(x => x.k === "crown")'), 'глава «Рецепт» закрыта — открыт «Венец»');
+  const go = () => { g.ev(`Cine.clear(); Table.arm('crown'); Cine.t = 1; Cine.skip(true)`); run(g, 2); };
+  go(); run(g, 60 * (g.ev('TB_CROWN_T') + 1));
+  assert.equal(g.ev('Table.exRes.crown'), 0, 'глицина нет');
+  assert.match(g.ev(`[document.getElementById('cinein').innerHTML, ...Cine.q.map(x => x.html)].join()`), /Время вышло/, 'не «Вызов пройден»');
+  assert.equal(g.ev('Table.exRects().some(e => e.k === "crown")'), true, 'кнопка снова: можно ещё');
+  // глицин облака (Штреккер) — тоже путь
+  go(); run(g, 60 * 20);
+  g.ev(`Table.strecker(); (() => { const o = Table.cloud.find(q => !q.dead && q.sp === 'gly'); const [x, y] = W2S(o.x, o.y); Table.mine(o, x, y); })()`); run(g, 2);
+  const t1 = g.ev('Table.exRes.crown');
+  assert.ok(t1 >= 20 && t1 <= 22, `глицин за ${t1} с`);
+  assert.equal(g.ev(`LB.best('m.crown').s`), t1);
+  assert.equal(g.ev('Exam.record("m.crown", 12, false, true).rec'), true, 'меньше — новый рекорд');
+  assert.equal(g.ev(`LB.best('m.crown').s`), 12);
+  assert.equal(g.ev('Table.exRects().some(e => e.k === "crown")'), false, 'пройден — кнопки нет');
+});
+
+test('урок 263, плейтест: рождённое — целые молекулы, «крупнее» из его куска; на время вызова лестница «как» и стоп-кадры ждут', () => {
+  const g = table();
+  run(g, 400);
+  g.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1`); run(g, 60 * 5);
+  assert.equal(g.ev('Table.chap'), 2);
+  // забранная рождённая вода на столе: к ней не прицепить, разорвал связь — куски тоже рождённые, прицепил C — цель
+  const grow = born => { const h = table(); run(h, 400);
+    h.ev(`Table.putN(tbComp('H₂O'), 1, 0); ${born ? "Table.bornK.add(tbComp('H₂O').k);" : ''} Table.place(fk('H₂O'), 300, 300); Table.benchCut(0, 0, 1, 1)`);
+    h.ev(`(() => { const b = Table.bench.findIndex(o => o.p.el.includes('O')), j = Table.bench[b].p.el.findIndex((e, i) => e === 'O' && tbFree(Table.bench[b].p, i) > 0), s = fk('C'); Table.joinIn(s, at(s, 'C'), b, j, 1, 1); })()`);
+    return h.ev(`[Table.st.grew, Table.goals(2).find(x => x.k === 'grew').ok()]`); };
+  assert.deepEqual(grow(true), [1, 'руками из рождённого'], 'кусок разорванного рождённого — тоже рождённое');
+  assert.deepEqual(grow(false), [0, ''], 'своя вода — не «из рождённого»');
+  // идёт вызов: у шага главы wait (лестницы «как» нет), новое понятие ждёт конца
+  g.ev(`Table.arm('shop'); Cine.t = 1; Cine.skip(true)`); run(g, 2);
+  assert.equal(g.ev('Table.exRun.k'), 'shop');
+  assert.equal(g.ev('Table.steps().find(x => !x.d).wait'), true, 'шаг стоит не от застревания');
+  g.ev(`Table.found.push('O₂')`); run(g, 60);
+  const cat = () => g.ev(`Spot.had('Каталог') || Spot.q.some(x => /Каталог/.test(x.k)) || (Spot.on && /Каталог/.test(Spot.txt))`);
+  assert.equal(cat(), false, 'третье открытие посреди вызова — стоп-кадр «Каталог» ждёт');
+  g.ev('Table.exRun.s = 1'); run(g, 60 * (g.ev('TB_EX_T') + 1));
+  assert.equal(g.ev('Table.exRun'), null);
+  assert.equal(!!g.ev('Table.steps().find(x => !x.d).wait'), false, 'вызов кончился — лестница снова');
+  assert.equal(cat(), true, 'после вызова — стоп-кадр «Каталог»');
+  // «Кислород» открыт, но углеродных шкал нет — не принять; надпись посреди стола, не у кнопки (там звёзды и край)
+  g.ev(`Table.st.born = 1; for (const f of ['H₂O', 'N₂']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`); run(g, 60 * 12);
+  assert.ok(g.ev('Table.exList().some(x => x.k === "ox")'), 'глава «Мир» закрыта — «Кислород» открыт');
+  g.ev(`Table.arm('ox')`); assert.equal(g.ev('Table.exArm'), null);
+  const [fx, fy] = JSON.parse(g.ev(`JSON.stringify(W2S(Table.floats.at(-1).x, Table.floats.at(-1).y))`)), [bx, by, bw, bh] = JSON.parse(g.ev('JSON.stringify(Table.geo().bench)'));
+  assert.ok(fx > bx + bw * .3 && fx < bx + bw * .7 && fy > by && fy < by + bh, `надпись в столе: ${fx|0}, ${fy|0}`);
 });
 
 test('вызов «Мастерская»: разная молекула рукой — очко за тяжёлый атом, та же второй раз не в счёт; конец — рекорд и ✦', () => {
   const g = table();
-  g.ev(`(() => { const S = Table; S.chap = 4.5; S.exRun = { k: 'shop', ch: 4.5, t: 0, s: 0, n: 0, c: 0, best: 0, at: -99, cd: 0, m: 0 }; S.exSpec().start(S.exRun); })()`);
+  g.ev(`(() => { const S = Table; S.chap = 2; S.exRun = { k: 'shop', ch: 1.5, t: 0, s: 0, n: 0, c: 0, best: 0, at: -99, cd: 0, m: 0 }; S.exSpec('shop').start(S.exRun); })()`);
   g.ev(`J('H', 'H', 'O', 'O'); J('H', 'H', '·OH', 'O')`); // вода: O — 1 очко
   assert.equal(g.ev('Table.exRun.s + "/" + Table.exRun.n'), '1/1');
   g.ev(`J('H', 'H', 'O', 'O'); J('H', 'H', '·OH', 'O')`); // вода ещё раз — не в счёт
@@ -332,15 +452,16 @@ test('вызов «Мастерская»: разная молекула рук�
   assert.equal(g.ev('Table.exRun.s + "/" + Table.exRun.n'), '3/2');
   assert.equal(g.ev('Table.exMade.has("CH₃OH")'), true);
   const kn = g.ev('Table.kn');
-  g.ev('Exam.end(Table, Table.exSpec())');
+  g.ev(`Exam.end(Table, Table.exSpec('shop'))`);
   assert.equal(g.ev('Table.exRes.shop'), 3);
   assert.equal(g.ev('Table.kn') - kn, 3, 'очки вызова — ✦');
 });
 
-test('каталог: с главы 4 после стоп-кадра; широкий — столбец, тесно — значок «каталог N/25», клик раскрывает и закрывает', () => {
+test('каталог: с третьего открытия после стоп-кадра (урок 263); широкий — столбец, тесно — значок «каталог N/25», клик раскрывает и закрывает', () => {
   const g = table();
-  assert.equal(g.ev('Table.catGeo()'), null, 'до главы 4 каталога нет');
-  g.ev(`Table.chap = 4; Known.add('spot:Каталог')`);
+  g.ev(`Known.add('spot:Каталог'); Table.found.push('H₂O', 'CH₄')`);
+  assert.equal(g.ev('Table.catGeo()'), null, 'два открытия — каталога нет');
+  g.ev(`Table.found.push('NH₃')`);
   g.ev(`G.W = 1280; G.H = 800`);
   const wide = JSON.parse(g.ev('JSON.stringify(Table.catGeo())'));
   assert.equal(wide.narrow, false, 'на 1280 × 800 — столбец');

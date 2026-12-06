@@ -1,6 +1,6 @@
 // Сквозной бот уровня 6 «Молекулы» — стол элементов (урок 239; уровень — уроки 235, 253, 256). Бот — tests/bots/table.mjs, только
 // мышью, каждый кадр через __frame() (tests/bots/common.mjs): перетаскивает карточки, кликает связи и облако, пускает своё в мир
-// (три одинаковых в облако, кнопка лавки), жмёт «Дальше». Два входа, каждый в своём потоке: с титула (стартовый набор) и из «Атомов» с одетыми
+// (три одинаковых в облако, кнопка лавки), принимает три вызова кнопкой над столом (урок 263), жмёт «Дальше». Два входа, каждый в своём потоке: с титула (стартовый набор) и из «Атомов» с одетыми
 // C, N, O (P и S под замком — только редкой добычей) через настоящую ленту перехода. Печатает итог, учёт и оценку новичка по жестам.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ function run({ seed, carry }) {
 if (!isMainThread) parentPort.postMessage(run(workerData));
 else {
   const CASES = [{ seed: 3, carry: false }, { seed: 5, carry: true }];
-  test('«Молекулы» — стол: бот мышью проходит четыре главы, распространение и сырьё, выход в «Органику» (с титула и из «Атомов»)', { timeout: 600e3 }, async () => {
+  test('«Молекулы» — стол: бот мышью проходит три главы-пула (урок 263), три вызова, выход в «Органику» (с титула и из «Атомов»)', { timeout: 600e3 }, async () => {
     const res = await Promise.all(CASES.map(c => new Promise((ok, no) => {
       const w = new Worker(new URL(import.meta.url), { workerData: c });
       w.once('message', ok); w.once('error', no);
@@ -44,10 +44,12 @@ else {
       assert.equal(x.key, 'molecules', `зерно ${x.seed}: вход`);
       assert.ok(x.r.ok, `зерно ${x.seed}: ${x.r.why} ${JSON.stringify(x.r)}`);
       assert.equal(x.next, 'organics', `зерно ${x.seed}: после «Молекул» — «Органика»`);
-      assert.ok(x.L.cine >= 4, `зерно ${x.seed}: ленты всех четырёх глав встали (${x.L.cine})`);
-      assert.ok(x.r.spreads.length >= 2 && /NH₂CH₂COOH/.test(x.r.found), `зерно ${x.seed}: два в мире и венец`);
-      assert.ok(x.r.found.split(' ').length >= 12 && /CO₂/.test(x.r.found) && /HCN/.test(x.r.found), `зерно ${x.seed}: каталог 12, CO₂ и HCN (урок 240)`);
-      assert.ok(x.L.exams >= 1 && x.r.shop > 0, `зерно ${x.seed}: вызов «Мастерская» сыгран, счёт ${x.r.shop}`);
+      assert.ok(x.L.cine >= 3, `зерно ${x.seed}: ленты всех трёх глав встали (${x.L.cine})`);
+      assert.ok(x.r.spreads.length >= 2 && /H₂O/.test(x.r.found), `зерно ${x.seed}: два в мире, вода руками`);
+      assert.ok(x.L.exams >= 3, `зерно ${x.seed}: три экрана «Вызов» (${x.L.exams})`);
+      assert.ok(x.r.shop > 0, `зерно ${x.seed}: «Мастерская» сыграна, счёт ${x.r.shop}`);
+      assert.ok(x.r.ox > 0, `зерно ${x.seed}: «Кислород» сыгран, углерода ${x.r.ox} %`);
+      assert.ok(x.r.crown > 0, `зерно ${x.seed}: «Венец» пройден (${x.r.crown} с; 0 — три попытки не успел)`);
     }
   });
 }
