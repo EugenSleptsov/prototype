@@ -19,6 +19,7 @@ function table(seed = 3) {
   return g;
 }
 const TB = (g, k) => g.ev(k);
+const tbF = (g, f) => g.ev(`tbFormula(tbComp('${f}'))`);
 const run = (g, n) => { for (let k = 0; k < n; k++) g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } tick(1 / 60)'); };
 
 test('стол: с титула — стартовый набор и водород, замков нет', () => {
@@ -220,6 +221,53 @@ test('кнопка «Дальше» (урок 259): появляется, ког
   assert.notEqual(g.ev('Table.goRect()'), null, 'шкалы упали — кнопка остаётся');
   g.ev('Spot.clear(); Table.next()'); run(g, 600);
   assert.equal(g.ev('G.stage.key'), 'organics', 'ушёл раньше всех шагов');
+});
+
+test('«Мир реагирует» (урок 261): молния N₂ + CH₄ → HCN, кислород ест углеродные шкалы, Штреккер рождает глицин, роли на шкале', () => {
+  const g = table();
+  const sp = f => g.ev(`Table.bars.push(Table.mkBar(tbComp('${f}'), TB_CT, 1, TB_POOL))`), v = f => g.ev(`Table.barF('${f}') ? +Table.barF('${f}').v.toFixed(3) : null`);
+  // молния: шкалы HCN нет — появляется; N₂ и CH₄ падают; рядом рождённый HCN; первая — стоп-кадр на нём
+  sp('N₂'); sp('CH₄');
+  g.ev(`Table.zap(Table.barF('N₂'), Table.barF('CH₄'))`);
+  assert.equal(v('HCN'), g.ev('TB_ZAP_UP'), 'шкала HCN появилась на TB_ZAP_UP');
+  assert.equal(v('N₂'), 1 - g.ev('TB_ZAP_DN'));
+  assert.equal(v('CH₄'), 1 - g.ev('TB_ZAP_DN'));
+  assert.equal(g.ev(`Table.cloud.filter(o => !o.dead && o.sp === Table.barF('HCN').id).length`), 1, 'рядом родился HCN');
+  assert.equal(g.ev('Table.st.zap'), 1);
+  assert.notEqual(g.ev('Table.zapAt'), null);
+  run(g, 60 * 60);
+  assert.ok(g.ev('Table.st.zap') >= 2, `молния бьёт сама: ${g.ev('Table.st.zap')}`);
+  assert.equal(g.ev('Spot.had("Молния")'), true, 'первая молния — стоп-кадр');
+  // кислород: углеродные шкалы падают (CO₂ и атомы — нет), не ниже TB_IMIN
+  sp('O₂'); sp('CO₂'); sp('H₂CO');
+  const c0 = g.ev(`Table.bar('C').v`);
+  g.ev('Table.react(10)');
+  assert.equal(v('H₂CO'), +(1 - 10 * g.ev('TB_OX')).toFixed(3), 'H₂CO окислилась');
+  assert.equal(v('CO₂'), 1, 'CO₂ кислород не ест');
+  assert.equal(g.ev(`Table.bar('C').v`), c0, 'атомы кислород не ест');
+  g.ev('Table.react(1000)');
+  assert.equal(v('H₂CO'), g.ev('TB_IMIN'), 'не ниже TB_IMIN');
+  // Штреккер: NH₃ + H₂CO + HCN — глицин в облаке, не больше одного сразу
+  sp('NH₃'); g.ev(`Table.barF('H₂CO').v = 1; Table.barF('HCN').v = 1`);
+  g.ev('Table.strecker()');
+  assert.equal(g.ev(`Table.cloud.filter(o => !o.dead && o.sp === 'gly').map(o => tbFormula(o.p)).join()`), tbF(g, 'NH₂CH₂COOH'));
+  for (let k = 0; k < 600; k++) g.ev('Table.react(1 / 60)');
+  assert.equal(g.ev(`Table.cloud.filter(o => !o.dead && o.sp === 'gly').length`), 1, 'второй не родится, пока первый не взят');
+  // роли на шкале
+  assert.match(g.ev(`Table.roles(Table.barF('N₂')).join()`), /N₂ \+ CH₄: молния → HCN/);
+  assert.match(g.ev(`Table.roles(Table.barF('CH₄')).join()`), /парник/);
+  assert.match(g.ev(`Table.roles(Table.barF('O₂')).join()`), /сжигает органику/);
+  assert.match(g.ev(`Table.roles(Table.barF('HCN')).join()`), /NH₃ \+ H₂CO \+ HCN → глицин/);
+});
+
+test('«Мир реагирует» (урок 261): лавка честно предупреждает про O₂; сырьё жизни засчитывается и до главы 4', () => {
+  const g = table();
+  g.ev(`Known.add('spot:Интенсивность'); Table.chap = 2; Table.kn = 100; Table.putN(tbComp('O₂'), 3, 0)`);
+  g.ev(`for (let k = 0; k < 3; k++) Table.toCloud(fk('O₂'), 300 + k * 20, 300)`);
+  assert.equal(g.ev(`Table.shopItems()[0].about`), 'кислород сжигает органику');
+  const h = loadGame({ seed: 3 }); h.ev(`G.started = true; jumpTo(5); G.trans = 99; Cine.clear(); Spot.clear()`);
+  h.ev(`Table.bars.push(Table.mkBar(tbComp('HCN'), TB_CT, 1, TB_POOL))`); run(h, 5);
+  assert.equal(h.ev('Table.chap < 4 && Table.st.life.b === true'), true, 'основания засчитаны в главе 1');
 });
 
 test('мышь: зажать атом, отпустить на другом — связь; клик по связи — двойная; правая кнопка — разрыв', () => {

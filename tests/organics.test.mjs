@@ -40,6 +40,24 @@ test('«Рецепт жизни»: много оснований без саха
   assert.match(g.ev('G.stage.startMsg'), /сахара нет · фосфат из HPO₃ 54 · остовов 14: их принесёт берег/);
 });
 
+test('парник (урок 261): CO₂ и CH₄ из «Молекул» — засуха на O_GH_S с за единицу дольше, не больше O_GH_MAX; строка на старте', () => {
+  const g = toMols();
+  g.ev(soupOf({ HCN: 4, 'H₂CO': 4, 'CO₂': 2, 'CH₄': 2 }));
+  g.ev('G.stage.endNow(); G.trans = 99');
+  const S = g.ev('S_DRY'), per = g.ev('O_GH_S');
+  assert.equal(g.ev('G.stage.gh'), 4 * per);
+  assert.equal(g.ev('G.stage.dryLen()'), S + 4 * per);
+  assert.match(g.ev('G.stage.startMsg'), new RegExp(`парник CO₂ и CH₄: засуха на ${4 * per} с дольше`));
+  g.ev('G.stage.dry()');
+  assert.equal(Math.round(g.ev('G.stage.rest()')), S + 4 * per, 'бульон застынет позже');
+  const h = toMols();
+  h.ev(soupOf({ HCN: 4, 'CO₂': 20 }));
+  h.ev('G.stage.endNow(); G.trans = 99');
+  assert.equal(h.ev('G.stage.gh'), h.ev('O_GH_MAX'), 'не больше O_GH_MAX');
+  const k = toMols(); k.ev(soupOf({ HCN: 4 })); k.ev('G.stage.endNow(); G.trans = 99');
+  assert.equal(k.ev('G.stage.gh'), 0); assert.doesNotMatch(k.ev('G.stage.startMsg'), /парник/);
+});
+
 test('«Молекулы» → «Органика»: без фосфата остовов мало, их несёт берег; одна пара букв частая, другая редкая', () => {
   const g = toMols();
   g.ev(soupOf({ HCN: 5, 'HCONH₂': 5 }));

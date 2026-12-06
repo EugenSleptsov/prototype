@@ -34,6 +34,9 @@ const O_LIFE = /** @type {Record<string, string>} */ ({ 'HCN': 'b', 'HCONH₂': 
 const O_LIFE_N = /** @type {Record<string, string>} */ ({ b: 'основания', s: 'сахар', p: 'фосфат', w: 'лужа' });
 // лужа из «Молекул»: без воды держит O_FULL × O_WET0 частей, каждая единица воды прибавляет долю 1 / O_WET_N остатка, до O_FULL
 const O_WET0 = .5, O_WET_N = 2;
+// парник (слой 2, урок 261): каждая единица сырья CO₂ и CH₄ из «Молекул» — засуха на O_GH_S с дольше, не больше O_GH_MAX (правило игры:
+// молодое Солнце тусклое, тепло держат парниковые газы)
+const O_GREEN = ['CO₂', 'CH₄'], O_GH_S = 5, O_GH_MAX = 60;
 // «Самосборка»: буквы, собранные руками, лужа собирает сама — раз в O_NAUTO с, основание и остов не дальше O_NAUTO_R
 const O_NAUTO = 1.5, O_NAUTO_R = 8;
 // метка остова: O_SOCK — полуширина дуги (рад), O_SPIN — как быстро остов крутится (до, рад/с); O_CROOK — доля кривых у Вселенной
@@ -125,6 +128,7 @@ const Orgs = {
     this.startN = soup === null ? O_START : Math.max(O_LOW, base * K);
     this.startS = soup === null ? O_START : Math.max(O_LOW, Math.min(sug * K, phos * K * O_RING));
     this.full = soup === null ? O_FULL : Math.round(O_FULL * (O_WET0 + (1 - O_WET0) * Math.min(1, wet / O_WET_N)));
+    this.gh = L ? Math.min(O_GH_MAX, L.filter((/** @type {any} */ x) => O_GREEN.includes(x.f)).length * O_GH_S) : 0; // парник: засуха дольше
     this.rich = Math.random() < .5 ? ['A', 'U'] : ['G', 'C']; this.poor = NT_L.filter(l => !this.rich.includes(l));
     const at = () => { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * O_POOL * .8; return [this.C.x + Math.cos(a) * d, this.C.y + Math.sin(a) * d]; };
     const nr = Math.round(this.startN * O_RICH), np = Math.floor((this.startN - 2 * nr) / 2); // частых по nr, редких по np, остаток — частым
@@ -138,6 +142,7 @@ const Orgs = {
       : !soup ? `сырья из «Молекул» нет: ${parts}, остальное принесёт берег`
         : `из «Молекул»: ${base ? `основания из HCN ${Lf.b}` : 'оснований нет'} · ${sug ? `сахар из H₂CO ${Lf.s}` : 'сахара нет'} · ${phos ? `фосфат из HPO₃ ${Lf.p}` : 'фосфата нет'} · ` +
           `остовов ${this.startS}${sug && phos ? '' : ': их принесёт берег'} · лужа из воды: ${this.full} мест`;
+    if (this.gh) this.startMsg += ` · парник CO₂ и CH₄: засуха на ${this.gh} с дольше`;
     this.startMsg += ` · много ${this.rich.join(' и ')}, мало ${this.poor.join(' и ')}`;
     this.shown = false;
     this.stars = pickStars(this.starPool());
@@ -215,7 +220,9 @@ const Orgs = {
   // полуширина светлой дуги: «Метка ярче» — шире
   sock() { return this.up === 'wide' ? O_SOCK * S_WIDE : O_SOCK; },
   // радиус лужи: в засуху берег наступает от O_POOL к O_POOL × O_DRY
-  poolR() { return this.dryAt === null ? O_POOL : O_POOL * lerp(1, O_DRY, clamp((this.clock - this.dryAt) / S_DRY, 0, 1)); },
+  poolR() { return this.dryAt === null ? O_POOL : O_POOL * lerp(1, O_DRY, clamp((this.clock - this.dryAt) / this.dryLen(), 0, 1)); },
+  /** сколько длится засуха: S_DRY и парник из «Молекул» (урок 261) */
+  dryLen() { return S_DRY + (this.gh || 0); },
   // основание село в сахар со стороны метки? h.bx, h.by — где был брошенный в миг касания, h.tt — через сколько секунд
   /** @param {any} b @param {any} h */
   straight(b, h) {
@@ -348,8 +355,8 @@ const Orgs = {
   // начать засуху (глава 3): берег наступает S_DRY с, потом бульон застывает
   dry() {
     if (this.dryAt !== null) return;
-    this.dryAt = this.clock; this.life = this.clock + S_DRY; Sfx.play('fizzle');
-    Spot.show(REST_AT, 'Засуха', `лужа сохнет: берег наступает с краёв, а через ${S_DRY} с бульон застынет. Что у берега, вмерзает и в итог не пойдёт: и то, что приносит берег`, 0, () => this.doneAt === null);
+    this.dryAt = this.clock; this.life = this.clock + this.dryLen(); Sfx.play('fizzle');
+    Spot.show(REST_AT, 'Засуха', `лужа сохнет: берег наступает с краёв, а через ${this.dryLen()} с бульон застынет. Что у берега, вмерзает и в итог не пойдёт: и то, что приносит берег`, 0, () => this.doneAt === null);
   },
   /** часть у берега вмёрзла @param {any} o */
   iceIn(o) {
@@ -741,7 +748,7 @@ const Orgs = {
         const c = this.count();
         label(`засуха: бульон застынет через ${fmtClock(r)}${c.lost ? ` · во льду ${c.lost}` : ''}`, G.W / 2, y, hot ? 15 : 13, hot ? [150, 215, 255] : [200, 225, 240], .9 * al, 700);
         ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
-        ctx.fillStyle = rgb([150, 205, 255], .85 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * clamp(r / S_DRY, 0, 1), 4);
+        ctx.fillStyle = rgb([150, 205, 255], .85 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * clamp(r / this.dryLen(), 0, 1), 4);
       }
       if (this.st.ntHand || this.st.crook) {
         const c = this.count(), parts = [...NT_L.map(l => [`${l} ${c.b[l]}`, this.poor.includes(l) ? [255, 190, 130] : [200, 225, 235]]), [`остовов ${c.s}`, [225, 210, 170]]];
