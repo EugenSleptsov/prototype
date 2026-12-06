@@ -6,7 +6,7 @@
    Глаголы: карточку зажать за атом и отпустить на столе (или кликнуть) — кусок ложится на стол; отпустить на атоме куска стола (или
    на атоме другой карточки) — связь, если у обоих есть свободная; на столе атом отпустить на атоме своего же куска — кольцо;
    кликнуть связь — кратнее (одинарная → двойная → тройная); правая кнопка по связи (на сенсоре — задержать палец) — разорвать;
-   кусок стола отпустить на ленте — убрать в стопку; кликнуть атом в облаке — он летит на ленту; отпустить в облаке — выбросить
+   кусок стола кликнуть или отпустить на ленте — убрать в стопку (клик — урок 265); кликнуть атом в облаке — он летит на ленту; отпустить в облаке — выбросить
    (готовое остаётся в мире, котла нет, урок 254).
    Источники карточек: перенос из «Атомов» (CARRY_K.molecules), добыча из облака, свой стол и распространение (урок 253; законов
    на уровне нет, урок 256): три одинаковых куска (молекулу или обрывок) отпускаешь в облаке — в лавке покупка «в мир», и облако
@@ -206,8 +206,8 @@ const tbHeavyN = (/** @type {{ el: string[] }} */ p) => p.el.filter(e => e !== '
 
 const Table = {
   key: 'molecules', name: 'Молекулы', bg: [6, 24, 44], finger: true,
-  get controls() { return 'Атом с ленты зажать и отпустить на столе · атом на атом: связь · атом на атом своего куска: кольцо · кликнуть связь: кратнее · ' + (isTouch() ? 'задержать палец на связи' : 'правая кнопка по связи') + ': разорвать · кликнуть атом в облаке: на ленту · три одинаковых в облаке: покупка «в мир»'; },
-  gest() { return { obj: 'атом: зажать, отпустить на другом · связь: кликнуть', empty: '' }; },
+  get controls() { return 'Атом с ленты зажать и отпустить на столе · атом на атом: связь · атом на атом своего куска: кольцо · кликнуть связь: кратнее · кликнуть кусок стола: на ленту · ' + (isTouch() ? 'задержать палец на связи' : 'правая кнопка по связи') + ': разорвать · кликнуть атом в облаке: на ленту · три одинаковых в облаке: покупка «в мир»'; },
+  gest() { return { obj: 'атом: зажать, отпустить на другом · связь: кликнуть · кусок стола: кликнуть, уйдёт на ленту', empty: '' }; },
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
@@ -272,6 +272,8 @@ const Table = {
   full(sx, sy) { const o = this.wo(sx, sy); this.float(o.x, o.y, 'лента полна. Лишнее отпусти в облаке', [255, 170, 140], 14); Sfx.play('fizzle'); tipMsg('tb:full', isTouch() ? 'Лента полна. Лишнее отпусти в облаке. Задержи палец на связи, и она порвётся' : 'Лента полна. Лишнее отпусти в облаке. Правая кнопка по связи её рвёт'); },
   /** отказ: строка у места @param {number} sx @param {number} sy @param {string} t */
   no(sx, sy, t) { const o = this.wo(sx, sy); this.float(o.x, o.y, t, [255, 170, 140], 14); Sfx.play('fizzle'); },
+  /** отказ посреди стола: у кнопки или у места броска надпись легла бы на звёзды, каталог или край (уроки 263–265) @param {string} t */
+  noMid(t) { const [bx, by, bw, bh] = this.geo().bench; this.no(bx + bw / 2, by + bh * .55, t); },
 
   // связь A[i]–B[j] рукой: проверить, взять по одному, положить новое
   /** @param {number} sa @param {number} i @param {number} sb @param {number} j @param {number} sx @param {number} sy */
@@ -317,7 +319,7 @@ const Table = {
   },
   // ---------- экспериментальный стол (автор 06.12, урок 255) ----------
   // до TB_BENCH кусков крупно; кусок стола — { p, star, x, y }: x, y — центр в долях стола. Сюда кладут с ленты, тут сцепляют, делают
-  // кратнее, рвут и замыкают кольцо; готовое уносят на ленту или в облако
+  // кратнее, рвут и замыкают кольцо; готовое кликом уходит на ленту (урок 265), перетаскиванием — на ленту или в облако
   /** место нового куска на столе: дальше всего от лежащих (доли) */
   benchSpot() {
     let best = [.5, .5], bd = -1;
@@ -329,7 +331,7 @@ const Table = {
   /** с ленты на стол один кусок стопки s; fr — доли стола (нет — место найдётся само); номер на столе или -1 @param {number} s @param {number} sx @param {number} sy @param {number[] | null} [fr] */
   place(s, sx, sy, fr = null) {
     const S = this.slots[s]; if (!S) return -1;
-    if (this.bench.length >= TB_BENCH) { this.no(sx, sy, 'стол полон: готовое отнеси на ленту'); return -1; }
+    if (this.bench.length >= TB_BENCH) { this.no(sx, sy, 'стол полон: кликни готовое, оно уйдёт на ленту'); return -1; }
     const p = S.p, star = this.take(s), [x, y] = fr || this.benchSpot();
     this.bench.push({ p, star, x, y }); this.st.placed++; Sfx.play('pop');
     return this.bench.length - 1;
@@ -594,7 +596,7 @@ const Table = {
     // три одинаковых куска в облаке (молекула или обрывок, урок 256) — покупка в лавке (урок 253): счёт строкой у места
     if (p.el.length < 2 || !this.barsOn() || this.bar(p.k)) return;
     const n = this.cloud.filter((/** @type {any} */ q) => !q.dead && q.own && q.p.k === p.k).length, f = tbFormula(p), why = this.spreadNo(p);
-    if (why) { if (n >= TB_THREE) this.float(x, y - 4, why, [255, 170, 140], 13); return; }
+    if (why) { if (n >= TB_THREE) this.noMid(why); return; }
     if (n <= TB_THREE) this.float(x, y - 4, `${f} в облаке ${n}/${TB_THREE}`, [205, 180, 255], 14);
     if (n === TB_THREE) { this.st.trio++; msg(`В лавке: ${f} в мир. Облако будет рождать ${f} само`, 4); }
   },
@@ -862,6 +864,7 @@ const Table = {
     if (h.k === 'card' && h.bi >= 0) this.bondUp(h.s, h.bi, x, y);
     else if (h.k === 'card') this.place(h.s, x, y); // клик по карточке — кусок ложится на стол
     else if (h.k === 'bat' && h.bi >= 0) this.benchUp(h.b, h.bi, x, y);
+    else if (h.k === 'bat') this.store(h.b, x, y); // клик по атому на столе — весь его кусок на ленту, в свою стопку (урок 265)
     else if (h.k === 'arrow') this.ribScroll(h.d);
     else if (h.k === 'cloud') this.mine(h.o, x, y);
     else if (h.k === 'cat') { this.catOpen = !this.catOpen; Sfx.play('pop'); }
@@ -918,7 +921,7 @@ const Table = {
       return jv(B, h.i);
     }
     if (h.k === 'bat') return jv(this.bench[h.b].p, h.i);
-    if (h.k === 'bench') return this.bench.length >= TB_BENCH ? ['стол полон: готовое отнеси на ленту', false] : ['на стол', true];
+    if (h.k === 'bench') return this.bench.length >= TB_BENCH ? ['стол полон: кликни готовое, оно уйдёт на ленту', false] : ['на стол', true];
     return out();
   },
 
@@ -999,7 +1002,7 @@ const Table = {
   arm(k) {
     if (this.exRun || this.exArm || Cine.stop) return; // лента без паузы («Вызов пройден») уступает экрану вызова сразу
     const C = this.exList().find(x => x.k === k); if (!C) return;
-    if (k === 'ox' && !this.oxBars().length) { const [bx, by, bw] = this.geo().bench; this.no(bx + bw / 2, by + 30, 'нужна шкала с углеродом в мире: CH₄, HCN, H₂CO'); return; } // посреди стола: у кнопки — поверх звёзд и за краем
+    if (k === 'ox' && !this.oxBars().length) { this.noMid('нужна шкала с углеродом в мире: CH₄, HCN, H₂CO'); return; }
     const n = Math.floor(C.ch); this.exArm = k; Cine.went = null; Sfx.play('pop');
     Cine.now(examHtml(`Глава ${n} «${TB_CH[n].n}» пройдена`, C.n, C.line, /** @type {string} */ (C.exam)));
   },
@@ -1339,6 +1342,7 @@ const Table = {
       if (hb && h.bi >= 0 && !D) { const [u, v] = o.p.b[h.bi]; ring((C.pts[u][0] + C.pts[v][0]) / 2, (C.pts[u][1] + C.pts[v][1]) / 2, Math.max(7, C.F.s * .25), GOLD, .9 * a, 2); }
       const sat = !tbFreeAll(o.p), cp = sat ? tbIdent(o.p) : null, xs = C.pts.reduce((t, q) => t + q[0], 0) / C.pts.length, ys = Math.max(...C.pts.map(q => q[1]));
       label(cp ? `${cp.f} · ${cp.n}` : tbFormula(o.p), xs, Math.min(by + bh - 8, ys + C.F.s * .3 + 10), 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .9 * a, 800);
+      if (hb && h.bi < 0 && !D && !isTouch()) labelIn('кликни: на ленту', xs, Math.max(by + 14, Math.min(...C.pts.map(q => q[1])) - C.F.s * .3 - 12), 12, [200, 225, 255], .9 * a, 700); // урок 265
     });
     const road = ['HCN', 'HCONH₂', CROWN].map(f => (this.found.includes(f) ? '✓ ' : '') + (f === CROWN ? 'глицин' : f === 'HCONH₂' ? 'формамид' : f)).join(' → ');
     const GR = this.goRect(), ER = this.exRects(), rx = ER.length ? ER[ER.length - 1].r[0] + ER[ER.length - 1].r[2] + 8 : bx + 4; // «Дальше» — правый край строки, вызовы — левый; венец между ними

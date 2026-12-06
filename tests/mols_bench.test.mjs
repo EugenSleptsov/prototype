@@ -92,6 +92,39 @@ test('стол: карточку на стол, второй атом на пе�
   assert.equal(g.ev('bf()'), 'O O');
 });
 
+test('клик по куску стола (урок 265): атом или молекула — весь кусок на ленту, в свою стопку; связь — кратнее; сдвиг — перетаскивание; лента полна — остаётся', () => {
+  const g = table();
+  run(g, 60);
+  // вода и одиночный O на столе
+  g.ev(`S.bench.push({ p: tbComp('H₂O'), star: false, x: .3, y: .5 }, { p: tbMk(['O'], []), star: false, x: .7, y: .5 })`);
+  const nW = g.ev(`fk('H₂O') < 0 ? 0 : S.slots[fk('H₂O')].n`), nO = g.ev(`S.slots[fk('O')].n`);
+  // клик по атому H воды — уходит вся вода
+  g.ev(`CL(S.benchPts(0).pts[S.bench[0].p.el.indexOf('H')])`);
+  assert.equal(g.ev('bf()'), 'O', 'вода ушла со стола целиком');
+  assert.equal(g.ev(`S.slots[fk('H₂O')].n`), nW + 1, 'вода в своей стопке');
+  // одиночный атом — в стопку O
+  g.ev(`CL(S.benchPts(0).pts[0])`);
+  assert.equal(g.ev('bf()'), '', 'атом ушёл со стола');
+  assert.equal(g.ev(`S.slots[fk('O')].n`), nO + 1, 'атом лёг стопкой к своим');
+  // клик по связи — по-прежнему кратнее, кусок остаётся
+  g.ev(`S.bench.push({ p: tbMk(['O', 'O'], [[0, 1, 1]]), star: false, x: .5, y: .5 })`);
+  g.ev(`(() => { const C = S.benchPts(0), [i, j] = S.bench[0].p.b[0]; CL([(C.pts[i][0] + C.pts[j][0]) / 2, (C.pts[i][1] + C.pts[j][1]) / 2]); })()`);
+  assert.equal(g.ev('bf()'), 'O₂', 'клик по связи — двойная, на столе');
+  // нажал и повёл по столу — перетаскивание (переложить), не на ленту
+  const [bx, by, bw, bh] = g.ev('S.geo().bench');
+  g.ev(`DR(S.benchPts(0).pts[0], [${bx + bw * .8}, ${by + bh * .5}])`);
+  assert.equal(g.ev('bf()'), 'O₂', 'сдвиг — переложил, кусок на столе');
+  assert.ok(g.ev('S.bench[0].x') > .7, 'кусок переехал');
+  // наведение без нажатия — подсказка «кликни: на ленту» (кусок стола под курсором)
+  g.ev(`(() => { const p = S.benchPts(0).pts[0]; mouse.has = true; mouse.idle = false; mouse.down = false; mouse.x = p[0]; mouse.y = p[1]; tick(1 / 60); })()`);
+  assert.equal(g.ev(`S.hov && S.hov.k === 'bat' && S.hov.bi < 0`), true, 'наведён кусок стола, не связь');
+  // лента полна — кусок остаётся, надпись с советом
+  g.ev(`S.fits = () => false; CL(S.benchPts(0).pts[0])`);
+  assert.equal(g.ev('bf()'), 'O₂', 'лента полна — кусок на столе');
+  assert.ok(g.ev(`S.floats.some(f => /лента полна/.test(f.txt))`), 'надпись «лента полна»');
+  assert.match(g.ev('S.gest().obj'), /кусок стола: кликнуть/, 'строка жестов знает клик по столу');
+});
+
 test('кольцо мышью: атом цепочки на атом того же куска — кольцо, стоп-кадр «Кольцо»; соседей и без точек — нельзя', () => {
   const g = table();
   run(g, 60);
