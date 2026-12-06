@@ -548,7 +548,7 @@ function fromAtoms(Zs) {
   g.ev('Cine.clear(); Spot.clear()'); g.step(60);
   g.ev(`(() => { const S = G.stage; for (const i of S.ions) i.dead = true;
     S.ions = ${JSON.stringify(Zs)}.map((Z, k) => { const i = S.ion(Z, P.x + k * 3, P.y, 1); i.ne = Z; i.mine = true; return i; }); })()`);
-  g.ev('advance(); G.trans = 99; Cine.clear(); Spot.clear()');
+  g.ev('advance(); G.trans = 99; Cine.clear(); Spot.clear(); G.prev = null'); // итоги «Атомов» закрыты: уровень живёт
   return g;
 }
 const bowlStep = g => JSON.parse(g.ev('JSON.stringify(Table.steps().find(s => s.ch === 3))'));

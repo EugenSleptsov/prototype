@@ -10,7 +10,7 @@
 // лежит), три разных подряд выходят сами; «Мир» — в мир CH₄, N₂, H₂O… (молния бьёт сама); «Рецепт» — в мир то, чего не хватает
 // мискам: HCN, H₂CO, HPO₃, H₂O. Как — рецептами из атомов (·OH = H + O, H₂O = H + ·OH …). Нужный кусок бот берёт так: стопка на
 // ленте → рождённое шкалой соединения в облаке (тот же ключ строения) → свободный атом облака → собрать по рецепту (сперва части).
-// Атома нигде нет — ждёт (учёт wait). Распространение: три одинаковых в облако, кнопка лавки. Цели новой главы — только после её ленты.
+// Атома нигде нет — рвёт правой кнопкой лишнюю молекулу ленты с ним (O₂ → два O); и такой нет — ждёт (учёт wait). Распространение: три одинаковых в облако, кнопка лавки. Цели новой главы — только после её ленты.
 // Вызовы приходят сами за своей главой (урок 271; экран «Вызов» __frame закрывает): «Мастерская» — разное заново, сперва CO₂, HCN,
 // H₂O₂; «Кислород» — забирает O₂ из облака; «Венец» — глицин из облака или руками. Повтора нет: неудачный — дальше.
 // Конец — кнопка «Дальше: Органика» над экспериментальным столом (урок 259): клик мышью, когда главы с вызовами пройдены.
@@ -88,8 +88,16 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     return build(nm);
   };
   // собрать nm последним жестом, даже если такое уже лежит (вызов считает только сделанное рукой)
+  // атома нигде нет — разорвать правой кнопкой лишнюю молекулу ленты, где он есть (O₂ → O + O), как игрок; нужное мискам и глицину не трогать
+  const KEEP = new Set(['W', 'OH', 'HCN', 'H2CO', 'HPO3', 'FA', 'GLY', 'CH2N', 'COOH', 'NH2', 'CHO'].map(n => R[n].p.k));
+  const cutFor = e => {
+    const s = S.slots.findIndex(q => q && q.p.b.length && !KEEP.has(q.p.k) && q.p.el.includes(e) && seen(S.slots.indexOf(q)));
+    if (s < 0) return 'wait';
+    const p = S.slots[s].p, C = S.cardPts(s), bi = Math.max(0, p.b.findIndex(([i, j]) => p.el[i] === e || p.el[j] === e)), [i, j] = p.b[bi];
+    acts.bond++; return [{ x: (C.pts[i][0] + C.pts[j][0]) / 2, y: (C.pts[i][1] + C.pts[j][1]) / 2, down: false, cut: true }];
+  };
   const build = nm => {
-    const r = R[nm]; if (r.atom) return 'wait';
+    const r = R[nm]; if (r.atom) return cutFor(r.atom);
     const [k, a, x, b, y] = r.op;
     if (k === 'u') { // у 'u': x, b — концы связи; кусок на столе — клик по связи там, иначе на карточке ленты
       const ob = onB(a), p = ob >= 0 ? S.bench[ob].p : null;
@@ -168,7 +176,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
       if (g === 'wait') waitF++;
       else if (g) gest = g;
     }
-    if (!busy && gest.length) { const m = gest.shift(); mouse.has = true; mouse.x = m.x; mouse.y = m.y; mouse.down = m.down; if (m.clicked) mouse.clicked = true; }
+    if (!busy && gest.length) { const m = gest.shift(); mouse.has = true; mouse.x = m.x; mouse.y = m.y; mouse.down = m.down; if (m.clicked) mouse.clicked = true; if (m.cut) stDrop(); } // cut — правая кнопка над связью
     __frame(); F++;
     chF[S.chap] = (chF[S.chap] || 0) + 1;
   }
