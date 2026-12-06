@@ -158,16 +158,22 @@ test('обучение: первым стоп-кадр «Эксперимент�
   assert.match(g.ev('TB_CH[1].line'), /на ленте[\s\S]*на столе/);
 });
 
-test('глава 2 «В мир» (урок 256): первым стоп-кадр «Распространение», «Интенсивность» — после него', () => {
+test('глава 2 «В мир»: стоп-кадры не стеной — «Облако», «Распространение», «Интенсивность» каждый в свой момент (урок 260)', () => {
   const g = table(3, false);
   g.ev(`for (const t of ['Экспериментальный стол', 'Свободная связь', 'Обрывок']) Known.add('spot:' + t);
-    Object.assign(S.st, { bonds: 2, frag: 1, mined: 1 }); S.found.push('H₂O', 'CH₃OH')`); // глава 1 сделана, из облака уже брал
-  const seen = [];
-  for (let k = 0; k < 900 && seen.length < 2; k++) {
-    const t = g.ev('Spot.on && S.chap >= 2 ? Spot.txt : ""'); if (t && seen[seen.length - 1] !== t) seen.push(t);
-    g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } tick(1 / 60)');
-  }
+    Object.assign(S.st, { bonds: 2, frag: 1 }); S.found.push('H₂O', 'CH₃OH')`); // глава 1 сделана, из облака не брал
+  const seen = [], watch = n => { for (let k = 0; k < n; k++) {
+    const t = g.ev('Spot.on ? Spot.txt : ""'); if (t && seen[seen.length - 1] !== t) seen.push(t);
+    g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } mouse.has = false; tick(1 / 60)'); } };
+  watch(900);
   assert.equal(g.ev('S.chap'), 2);
-  assert.equal(seen[0], 'Распространение');
+  assert.deepEqual(seen.filter(t => ['Облако', 'Распространение', 'Интенсивность'].includes(t)), [], 'в начале главы 2 ни одного из трёх');
   assert.equal(g.ev('S.barsOn()'), true, 'с главы 2 шкалы на экране');
+  g.ev(`S.putN(tbComp('H₂O'), 3, 0); S.toCloud(fk('H₂O'), 300, 300)`); watch(240);
+  assert.deepEqual(seen.slice(-1), ['Облако'], 'отпустил своё в облако — «Облако»');
+  g.ev(`S.toCloud(fk('H₂O'), 320, 300); S.toCloud(fk('H₂O'), 340, 300)`); watch(240);
+  assert.deepEqual(seen.slice(-1), ['Распространение'], 'три одинаковых в облаке, покупка зажглась — «Распространение»');
+  assert.equal(g.ev('Spot.had("Интенсивность")'), false, 'из облака ещё не брал');
+  g.ev(`(() => { const o = S.cloud.find(q => !q.dead && !q.own && q.p.el.length === 1); const [x, y] = W2S(o.x, o.y); S.mine(o, x, y); })()`); watch(240);
+  assert.deepEqual(seen.slice(-1), ['Интенсивность'], 'забрал атом из облака — «Интенсивность»');
 });

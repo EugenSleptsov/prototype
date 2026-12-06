@@ -76,7 +76,7 @@ test('интенсивность: три одинаковых в облаке �
   const w = g.ev(`(() => { const b = B(tbComp('H₂O').k); return b && [b.f, b.v, b.T, b.cap].join(); })()`);
   assert.equal(w, ['H₂O', 1, g.ev('TB_CT'), g.ev('TB_POOL')].join());
   assert.equal(g.ev(`S.shopItems().length`), 0, 'второй раз не продаётся');
-  assert.equal(g.ev(`Spot.q.some(s => s.txt === 'Распространение') || Spot.txt === 'Распространение'`), false, 'у покупки паузы нет: стоп-кадр — в начале главы 2 (урок 256)');
+  assert.equal(g.ev(`Spot.q.some(s => s.txt === 'Распространение') || Spot.txt === 'Распространение'`), false, 'у покупки паузы нет: стоп-кадр — когда покупка зажглась (урок 260)');
   // облако само рождает воду и платит TB_SPAY ✦ за каждую; забрал — шкала воды падает
   const kn0 = g.ev('S.kn');
   const born = g.ev(`(() => { for (let k = 0; k < 60 * 60; k++) S.tickCloud(1 / 60); return S.cloud.filter(o => !o.dead && o.sp).length; })()`);
