@@ -47,8 +47,8 @@ const TB_SHOP_H = 100, TB_CW = 96;
 const TB_RIB_MIN = 62, TB_BENCH = 4, TB_BS = 56, TB_RING = 3;
 // главы без рельсов (автор 06.12, урок 263: «чтобы это не ощущалось как рельсы»): три главы, в «Руках» и «Мире» по пять целей —
 // глава закрыта любыми TB_POOL_N, порядок свой; в «Рецепте» четыре миски жизни — закрыта любыми TB_BOWL_N. Цель — состояние мира
-// (в мире есть, ударила, родилось), путь любой: руками, распространением, молнией. Закрытая глава открывает свой вызов (TB_CH[n + .5]):
-// кнопка над столом, игрок жмёт, когда готов; ✕ на экране вызова — «не сейчас». «Мастерская» — TB_EX_T с разные молекулы, очко за
+// (в мире есть, ударила, родилось), путь любой: руками, распространением, молнией. За главой — её вызов (TB_CH[n + .5]), обязательный,
+// общим потоком core.js Exam, как на уровнях 1–5, 7, 8 (урок 271): похвала, EX_FREE с свободной игры, отсчёт, экран «Вызов», старт. «Мастерская» — TB_EX_T с разные молекулы, очко за
 // тяжёлый атом; «Кислород» — TB_OX_T с O₂ сам в мире, рекорд — сколько процентов углеродных шкал осталось; «Венец» — глицин за
 // TB_CROWN_T с любым путём, рекорд — время (меньше лучше). Каталог — на экране с TB_CAT_AT открытий
 const TB_CHN = 3, TB_POOL_N = 3, TB_BOWL_N = 3, TB_EX_T = 60, TB_OX_T = 60, TB_CROWN_T = 90, TB_CAT_AT = 3;
@@ -59,7 +59,7 @@ const TB_CH = {
   2: { n: 'Мир', line: 'Мир живёт и без тебя.\nПускай своё в мир, лови рождённое.\nЛюбые три цели из пяти.' },
   2.5: { n: 'Кислород', line: `${TB_OX_T} секунд. O₂ сам пришёл в мир.\nПравило игры: кислород сжигает органику.\nШкалы с углеродом падают.\nЗабирай O₂ из облака, пускай в мир новое.\nРекорд: сколько углерода осталось.`, k: 'ox', exam: 'm.ox' },
   3: { n: 'Рецепт', line: 'Четыре миски будущей жизни.\nОснования, сахар, фосфат, вода.\nНаполни любые три шкалами мира.' },
-  3.5: { n: 'Венец', line: `Глицин за ${TB_CROWN_T} секунд.\nРуками или облаком: как хочешь.\nРекорд: время, меньше лучше.`, k: 'crown', exam: 'm.crown' },
+  3.5: { n: 'Венец', line: `Глицин за ${TB_CROWN_T} секунд.\nРуками или облаком: как хочешь.\nГлицин: N, два C, два O, пять H. Заготовь куски заранее.\nРекорд: время, меньше лучше.`, k: 'crown', exam: 'm.crown' },
 };
 Object.assign(EXAM_U, { 'm.shop': 'очков', 'm.ox': '% углерода', 'm.crown': 'с' }); // единица рекорда на экране «Вызов»
 // сырьё «Органики» — шкалы интенсивности на конце уровня (автор 06.12, урок 254): шкала тяжёлого атома по полной — TB_RAW единиц,
@@ -67,7 +67,7 @@ Object.assign(EXAM_U, { 'm.shop': 'очков', 'm.ox': '% углерода', 'm
 // кормит шкала, — по O_LIFE (s4_organics.js): HCN и формамид — основания, H₂CO — сахар, только HPO₃ — фосфат (урок 266:
 // шкала атома P фосфат не кормит),
 // вода — размер лужи; прочее «Органике» пока не даёт ничего, только очки. Очков за единицу любой шкалы — TB_RAW_PTS; миска главы
-// «Рецепт» полна с TB_RAW_PART единиц своей части (хоть раз). Кнопки над столом («Дальше», вызовы) — шрифт TB_GO_PX
+// «Рецепт» полна с TB_RAW_PART единиц своей части (хоть раз). Кнопка над столом «Дальше» — шрифт TB_GO_PX
 const TB_RAW = 2, TB_RAW_PTS = 60, TB_RAW_PART = 2, TB_GO_PX = 13;
 // «Мир реагирует» (слой 2, урок 261) — правила игры с опорой на химию ранней Земли. Молния: пока есть шкалы N₂ и CH₄, раз в
 // TB_ZAP_T с (при полных шкалах; реже — по меньшей из двух, с шкалой H₂S в TB_ZAP_HS раза чаще) бьёт молния: шкала HCN растёт на
@@ -218,7 +218,7 @@ const Table = {
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
-      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, exArm: null, exGo: null, hand: null, oxC0: 1, oxV: new Map(), exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
+      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, hand: null, oxC0: 1, oxV: new Map(), exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
       st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, held: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, zap: 0, gly: 0, life: /** @type {Record<string, boolean>} */ ({}), ring: 0, placed: 0, multi: 0, grew: 0, born: 0, paid: 0 }, ptsN: null });
     // карточка — пул целей: подсказка в ней только при застревании (лестница 30/60 с), не с первой секунды (урок 263)
     for (const k of ['tb.pool1', 'tb.pool2', 'tb.bowls']) Known.add('step:' + k);
@@ -815,7 +815,6 @@ const Table = {
     const g = this.geo(), CG = this.catGeo();
     if (CG && CG.narrow && !this.drag) { const [cx, cy, cw, chh] = CG.chip; if (this.catOpen || (x > cx && x < cx + cw && y > cy - 6 && y < cy + chh + 6)) return { k: 'cat' }; }
     const GR = this.drag ? null : this.goRect(); if (GR && x > GR[0] - 4 && x < GR[0] + GR[2] + 4 && y > GR[1] - 4 && y < GR[1] + GR[3] + 2) return { k: 'go' };
-    for (const E of this.exRects()) { const r = E.r; if (x > r[0] - 3 && x < r[0] + r[2] + 3 && y > r[1] - 4 && y < r[1] + r[3] + 2) return { k: 'ex', e: E.k }; }
     for (const s of this.ribList()) {
       const c = this.cardAt(s); if (!c || x < c[0] || x > c[0] + g.cw || y < c[1] || y > c[1] + g.ch) continue;
       const S = /** @type {{ p: TbPiece, n: number }} */ (this.slots[s]); if (s === skip && S.n < 2) return { k: 'slot', s };
@@ -889,7 +888,6 @@ const Table = {
     else if (h.k === 'cat') { this.catOpen = !this.catOpen; Sfx.play('pop'); }
     else if (h.k === 'bar') this.barTip = { b: h.b, t: G.T };
     else if (h.k === 'go') this.next();
-    else if (h.k === 'ex') this.arm(h.e);
   },
   // ---------- рука (автор 06.12, урок 269): клик по карточке ленты — вещество в руке; клик рукой ставит одну штуку ----------
   /** взять стопку s в руку, атом i — им цепляется @param {number} s @param {number} i */
@@ -911,7 +909,7 @@ const Table = {
     else if (h.k === 'bench') this.place(R.s, x, y, this.benchFr(x, y));
     else if (h.k === 'void' || h.k === 'cloud') this.toCloud(R.s, x, y);
     else if (h.k === 'table' || h.k === 'slot') { this.hand = null; Sfx.play('pop'); return; }
-    else { if (h.k === 'go' || h.k === 'ex') this.hand = null; this.tap(h, x, y); return; }
+    else { if (h.k === 'go') this.hand = null; this.tap(h, x, y); return; }
     this.handOk();
   },
   /** отпустил перетаскиваемое @param {number} x @param {number} y */
@@ -1017,38 +1015,26 @@ const Table = {
   /** @param {string} t @param {string} w */
   cheer(t, w) { Talk.say({ k: 'flash', t: `✓ ${t}${w ? ' · ' + w : ''}`, c: [140, 235, 170], d: FLASH_T, s: 0 }); Sfx.play('pop'); },
   /** глава ch закрыта @param {number} ch */
-  chDone(ch) { const s = this.steps0()[ch - 1]; return !!s && s.d; },
-  chapOf() { for (let ch = 1; ch <= TB_CHN; ch++) if (!this.chDone(ch)) return ch; return TB_CHN; },
-  /** глава-вызов (n + .5): её экран ставит кнопка над столом, а не конец главы (core.js Exam) @param {number} ch */
+  chDone(ch) { const s = this.steps0().find(x => x.ch === ch); return !!s && s.d; },
+  // глава — первого несделанного шага (вызов n + .5 — свой шаг); всё сделано — последняя
+  chapOf() { const cur = this.steps0().find(s => !s.d); return cur && cur.ch || TB_CHN; },
+  /** глава-вызов (n + .5): перед ней свободная игра и экран «Вызов» (core.js Exam) @param {number} ch */
   examCh(ch) { return !!TB_CH[ch] && !!TB_CH[ch].exam; },
+  // глава приходит по сделанному шагу: похвала, мир живёт BEAT_T с (перед вызовом — EX_FREE с свободной игры), потом лента-пауза
   tickChapter() {
-    if (this.doneAt !== null || this.exRun || this.exArm || this.exGo || this.banner < .5) return;
-    const ch = this.chapOf(), was = this.chap && ch > this.chap ? `Глава ${this.chap} «${TB_CH[this.chap].n}»` : '';
+    if (this.doneAt !== null || this.advanced || this.exRun || this.banner < .5) return;
+    const ch = this.chapOf(), n0 = Math.floor(this.chap), was = this.chap && Math.floor(ch) > n0 ? `Глава ${n0} «${TB_CH[n0].n}»` : '';
     if (ch > this.chap) chapPraise(this, ch, was);
-    if (!Beat.held('chap', ch > this.chap && !this.drag, this.chap === 0 ? 0 : BEAT_T)) return;
+    if (!Beat.held('chap', ch > this.chap && !this.drag, this.chap === 0 ? 0 : Exam.wait(this, ch))) return;
     this.chap = ch; Known.add('chap:tb' + ch); G.taught.push(learntK('chap:tb' + ch));
-    chapCine(ch, TB_CHN, '', TB_CH[ch], null, was);
+    const C = TB_CH[ch], n = Math.floor(ch);
+    chapCine(n, TB_CHN, C.exam ? ` · ${TB_CH[n].n}` : '', C, C.exam ?? null, was);
   },
-  // ---------- вызовы: зовут, но не тащат (урок 263) ----------
-  // Закрытая глава n открывает вызов TB_CH[n + .5]: кнопка над столом. Нажал — экран «Вызов» (exArm); «Принять вызов» — старт
-  // (exGo → Exam.tick), ✕ — не сейчас, кнопка остаётся. 0 в exRes — не пройден («Венец» без глицина): можно снова
-  /** открытые вызовы: глава закрыта, вызов не пройден */
-  exList() { return [1, 2, 3].filter(n => this.chDone(n) && !this.exRes[/** @type {string} */ (TB_CH[n + .5].k)]).map(n => ({ ...TB_CH[n + .5], ch: n + .5 })); },
-  /** кнопки вызовов в левом конце строки над столом; на узком экране — одна */
-  exRects() {
-    if (this.advanced || G.prev || this.exRun || this.exArm || this.exGo || !G.started || this.drag) return [];
-    const [bx, by] = this.geo().bench, nar = this.geo().narrow; ctx.font = `800 ${TB_GO_PX}px system-ui,sans-serif`;
-    /** @type {{ k: string, n: string, ch: number, t: string, r: number[] }[]} */ const out = []; let x = bx;
-    for (const C of this.exList().slice(0, nar ? 1 : 3)) { const t = nar ? `⚑ ${C.n}` : `Вызов: ${C.n}`, w = ctx.measureText(t).width + 22; out.push({ k: /** @type {string} */ (C.k), n: C.n, ch: C.ch, t, r: [x, by - 25, w, 22] }); x += w + 6; }
-    return out;
-  },
-  /** кнопка вызова нажата: экран «Вызов» с правилами и рекордом @param {string} k */
-  arm(k) {
-    if (this.exRun || this.exArm || Cine.stop) return; // лента без паузы («Вызов пройден») уступает экрану вызова сразу
-    const C = this.exList().find(x => x.k === k); if (!C) return;
-    if (k === 'ox' && !this.oxBars().length) { this.noMid('нужна шкала с углеродом в мире: CH₄, HCN, H₂CO'); return; }
-    const n = Math.floor(C.ch); this.exArm = k; Cine.went = null; Sfx.play('pop');
-    Cine.now(examHtml(`Глава ${n} «${TB_CH[n].n}» пройдена`, C.n, C.line, /** @type {string} */ (C.exam)));
+  // ---------- вызовы: обязательные, общим потоком core.js Exam (урок 271; прежде — по кнопке, урок 263) ----------
+  // вызов сейчас: его лента показана, его шаг текущий; иначе 0
+  exNow() {
+    const C = TB_CH[this.chap]; if (!C || !C.k || this.exRes[C.k] !== undefined || this.doneAt !== null) return 0;
+    const cur = this.steps0().find(s => !s.d); return cur && cur.ch === this.chap ? this.chap : 0;
   },
   /** шкалы, которые ест кислород: соединения с углеродом, кроме CO₂ */
   oxBars() { return this.bars.filter(B => !B.atom && B.f !== 'CO₂' && B.p.el.includes('C')); },
@@ -1071,27 +1057,24 @@ const Table = {
   },
   /** @param {number} dt */
   tickExam(dt) {
-    if (this.exArm && Cine.went !== null) { const k = this.exArm; this.exArm = null; if (Cine.went) this.exGo = k; else msg('Вызов подождёт: кнопка над столом', 3); }
-    const R0 = this.exRun, k = R0 ? R0.k : this.exGo, C = k ? this.exList().find(x => x.k === k) || (R0 ? { ch: R0.ch } : null) : null;
-    if (!C) this.exGo = null; // вызова уже нет в списке — ждать нечего
-    const R = Exam.tick(this, dt, C ? C.ch : 0, k ? this.exSpec(k) : null);
-    if (R && !R0) this.exGo = null; // стартовал
+    const R0 = this.exRun, ch = R0 ? R0.ch : this.exNow(), C = TB_CH[ch];
+    Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null);
     if (R0 && !this.exRun) this.exDone(R0);
   },
-  /** вызов кончился: «Кислород» уводит O₂ из мира; «Венец» и «Мастерская» без очка — свой экран (не «пройден») @param {ExamRun} R */
+  /** вызов кончился: «Кислород» уводит O₂ из мира; без очка — свой экран (не «пройден»), рекорда нет, уровень идёт дальше (урок 271) @param {ExamRun} R */
   exDone(R) {
     if (R.k === 'ox') {
       const O2 = this.barF('O₂'); // своей шкалы O₂ вне вызова нет (урок 264): уходит вся, с рождённым ею
       if (O2) { this.bars.splice(this.bars.indexOf(O2), 1); for (const o of this.cloud) if (o.sp === O2.id) o.dead = true; }
       msg('O₂ ушёл из мира: его связали железо и камни', 5);
       const f = this.exShow; this.exShow = null; this.oxV = new Map();
-      if (R.s > 0 && f) f(); // 0 % — без рекорда, кнопка вызова возвращается (урок 270)
-      else Cine.show(`<div class="exam exd"><div class="exk">Весь углерод сгорел</div><div class="cn">Кислород</div><div class="cp">${symHtml('Шкалы с углеродом упали до нуля. Вызов ждёт: кнопка над столом.')}</div></div>`, EXD_T, 0, true);
+      if (R.s > 0 && f) f(); // 0 % — без рекорда (урок 270), дальше — следующая глава (урок 271)
+      else Cine.show(`<div class="exam exd"><div class="exk">Весь углерод сгорел</div><div class="cn">Кислород</div><div class="cp">${symHtml('Шкалы с углеродом упали до нуля.')}</div></div>`, EXD_T, 0, true);
     }
-    if (R.k === 'crown' || R.k === 'shop') { // без очка — «Время вышло», рекорда нет, кнопка вызова возвращается (урок 267: и «Мастерская»)
+    if (R.k === 'crown' || R.k === 'shop') { // без очка — «Время вышло», рекорда нет, повтора нет: уровень идёт дальше (уроки 267, 271)
       const f = this.exShow; this.exShow = null;
       if (R.s > 0 && f) f();
-      else Cine.show(`<div class="exam exd"><div class="exk">Время вышло</div><div class="cn">${R.k === 'shop' ? 'Мастерская' : 'Венец'}</div><div class="cp">${R.k === 'shop' ? `За ${TB_EX_T} секунд ни одной молекулы из каталога.` : `За ${TB_CROWN_T} секунд глицина нет.`}\nВызов ждёт: кнопка над столом.</div></div>`, 6, 0, true);
+      else Cine.show(`<div class="exam exd"><div class="exk">Время вышло</div><div class="cn">${R.k === 'shop' ? 'Мастерская' : 'Венец'}</div><div class="cp">${R.k === 'shop' ? `За ${TB_EX_T} секунд ни одной молекулы из каталога.` : `За ${TB_CROWN_T} секунд глицина нет.`}</div></div>`, 6, 0, true);
     }
   },
   // что считается в вызове, остальное (отсчёт, плашка, рекорд, итог) у core.js Exam
@@ -1100,6 +1083,7 @@ const Table = {
     // T: null — кончается по часам и при 0 % (урок 270: счёт без пола, 0 % — «Весь углерод сгорел», рекорда нет)
     if (k === 'ox') return { k, n: 'Кислород', lb: 'm.ox', T: null, hold: true, left: R => Math.max(0, TB_OX_T - R.t), over: R => R.t >= TB_OX_T,
       start: R => { if (!this.barF('O₂')) this.bars.push(this.mkBar(tbComp('O₂'), TB_CT, 1, TB_POOL)); // правило «кислород сжигает органику» — на экране вызова (урок 264)
+        if (!this.oxBars().length) { this.bars.push(this.mkBar(tbComp('CH₄'), TB_CT, 1, TB_POOL)); msg('Из недр пришёл метан: кислороду есть что жечь', 4); } // вызов обязателен (урок 271): без углерода он был бы пуст
         this.oxC0 = 0; this.oxV = new Map(); for (const B of this.bars) B.oxL = 0; R.s = this.oxPct(); },
       tick: (_dt, R) => { R.s = this.oxPct(); },
       hud: R => [`углерод ${R.s} %`, `O₂ забрал ${R.n}`], pay: R => Math.round(R.s / 5), sum: (R, pay) => `углерода осталось ${R.s} %: +${pay} ✦` };
@@ -1109,7 +1093,8 @@ const Table = {
     return { k: 'shop', n: 'Мастерская', lb: 'm.shop', T: null, hold: true, left: R => Math.max(0, TB_EX_T - R.t), over: R => R.t >= TB_EX_T, start: () => { this.exMade.clear(); this.catOpen = false; },
       hud: R => [`разных ${R.n}`, `счёт ${R.s}`], pay: R => R.s, sum: (R, pay) => `разных молекул ${R.n}: счёт ${R.s}, +${pay} ✦` };
   },
-  steps() { return this.steps0(); },
+  // вызов впереди, а его экран ещё не показан: шаг «Задание выполнено» (core.js Exam.free, урок 228)
+  steps() { return Exam.free(this, this.steps0()); },
   /** несобранное из каталога, без непринесённого: сначала простое */
   catLeft() { return COMP.filter(x => !this.found.includes(x.f) && !this.lockedIn(x)).sort((a, b) => Object.values(a.c).reduce((s, v) => s + v, 0) - Object.values(b.c).reduce((s, v) => s + v, 0)); },
   // карточка: по шагу на главу; «Руки» и «Мир» — пул из пяти целей чипами, «Рецепт» — четыре миски
@@ -1119,11 +1104,15 @@ const Table = {
       return { k: 'tb.pool' + ch, t: `Любые ${TB_POOL_N} цели из ${gs.length}`, h: nx ? nx.h : undefined, items: gs.map(g => /** @type {[string, boolean]} */ ([g.t, !!this.gl[g.k]])),
         p: [Math.min(n, TB_POOL_N), TB_POOL_N], s: `глава «${TB_CH[ch].n}»`, d: n >= TB_POOL_N, ch };
     });
+    const X = this.exRes, ex = (/** @type {number} */ ch, /** @type {string} */ t, /** @type {string} */ h, /** @type {string} */ s) => /** @type {Step} */ ({ k: 'tb.ex' + ch, t, h, s, d: X[/** @type {string} */ (TB_CH[ch].k)] !== undefined || (ch === 2.5 && this.locked.has('C')), ch, wait: true }); // без принесённого C «Кислороду» жечь нечего — шага нет
+    L.splice(1, 0, ex(1.5, `Мастерская: разные молекулы за ${TB_EX_T} с`, 'собирай разное: очко за тяжёлый атом, повтор не в счёт', `«Мастерская»: счёт ${X.shop ?? 0}`));
+    L.push(ex(2.5, `Кислород: сбереги углерод ${TB_OX_T} с`, 'забирай O₂ из облака, пускай в мир новое с углеродом', `«Кислород»: углерода ${X.ox ?? 0} %`));
     const bw = this.bowls(), full = bw.filter(x => x.full).length, nx = bw.find(x => !x.full);
     const how = /** @type {Record<string, string>} */ ({ b: 'пусти HCN в мир: он кормит основания', s: 'пусти H₂CO в мир: он кормит сахар', p: 'HPO₃: к фосфору два O двойными и ·OH. Пусти его в мир: он кормит фосфат', w: 'пусти воду в мир: H₂O наполнит лужу' });
     L.push({ k: 'tb.bowls', t: `Миски жизни: любые ${TB_BOWL_N} из 4`, h: nx ? how[nx.k] : undefined,
       items: bw.map(x => /** @type {[string, boolean]} */ ([x.free ? `${x.t}: принесёт берег` : x.full ? x.t : `${x.t} ${Math.min(x.n, TB_RAW_PART)}/${TB_RAW_PART}`, x.full])),
       p: [Math.min(full, TB_BOWL_N), TB_BOWL_N], s: 'глава «Рецепт»', d: full >= TB_BOWL_N, ch: 3 });
+    L.push(ex(3.5, `Венец: глицин за ${TB_CROWN_T} с`, 'глицин руками или из облака: N, два C, два O, пять H', X.crown ? `«Венец»: глицин за ${X.crown} с` : '«Венец»'));
     if (this.exRun) for (const x of L) if (!x.d) x.wait = true; // идёт вызов: шаг главы стоит не от застревания — без лестницы «как», её счёт пойдёт заново после
     return L;
   },
@@ -1145,7 +1134,7 @@ const Table = {
   },
   // новое понятие — стоп-кадр (раз за игру); цель на столе — точка экрана в мир @param {any} o @param {string} t @param {string} sub
   spot(o, t, sub) { Spot.show(o, t, sub, Math.max(o.R || 0, 6) * 1.2); },
-  spotOk() { return !this.drag && !this.advanced && !this.exRun && !this.exArm && !this.exGo; }, // идёт вызов на время — понятия ждут его конца (урок 267)
+  spotOk() { return !this.drag && !this.advanced && !this.exRun; }, // идёт вызов на время — понятия ждут его конца (урок 267)
   teach(dt) {
     if (this.chap < 1 || this.banner < 1 || this.exRun) return; // идёт вызов на время — новое понятие подождёт его конца (урок 263)
     const g = this.geo(), [bx, by, bw, bh] = g.bench, hs = this.slots.findIndex(s => s && s.p.el.length === 1 && s.p.el[0] === 'H'), c = this.cardAt(hs);
@@ -1201,9 +1190,6 @@ const Table = {
         if (uc) this.spot(this.wo(uc[0] + g.cw / 2, uc[1] + g.ch / 2 - 6, g.cw / 2), 'Кратная связь', 'кликни связь.\nОна станет двойной. Ещё раз: тройной.');
       }
     }
-    // вызов открылся (урок 263): кнопка над столом — один раз за игру, что это и что его можно отложить
-    const ER = this.exRects()[0];
-    if (ER) this.spot(this.wo(ER.r[0] + ER.r[2] / 2, ER.r[1] + ER.r[3] / 2, ER.r[2] / 2), 'Вызов ждёт', 'глава пройдена: открылся вызов.\nПримешь, когда готов. Можно позже.\n✕ на его экране: не сейчас.');
     if (this.found.length >= TB_CAT_AT) { // каталог — с третьего открытия (урок 263; прежде с главы 4)
       const tt = this.catTight(), ca = tt ? this.wo(g.x + g.w - 59, g.y - 11, 50) : this.wo(G.W - 131, 64 + 60, 90);
       const n = COMP.length, mw = n % 10 === 1 && n % 100 !== 11 ? 'молекула' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'молекулы' : 'молекул'; // 25 молекул
@@ -1312,22 +1298,6 @@ const Table = {
     label(this.goText(), x + w / 2, y + h / 2 + 1, TB_GO_PX, [215, 255, 225], a, 800);
     if (hv) { const r = this.lifeRaw(); tag(`основания ${r.b} · сахар ${r.s} · фосфат ${r.p} · вода ${r.w}. Шаги можно доиграть`, clamp(x + w / 2, 200, G.W - 200), y - 16, 13, [190, 245, 205], a, 700); }
   },
-  /** кнопки вызовов над столом: золотые, тихо пульсируют; наведение — рекорд @param {{ k: string, n: string, ch: number, t: string, r: number[] }[]} ER @param {number} a */
-  drawEx(ER, a) {
-    const pu = .5 + .5 * Math.sin(G.T * 2.4);
-    for (const E of ER) {
-      const [x, y, w, h] = E.r, hv = !!this.hov && this.hov.k === 'ex' && this.hov.e === E.k;
-      glow(x + w / 2, y + h / 2, w * .4, GOLD, (.08 + .08 * pu) * a);
-      ctx.fillStyle = rgb(hv ? [90, 70, 30] : [55, 42, 20], .95 * a); ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
-      ctx.strokeStyle = rgb(GOLD, (.5 + .4 * pu) * a); ctx.lineWidth = hv ? 2 : 1.4; ctx.stroke();
-      label(E.t, x + w / 2, y + h / 2 + 1, TB_GO_PX, [255, 236, 190], a, 800);
-    }
-  },
-  /** строка наведённого вызова: имя и рекорд @param {{ n: string, ch: number }} E */
-  exTip(E) {
-    const C = TB_CH[E.ch], b = LB.best(/** @type {string} */ (C.exam)), u = EXAM_U[/** @type {string} */ (C.exam)];
-    return `${E.n}: вызов на время, когда готов. ${b ? `Рекорд: ${b.s} ${u}` : 'Рекорда ещё нет'}`;
-  },
   renderShop(el) {
     const items = this.shopItems(); if (!G.started || G.prev || !items.length) { el.style.display = 'none'; return; }
     const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'pri' : 'sec'} ${this.bal() >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i>${r.c ? `<em>${r.c} ✦</em>` : ''}</button>`).join('');
@@ -1349,8 +1319,8 @@ const Table = {
     Object.assign(this.st, { bonds: Math.max(1, this.st.bonds), frag: 1, mined: 1, took: 1, dbl: 1, tri: 1, trio: Math.max(1, this.st.trio), multi: 1, ring: Math.max(1, this.st.ring) });
     const sp = (/** @type {string} */ f) => { if (!this.bar(tbComp(f).k)) { this.bars.push(this.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); this.st.spread++; } };
     sp('H₂O');
-    if (this.chap >= 2) { sp('CH₄'); this.st.auto = Math.max(1, this.st.auto); this.st.born = Math.max(1, this.st.born); }
-    if (this.chap >= 3) { for (const f of ['CO₂', 'HCN', 'HCONH₂', CROWN, 'NH₃', 'H₂', 'H₂O₂', 'C₂H₆', 'H₂CO']) if (!this.found.includes(f)) this.found.push(f); this.exRun = null; this.exCh = 0; this.exArm = this.exGo = null; for (const k of ['b', 's', 'p', 'w']) this.st.life[k] = true; }
+    if (this.chap >= 2) { this.exRes.shop ??= 0; sp('CH₄'); this.st.auto = Math.max(1, this.st.auto); this.st.born = Math.max(1, this.st.born); }
+    if (this.chap >= 3) { for (const f of ['CO₂', 'HCN', 'HCONH₂', CROWN, 'NH₃', 'H₂', 'H₂O₂', 'C₂H₆', 'H₂CO']) if (!this.found.includes(f)) this.found.push(f); this.exRun = null; this.exCh = 0; this.exRes.shop ??= 0; this.exRes.ox ??= 0; this.exRes.crown ??= 0; for (const k of ['b', 's', 'p', 'w']) this.st.life[k] = true; }
   },
 
   // ---------- рисование ----------
@@ -1408,11 +1378,9 @@ const Table = {
       if (hb && h.bi < 0 && !D && !isTouch()) labelIn('кликни: на ленту', xs, Math.max(by + 14, Math.min(...C.pts.map(q => q[1])) - C.F.s * .3 - 12), 12, [200, 225, 255], .9 * a, 700); // урок 265
     });
     const road = ['HCN', 'HCONH₂', CROWN].map(f => (this.found.includes(f) ? '✓ ' : '') + (f === CROWN ? 'глицин' : f === 'HCONH₂' ? 'формамид' : f)).join(' → ');
-    const GR = this.goRect(), ER = this.exRects(), rx = ER.length ? ER[ER.length - 1].r[0] + ER[ER.length - 1].r[2] + 8 : bx + 4; // «Дальше» — правый край строки, вызовы — левый; венец между ними
+    const GR = this.goRect(), rx = bx + 4; // «Дальше» — правый край строки, венец — левее
     const rw = (GR ? GR[0] - 8 : bx + bw - 4) - rx;
-    const HE = this.hov && this.hov.k === 'ex' ? ER.find(E => E.k === /** @type {any} */ (this.hov).e) : null; // наведён вызов — его рекорд на месте венца: над строкой — звёзды
-    if (rw > 60) labelL(fitText(HE ? this.exTip(HE) : `венец: ${road}`, 12, 700, rw), rx, by - 11, 12, HE ? [255, 230, 170] : this.found.includes(CROWN) ? GOLD : [200, 190, 150], .85 * a, 700);
-    this.drawEx(ER, a);
+    if (rw > 60) labelL(fitText(`венец: ${road}`, 12, 700, rw), rx, by - 11, 12, this.found.includes(CROWN) ? GOLD : [200, 190, 150], .85 * a, 700);
     if (this.locked.size && !g.narrow) labelL(`не принёс: ${[...this.locked].join(' · ')}`, GR ? GR[0] - 10 : bx + bw - 4, by - 11, 12, [255, 175, 150], .85 * a, 700, 'right');
     // лента: стопки в один ряд; не влезли — стрелки ‹ › и сколько за краем
     const rl = this.ribList();
@@ -1514,7 +1482,7 @@ const Table = {
     if (!G.started || this.advanced) return;
     const end = this.doneAt !== null;
     hudClock(al, (end ? '✓ ' : '') + fmtClock(this.doneAt ?? this.clock), end ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, this.chap)} ИЗ ${TB_CHN}`, this.steps(), this.stars, 'Мир готов');
+    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${TB_CHN}`, this.steps(), this.stars, 'Мир готов');
     // вызов: время и счёт плашкой над экспериментальным столом (core.js Exam)
     const R = this.exRun;
     if (!G.prev && R && !Spot.on && !Cine.stop) { const [bx, by, bw] = this.geo().bench; Exam.draw(this, Exam.hud(this, this.exSpec(R.k)), TB_CH[R.ch].n, bx + bw / 2, by, 0, by - 16); }

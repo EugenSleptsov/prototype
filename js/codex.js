@@ -501,8 +501,6 @@ function chapCine(n, N, sub, C, exam, was = '') {
 }
 const Cine = {
   on: false, free: false, t: 0, dur: 0, slow: 0, k: '', /** @type {{html: string, dur: number, slow: number, free: boolean, of: Stage}[]} */ q: [],
-  // экран «Вызов» закрыт: true — «Принять вызов», false — ✕; null — ещё не закрыт (уровень 6 откладывает вызов по ✕, урок 263)
-  /** @type {boolean | null} */ went: null, ex: false,
   /** @type {Stage | null} */ of: null,
   /** @param {string} html @param {number} [dur] @param {number} [slow] — замедление после паузы, с @param {boolean} [free] без паузы */
   show(html, dur = 6, slow = 0, free = false) {
@@ -524,7 +522,7 @@ const Cine = {
     this.k = ((/class="cn">(.*?)<\/div>/.exec(it.html) || /class="ck">(.*?)<\/div>/.exec(it.html) || ['', ''])[1]).replace(/<[^>]*>/g, '').trim().slice(0, 60);
     const was = el.classList.contains('show'), chap = it.html.includes('class="chn"'); // экран главы проявляется по строкам (урок 241)
     el.classList.toggle('chap', chap);
-    el.classList.toggle('free', it.free); const exam = it.html.includes('class="exam"'); this.ex = exam; const exd = it.html.includes('class="exam exd"'); el.classList.toggle('exam', exam || exd); // exd — итог проверки, без кнопки старта (урок 193)
+    el.classList.toggle('free', it.free); const exam = it.html.includes('class="exam"'); const exd = it.html.includes('class="exam exd"'); el.classList.toggle('exam', exam || exd); // exd — итог проверки, без кнопки старта (урок 193)
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
     document.getElementById('cinein').innerHTML = gestBlock(it.html) + // значки мыши, если лента велит действие (урок 185)
@@ -545,8 +543,7 @@ const Cine = {
   get stop() { return this.on && !this.free; },
   done() { if (!this.free) { Tel.ev('cine', { k: this.k, held: telR(this.t) }); Spot.gap = 0; } /* пауза кончилась — стоп-кадр после неё ждёт SPOT_GAP (урок 226) */ if (this.slow) G.slowT = Math.max(G.slowT || 0, this.slow); this.next(); },
   // дальше — не сразу: клик, который как раз родил частицу, не должен смахнуть её открытие
-  /** @param {boolean} [go] нажата «Принять вызов» (а не ✕) — запомнить для экрана вызова */
-  skip(go = false) { if (this.on && this.t > .6) { if (this.ex) this.went = go; this.done(); } },
+  skip() { if (this.on && this.t > .6) this.done(); },
   clear() { this.q = []; if (this.on) this.next(); },
 };
 // открытия, ради которых игра встаёт: первый свет и поле Хиггса (остальные — сцена, игра идёт)
