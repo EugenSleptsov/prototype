@@ -277,7 +277,7 @@ function ptrUp(e, cancel = false) {
   if (!ptrs.delete(e.pointerId)) return;
   const wasPinch = !!pinch0;
   if (tap2 && tap2.id === e.pointerId && pt && !cancel && performance.now() - tap2.t < TAP2_T && Math.hypot(pt.x - tap2.x, pt.y - tap2.y) < 24 &&
-    G.started && !G.paused && G.stage.drop && G.stage.drop() && pinch0) G.zoom = pinch0.z;
+    G.started && !G.paused && stDrop() && pinch0) G.zoom = pinch0.z; // общая отмена: и рогатка уровня без своего drop (REVIEW_NEON_9 в17, урок 274)
   if (tap2 && tap2.id === e.pointerId) tap2 = null;
   if (ptrs.size < 2) pinch0 = null;
   if (e.pointerId === steerId) { steerId = null; mouse.idle = true; if (G.stage.sling || G.stage.finger) { if (cancel && mouse.down) mouse.cancel = true; mouse.down = false; } } // отпустил — детектор тормозит (рогатка — бросок)
@@ -306,8 +306,8 @@ actBtn.addEventListener('pointerdown', e => { e.preventDefault(); try { actBtn.s
 const overDrop = e => { const b = document.getElementById('t-drop'); if (!b || b.style.display === 'none') return false; const r = b.getBoundingClientRect(); return r.width > 0 && e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 14 && e.clientY < r.bottom + 14; };
 /** @param {PointerEvent} [e] */
 const actUp = e => {
-  const s = G.stage, tDrop = document.getElementById('t-drop');
-  if (e && e.type === 'pointerup' && mouse.down && overDrop(e) && s.drop && s.canDrop && s.canDrop()) s.drop(); // взятое разжато — отпускание ◉ уже не удар
+  const tDrop = document.getElementById('t-drop');
+  if (e && e.type === 'pointerup' && mouse.down && overDrop(e) && stCanDrop()) stDrop(); // взятое разжато — отпускание ◉ уже не удар (обёртка: и рогатка уровня, урок 274)
   mouse.down = false; actBtn.classList.remove('on'); if (tDrop) tDrop.classList.remove('hot');
 };
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => actBtn.addEventListener(ev, actUp));
