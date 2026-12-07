@@ -124,7 +124,7 @@ test('рядом с протонами энергия уходит: чем бл�
   assert.ok(lost(g, 1.1, 'for (let i = 0; i < 9; i++) put(1, 0, 1.1);') <= g.ev('EV_QM') + 1e-9, 'потолок');
   assert.equal(lost(g, 1.1, 'P.dashT = 1;'), 0, 'рывок'); assert.equal(lost(g, 1.1, 'S.at = {};'), 0, 'яма'); assert.equal(lost(g, 1.1, 'S.cargo = S.o[S.o.length - 1];'), 0, 'ведомое');
   assert.equal(lost(g, 1.1, 'S.cargo = null; S.laws.add("scr");') < near, true, '«Экран» слабит'); g.ev('S.laws.clear()');
-  assert.ok(g.ev("Spot.had('Отталкивание ест энергию') || Spot.q.some(s => s.txt === 'Отталкивание ест энергию') || Spot.txt === 'Отталкивание ест энергию'"));
+  assert.ok(g.ev("Known.has('note:evo:Отталкивание ест энергию') && !Spot.had('Отталкивание ест энергию')"), 'надпись, не пауза (урок 286)');
   g.ev('S.draw(1); S.drawPlayer(1)');
   const n = evo(); be(n, '0, 1'); assert.equal(lost(n, 1.1), 0, 'нейтрон не чувствует');
 });

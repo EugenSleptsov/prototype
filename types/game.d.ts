@@ -213,7 +213,7 @@ interface Track {
   /** номер звена снятой вершины: 1 + звено снятого родителя */ dep?: number;
 }
 /** надпись без паузы (урок 227): цель, текст, цвет, возраст */
-interface Capt { o: { x: number; y: number; r?: number; dead?: boolean; scr?: () => number[] }; txt: string; c: RGB; t: number; /** сколько живёт, с (Infinity — пока keep) */ L?: number; /** урок 230: висит, пока верно */ keep?: () => boolean }
+interface Capt { o: { x: number; y: number; r?: number; rad?: number; dead?: boolean; scr?: () => number[] }; txt: string; c: RGB; t: number; /** сколько живёт, с (Infinity — пока keep) */ L?: number; /** урок 230: висит, пока верно */ keep?: () => boolean }
 interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: number }
 interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */

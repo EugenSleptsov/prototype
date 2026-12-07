@@ -556,7 +556,6 @@ const atP = (r = 0) => ({ get x() { return P.x; }, get y() { return P.y; }, r })
 // строка у предмета или круга, идёт за целью, живёт CAP_T с, крупнее всплывающей (CAP_PX), на тёмной подложке; та же строка —
 // не чаще CAP_CD с. Повтор жеста, неудача, бездействие, подсказка к шкале — надпись, не стоп-кадр. CAP_LONG — понятиям, что
 // были паузой и стали надписью (энергия, знания, законы, урок 230)
-const CAP_T = 9, CAP_LONG = 16, CAP_CD = 10, CAP_PX = 16, CAP_C = /** @type {RGB} */ ([255, 225, 150]), CAP_BAD = /** @type {RGB} */ ([255, 175, 145]);
 // когда понятие explain() звали в последний раз (G.T): в очереди оно живёт, пока его зовут
 /** @type {Record<string, number>} */
 const EX_AT = {};
@@ -776,6 +775,7 @@ function arc(x, y, r, a0, a1, c, a, lw, dash) {
 
 // Типы (Q — объект мира, Focus, Track, ParticlesState…) — в types/game.d.ts; проверка: npm run typecheck
 const Particles = {
+  ...Capts, // надписи без паузы — общие (core.js, урок 286)
   // поля состояния (их заводят enter() и эпохи) — для проверки типов; во время игры здесь пусто
   ...(/** @type {ParticlesState} */ ({})),
   key: 'particles', name: 'Частицы', bg: [44, 34, 14], controls: '',
@@ -828,33 +828,6 @@ const Particles = {
   // надпись без искр: ✦ в ней уже заплачены раньше (итог финала). Искры итога проматывали счётчик назад (урок 139)
   /** @param {number} x @param {number} y @param {string} txt @param {RGB} [c] @param {number} [sz] @param {number} [t] */
   note(x, y, txt, c = [140, 220, 255], sz = 13, t = 0) { this.floats.push({ x, y, t, txt, c, sz }); },
-  // надпись без паузы у цели (точка мира, живой предмет или scr — точка экрана); once — раз за жизнь имени (ключ памяти)
-  /** @param {{ x: number, y: number, r?: number, dead?: boolean, scr?: () => number[] }} o @param {string} txt @param {RGB} [c] @param {string} [once] */
-  // life — сколько живёт (по умолчанию CAP_T), keep — живёт, пока условие верно (урок 230)
-  /** @param {Capt['o']} o @param {string} txt @param {RGB} [c] @param {string} [once] @param {number} [life] */
-  caption(o, txt, c = CAP_C, once = '', life = CAP_T) {
-    if (once && Known.has('note:' + once)) return false;
-    const at = /** @type {Record<string, number>} */ (this.captAt);
-    if (G.T - (at[txt] ?? -99) < CAP_CD && G.T >= (at[txt] ?? -99)) return false;
-    at[txt] = G.T; if (once) Known.add('note:' + once);
-    this.capts = this.capts.filter(q => q.txt !== txt); this.capts.push({ o, txt, c, t: 0, L: life }); this.capFit();
-    return true;
-  },
-  // надпись висит, пока keep() верно (автор 05.12, урок 230: «пусть подсказка висит пока игрок не купит свет»); зовут каждый кадр
-  /** @param {Capt['o']} o @param {string} txt @param {() => boolean} keep @param {RGB} [c] */
-  pin(o, txt, keep, c = CAP_C) {
-    if (!keep() || this.capts.some(q => q.txt === txt)) return;
-    this.capts.push({ o, txt, c, t: 0, L: Infinity, keep }); this.capFit();
-  },
-  // не больше двух: уходит старая, а висящая (pin) — последней
-  capFit() { while (this.capts.length > 2) { const i = this.capts.findIndex(q => !q.keep); this.capts.splice(i < 0 ? 0 : i, 1); } },
-  // точка у элемента страницы (кнопка, панель): над ним; элемента нет — посреди верха
-  // pad — запас над элементом: у кнопок лавки над ней встаёт пузырь «лавка: …» (урок 231: закрывал строку надписи)
-  /** @param {string} sel @param {number} [pad] */
-  elAt(sel, pad = 0) { return { x: 0, y: 0, scr: () => { const el = document.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top - pad, 0] : [G.W / 2, G.H * .3, 0]; } }; },
-  // надпись у элемента страницы (кнопка, панель)
-  /** @param {string} sel @param {string} txt @param {RGB} [c] @param {string} [once] */
-  captionEl(sel, txt, c = CAP_C, once = '', life = CAP_T) { return this.caption(this.elAt(sel), txt, c, once, life); },
 
   // ---------- создание ----------
   /** @param {number} T */
@@ -2886,7 +2859,7 @@ const Particles = {
       P.x += P.vx * dt0; P.y += P.vy * dt0;
       this.shotCd -= dt0; this.enFx -= dt0;
       for (const f of this.floats) f.t += dt0;
-      for (const q of this.capts) q.t += dt0; this.capts = this.capts.filter(q => q.t < (q.L ?? CAP_T) && !q.o.dead && (!q.keep || q.keep()));
+      this.tickCaps(dt0);
       for (const fx of this.spendFx) fx.t += dt0; this.spendFx = this.spendFx.filter(fx => fx.t < .9);
       this.floats = this.floats.filter(f => f.t < 1.6);
       this.shotFx = (this.shotFx || 0) - dt0;
@@ -4972,30 +4945,6 @@ const Particles = {
     ctx.globalAlpha = 1;
   },
   // надписи без паузы: над целью (у верха экрана и под карточкой задания — под ней), строки по центру, тёмная подложка, чтобы читалось на любом фоне
-  drawCaptions() {
-    const boxes = /** @type {number[][]} */ ([]); // уже поставленные: вторая надпись не ложится на первую (урок 231)
-    for (const q of this.capts) {
-      const o = q.o, p = o.scr ? o.scr() : [...W2S(o.x, o.y), (o.r || this.hr()) * cam.z], a = clamp(Math.min(q.t * 5, ((q.L ?? CAP_T) - q.t) * 1.5), 0, 1);
-      ctx.font = `700 ${CAP_PX}px system-ui,sans-serif`;
-      // узкий экран: длинная строка переносится по словам
-      const mw = Math.min(560, G.W - 70), L = /** @type {string[]} */ ([]);
-      for (const ln of q.txt.split('\n')) {
-        let cur = '';
-        for (const wd of ln.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(t).width > mw) { L.push(cur); cur = wd; } else cur = t; }
-        L.push(cur);
-      }
-      const lw = (/** @type {string} */ t) => { const gs = gestOf(t); return ctx.measureText(t).width + (gs.length ? gestW(gs, Math.round(CAP_PX * 1.9)) + 8 : 0); }; // строка и её значки мыши, как в labelIn
-      const lh = CAP_PX + 5, h = lh * L.length, w = Math.min(G.W - 16, Math.max(...L.map(lw)) + 36);
-      // не на карточку задания: и под целью — не выше низа карточки (урок 231: «знания ✦» у счётчика вверху уходила под карточку)
-      let y = p[1] - (p[2] || 0) - 16 - h; if (y < Math.max(150, (G.taskY || 0) + 10)) y = Math.max(p[1] + (p[2] || 0) + 22, (G.taskY || 0) + 10);
-      const x = clamp(p[0], w / 2 + 8, G.W - w / 2 - 8);
-      for (let k = 0; k < 4; k++) { const b = boxes.find(([bx, by, bw, bh]) => Math.abs(bx - x) < (bw + w) / 2 && y < by + bh + 6 && y + h + 8 > by - 6); if (!b) break; y = b[1] + b[3] + 14; }
-      boxes.push([x, y, w, h]);
-      ctx.save(); ctx.globalAlpha = .82 * a; ctx.fillStyle = '#04060d'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 6, w, h + 8, 8); ctx.fill(); ctx.restore();
-      L.forEach((t, i) => labelIn(t, x, y + lh * i + CAP_PX * .5, CAP_PX, q.c, a, 700));
-    }
-    ctx.globalAlpha = 1;
-  },
   // Пролог: чаша потенциала V(φ) с шариком-полем (та же чаша — «Рогатка» школы).
   /** @param {number} sx @param {number} sy */
   // Поле распадается на глазах (урок 189: «распад поля надо визуально как-то показывать, а то там микротаймер»): чаша

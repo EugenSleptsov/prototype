@@ -17,6 +17,11 @@
 // плотности на весь тор (сторона ≈ 87): частицы разрознены, в кадре 16:9 — около десятка
 const EV_P = 70, EV_N = 20, EV_E = 22, EV_CL = 60;
 // ямы: сколько, радиусы края, склона и дна; крупных сгустков в каждой, сколько дают, через сколько секунд вернутся
+// яма, проглотив частицу, выбрасывает кольцо жёсткого света (автор 07.12: «ямы если что-то съедают, частицы, то выпускают
+// фиолетовые фотоны вокруг, то есть опасность такая есть», урок 286): лучей, их жёсткость, не чаще раза в … с у одной ямы
+// замер 120 с у ямы: 23 проглоченных (16 ядер, 7 электронов) — при 3 с и с электронами ~10 выбросов в минуту; теперь только ядра и
+// залётные, раз в 20 с у ямы
+const EV_ERN = 8, EV_ERE = 9, EV_ERCD = 20, EV_ERW = .8;
 const EV_W = 6, EV_WR = 6, EV_W2 = 3.4, EV_W1 = 1.1, EV_WC = 5, EV_GETW = 12, EV_WOFF = 25;
 const EV_WE = 5, EV_WS = 6.9, EV_WM = 10; // скорость, с которой тянет: у внутреннего края, в начале склона, потолок у дна
 const EV_SL = 1.1, EV_SLT = 2.5, EV_DRAIN = 5; // праща: сколько кружить в крае, сколько хранится; дно пьёт энергии в секунду
@@ -80,7 +85,17 @@ const EV_CH = /** @type {Record<number, { n: string, line: string, fin?: string 
   5.5: { n: 'Атом', line: 'Чтобы ядро гелия стало целым атомом, ему нужны два электрона. Поймай второй электрон. Свет ещё жёсткий, и его волны могут сорвать электрон, которого ты уже поймал.\n\nПеред каждой волной пунктир показывает, где пройдут лучи. Встань в просвет между ними, и электрон останется с тобой.', fin: 'atom' },
 });
 const EV_CHN = 5, EV_TT = /** @type {Record<number, number>} */ ({ 0: 1, 1: 1, 1.5: 1, 2: .92, 2.5: .9, 3: .55, 3.5: .5, 4: .38, 4.5: .36, 5: .04, 5.5: .03 });
+// надписи вместо пауз (автор 07.12: «в уровне Ядра слишком много прерываний в виде пауз», урок 286): бот ловил 17–19 пауз,
+// из них 10 за первые 40 с. Пауза осталась новому понятию (кто ты, поле, яма, барьер, проводник, повтор Вселенной, редкие частицы) и
+// опасности (жёсткий свет); отклик на сделанное («Ты стал …», «Готов к слиянию»), неудача и совет — надпись, игра идёт
+const EV_NOTE = new Set(['Сгустки энергии', 'Нужна энергия', 'Слишком горячо', 'Отталкивание ест энергию', 'Готов к слиянию', 'Ты стал дейтерием', 'Ты стал тритием', 'Ты стал гелием-3', 'Ты стал гелием',
+  'Шаг назад', 'Энергия кончилась', 'Разгон', 'Затянуло', 'Ты стал протоном', 'Ты стал нейтроном', 'Пион сделал тебя протоном', 'Лямбда распалась', 'Жёсткий свет погас', 'Электрон держится',
+  'Холодный электрон', 'Нейтрон не чувствует поля']);
+const EV_NOTE_BAD = new Set(['Нужна энергия', 'Слишком горячо', 'Отталкивание ест энергию', 'Шаг назад', 'Энергия кончилась', 'Затянуло']); // неудача — тёплым красным
 const EV_FT = /** @type {Record<string, number>} */ ({ meet: 45, storm: 46, bar: 45, four: 60, atom: 999 }); // секунд финала
+// стена волны — во весь кадр и шире: полуширина EV_WALL радиусов кадра. Была ±13,5 при радиусе кадра ~9: до удара 2,3 с,
+// бегом и рывком уходили за край стены (автор 07.12: «вызов гроза, там всего 10 лучей, и можно просто убежать вбок», урок 286)
+const EV_WALL = 3.8;
 const EV_UV = 4, EV_FB = 1.4, EV_WAVES = 10, EV_WEV = 4.2, EV_WARN = 1.4, EV_GAP = 1.9, EV_STEP = 1.5; // волны: сколько, раз в с, предупреждение, полупросвет, шаг лучей
 const EV_SHADE = 5, EV_HOLD = 30, EV_ED = 1.2, EV_EV = 3.6, EV_ET = [2, 4]; // тень у ямы, удержаться дейтерием; электрон: запас до ядра, скорость, секунды для первого и второго
 const EV_FN = /** @type {Record<string, [string, string, string]>} */ ({ meet: ['пара', 'пары', 'пар'], storm: ['волна', 'волны', 'волн'], bar: ['удар', 'удара', 'ударов'], four: ['ядро', 'ядра', 'ядер'], atom: ['', '', ''] });
@@ -90,6 +105,7 @@ const EV_FORM = { '1,0': 'протон', '0,1': 'нейтрон', '1,1': 'дей
 const EV_SIDE = /** @type {Record<string, string>} */ ({ mu: 'μD', hy: 'Λ³H', at: 'He' }), evSym = k => EV_SIDE[k] || nsym(k);
 
 const Evo = {
+  ...Capts, // надписи без паузы (core.js): отклик на сделанное и неудача — не стоп-кадр (автор 07.12, урок 286)
   key: 'nuclei', name: 'Ядра', bg: [22, 8, 40], act: 'держать: рывок',
   controls: 'Вести частицу · зажать и отпустить: рывок',
   // «Туннель» — барьер ниже для тебя; с мюоном барьера нет
@@ -100,7 +116,7 @@ const Evo = {
 
   enter(prev) {
     Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(),
-      failed: false, banner: -1.5, advanced: false, cheated: false, npMsg: '', gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
+      failed: false, banner: -1.5, advanced: false, cheated: false, npMsg: '', capts: [], captAt: {}, gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
       me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, hyp: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE, idle0: false,
       st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, slHit: 0, laws: 0, mu: 0, muF: 0, hy: 0, hyF: 0, pi: 0, hv: 0, led: 0 } });
     this.unl = this.unlocked();
@@ -148,7 +164,8 @@ const Evo = {
   wrap(L) { for (const l of [this.o, this.g, this.es, this.cl, this.ex, this.floats, this.wells, this.waves]) torWrap(l, L); this.el = this.el.filter(e => !farOff(e)); if (this.choice) torWrap(this.choice, L); },
   T() { return this.Tv; },
   free(o) { return !o.dead && o !== this.me; },
-  spot(o, t, sub, r = 0) { if (this.doneAt !== null) return; if (!Spot.had(t)) this.sawT = this.clock; Spot.show(o, t, sub, r || Math.max(o.rad || 0, NU_R) * 2.4); },
+  // пауза — только новому понятию и опасности; отклик на сделанное, неудача и совет — надпись у цели, раз за забег (EV_NOTE)
+  spot(o, t, sub, r = 0) { if (this.doneAt !== null) return; if (EV_NOTE.has(t)) { this.caption(o, sub, EV_NOTE_BAD.has(t) ? CAP_BAD : CAP_C, 'evo:' + t, CAP_LONG); return; } if (!Spot.had(t)) this.sawT = this.clock; Spot.show(o, t, sub, r || Math.max(o.rad || 0, NU_R) * 2.4); },
   spotOk() { return !this.ch && !this.advanced; },
   kMe() { return this.me ? nkey(this.me) : ''; },
   need() { return this.me && !(this.hot() && this.me.Z + this.me.N > 1) ? (EV_NEED[this.me.Z + this.me.N] || 0) * (this.mu ? .5 : 1) : 0; },
@@ -344,7 +361,18 @@ const Evo = {
     const w = this.wellAt(o.x, o.y); if (!w) return;
     const dx = w.x - o.x, dy = w.y - o.y, r = Math.hypot(dx, dy) || 1e-6, [ux, uy] = this.pull(o.x, o.y), u = Math.hypot(ux, uy);
     o.x += (ux * .12 - dy / r * u * .35) * dt; o.y += (uy * .12 + dx / r * u * .35) * dt;
-    if (r < EV_W1) { [o.x, o.y] = torPos(2); o.vx = o.vy = 0; if (o.age !== undefined) o.age = 0; }
+    if (r < EV_W1) { [o.x, o.y] = torPos(2); o.vx = o.vy = 0; if (o.age !== undefined) o.age = 0; if (!this.es.includes(o)) this.erupt(w); } // электрон — не повод: его яма глотает часто
+  },
+  // проглотила — кольцо жёстких лучей от дна во все стороны; свет у дна яма глотает, поэтому лучи рождаются за ним
+  erupt(w) {
+    if (w.erGo != null || this.t - (w.erT ?? -99) < EV_ERCD || Math.hypot(w.x - P.x, w.y - P.y) > refRadius() * 2.4) return;
+    w.erT = this.t; w.erGo = this.t + EV_ERW; // сперва яма тлеет фиолетовым EV_ERW с: успеешь отойти
+  },
+  /** тлела — выбрасывает кольцо @param {any} w */
+  eruptGo(w) {
+    w.erGo = null; const a0 = Math.random() * TAU, r0 = EV_W1 + 1;
+    for (let i = 0; i < EV_ERN; i++) { const a = a0 + i * TAU / EV_ERN, c = Math.cos(a), s = Math.sin(a); this.g.push({ x: w.x + c * r0, y: w.y + s * r0, vx: c * EV_GV, vy: s * EV_GV, E: EV_ERE, t: 0, dead: false, er: true }); }
+    fxFlash(w.x, w.y, 1.6, EV_HARD, .5); fxRing(w.x, w.y, r0, EV_HARD, 3, .5); Sfx.play('decay');
   },
 
   // ---------- лавка: законы за энергию ----------
@@ -397,7 +425,7 @@ const Evo = {
     if (run) this.t += dt;
     if (live) { this.banner += dt; if (this.doneAt === null && run) this.clock += dt; }
     for (const f of this.floats) f.t += dt;
-    this.floats = this.floats.filter(f => f.t < 1.6);
+    this.floats = this.floats.filter(f => f.t < 1.6); this.tickCaps(dt);
     this.inv -= dt;
     if (run && this.npMsg && this.me && this.clock > 8) { msg(this.npMsg); this.npMsg = ''; }
     if (run) { this.tickChapter(); this.Tv += (EV_TT[this.chap] - this.Tv) * (1 - Math.exp(-dt / 5)); }
@@ -432,7 +460,7 @@ const Evo = {
   moveMe(dt) {
     const m = this.me, A = m ? m.Z + m.N : 1;
     if (!m && this.choice) { this.choose(dt); return; }
-    this.tickDash(dt); this.tickWell(dt); this.tickQ(dt);
+    this.tickDash(dt); this.tickWell(dt); this.tickQ(dt); for (const w of this.wells) if (w.erGo != null && this.t >= w.erGo) this.eruptGo(w);
     steer(P, EV_V / A ** .12 * (this.ch ? this.at ? .85 : .55 : 1), 5, dt);
     this.f = P.dashT > 0 ? [0, 0] : this.field(); P.vx += this.f[0] * dt; P.vy += this.f[1] * dt;
     const [wx, wy] = m ? this.pull(P.x, P.y) : [0, 0]; // яма сносит и на рывке
@@ -698,7 +726,8 @@ const Evo = {
   // дорожки волны: откуда и куда летит каждый луч
   lanes(w) {
     const c = Math.cos(w.a), n = Math.sin(w.a), L = [];
-    for (let u = -13.5; u <= 13.5; u += EV_STEP) if (Math.abs(u - w.gap) > w.gw) L.push([w.x - c * w.R - n * u, w.y - n * w.R + c * u, c * EV_GV, n * EV_GV]);
+    const H = Math.ceil(w.R * EV_WALL / EV_STEP) * EV_STEP;
+    for (let u = -H; u <= H; u += EV_STEP) if (Math.abs(u - w.gap) > w.gw) L.push([w.x - c * w.R - n * u, w.y - n * w.R + c * u, c * EV_GV, n * EV_GV]);
     return L;
   },
   waveHit(g) {
@@ -788,7 +817,7 @@ const Evo = {
     const clear = q => { const [, y] = W2S(q.x, q.y); return inView(q.x, q.y, -1) && y > (G.taskY || 0) + 20 && y < Math.min(G.H - 150, this.unl.mu || this.unl.la ? aboveShop() - 115 : 1e9); }; // не под заданием и не на схеме
     const near = (l, d, f) => l.find(q => q !== m && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < d && clear(q) && (!f || f(q)));
     if (m.Z && Math.hypot(...this.f) > 1.2 && !Spot.had('Поле')) { const e = near(this.es, 3), q = e || near(this.o, 3, o => o.Z > 0); if (q) this.spot({ x: q.x, y: q.y }, 'Поле', e ? 'У электрона отрицательный заряд, а у тебя положительный, поэтому тебя к нему тянет. А от протонов, у которых заряд положительный, тебя отталкивает.' : 'У протона положительный заряд, как и у тебя, поэтому вы отталкиваетесь. А к электрону, у которого заряд отрицательный, тебя тянет.', .9); }
-    if (!Spot.had('Яма')) { const w = this.wells.find(w => clear(w) && Math.hypot(w.x - m.x, w.y - m.y) < EV_WR + 4); if (w) { this.spot(w, 'Яма', 'Яма затягивает всё, что рядом, а внутри неё кружат крупные сгустки энергии. У внешнего кольца яма только тянет, а из-за второго кольца выбраться можно лишь рывком. Ныряй за сгустками, только если энергии хватит на выход.', EV_W2); return; } }
+    if (!Spot.had('Яма')) { const w = this.wells.find(w => clear(w) && Math.hypot(w.x - m.x, w.y - m.y) < EV_WR + 4); if (w) { this.spot(w, 'Яма', 'Яма затягивает всё, что рядом, а внутри неё кружат крупные сгустки энергии. У внешнего кольца яма только тянет, а из-за второго кольца выбраться можно лишь рывком. Ныряй за сгустками, только если энергии хватит на выход. Когда яма глотает частицу, её дно сначала тлеет фиолетовым, а потом выбрасывает во все стороны кольцо жёсткого фиолетового света. Увидел, что яма тлеет, отойди от неё подальше.', EV_W2); return; } }
     if (this.gift && !this.fin && !Spot.had('Закон в подарок') && this.shopItems()[0]) { const it = this.shopItems()[0]; this.spot({ x: 0, y: 0, sel: `#shop button[data-k="${it.k}"]` }, 'Закон в подарок', 'За пройденный вызов ты получаешь один закон бесплатно. Выбери любой закон в лавке.'); return; }
     if (this.chap >= 5 && !Spot.had('Холодный электрон')) { const e = near(this.es, 7); if (e) { this.spot(e, 'Холодный электрон', 'Вокруг стало холодно, и электрон больше не отскакивает от ядра. Подлети к нему медленно и побудь рядом, пока вокруг него не замкнётся дуга, и он останется с тобой.'); return; } }
     if (this.gift || this.fin) return;
@@ -827,7 +856,11 @@ const Evo = {
     if (this.hyp) return `${this.how()[0].toUpperCase() + this.how().slice(1)}. Жёсткий луч выбьет лямбду из ядра, и ты снова станешь дейтерием.`;
     const a = this.how(); return `${a[0].toUpperCase() + a.slice(1)}. ${R[k] || ''}${/запас|сгустк/.test(a) ? '' : n}`.trim();
   },
-  finT(k, idle) { const F = this.fin; if (!F || F.k !== k) return idle; return k === 'storm' ? `Гроза · ${Math.min(EV_WAVES, Math.max(1, F.wn))}/${EV_WAVES} · мимо ${F.pass}` : k === 'atom' ? `Атом · электронов ${this.en}/2` : `${idle} · ${Math.max(0, Math.ceil(F.t))} с · ${evN(F.n, EV_FN[k])}`; },
+  // вызов в карточке — только имя; часы и счёт — плашкой у тебя (Exam.draw), как на других уровнях (урок 280; автор 07.12: «в ядрах опять
+  // таймеры вызовов прямо в карточке задания, мы договорились что везде это будет рядом с тобой», урок 286)
+  finT(k, idle) { return idle; },
+  /** плашка идущего вызова: часы (у «Грозы» и «Атома» их нет — там волны) и счёт @returns {ExamHud | null} */
+  finHud() { const F = this.fin; if (!F || Cine.on) return null; return F.k === 'storm' ? { left: null, items: [`волна ${Math.min(EV_WAVES, Math.max(1, F.wn))}/${EV_WAVES}`, `мимо ${F.pass}`] } : F.k === 'atom' ? { left: null, items: [`электронов ${this.en}/2`] } : { left: F.t, items: [evN(F.n, EV_FN[F.k])] }; },
   steps() {
     const s = this.seen, h = this.how(), hX = this.howX(), has3 = s.has('1,2') || s.has('2,1') || s.has('2,2'), f = this.fins, run = k => !!this.fin && this.fin.k === k, dash = isTouch() ? 'держи ◉ и отпусти' : 'зажми кнопку мыши и отпусти';
     return [
@@ -877,6 +910,10 @@ const Evo = {
   draw(al) {
     const z = cam.z;
     for (const w of this.wells) this.drawWell(w, z, al);
+    for (const w of this.wells) if (w.erGo != null) { // тлеет перед выбросом: поверх темноты ямы, пульс чаще к выбросу
+      const [x, y] = W2S(w.x, w.y), k = clamp(1 - (w.erGo - this.t) / EV_ERW, 0, 1), pu = .6 + .4 * Math.sin(G.T * (14 + 26 * k));
+      glow(x, y, (EV_W1 + 2.2) * z, EV_HARD, (.35 + .5 * k) * pu * al); ring(x, y, (EV_W1 + .3 + 1.2 * k) * z, EV_HARD, pu * al, 4); ring(x, y, EV_W1 * .6 * z, [255, 220, 255], (.4 + .6 * k) * al, 3);
+    }
     for (const c of this.cl) { const [x, y] = W2S(c.x, c.y); if (c.off > 0 || !onScreen(x, y, 30)) continue; const r = ((c.w ? .3 : c.e ? .22 : .14) + .03 * Math.sin(c.t * 3)) * z; glow(x, y, r * 4, EV_C, .4 * al); ball(x, y, Math.max(2, r), [255, 236, 180], al); }
     for (const g of this.g) {
       const [x, y] = W2S(g.x, g.y), hard = this.doneAt === null && this.hard(g); if (!onScreen(x, y, 120)) continue;
@@ -942,7 +979,9 @@ const Evo = {
       if (this.clock > 1 && !hv && !Talk.blocked()) { Tips.ok('evo:pick'); tipLine(this.how(), al); }
     }
     if (m && this.doneAt === null && !G.prev) this.drawGuide(al, z);
+    if (m && !G.prev) { const H = this.finHud(); if (H) Exam.draw(/** @type {any} */ (this), H, '', x, y, m.rad * z); }
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.6 - fl.t, 0, 1), 700); }
+    if (!G.prev) this.drawCaptions();
     ctx.globalAlpha = 1;
   },
   // куда лететь: стрелки у края к тому, с чем можно слиться, кольцо на ближайшем

@@ -625,6 +625,67 @@ const Spot = {
   },
 };
 
+// ---------- надпись без паузы: строка у цели, игра идёт (урок 227 «Частицы»; общая с урока 286 — «Ядра») ----------
+// Пауза — только новому понятию и опасности; повтор, неудача, отклик на сделанное — надпись. Уровень берёт `...Capts`,
+// держит capts: [] и captAt: {} (в enter), зовёт tickCaps(dt) в update и drawCaptions() поверх мира.
+const CAP_T = 9, CAP_LONG = 16, CAP_CD = 10, CAP_PX = 16, CAP_C = /** @type {RGB} */ ([255, 225, 150]), CAP_BAD = /** @type {RGB} */ ([255, 175, 145]);
+const Capts = {
+  /** надписи на экране (уровень заводит свой массив в enter) @type {Capt[]} */ capts: [], /** когда строка была в последний раз @type {Record<string, number>} */ captAt: {},
+  // надпись без паузы у цели (точка мира, живой предмет или scr — точка экрана); once — раз за жизнь имени (ключ памяти)
+  /** @param {{ x: number, y: number, r?: number, dead?: boolean, scr?: () => number[] }} o @param {string} txt @param {RGB} [c] @param {string} [once] */
+  // life — сколько живёт (по умолчанию CAP_T), keep — живёт, пока условие верно (урок 230)
+  /** @param {Capt['o']} o @param {string} txt @param {RGB} [c] @param {string} [once] @param {number} [life] */
+  caption(o, txt, c = CAP_C, once = '', life = CAP_T) {
+    if (once && Known.has('note:' + once)) return false;
+    const at = /** @type {Record<string, number>} */ (this.captAt);
+    if (G.T - (at[txt] ?? -99) < CAP_CD && G.T >= (at[txt] ?? -99)) return false;
+    at[txt] = G.T; if (once) Known.add('note:' + once);
+    this.capts = this.capts.filter(q => q.txt !== txt); this.capts.push({ o, txt, c, t: 0, L: life }); this.capFit();
+    return true;
+  },
+  // надпись висит, пока keep() верно (автор 05.12, урок 230: «пусть подсказка висит пока игрок не купит свет»); зовут каждый кадр
+  /** @param {Capt['o']} o @param {string} txt @param {() => boolean} keep @param {RGB} [c] */
+  pin(o, txt, keep, c = CAP_C) {
+    if (!keep() || this.capts.some(q => q.txt === txt)) return;
+    this.capts.push({ o, txt, c, t: 0, L: Infinity, keep }); this.capFit();
+  },
+  // не больше двух: уходит старая, а висящая (pin) — последней
+  capFit() { while (this.capts.length > 2) { const i = this.capts.findIndex(q => !q.keep); this.capts.splice(i < 0 ? 0 : i, 1); } },
+  // точка у элемента страницы (кнопка, панель): над ним; элемента нет — посреди верха
+  // pad — запас над элементом: у кнопок лавки над ней встаёт пузырь «лавка: …» (урок 231: закрывал строку надписи)
+  /** @param {string} sel @param {number} [pad] */
+  elAt(sel, pad = 0) { return { x: 0, y: 0, scr: () => { const el = document.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top - pad, 0] : [G.W / 2, G.H * .3, 0]; } }; },
+  // надпись у элемента страницы (кнопка, панель)
+  /** @param {string} sel @param {string} txt @param {RGB} [c] @param {string} [once] */
+  captionEl(sel, txt, c = CAP_C, once = '', life = CAP_T) { return this.caption(this.elAt(sel), txt, c, once, life); },
+  /** @param {number} dt */
+  tickCaps(dt) { for (const q of this.capts) q.t += dt; this.capts = this.capts.filter(q => q.t < (q.L ?? CAP_T) && !q.o.dead && (!q.keep || q.keep())); },
+  drawCaptions() {
+    const boxes = /** @type {number[][]} */ ([]); // уже поставленные: вторая надпись не ложится на первую (урок 231)
+    for (const q of this.capts) {
+      const o = q.o, p = o.scr ? o.scr() : [...W2S(o.x, o.y), (o.r || o.rad || (typeof (/** @type {any} */ (this)).hr === 'function' ? (/** @type {any} */ (this)).hr() : .6)) * cam.z], a = clamp(Math.min(q.t * 5, ((q.L ?? CAP_T) - q.t) * 1.5), 0, 1);
+      ctx.font = `700 ${CAP_PX}px system-ui,sans-serif`;
+      // узкий экран: длинная строка переносится по словам
+      const mw = Math.min(560, G.W - 70), L = /** @type {string[]} */ ([]);
+      for (const ln of q.txt.split('\n')) {
+        let cur = '';
+        for (const wd of ln.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(t).width > mw) { L.push(cur); cur = wd; } else cur = t; }
+        L.push(cur);
+      }
+      const lw = (/** @type {string} */ t) => { const gs = gestOf(t); return ctx.measureText(t).width + (gs.length ? gestW(gs, Math.round(CAP_PX * 1.9)) + 8 : 0); }; // строка и её значки мыши, как в labelIn
+      const lh = CAP_PX + 5, h = lh * L.length, w = Math.min(G.W - 16, Math.max(...L.map(lw)) + 36);
+      // не на карточку задания: и под целью — не выше низа карточки (урок 231: «знания ✦» у счётчика вверху уходила под карточку)
+      let y = p[1] - (p[2] || 0) - 16 - h; if (y < Math.max(150, (G.taskY || 0) + 10)) y = Math.max(p[1] + (p[2] || 0) + 22, (G.taskY || 0) + 10);
+      const x = clamp(p[0], w / 2 + 8, G.W - w / 2 - 8);
+      for (let k = 0; k < 4; k++) { const b = boxes.find(([bx, by, bw, bh]) => Math.abs(bx - x) < (bw + w) / 2 && y < by + bh + 6 && y + h + 8 > by - 6); if (!b) break; y = b[1] + b[3] + 14; }
+      boxes.push([x, y, w, h]);
+      ctx.save(); ctx.globalAlpha = .82 * a; ctx.fillStyle = '#04060d'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 6, w, h + 8, 8); ctx.fill(); ctx.restore();
+      L.forEach((t, i) => labelIn(t, x, y + lh * i + CAP_PX * .5, CAP_PX, q.c, a, 700));
+    }
+    ctx.globalAlpha = 1;
+  },
+};
+
 // ---------- Пауза после успеха (просьба автора 01.12, урок 96) ----------
 // «Собрал свет — и сразу пауза „ты всё собрал!“, а игрок ещё не осознал»: сделал шаг — мир живёт ещё BEAT_T с, игрок
 // видит, что сделали его руки, и только потом лента главы или стоп-кадр-реакция. Время мировое (G.T): под паузой, в меню,
