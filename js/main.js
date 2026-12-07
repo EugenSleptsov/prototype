@@ -1,7 +1,9 @@
 "use strict";
 // уровень 2 — «Нить» (s0_thread.js, урок 173), уровень 6 — «Стол элементов» (s3_table.js, урок 235); прежние версии
 // (?had=0, ?mol=0) убраны (урок 279)
-const STAGES = [Particles, Thread, Evo, Stars, Atoms, Table, Orgs, Rna];
+// ?rna=1 — прототип новой концепции «Мира РНК» «Путь буквы» (s5_rna1.js, design/8_rna_new.md, урок 292); нынешний уровень — по умолчанию
+const RNA1 = /[?&]rna=1(&|$)/.test(location.search || '');
+const STAGES = [Particles, Thread, Evo, Stars, Atoms, Table, Orgs, RNA1 ? Rna1 : Rna];
 // чит «]» — только при разработке: localhost, файл или ?dev=1 (REVIEW_NEON_9 а1, урок 272)
 const DEV = /[?&]dev=1(&|$)/.test(location.search || '') || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname || '') || location.protocol === 'file:';
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
@@ -293,7 +295,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 const stDrop = () => { const s = G.stage; return s.drop ? s.drop() : !!(s.sl && s.sl.drop && s.sl.drop()); };
 const stCanDrop = () => { const s = G.stage; return s.canDrop ? s.canDrop() : !!(s.sl && s.sl.canDrop && s.sl.canDrop()); };
 // правая кнопка — разжать взятое без удара (mousedown приходит и второй кнопкой при зажатой левой — pointerdown тогда нет)
-cv.addEventListener('mousedown', e => { if (e.button === 2 && G.started && !G.paused && !Spot.on && !Cine.stop && !Lore.run) stDrop(); }); // пауза держит и правую (урок 273)
+cv.addEventListener('mousedown', e => { if (e.button === 2 && G.started && !G.paused && !Spot.on && !Cine.stop && !Lore.run) { const st = G.stage; if (st.rclick) st.rclick(); else stDrop(); } }); // пауза держит и правую (урок 273)
 // Кнопка действия: тап — как клик, удержание — как зажатая кнопка мыши
 const actBtn = document.getElementById('act');
 actBtn.addEventListener('pointerdown', e => { e.preventDefault(); try { actBtn.setPointerCapture(e.pointerId); } catch (err) { /* без захвата */ } mouse.down = true; if (G.started) mouse.clicked = true; actBtn.classList.add('on'); });
@@ -324,7 +326,7 @@ function touchBar() {
   const hold = s.key === 'particles' || s.key === 'atoms' || !!s.act;
   on('act', G.started && hold && !G.paused && !s.finger); // пролог — рогатка шарика пальцем, ◉ не нужна
   actBtn.querySelector('small').textContent = s.act ? s.act : s.key === 'atoms' ? 'тап: горсть · держать: сеть' : s.key === 'particles' ? (s.school ? 'тап: посмотреть · держать: свести' : !s.lit && !s.ep ? 'держать' : s.ep === 3 ? 'держать: щит' : 'тап: снимок · держать: поле') : '';
-  on('t-ff', G.started && s.enterKey && !(G.started && !G.paused && stCanDrop())); on('t-dash', G.started && s.dash);
+  on('t-ff', G.started && s.enterKey && !(G.started && !G.paused && stCanDrop())); on('t-dash', G.started && s.dash); { const d = document.getElementById('t-dash'); if (d) d.textContent = s.dashIc || '⇢'; }
   // «✕ разжать» — пока держишь взятое (частицы): раньше это было касание вторым пальцем поверх ◉ — третий палец
   const busy = G.started && !G.paused && stCanDrop(); // что-то в руке: ✕ — внизу у пальца, звук и ×4 прячутся (не задеть)
   on('t-drop', busy); on('t-mute', !busy);

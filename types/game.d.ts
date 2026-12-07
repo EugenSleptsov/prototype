@@ -109,6 +109,9 @@ interface Stage {
   school?: unknown;
   endSchool?(done: boolean): void;
   dash?(): void;
+  /** значок кнопки t-dash на сенсоре (по умолчанию ⇢) и правая кнопка мыши уровня (по умолчанию — отмена stDrop) */
+  dashIc?: string;
+  rclick?(): void;
   enterKey?(): void;
   detach?(): void;
   /** разжать взятое без удара; true — было что разжимать */

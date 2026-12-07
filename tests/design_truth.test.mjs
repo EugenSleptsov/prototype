@@ -9,7 +9,7 @@ import path from 'node:path';
 import { loadGame, ROOT } from './harness.mjs';
 
 // key — для TRUTH; doc — правда уровня; src — его файлы; only — какие константы требовать (по умолчанию все ЗАГЛАВНЫЕ);
-// min — строк в таблице не меньше
+// min — строк в таблице не меньше; draft — черновик концепции без пометки правды
 export const LEVELS = [
   { key: 'particles', doc: 'design/1_particles.md', src: ['js/s_particles.js'], min: 60 },
   { key: 'hadrons', doc: 'design/2_hadrons.md', src: ['js/s0_thread.js'], only: /^TH_/, min: 40 },
@@ -19,6 +19,8 @@ export const LEVELS = [
   { key: 'molecules', doc: 'design/6_molecules.md', src: ['js/s3_table.js'], only: /^TB_/, min: 30 },
   { key: 'organics', doc: 'design/7_organics.md', src: ['js/s4_organics.js'], min: 20 },
   { key: 'rna', doc: 'design/8_rna.md', src: ['js/s5_rna.js'], min: 15 },
+  // прототип «Путь буквы» (?rna=1, урок 292): концепция — черновик, пометки правды нет, а цифры и константы сверяются
+  { key: 'rna1', doc: 'design/8_rna_new.md', src: ['js/s5_rna1.js'], only: /^RV_/, min: 60, draft: true },
 ];
 
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -47,7 +49,7 @@ for (const L of LEVELS) {
   if (only && only !== L.key) continue;
   const exists = fs.existsSync(path.join(ROOT, L.doc));
 
-  test(`правда «${L.key}»: документ начинается с пометки правды`, () => {
+  if (!L.draft) test(`правда «${L.key}»: документ начинается с пометки правды`, () => {
     assert.ok(exists, `нет ${L.doc}`);
     assert.match(read(L.doc).slice(0, 1500), /\*\*Это правда уровня\.\*\*/, `${L.doc}: в шапке «**Это правда уровня.**»`);
   });
