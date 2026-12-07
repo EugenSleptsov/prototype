@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const lit = () => {
-  const g = loadGame({ had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`Cine.clear(); Cine.tick(99); ['e', 'u', 'd', 'g'].forEach(k => { Codex.see(k); G.stage.handSp.add(k); }); G.stage.pairs = 1; G.stage.kn += 2000; Cine.clear(); Cine.tick(99)`);
   return g;
@@ -51,20 +51,3 @@ test('законы Вселенной: в эпоху 4 частиц Вселен
   assert.equal(g.ev(`G.stage.uni.find(r => r.k === 'e').kn`), e0);
 });
 
-test('законы Вселенной: сводка на экране, в итогах уровня — «✦ от Вселенной»; новый уровень — с чистой сводки', () => {
-  const g = lit();
-  buy(g, 'e'); g.step(60 * 30);
-  g.ev(`Uni.render(document.getElementById('uni'))`);
-  const html = g.ev(`document.getElementById('uni').innerHTML`);
-  assert.match(html, /Законы Вселенной/); assert.match(html, /Столкновения/); assert.match(html, /✦\/мин/);
-  g.ev(`Tally.show(G.stage)`);
-  assert.match(g.ev(`document.getElementById('tally').innerHTML`), /✦ от Вселенной/);
-  g.ev('advance(); G.trans = 99');
-  assert.equal(g.ev('G.stage.key'), 'quarks');
-  assert.equal(g.ev('G.stage.uni.length'), 0);
-  // адроны: «Конфайнмент» — строка; барионы Вселенной платят в неё
-  g.ev(`(() => { const S = G.stage; S.skipChapters(); S.kn += 100; S.buy(S.shopItems().findIndex(x => x.k === 'conf')); })()`);
-  assert.equal(g.ev(`G.stage.uni.map(r => r.k).join()`), 'conf');
-  g.ev(`Uni.pay(G.stage, 'conf', 4)`);
-  assert.equal(g.ev(`G.stage.uni[0].kn`), 4);
-});

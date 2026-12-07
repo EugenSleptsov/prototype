@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ mol0: true, seed, last: 'molecules' });
+  const g = loadGame({ seed, last: 'molecules' });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Spot.clear()');
@@ -27,11 +27,6 @@ test('«Атомы» №12: выбит пойманный тобой элект�
   assert.deepEqual(r, [1, 1, 1], 'второй (не твой) выбит — твой остался');
 });
 
-test('«Молекулы» №9: взятое крутили Q / E — отпущенное летит без вращения', () => {
-  const g = toStage('molecules');
-  assert.equal(g.ev(`(() => { const S = G.stage, m = S.newMol('C', P.x, P.y); m.w = 2.6; S.launch(m, 30, 0); return m.w; })()`), 0);
-});
-
 test('«Молекулы» №7: кольцо портрета не заходит под подпись главной молекулы', () => {
   const g = toStage('molecules');
   for (const n of [3, 5, 9, 10]) {
@@ -42,21 +37,3 @@ test('«Молекулы» №7: кольцо портрета не заходи
   }
 });
 
-test('«Молекулы»: провал — без «✓» и не зелёным', () => {
-  const g = toStage('molecules');
-  g.ev('G.stage.clock = G.stage.life + 1'); g.step(2);
-  assert.equal(g.ev('G.stage.failed'), true);
-  const r = J(g, `(() => { let a = null; const f = hudClock; hudClock = (al, left, col) => { a = { left, col }; }; G.stage.overlay(1); hudClock = f; return a; })()`);
-  assert.ok(!r.left.includes('✓'), r.left);
-  assert.notDeepEqual(r.col, [140, 235, 170]);
-});
-
-test('«Молекулы» №8: первая связь рукой — стоп-кадр «Связь»; Кодекс говорит о строении', () => {
-  const g = toStage('molecules');
-  g.ev(`G.stage.tide = () => {}; G.stage.autoChem = () => {}`);
-  g.ev(`(() => { const S = G.stage, O = S.newMol('O', P.x, P.y), H = S.newMol('H', P.x + 20, P.y); S.merge(O, 0, 0, H, 0, 0, 'hand', 1); })()`);
-  assert.ok(spots(g).includes('Связь'), spots(g).join());
-  const row = J(g, `CX.m.items().find(x => x.k === 'm:HCN')`);
-  const txt = JSON.stringify(row);
-  assert.match(txt, /строение/); assert.match(txt, /C≡N/);
-});

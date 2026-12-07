@@ -1,6 +1,6 @@
 "use strict";
 /* Уровень 2. Адроны: «Нить» (автор 03.12, уроки 168–173; правда уровня — design/2_hadrons.md: правила, числа, решения и устройство кода).
-   Прежние «Адроны» (s0_quarks.js) — по адресу ?had=0, забег с ними в таблицы не идёт.
+   Цвета кварков, «адронный зоопарк» HADRON и гипероны — общие, в hadron.js.
    Поле — нить кварков u/d трёх цветов, игра пошаговая. Ход:
    - линия через трёх соседей трёх разных цветов: белое. uud — протон, udd — нейтрон, с законом «Дельта» и uuu / ddd;
    - линия через двух соседей: обмен цветом, тратит глюон (цвет кочует, форма на месте — так кварки и делают на самом деле).
@@ -541,6 +541,16 @@ const Thread = {
     if (!this.bd || this.sh < 1 && !this.freeSh || !Spot.had('Сдвиг') || this.doneAt !== null) return [];
     return this.bd.rows.flatMap((r, k) => r.q.length && !r.anti && !r.q.some(q => q.ice) ?[-1, 1].filter(d => this.inf || Math.abs(r.sh + d) <= TH_SH).map(d => [k, d, ...this.at(k, d < 0 ? r.off - 1 - (this.has('see') ? 2 : 0) : r.off + r.q.length + (this.has('see') ? 2 : 0))]) : []);
   },
+  // новое в «адронном зоопарке»: в кодекс; гипероны — ещё и ✦ (HYP_ZOO)
+  zoo(k, x, y) {
+    const key = 'h:' + k; if (Codex.has(key)) return false;
+    Codex.note(key);
+    const [sym, name] = HADRON[k], pts = HYP_ZOO[k] || 0;
+    this.kn += pts;
+    this.float(x, y - .6, `${sym} ${name}: в кодексе${pts ? ` +${pts} ✦` : ''}`, pts ? GOLD : [200, 230, 255], pts ? 16 : 13);
+    Sfx.play('fresh');
+    return true;
+  },
   // белое родилось: тело в поле
   born(m) {
     const at = { x: m.x, y: m.y }, pion = n => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU; this.pi.push({ x: m.x, y: m.y, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, t: 0, pk: pick(['pi+', 'pi-', 'pi0']), g: this.chap >= 2 }); } }; // g — распадётся и оставит глюон
@@ -551,7 +561,7 @@ const Thread = {
       pion(m.k === 'tetra' ? 2 : m.k === 'hexa' ? 0 : 1);
       if (m.k === 'penta') this.body('', m, m.q.filter(q => !q.anti).slice(0, 3).map(q => q.fl));
       if (m.k === 'hexa') { const u = m.q.filter(q => q.fl === 'u').length; this.body('', m, ['u', u >= 3 ? 'u' : 'd', 'd']); this.body('', m, ['u', u >= 4 ? 'u' : 'd', 'd']); }
-      if (G.stage === this) Quarks.zoo.call(this, 'meson', m.x, m.y + 1.6);
+      if (G.stage === this) this.zoo('meson', m.x, m.y + 1.6);
       if (m.k === 'meson') Spot.show(at, 'Пион', 'кварк и антикварк его цвета вместе белые: красный и антикрасный. Пион живёт миг и исчезает, а соседи по бокам сошлись', .9);
       if (m.k === 'tetra') Spot.show(at, 'Тетракварк', 'два кварка и два антикварка: цвета погасили друг друга. Он тут же рассыпался на два пиона', .9);
       if (m.k === 'penta') Spot.show(at, 'Пентакварк', 'четыре кварка и антикварк. Он тут же рассыпался на нуклон и пион', .9);
@@ -563,7 +573,7 @@ const Thread = {
     const v = m.k === 'delta' ? TH_PAYD : TH_PAY + hv; this.kn += v;
     this.float(m.x, m.y - this.u * .8, `${m.k === 'hyp' ? this.hypSym(m.q) : HSYM[m.k] || 'Δ'} +${v} ✦`, own.c || (m.k === 'delta' ? [255, 200, 130] : NP_C[m.k]), 16);
     const hs = m.k === 'hyp' ? HYP_SYM[m.q.map(q => q.fl).sort((a, b) => QORD.indexOf(a) - QORD.indexOf(b)).join('')] : null;
-    if (G.stage === this && (m.k !== 'hyp' || hs)) Quarks.zoo.call(this, hs ? hs[1] : m.k, m.x, m.y + 1.6);
+    if (G.stage === this && (m.k !== 'hyp' || hs)) this.zoo(hs ? hs[1] : m.k, m.x, m.y + 1.6);
     this.crowd();
     if (m.k === 'p') Spot.show(own, 'Протон', 'два кварка ● и один ◆. Белому струна не нужна: протон улетает с нити и остаётся с тобой', .9);
     if (m.k === 'n') Spot.show(own, 'Нейтрон', 'один кварк ● и два ◆. В отличие от протона, заряда у него нет. Протон и нейтрон вместе зовут нуклонами', .9);

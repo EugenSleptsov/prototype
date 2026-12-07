@@ -67,8 +67,6 @@ interface Stage {
   seeNext?(k: string): string;
   uniPop?(k: string): boolean;
   cheated?: boolean;
-  /** прежний уровень (?had=0, ?mol=0): очки мимо таблиц */
-  legacy?: boolean;
   /** копилка уровня: ✦ на руках; потрачено (в минус — принесено с прошлого уровня, carryIn — ещё не показано) */
   bal?(): number; spent?: number; carryIn?: number;
   /** уровень кончился по времени (или тупику), а цель не выполнена — без бонуса уровня */
@@ -110,7 +108,6 @@ interface Stage {
   /** «Частицы»: школа жестов в прологе (пока идёт) и её конец (done — пройдена, иначе пропущена) */
   school?: unknown;
   endSchool?(done: boolean): void;
-  wheel?(d: number): void;
   dash?(): void;
   enterKey?(): void;
   detach?(): void;

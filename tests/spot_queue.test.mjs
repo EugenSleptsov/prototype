@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function started() {
-  const g = loadGame({ had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()');
   return g;
 }
@@ -49,22 +49,8 @@ test('цель погибла или уровень сменился — сто�
   assert.equal(g.ev('Spot.q.length'), 0); assert.equal(g.ev('Spot.on'), false);
 });
 
-test('«Адроны»: стоп-кадр «Антикварк» больше не сгорает под лентой главы 12 — показан, когда она сошла', () => {
-  const g = loadGame({ had0: true, seed: 3 });
-  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  while (g.ev('G.stage.key') !== 'quarks') g.ev('advance(); G.trans = 99');
-  g.ev('Cine.clear(); Spot.clear()'); g.step(60 * 3);
-  // главы 10–11 — нуклоны рогаткой (как в hadrons_chapters.test), лента главы 12 идёт как в игре
-  const nuc = k => g.ev(`(() => { const S = G.stage, o = S.mk(${JSON.stringify(k === 'p' ? ['u', 'u', 'd'] : ['u', 'd', 'd'])}.map((fl, col) => ({ col, fl, anti: false })), S.C.x, S.C.y); o.age = 9; o.byHand = o.mine = true; S.nucleon(o, 'hand'); })()`);
-  g.ev('G.stage.sr.st = G.stage.or.st = 2'); // финалы глав 1–2 — в hadrons_finals.test (урок 100)
-  nuc('p'); nuc('n'); nuc('p'); g.step(2); nuc('p'); g.step(2); nuc('n'); g.ev('Cine.clear(); Spot.clear()'); g.play(2);
-  assert.equal(g.ev('G.stage.chap'), 12); assert.equal(g.ev('Cine.on'), true);
-  assert.ok(until(g, 'Spot.on', 60 * 12), 'показан'); assert.equal(g.ev('Spot.txt'), 'Антикварк');
-  assert.equal(g.ev('Cine.on'), false, 'уже после ленты');
-});
-
 test('смена уровня снимает ленты без паузы прошлого уровня: главы «Адронов» не идут поверх «Ядер»', () => {
-  const g = loadGame({ had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'quarks') g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Cine.show("<b>Глава 14</b>", 6.5, 0, true); Cine.show("<b>Глава 15</b>", 6.5, 0, true); Cine.show("пауза-открытие", 6)');
@@ -75,7 +61,7 @@ test('смена уровня снимает ленты без паузы про
 });
 
 test('«Атомы»: стоп-кадр остывания не встаёт посреди натянутой рогатки — после броска', () => {
-  const g = loadGame({ had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Cine.tick(99); Spot.clear()'); g.step(150); g.ev('Cine.clear()'); // лента главы 1 «Атомов» — не про это
@@ -87,7 +73,7 @@ test('«Атомы»: стоп-кадр остывания не встаёт п�
 });
 
 test('«Звёзды»: стоп-кадр ждёт, пока камера доедет (после нового облака мир сжат, камера едет с недр)', () => {
-  const g = loadGame({ had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'stars') g.ev('advance(); G.trans = 99');
   g.step(240);

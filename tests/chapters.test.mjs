@@ -124,12 +124,9 @@ test('глава 9: перезарядка щита зависит от игры
 
 test('словарь игрока (урок 65): уровень → глава → шаг; «эпоха» и «этап» на экран не выходят, главы считаются в своём уровне', async () => {
   const { readFileSync } = await import('node:fs');
-  const src = ['js/s_particles.js', 'js/s0_quarks.js', 'js/core.js', 'js/main.js', 'index.html'].map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
+  const src = ['js/s_particles.js', 'js/s0_thread.js', 'js/core.js', 'js/main.js', 'index.html'].map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
   const shown = src.split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).map(l => l.replace(/\/\/.*$/, '')).join('\n');
   for (const re of [/['`"][^'`"\n]*ЭПОХ/, /['`"][^'`"\n]*\b[Ээ]пох[а-я]*\b[^'`"\n]*['`"]/, /[Зз]аконы этапа/, /ПРОЛОГ ·|ДО ЧАСТИЦ ·/]) assert.ok(!re.test(shown), String(re));
-  const g = loadGame({ seed: 1 });
-  g.ev(PREP.start);
-  assert.equal(g.ev('hChap(CH_COLOR) + "/" + HCH_N'), '1/6', '«Адроны»: главы 1–6, а не 10–15');
 });
 
 test('урок 237: финал главы на экране — «Вызов», слова «проверка» в строках игры нет', async () => {

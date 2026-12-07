@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
-function toStage(key, seed = 3, had0 = false) {
-  const g = loadGame({ seed, had0 });
+function toStage(key, seed = 3) {
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.step(240);
@@ -51,12 +51,6 @@ test('частицы: тройки кварков считаются точно 
   assert.equal(T([0, 1, 2, 0, 1, 2].map(col => ({ fl: 'd', col }))), 0, 'одни d — ни одного бариона');
   assert.equal(T([{ fl: 'u', col: 0 }, { fl: 'd', col: 0 }, { fl: 'u', col: 1 }, { fl: 'd', col: 1 }, { fl: 'd', col: 2 }, { fl: 'd', col: 2 }]), 2, 'два нейтрона');
   assert.equal(T([0, 1, 2].map(col => ({ fl: 'u', col }))), 0, 'uuu — Δ⁺⁺, не нуклон');
-});
-
-test('адроны: антибарионов нет — антикварк гасит только один кварк своего цвета', () => {
-  const g = toStage('quarks', 3, true);
-  assert.equal(g.ev(`(() => { const S = G.stage, a = S.mk([{ col: 0, fl: 'u', anti: true }], 0, 0), b = S.mk([{ col: 1, fl: 'u', anti: true }], 0, 0); return S.judge(a, b).ok; })()`), false);
-  assert.equal(g.ev(`(() => { const S = G.stage, a = S.mk([{ col: 0, fl: 'u', anti: true }], 0, 0), b = S.mk([{ col: 0, fl: 'u', anti: false }, { col: 1, fl: 'd', anti: false }], 0, 0); return S.judge(a, b).why; })()`), 'antipair');
 });
 
 test('атомы: «Рекомбинация» сама прозрачности не даёт — после ~65 % электроны тормозит след игрока; в задании нет «дальше ты»', () => {

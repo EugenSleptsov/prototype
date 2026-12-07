@@ -11,7 +11,7 @@ import { BOT } from './bots/rna.mjs';
 
 /** «Мир РНК» прыжком, без наследства; серии лора идут (кроме прыжка) */
 function toRna(seed) {
-  const g = loadGame({ mol0: true, seed, lore: true });
+  const g = loadGame({ seed, lore: true });
   g.ev('Lore.off = true; G.started = true; for (let i = 0; i < 7; i++) { advance(); G.trans = 99; } Lore.off = false');
   assert.equal(g.ev('G.stage.key'), 'rna');
   g.ev(FRAME); g.ev(BOT);
@@ -19,13 +19,13 @@ function toRna(seed) {
 }
 /** «Органика» ботом (бульон «Молекул» как у игрока), потом «Мир РНК» из её застывшего бульона */
 function viaOrg(seed) {
-  const g = loadGame({ mol0: true, seed, lore: true }), soup = g.ev('M_SOUP'), ph = g.ev('M_PHOS');
+  const g = loadGame({ seed, lore: true }), soup = 10, ph = 2; // бульон, как у прежних «Молекул» (M_SOUP, M_PHOS; уровень убран в уроке 279)
   g.ev('Lore.off = true; G.started = true; for (let i = 0; i < 5; i++) { advance(); G.trans = 99; }');
   g.ev(`G.stage.soupList = [...Array.from({ length: ${soup - ph} }, () => ({ f: 'HCN', n: 'циановодород', v: 150, src: 'hand', star: false })),
     ...Array.from({ length: ${ph} * O_RING }, () => ({ f: 'H₂CO', n: 'формальдегид', v: 150, src: 'hand', star: false })), // сахар к каждому фосфату (урок 258)
     ...Array.from({ length: 2 }, () => ({ f: 'H₂O', n: 'вода', v: 60, src: 'hand', star: false })), // вода: лужа полная, O_FULL
     ...Array.from({ length: ${ph} }, () => ({ f: 'HPO₃', n: 'метафосфат', v: 360, src: 'hand', star: false }))]`);
-  g.ev('G.stage.endNow(); G.trans = 99; Lore.off = false');
+  g.ev('G.stage.advanced = true; advance(); G.trans = 99; Lore.off = false');
   g.ev(FRAME); g.ev(ORG); g.ev(BOT);
   const o = JSON.parse(g.ev('JSON.stringify(__bot_organics(900))'));
   assert.ok(o.ok && g.ev('G.stage.key') === 'rna', JSON.stringify(o));

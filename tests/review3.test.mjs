@@ -6,34 +6,12 @@ import { readFileSync } from 'node:fs';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ mol0: true, seed, last: 'molecules' });
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`jumpTo(STAGES.findIndex(s => s.key === '${key}'))`);
   g.step(120);
   return g;
 }
-
-test('REVIEW_DESIGN 5.1: без касаний законы «Синтез» варят не больше M_SOUP_UNI — уровень сам не кончается', () => {
-  for (const laws of [['H₂O', 'CH₄', 'NH₃', 'O₂']]) { // четыре закона — самый быстрый автопилот (раньше 10/10 за 105–112 с)
-    const g = toStage('molecules');
-    g.ev(`(() => { const S = G.stage; S.st.bonds = 1; for (const f of ['H₂O','NH₃','CH₄','H₂O₂','CH₃OH','O₂','N₂']) S.found.push(f);
-      for (const f of ${JSON.stringify(laws)}) { S.res.add(f); Uni.learn(S, f, f, f, UNI_LVL); } })()`);
-    g.step(60 * 300); // облако сжимается за M_LIFE: уровень кончится, но не пройденным
-    assert.ok(g.ev('G.stage.doneAt === null || G.stage.failed'), `${laws}: уровень прошёл сам`);
-    assert.ok(g.ev('G.stage.st.soup') <= g.ev('M_SOUP_UNI'), `${laws}: бульон ${g.ev('G.stage.st.soup')}`);
-    assert.equal(g.ev('G.stage.st.soup'), g.ev('M_SOUP_UNI'), `${laws}: свою долю законы доваривают`);
-  }
-});
-
-test('REVIEW_DESIGN 5.1: после доли Вселенной бульон доводит рогатка', () => {
-  const g = toStage('molecules');
-  g.ev(`(() => { const S = G.stage; S.res.add('H₂O'); S.res.add('NH₃'); S.st.soup = S.st.soupU = M_SOUP_UNI; S.autoChem = () => {}; S.tide = () => {}; })()`);
-  // вода рукой: O и два H, слияние «рукой»
-  g.ev(`(() => { const S = G.stage; for (const m of S.m) m.dead = true; S.m = [];
-    const o = S.newMol('O', P.x, P.y); o.age = 2; const h1 = S.newMol('H', P.x + 40, P.y); h1.age = 2; S.merge(o, 0, 0, h1, 0, 0, 'hand');
-    const h2 = S.newMol('H', P.x - 40, P.y); h2.age = 2; S.merge(o, 0, o.atoms[0].b.findIndex(x => x < 0), h2, 0, 0, 'hand'); })()`);
-  assert.equal(g.ev('G.stage.st.soup'), g.ev('M_SOUP_UNI') + 1, 'вода рогаткой идёт в бульон сверх доли законов');
-});
 
 // взять тело рогаткой, оттянуть на полрезинки, отменить — тело остаётся, броска нет, отпускание — не бросок
 const HOLD_CANCEL = `(() => { const S = G.stage, sl = S.sl;
@@ -52,9 +30,9 @@ const HOLD_CANCEL = `(() => { const S = G.stage, sl = S.sl;
 test('REVIEW_DESIGN 5.3: отмена броска — одна на игру: на уровнях 2–6 правая кнопка / X / Esc / ✕ отпускают взятое без броска', () => {
   // «Ядра» с v294 без рогатки (отмену рывка проверяет nuclei_evo); «Атомы» без рогатки: лукошко идёт за курсором; «Адроны» (урок 115) цветное ведут на струне — прицела нет, отмену
   // струны (разжать без стягивания) проверяет strings.test
-  for (const key of ['molecules']) {
+  for (const key of ['organics']) { // рогатка — «Звёзды», «Органика», «Мир РНК» (прежние «Молекулы» убраны, урок 279)
     const g = toStage(key, 4); // сид 4: рядом с телом никто не пролетает — его скорость после отмены видна чисто
-    g.ev('if (G.stage.tide) G.stage.tide = () => {}');
+    g.ev('G.trans = 99; Cine.clear(); Spot.clear()'); g.step(30);
     const r = g.ev(HOLD_CANCEL);
     assert.equal(typeof r === 'string' && r.startsWith('{'), true, `${key}: ${r}`);
     const o = JSON.parse(r);
@@ -75,9 +53,9 @@ test('REVIEW_DESIGN 5.3: «Звёзды» — яма газа отменяетс
 });
 
 test('REVIEW_DESIGN 5.3: сенсор — ✕ видна, пока что-то в руке, звук и ×4 тогда спрятаны; столбец кнопок снизу вверх', () => {
-  const g = loadGame({ mol0: true, seed: 3, last: 'molecules', touch: true });
+  const g = loadGame({ seed: 3, touch: true });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`jumpTo(STAGES.findIndex(s => s.key === 'molecules'))`); g.step(120);
+  g.ev(`jumpTo(STAGES.findIndex(s => s.key === 'organics'))`); g.step(120); g.ev('Cine.clear(); Spot.clear()');
   g.ev('touchBar()');
   assert.equal(g.ev(`document.getElementById('t-drop').style.display`), 'none');
   assert.equal(g.ev(`document.getElementById('t-mute').style.display`), '');

@@ -5,13 +5,13 @@ import { loadGame, PREP } from './harness.mjs';
 
 // игра A: уровень from (с нуля), подготовить итог, перейти дальше; вернуть сохранение и то, что увидел следующий уровень
 const pass = (from, prep, look) => {
-  const a = loadGame({ mol0: true, seed: 5 });
+  const a = loadGame({ seed: 5 });
   a.ev(PREP.start);
   if (from > 0) a.ev(`jumpTo(${from})`);
   a.ev(`G.stage.kn = (G.stage.kn || 0) + 400; ${prep}; advance(); G.trans = 99`);
   const save = a.store.get('proto.save'), J = (/** @type {any} */ g) => JSON.parse(g.ev(`JSON.stringify(${look})`)), seen = J(a);
   // игра B: новая страница, то же сохранение, «Продолжить»
-  const b = loadGame({ mol0: true, seed: 9, storage: { 'proto.save': save } });
+  const b = loadGame({ seed: 9, storage: { 'proto.save': save } });
   b.click('cont');
   const got = J(b); b.step(60, true); // продолженный уровень живёт и рисуется
   return { sv: JSON.parse(save), seen, got, a, b };
@@ -48,12 +48,6 @@ test('«Звёзды» → «Атомы»: ядра твоей звезды и �
   assert.equal(seen[0], true); assert.equal(seen[2], 5); assert.deepEqual(got, seen);
 });
 
-test('«Атомы» → «Молекулы»: одетые C, N, O ×3', () => {
-  const prep = `const S = G.stage; let k = 0; for (const io of S.ions) if (io.Z >= 6 && io.Z <= 8 && k < 4) { io.ne = io.Z; io.dn = 1; k++; }`;
-  const { seen, got } = pass(4, prep, `JSON.stringify(Mols.brought)`);
-  assert.ok(Object.values(JSON.parse(seen)).reduce((s, v) => s + v, 0) >= 12); assert.equal(got, seen);
-});
-
 test('«Молекулы» → «Органика»: бульон даёт основания и остовы', () => {
   const prep = `G.stage.soupList = ['HPO₃', 'HPO₃', 'H₂O', 'NH₃', 'CH₄'].map(f => ({ f, n: f, v: 0, star: false }))`;
   const { seen, got } = pass(5, prep, `[Orgs.fromSoup, Orgs.phos, Orgs.startN, Orgs.startS]`);
@@ -68,7 +62,7 @@ test('✦ с собой приходят и в продолженный уров
 });
 
 test('старое сохранение без снимка и забег с выбранного уровня — как раньше, с нуля', () => {
-  const b = loadGame({ mol0: true, storage: { 'proto.save': JSON.stringify({ v: 1, n: 'x', i: 3, score: 100, lv: [], laws: {}, secs: 5, from: 0, d: 1 }) } });
+  const b = loadGame({ storage: { 'proto.save': JSON.stringify({ v: 1, n: 'x', i: 3, score: 100, lv: [], laws: {}, secs: 5, from: 0, d: 1 }) } });
   b.click('cont');
   assert.equal(b.ev('G.stage.key'), 'stars'); assert.equal(b.ev('Stars.Yin'), null); assert.equal(b.ev('G.stage.carryIn || 0'), 0);
   b.step(5);
@@ -77,9 +71,9 @@ test('старое сохранение без снимка и забег с в�
 test('электроны кузницы «Частиц» доходят до «Атомов» и через «Продолжить»', () => {
   const { sv } = pass(0, `G.stage.eRes = 3`, '0');
   assert.equal(sv.eRes, 3);
-  const b = loadGame({ mol0: true, storage: { 'proto.save': JSON.stringify({ ...sv, i: 4, heir: null }) } });
+  const b = loadGame({ storage: { 'proto.save': JSON.stringify({ ...sv, i: 4, heir: null }) } });
   b.click('cont');
   assert.equal(b.ev('G.stage.key'), 'atoms'); assert.equal(b.ev('Atoms.eForge'), Math.min(3, b.ev('E_FORGE')));
-  const c = loadGame({ mol0: true, storage: { 'proto.save': JSON.stringify({ ...sv, i: 4, heir: null, eRes: 0 }) } });
+  const c = loadGame({ storage: { 'proto.save': JSON.stringify({ ...sv, i: 4, heir: null, eRes: 0 }) } });
   c.click('cont'); assert.equal(c.ev('Atoms.eForge'), 0, 'без кузницы — пусто');
 });

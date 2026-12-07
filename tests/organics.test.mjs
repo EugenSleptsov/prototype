@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
 
 const toMols = (seed = 3) => {
-  const g = loadGame({ mol0: true, seed });
+  const g = loadGame({ seed });
   g.ev('G.started = true; for (let i = 0; i < 5; i++) { advance(); G.trans = 99; }');
   assert.equal(g.ev('G.stage.key'), 'molecules');
   return g;
@@ -20,7 +20,7 @@ const soupOf = m => `G.stage.soupList = ${JSON.stringify(Object.entries(m).flatM
 test('«Рецепт жизни» (урок 258): HCN и формамид — основания ×CARRY_K, остовы — по меньшему из сахара H₂CO ×CARRY_K и фосфата HPO₃ (кольцо из трёх), вода — лужа; прочее — ничего', () => {
   const g = toMols();
   g.ev(soupOf({ HCN: 4, 'HCONH₂': 3, 'H₂CO': 4, 'HPO₃': 2, 'H₂O': 1, 'CH₄': 5, C: 2 }));
-  g.ev('G.stage.endNow(); G.trans = 99');
+  g.ev('G.stage.advanced = true; advance(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'organics');
   const K = g.ev('CARRY_K.organics');
   assert.equal(g.ev('G.stage.startN'), 7 * K, 'основания — только HCN и формамид');
@@ -34,7 +34,7 @@ test('«Рецепт жизни» (урок 258): HCN и формамид — о
 test('«Рецепт жизни»: много оснований без сахара — остовов от O_LOW, их несёт берег; без воды лужа вдвое меньше', () => {
   const g = toMols();
   g.ev(soupOf({ HCN: 6, 'HPO₃': 3 }));
-  g.ev('G.stage.endNow(); G.trans = 99');
+  g.ev('G.stage.advanced = true; advance(); G.trans = 99');
   assert.equal(cnt(g, `o.k === 's'`), g.ev('O_LOW'), 'сахара нет — фосфат один остова не даёт');
   assert.equal(g.ev('G.stage.cap'), g.ev('O_FULL') * g.ev('O_WET0'));
   assert.match(g.ev('G.stage.startMsg'), /сахара нет · фосфат из HPO₃ 54 · остовов 14: их принесёт берег/);
@@ -43,7 +43,7 @@ test('«Рецепт жизни»: много оснований без саха
 test('парник (урок 261): CO₂ и CH₄ из «Молекул» — засуха на O_GH_S с за единицу дольше, не больше O_GH_MAX; строка на старте', () => {
   const g = toMols();
   g.ev(soupOf({ HCN: 4, 'H₂CO': 4, 'CO₂': 2, 'CH₄': 2 }));
-  g.ev('G.stage.endNow(); G.trans = 99');
+  g.ev('G.stage.advanced = true; advance(); G.trans = 99');
   const S = g.ev('S_DRY'), per = g.ev('O_GH_S');
   assert.equal(g.ev('G.stage.gh'), 4 * per);
   assert.equal(g.ev('G.stage.dryLen()'), S + 4 * per);
@@ -52,16 +52,16 @@ test('парник (урок 261): CO₂ и CH₄ из «Молекул» — з
   assert.equal(Math.round(g.ev('G.stage.rest()')), S + 4 * per, 'бульон застынет позже');
   const h = toMols();
   h.ev(soupOf({ HCN: 4, 'CO₂': 20 }));
-  h.ev('G.stage.endNow(); G.trans = 99');
+  h.ev('G.stage.advanced = true; advance(); G.trans = 99');
   assert.equal(h.ev('G.stage.gh'), h.ev('O_GH_MAX'), 'не больше O_GH_MAX');
-  const k = toMols(); k.ev(soupOf({ HCN: 4 })); k.ev('G.stage.endNow(); G.trans = 99');
+  const k = toMols(); k.ev(soupOf({ HCN: 4 })); k.ev('G.stage.advanced = true; advance(); G.trans = 99');
   assert.equal(k.ev('G.stage.gh'), 0); assert.doesNotMatch(k.ev('G.stage.startMsg'), /парник/);
 });
 
 test('«Молекулы» → «Органика»: без фосфата остовов мало, их несёт берег; одна пара букв частая, другая редкая', () => {
   const g = toMols();
   g.ev(soupOf({ HCN: 5, 'HCONH₂': 5 }));
-  g.ev('G.stage.endNow(); G.trans = 99');
+  g.ev('G.stage.advanced = true; advance(); G.trans = 99');
   assert.equal(cnt(g, `o.k === 's'`), g.ev('O_LOW'));
   assert.match(g.ev('G.stage.startMsg'), /фосфата нет/);
   const b = JSON.parse(g.ev('JSON.stringify(G.stage.count().b)')), rich = JSON.parse(g.ev('JSON.stringify(G.stage.rich)'));
@@ -205,7 +205,7 @@ test('«Органика»: застывший бульон — сырьё «М�
   const sv = JSON.parse(g.ev('JSON.stringify(Save.get())'));
   assert.equal(sv.heir.key, 'organics');
   assert.equal(sv.heir.frozen.done, 16);
-  const h = loadGame({ mol0: true, seed: 4 });
+  const h = loadGame({ seed: 4 });
   h.ev(`G.started = true; jumpTo(STAGES.findIndex(s => s.key === 'rna'), ${JSON.stringify(sv)}); G.trans = 99`);
   assert.equal(h.ev(`G.stage.n.filter(o => o.k === 'nt').length`), 16);
 });
@@ -216,7 +216,7 @@ test('«Органика»: буквы без единого нуклеотид�
   g.step(1);
   assert.equal(g.ev('G.stage.failed'), true);
   assert.equal(g.ev('G.stage.failWhy'), 'нуклеотидов C');
-  const r = loadGame({ mol0: true, seed: 3 });
+  const r = loadGame({ seed: 3 });
   r.ev('G.started = true; jumpTo(STAGES.findIndex(s => s.key === "rna")); G.trans = 99');
   assert.equal(r.ev('G.stage.key'), 'rna');
   assert.match(r.ev('G.stage.startMsg'), /^с нуля: нуклеотидов 48 \(кривых 8\)/);

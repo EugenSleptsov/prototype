@@ -1255,7 +1255,7 @@ const Tally = {
     /** @type {number | null} */
     let place = null;
     const secs = Math.floor(st.clock ?? st.t ?? 0), m = st.paidRun === G.run && st.mile || { st: 0, star: 0 };
-    const off = !!st.cheated || !!st.legacy; // чит уровня или прежний уровень (?had=0, ?mol=0) — мимо таблиц
+    const off = !!st.cheated; // чит уровня — мимо таблиц
     if (!off) place = LB.add('run.' + st.key, { n: LB.name(), s: lvl, t: secs, d: Date.now() }).place;
     const uk = Math.floor(Uni.total(st));
     /** @type {TallyData['rows']} */

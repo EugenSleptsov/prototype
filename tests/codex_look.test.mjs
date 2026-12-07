@@ -30,7 +30,7 @@ test('камера и экран после рисунка прежние; ка�
   const b = g.ev('JSON.stringify([G.W, G.H, cam.x, cam.y, cam.z])');
   g.ev(`for (const t in CX) for (const i of CX[t].items()) if (!i.gap) cxLookList(i.k)`);
   assert.equal(g.ev('JSON.stringify([G.W, G.H, cam.x, cam.y, cam.z])'), b);
-  assert.match(g.ev(`Codex.card({ ...CX.h.items()[0], st: 'on' })`), /каким бывает[\s\S]*<img/);
+  assert.match(g.ev(`Codex.card({ ...CX.h.items()[0], st: 'on' })`), /Как выглядит[\s\S]*<img/); // протон — одна картинка: кварки по кругу (урок 279)
   assert.doesNotMatch(g.ev(`Codex.card({ ...CX.h.items()[0], st: 'off' })`), /<img/);
 });
 

@@ -1,11 +1,7 @@
 "use strict";
-// уровень 2 — «Нить» (s0_thread.js, урок 173); ?had=0 — прежние «Адроны», в таблицы забег с ними не идёт
-const HAD0 = /[?&]had=0(&|$)/.test(location.search || '');
-// уровень 6 — «Стол элементов» (s3_table.js, урок 235); ?mol=0 — прежние «Молекулы» с рогаткой
-const MOL0 = /[?&]mol=0(&|$)/.test(location.search || '');
-const STAGES = [Particles, HAD0 ? Quarks : Thread, Evo, Stars, Atoms, MOL0 ? Mols : Table, Orgs, Rna];
-// прежние уровни (?had=0, ?mol=0) — мимо таблиц: их очки не сравнимы с нынешними (REVIEW_NEON_9 в6, урок 272)
-if (HAD0) Quarks.legacy = true; if (MOL0) Mols.legacy = true;
+// уровень 2 — «Нить» (s0_thread.js, урок 173), уровень 6 — «Стол элементов» (s3_table.js, урок 235); прежние версии
+// (?had=0, ?mol=0) убраны (урок 279)
+const STAGES = [Particles, Thread, Evo, Stars, Atoms, Table, Orgs, Rna];
 // чит «]» — только при разработке: localhost, файл или ?dev=1 (REVIEW_NEON_9 а1, урок 272)
 const DEV = /[?&]dev=1(&|$)/.test(location.search || '') || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname || '') || location.protocol === 'file:';
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
@@ -184,7 +180,7 @@ function endGame(text) {
   document.getElementById('endrun').innerHTML = runPortrait();
   // счёт забега: в таблицу браузера и (если включена) в общую
   Save.clear();
-  const cheated = (G.cont ? G.cont.from > 0 : G.fromI > 0) || !!G.cheat || STAGES.some(s => s.cheated || s.legacy), secs = (Date.now() - (G.runT0 || Date.now())) / 1000, el = document.getElementById('endlb');
+  const cheated = (G.cont ? G.cont.from > 0 : G.fromI > 0) || !!G.cheat || STAGES.some(s => s.cheated), secs = (Date.now() - (G.runT0 || Date.now())) / 1000, el = document.getElementById('endlb');
   // матрица рекордов: строка — забег, столбцы — уровни и Σ (в браузере; общая — если включена)
   const run = { n: LB.name(), lv: STAGES.map((_, i) => G.lv[i] ?? null), s: Math.round(G.score), t: Math.floor(secs), d: Date.now() };
   if (!cheated) Runs.add(run);
@@ -313,7 +309,7 @@ const actUp = e => {
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => actBtn.addEventListener(ev, actUp));
 actBtn.addEventListener('pointermove', e => { const b = document.getElementById('t-drop'); if (b && mouse.down) b.classList.toggle('hot', overDrop(e)); });
 actBtn.addEventListener('contextmenu', e => e.preventDefault());
-// Кнопки вместо клавиш: тап — нажатие; ⟲ ⟳ держатся, пока держишь
+// Кнопки вместо клавиш: тап — нажатие; кнопка с data-hold держится, пока держишь
 const fakeKey = code => dispatchEvent(new KeyboardEvent('keydown', { code }));
 document.getElementById('tbar').addEventListener('pointerdown', e => {
   const b = e.target.closest('button'); if (!b) return; e.preventDefault();
@@ -333,12 +329,9 @@ function touchBar() {
   on('t-drop', busy); on('t-mute', !busy);
   on('t-cx', G.started && (!s.showCodex || s.showCodex() !== null));
   on('t-help', G.started && !G.ended && !G.paused); on('t-menu', G.started && !G.ended && !G.paused && !busy);
-  // взятое само поворачивается по ходу броска; но у фрагмента из нескольких атомов к цели может встать не тот — ⟲ ⟳ (как Q / E)
-  const rot = s.key === 'molecules' && G.started && !G.paused && !!(s.sl && s.sl.held && s.sl.held.atoms && s.sl.held.atoms.length >= 2);
-  on('t-rl', rot); on('t-rr', rot);
   document.getElementById('t-mute').textContent = Sfx.muted ? '🔇' : '🔊';
 }
-// Колесо — зум: вглубь до ×2,2, наружу до ×0,55 от обзора этапа. Shift + колесо — действие этапа (вращение молекулы).
+// Колесо — зум: вглубь до ×2,2, наружу до ×0,55 от обзора этапа.
 // «Законы Вселенной»: строка — тумблер закона
 // строку запоминаем при нажатии: сводка перерисовывается каждые полсекунды, и щелчок мог прийти уже на новый узел
 {
@@ -358,7 +351,6 @@ function touchBar() {
 addEventListener('wheel', e => {
   if (e.target !== cv) return;
   G.inT = G.T;
-  if (e.shiftKey && G.stage.wheel) { G.stage.wheel(e.deltaY || e.deltaX); return; }
   G.zoom = clamp((G.zoom || 1) * Math.exp(-e.deltaY * .0015), ZOOM_MIN, ZOOM_MAX);
 }, { passive: true });
 addEventListener('keydown', e => {

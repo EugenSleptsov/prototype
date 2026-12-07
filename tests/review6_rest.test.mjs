@@ -6,14 +6,14 @@ import { strings } from './jsstrings.mjs';
 import { loadGame, PREP } from './harness.mjs';
 
 const toStage = (key, seed = 3) => {
-  const g = loadGame({ mol0: true, had0: true, seed });
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   for (let i = 0; i < 9 && g.ev('G.stage.key') !== key; i++) g.ev('advance(); G.trans = 99');
   g.step(120); g.ev('Cine.clear(); Spot.clear()');
   return g;
 };
 const higgs = () => {
-  const g = loadGame({ mol0: true, had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
   g.ev(`(() => { ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z'].forEach(k => Codex.see(k)); const S = G.stage;
     S.startEpoch(1); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[1].startT; S.epT = 9; Cine.clear(); Spot.clear(); Beat.clear(); S.chap = 7.5; G.stage.exCh = 7.5; G.stage.exT = 99; })()`);
@@ -22,54 +22,11 @@ const higgs = () => {
   return g;
 };
 
-test('итог финала не проматывает счётчик назад: искры только у новых ✦', () => {
-  const g = higgs();
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, H = S.hg; Fly.of = S; Fly.seen = G.T; Fly.lag = 0; Fly.q = []; H.t = HGX_T - 60; S.endHg(); return JSON.stringify({ lag: Fly.lag, said: Cine.q.some(c => /Хиггс.*\\+30 ✦/s.test(c.html)) || /Хиггс.*\\+30 ✦/s.test(document.getElementById('cinein').innerHTML) }); })()`));
-  assert.deepEqual(r, { lag: 0, said: true }, 'итог — экраном «Проверка пройдена» (урок 193)');
-  const h = toStage('quarks');
-  const s = JSON.parse(h.ev(`(() => { const S = G.stage; Fly.of = S; Fly.seen = G.T; Fly.lag = 0; Fly.q = []; S.sr.st = 1; S.sr.n = 20; S.endSr(); return JSON.stringify({ lag: Fly.lag, said: S.floats.some(f => /^Серия: .*\\+20 ✦/.test(f.txt)) }); })()`));
-  assert.deepEqual(s, { lag: 0, said: true });
-});
-
 test('новый забег: вспышка ⚡ сброшена; завёрнутый мир переносит и возмущения', () => {
-  const g = loadGame({ mol0: true, had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start);
   assert.equal(g.ev('G.stage.enGain = 5; G.stage.enter(); G.stage.enGain'), -9);
   assert.equal(g.ev('(() => { const S = G.stage; S.perts = [{ z: {}, sp: "ph", x: cam.x + 300, y: cam.y, t: 0 }]; S.wrap(50); return Math.abs(S.perts[0].x - cam.x) <= 50; })()'), true);
-});
-
-test('«Адроны»: свой кварк из «Частиц», ушедший в белое финала, возвращается своим; чужой — чужим', () => {
-  const g = toStage('quarks');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.o.length = 0; S.finBack = []; S.sr.st = 1; S.sr.n = 1;
-    const o = S.mk([{ col: 0, fl: 'u', anti: false, own: true }, { col: 1, fl: 'u', anti: false }, { col: 2, fl: 'd', anti: false, w: true }], S.C.x, S.C.y); o.mine = true; o.gone = 1;
-    S.endSr(); return JSON.stringify(S.o.map(b => [b.m[0].col, !!b.mine]).sort()); })()`));
-  assert.deepEqual(r, [[0, true], [1, false]]);
-});
-
-test('«Адроны»: свой кварк помнит себя через слияние и разбитую пару', () => {
-  const g = toStage('quarks');
-  assert.ok(g.ev('G.stage.o.every(o => !o.mine || o.m.length > 1 || !!o.m[0].own || o.byHand)'), 'кварки из «Частиц» — own');
-  const r = g.ev(`(() => { const S = G.stage; S.o.length = 0; const a = S.mk([{ col: 0, fl: 'u', anti: false, own: true }], S.C.x, S.C.y, 1, 0), b = S.mk([{ col: 1, fl: 'd', anti: false }], S.C.x + .3, S.C.y);
-    a.age = b.age = 9; const p = S.collide(a, b, 'hand'); const k1 = p.m.filter(q => q.own).length; for (const q of p.m) { q.x = p.x; q.y = p.y; } S.split(p, 1, 0); return [k1, S.o.filter(o => !o.dead && o.m[0].own).length].join(); })()`);
-  assert.equal(r, '1,1');
-});
-
-test('«Адроны»: призрак говорит о той паре, на которую показывает', () => {
-  const g = toStage('quarks');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.o.length = 0; S.handN = 0; S.finBack = []; cam.x = S.C.x; cam.y = S.C.y; const P2 = (cols, dx) => { const o = S.mk(cols.map(col => ({ col, fl: 'u', anti: false })), S.C.x + dx, S.C.y); o.age = 9; return o; };
-    const q = c => { const o = S.mk([{ col: c, fl: 'd', anti: false }], S.C.x, S.C.y + 2); o.age = 9; return o; };
-    const p1 = P2([0, 1], 1), q2 = q(2); Pin.m = {}; const said = []; const old = tipLine; globalThis.__said = said; tipLine = t => said.push(t); Hint.cur = null;
-    S.drawShow(1); const p2 = P2([1, 2], .2); q(0); S.drawShow(1); tipLine = old; return JSON.stringify(said); })()`));
-  assert.equal(r.length, 2); assert.equal(r[0], r[1], r.join(' | '));
-});
-
-test('«Адроны»: отпущенная струна рисуется, пока тянет; заказ подписан и когда над плазмой нет места', () => {
-  const g = toStage('quarks');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.o.length = 0; const mk = (c, dx) => { const o = S.mk([{ col: c, fl: 'u', anti: false }], S.C.x + dx, S.C.y); o.age = 9; return o; };
-    let tubes = 0; const t0 = S.tube; S.tube = (...a) => { tubes++; }; S.reel = { a: mk(0, 0), b: mk(1, 1), t: REEL_T }; S.drawReel(1); S.reel = null; S.drawReel(1); S.tube = t0;
-    S.or.st = 1; S.or.want = 'p'; S.or.t = 1; S.sr.st = 2; cam.x = S.C.x; cam.y = S.C.y; cam.z = 60; const said = []; const old = tag; tag = (t, x, y) => said.push([t, y]); S.drawFin(1); tag = old;
-    return JSON.stringify({ tubes, said: said.map(([t, y]) => [/^заказ:/.test(t), y > 60 && y < G.H / 2]) }); })()`));
-  assert.deepEqual(r, { tubes: 1, said: [[true, true]] });
 });
 
 // ---------- «Звёзды» (урок 140) ----------
@@ -137,36 +94,6 @@ const mols = () => {
   globalThis.__join = (A, ia, B, ib, n = 1) => { const S = G.stage; for (let a = 0; a < A.atoms[ia].b.length; a++) if (A.atoms[ia].b[a] < 0) for (let b = 0; b < B.atoms[ib].b.length; b++) if (B.atoms[ib].b[b] < 0) if (S.bond(A, ia, a, B, ib, b, 'hand', n)) return A.dead ? B : A; return null; }`);
   return g;
 };
-
-test('«Молекулы»: лавка — сперва то, чего ждёт шаг, потом открытое последним, водород в конце', () => {
-  const g = mols();
-  g.ev(`G.stage.found = ['H₂', 'H₂O', 'NH₃', 'CH₄', 'H₂O₂', 'CH₃OH', 'CO₂', 'HPO₃']; G.stage.res = new Set(); G.stage.soupList = []`);
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.shopItems().map(x => x.f))')), ['HPO₃', 'CO₂', 'CH₃OH', 'H₂O₂']);
-});
-
-test('«Молекулы»: неустойчивое — срок у каждого куска, в руке вдвое медленнее, ставшее устойчивым срок теряет', () => {
-  const g = mols();
-  // подменённая unstable: правило «что неустойчиво» — свои тесты, тут — сроки
-  g.ev(`(() => { const S = G.stage, M = globalThis.__m = [0, 1].map(k => { const m = S.newMol('O', P.x + 60 * k, P.y); m.age = 2; m.atoms.push({ ...m.atoms[0], b: [-1, -1] }, { ...m.atoms[0], b: [-1, -1] }); m.atoms.forEach((a, i) => { a.lx = i * 4; }); m.wp = m.atoms.map((_, i) => S.wpos(m, i)); return m; }); globalThis.__un = true; S.unstable = () => __un; })()`);
-  g.step(2);
-  assert.ok(g.ev('__m.every(m => m.unst > G.stage.t)'), 'срок пошёл без слияния — обрезок не бессмертен');
-  g.ev('__un = false'); g.step(2);
-  assert.ok(g.ev('__m.every(m => m.unst == null)'), 'устойчивым — без срока');
-  g.ev('__un = true; G.stage.sl.held = __m[0]; G.stage.sl.p0 = [__m[0].x, __m[0].y]; G.stage.sl.was = true; mouse.down = true; [mouse.x, mouse.y] = W2S(__m[0].x, __m[0].y); __m[0].held = true'); g.step(Math.round(g.ev('M_UNST') * 60 * 1.4));
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(__m.map(m => !!m.dead))')), [false, true], 'в руке держится дольше');
-  g.step(Math.round(g.ev('M_UNST') * 60 * .8));
-  assert.equal(g.ev('__m[0].dead'), true); assert.equal(g.ev('G.stage.sl.held'), null, 'рука пуста');
-});
-
-test('«Молекулы»: «−1» до нуля видно и когда открыто больше, чем строк', () => {
-  const g = mols();
-  g.ev(`G.stage.found = COMP.map(x => x.f); globalThis.__n = { 'H₂O': 1 }; G.stage.inWorld = () => __n; Counts.of = G.stage; Counts.last.clear()`);
-  const has = () => g.ev(`G.stage.countRows().some(r => r.sym === 'H₂O')`);
-  g.ev(`for (const r of G.stage.countRows()) Counts.note(r.k, r.n)`);
-  g.ev('__n = {}'); assert.equal(has(), true, 'строка держится на миг вспышки');
-  g.ev(`for (const r of G.stage.countRows()) Counts.note(r.k, r.n)`); assert.equal(has(), true);
-  g.ev('G.T += COUNT_FL + .1'); assert.equal(has(), false);
-});
 
 // ---------- «Мир РНК» и «Органика» (урок 142) ----------
 test('«Мир РНК»: подсказка разрыва не целится в матрицу, только в лишнюю короткую цепочку', () => {

@@ -167,7 +167,7 @@ const molHow = (/** @type {{c: Record<string, number>, mb?: number, cc?: number,
     (c.cc === undefined ? '' : c.cc ? ' Углероды связаны между собой.' : ' Углероды не связаны: оба на кислороде.') + // изомеры C₂H₆O
     (c.ring ? ` Углероды замкнуты в кольцо из ${c.ring}: на экспериментальном столе атом отпусти на атоме того же куска.` : ''); // урок 255
 };
-// строение по каркасу SK (s3_molecules.js): связи тяжёлых атомов — «–», «=», «≡»; водород — на остальных
+// строение по каркасу SK (chem.js): связи тяжёлых атомов — «–», «=», «≡»; водород — на остальных
 /** @param {string} f */
 const molSk = f => {
   const sk = typeof SK === 'undefined' ? null : SK[f]; if (!sk) return '';
@@ -352,17 +352,15 @@ function cxLookList(k) {
     const syms = Object.keys(HYP_SYM).filter(q => HYP_SYM[q][1] === id);
     const want = /** @type {Record<string, string[]>} */ ({ p: ['uud'], n: ['udd'], delta: ['uuu', 'ddd'], meson: ['uD', 'dU', 'uU'], qq: ['ud', 'ud', 'ud'] })[id] || syms;
     want.forEach((q, i) => {
-      const St = cxStage(Quarks);
-      const draw = (/** @type {number} */ sq) => cxSnap(`h${id}${q}${i}${sq}`, 110, 110, 46, () => {
+      const draw = (/** @type {number} */ sq) => cxSnap(`h${id}${q}${i}${sq}`, 110, 110, 46, () => { // кварки по кругу, белое — светлым ореолом
         const m = [...q].map((f, c) => ({ fl: f.toLowerCase(), col: id === 'meson' ? i : id === 'qq' ? (i + c) % 3 : c, anti: f !== f.toLowerCase() }));
-        const o = St.mk(m, 0, .12); o.age = 9; o.kind = id === 'qq' ? 'q' : HYP_ZOO[id] ? 'hyp' : id; o.rot = 0; o.sq = sq; o.T = 1; o.t = 0;
-        if (id === 'meson') o.pk = ['pi+', 'pi-', 'pi0'][i];
-        St.place(o); St.drawBody(o, 1);
+        const [x, y] = W2S(0, 0), R = m.length > 2 ? 22 : 16;
+        if (id !== 'qq') glow(x, y, 46, NP_C[id] || HYP_C[[...q].find(f => HYP_C[f]) || ''] || [255, 255, 235], .22);
+        m.forEach((o, k) => { const a = k * TAU / m.length - Math.PI / 2; quark(x + Math.cos(a) * R, y + Math.sin(a) * R, 11, QCOL[o.col], o.fl, o.anti, 1); });
       });
       const nm = id === 'delta' ? ['Δ⁺⁺', 'Δ⁻'][i] : id === 'meson' ? ['π⁺', 'π⁻', 'π⁰'][i] : HYP_SYM[q] ? HYP_SYM[q][0] : id === 'qq' ? ['красный и зелёный', 'зелёный и синий', 'синий и красный'][i] : HADRON[id][0];
       const comp = [...q].map(f => f === f.toLowerCase() ? f : f.toLowerCase() + '̄').join(' ');
       L.push([draw(0), id === 'qq' ? nm : `${nm}: ${comp}`]);
-      if (id === 'p' || id === 'n') L.push([draw(1), 'сжался: белое ядрышко']);
     });
   } else if (tab === 'n') {
     const [Z, N] = id.split(',').map(Number), St = cxStage(Nuclei, { T: () => 1 });
@@ -375,10 +373,10 @@ function cxLookList(k) {
     for (const ne of [...new Set([0, Z > 2 ? 2 : 1, Z - 1, Z])].filter(n => n >= 0 && n <= Z).sort((x, y) => x - y)) L.push([draw(ne), ne === 0 ? 'голое ядро: розовое' : ne === Z ? 'атом: одет полностью' : `ион, электронов ${ne} из ${Z}`]);
   } else if (tab === 'm') {
     const g = cxMol(id); if (!g) return L;
-    const St = cxStage(Mols), R = Math.max(...g.atoms.map((/** @type {any} */ a) => Math.hypot(a.lx, a.ly) + CHEM[a.el].r));
+    const R = Math.max(...g.atoms.map((/** @type {any} */ a) => Math.hypot(a.lx, a.ly) + CHEM[a.el].r));
     const draw = (/** @type {boolean} */ star) => cxSnap('m' + id + star, 120, 96, Math.min(2.2, 34 / R), () => {
       const z = cam.z, hv = g.atoms.findIndex((/** @type {any} */ a) => a.el !== 'H'), mol = { atoms: g.atoms.map((/** @type {any} */ a, /** @type {number} */ i) => ({ ...a, star: star && i === Math.max(0, hv) })), bonds: g.bonds, x: 0, y: 7 / z, a: 0, age: 9, R, wp: g.atoms.map((/** @type {any} */ a) => [a.lx, a.ly + 7 / z]), held: false, unst: null };
-      St.drawMol(mol, 1);
+      molDraw(mol, 1);
     });
     L.push([draw(false), 'как в бульоне']);
     if (id !== 'H₂') L.push([draw(true), 'золотая искра: атом из твоей звезды']);

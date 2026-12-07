@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStars(seed = 3) {
-  const g = loadGame({ had0: true, seed });
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'stars') g.ev('advance(); G.trans = 99');
   g.step(240);
@@ -80,7 +80,7 @@ test('ревью-2 №6б: доля ⁴He в недрах на старте — 
 });
 
 test('ревью-2 №6б: итог «Ядер» виден при зажигании — «гелий из «Ядер»: N % → в ядре ⁴He …»', () => {
-  const g = loadGame({ had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'nuclei') g.ev('advance(); G.trans = 99');
   g.step(240);

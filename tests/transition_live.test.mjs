@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const toStage = (key, seed = 3) => {
-  const g = loadGame({ mol0: true, seed });
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   for (let i = 0; i < 9 && g.ev('G.stage.key') !== key; i++) g.ev('advance(); G.trans = 99');
   g.step(120); g.ev('Cine.clear(); Spot.clear()');
@@ -34,12 +34,3 @@ test('«Звёзды»: облако не схлопывается само ра
   assert.equal(g.ev('G.stage.clock'), 0);
 });
 
-test('«Молекулы» уходят: неустойчивое под лентой не распадается, вспышка коллапса идёт', () => {
-  const g = toStage('molecules');
-  g.ev(`(() => { const S = G.stage; S.ignite = 0; S.igAt = [cam.x, cam.y]; const m = S.m.find(m => !m.dead); m.unst = S.t + .1; G.dec = 0; S.decay = () => { G.dec++; }; return 0; })()`);
-  g.ev('advance()'); assert.equal(g.ev('G.prev && G.prev.key'), 'molecules');
-  g.step(60);
-  const r = JSON.parse(g.ev(`JSON.stringify({ ig: G.prev.ignite, n: G.dec })`));
-  assert.ok(r.ig > .9, `вспышка: ${r.ig}`);
-  assert.equal(r.n, 0, 'никто не распался');
-});

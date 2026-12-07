@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function to(key, seed = 3) {
-  const g = loadGame({ mol0: true, seed });
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Spot.clear()');
@@ -58,16 +58,6 @@ test('«Ядра»: γ приходят из-за края кадра-этало
     assert.ok(ds.length > 0);
     for (const d of ds) assert.ok(Math.abs(d - R) < 1, `зум ${z}: γ в ${d.toFixed(1)}, эталон ${R.toFixed(1)}`);
   }
-});
-
-test('«Молекулы»: тяжёлый атом притока — у края кадра-эталона, где его видят needEl и «Синтез»', () => {
-  const g = to('molecules');
-  zoom(g, g.ev('ZOOM_MIN'));
-  assert.ok(g.ev('viewRadius() > refRadius() * 1.4'), 'отдалил');
-  g.ev(`(() => { const S = G.stage; S.needEl = () => 'C'; S.dripT = 0; S.tide(1 / 60); })()`);
-  const m = 'G.stage.m.filter(m => m.gift === G.stage.t)';
-  assert.equal(g.ev(`${m}.length`), 1);
-  assert.equal(g.ev(`${m}.every(m => inRef(m.x, m.y, 20))`), true, 'needEl его видит — следующий не позовёт');
 });
 
 test('«Звёзды»: облако схлопывается само там, где ты собираешь, а не в центре газа всего мира', () => {

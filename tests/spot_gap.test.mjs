@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function started() {
-  const g = loadGame({ had0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear(); Spot.gap = 99');
   // ленты глав пролога не встают посреди теста: здесь проверяется только очередь стоп-кадров
   g.ev('globalThis.__cineShow = Cine.show; Cine.show = () => {}');

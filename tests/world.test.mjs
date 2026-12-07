@@ -5,7 +5,7 @@ import { loadGame, PREP } from './harness.mjs';
 
 // забег до этапа key (переходы — мгновенно)
 function toStage(key, seed = 3) {
-  const g = loadGame({ mol0: true, had0: true, seed });
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.step(240); // камера доехала до масштаба этапа
@@ -16,11 +16,10 @@ const WORLD = {
   quarks: ['o', null],
   stars: ['gas', 'popWant(ST_GAS_D, ST_GAS_CAP)'],
   atoms: ['ions', 'popWant(A_DENS, A_CAP)'],
-  molecules: ['m', 'popWant(M_DENS, M_CAP)'],
 };
 
 // тор: мир конечен и замкнут — ушёл на полстороны, вокруг та же плотность; ушёл кругом — вернулся к своему
-const TORUS = ['stars', 'atoms', 'molecules'];
+const TORUS = ['stars', 'atoms']; // «Молекулы» — стол, не тор (прежние с рогаткой убраны, урок 279)
 for (const key of TORUS) {
   test(`тор: ${key} — на полпути вокруг Вселенная, ушёл кругом — вернулся к своему, ничего не родилось в кадре`, () => {
     const g = toStage(key);
@@ -82,18 +81,3 @@ test('переход звёзды → атомы: ионы — ядра свер
   assert.ok(g.ev('G.stage.ions.filter(i => i.src).every(i => Math.hypot(i.src.x - i.x, i.src.y - i.y) < .3)'));
 });
 
-test('переход атомы → молекулы: масштаб ×5, но на экране ничего не прыгает', () => {
-  const g = toStage('atoms');
-  g.ev('G.stage.ions.forEach((i, k) => { i.ne = k % 3 ? i.Z : 0; })'); // каждый третий — голый ион, а гелий без связей: в химию не идут
-  const before = scr(g, 'G.stage.ions.filter(i => CHEM[atSym(i.Z)] && CHEM[atSym(i.Z)].s.length && i.ne >= i.Z)'), z = g.ev('cam.z');
-  assert.ok(before.length > 3);
-  g.ev('advance()');
-  assert.equal(g.ev('G.stage.key'), 'molecules');
-  const after = scr(g, 'G.stage.m.filter(m => m.src)');
-  assert.equal(after.length, before.length);
-  for (let i = 0; i < before.length; i++) for (const k of [0, 1]) assert.ok(Math.abs(after[i][k] - before[i][k]) < .2, `атом ${i}: ${before[i]} → ${after[i]}`);
-  assert.ok(Math.abs(g.ev('cam.z') * 5 - z) < 1e-6, 'камера отъехала ровно на ×5');
-  // уходящий этап рисуется своей камерой: в его единицах ион там же, где новый атом
-  g.step(60);
-  assert.ok(g.ev('G.stage.m.filter(m => m.src).every(m => { const [x, y] = toPrev(m.x, m.y); return Math.hypot(m.src.x - x, m.src.y - y) < .05; })'));
-});

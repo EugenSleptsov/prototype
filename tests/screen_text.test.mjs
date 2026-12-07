@@ -25,11 +25,8 @@ test('«справа», «слева», «внизу», «вверху» на э
   assert.deepEqual(bad, []);
 });
 
-test('«Уровни 2–N» по числу уровней; «веди к …ому кварку»', () => {
+test('«Уровни 2–N» по числу уровней', () => {
   const g = loadGame({ seed: 1 });
   assert.equal(g.ev('STAGES.length'), 8);
   assert.match(readFileSync(new URL('main.js', dir), 'utf8'), /<h4>Уровни 2–\$\{STAGES\.length\}<\/h4>/);
-  const q = readFileSync(new URL('s0_quarks.js', dir), 'utf8');
-  assert.ok(!/веди к \$\{Q_COLN/.test(q), 'именительный падеж перед «кварку»');
-  assert.equal(g.ev('Q_COLD.join()'), 'красному,зелёному,синему');
 });

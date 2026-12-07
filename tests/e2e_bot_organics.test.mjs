@@ -10,20 +10,20 @@ import { BOT } from './bots/organics.mjs';
 
 /** «Органика» после «Молекул» с бульоном: soup соединений, из них ph фосфатов; серии лора идут (кроме прыжка) */
 function toOrg(seed, soup, ph) {
-  const g = loadGame({ mol0: true, seed, lore: true });
+  const g = loadGame({ seed, lore: true });
   g.ev('Lore.off = true; G.started = true; for (let i = 0; i < 5; i++) { advance(); G.trans = 99; }');
   g.ev(`G.stage.soupList = [...Array.from({ length: ${soup - ph} }, () => ({ f: 'HCN', n: 'циановодород', v: 150, src: 'hand', star: false })),
     ...Array.from({ length: ${ph} * O_RING }, () => ({ f: 'H₂CO', n: 'формальдегид', v: 150, src: 'hand', star: false })), // сахар к каждому фосфату (урок 258)
     ...Array.from({ length: 2 }, () => ({ f: 'H₂O', n: 'вода', v: 60, src: 'hand', star: false })), // вода: лужа полная, O_FULL
     ...Array.from({ length: ${ph} }, () => ({ f: 'HPO₃', n: 'метафосфат', v: 360, src: 'hand', star: false }))]`);
-  g.ev('G.stage.endNow(); G.trans = 99; Lore.off = false');
+  g.ev('G.stage.advanced = true; advance(); G.trans = 99; Lore.off = false');
   assert.equal(g.ev('G.stage.key'), 'organics');
   g.ev(FRAME); g.ev(BOT);
   return g;
 }
 
 test('сквозной бот «Органики»: мышью проходит три главы с проверками, УФ и засуху, выходит на «Мир РНК»', () => {
-  const g0 = loadGame({ mol0: true }), soup = g0.ev('M_SOUP'), M = g0.ev('M_PHOS'), out = [];
+  const soup = 10, M = 2, out = []; // бульон, как у прежних «Молекул» (M_SOUP 10, M_PHOS 2; уровень убран в уроке 279)
   for (const [seed, ph] of [[3, M], [9, M + 1], [5, 1]]) {
     const t0 = Date.now(), g = toOrg(seed, soup, ph);
     const r = JSON.parse(g.ev('JSON.stringify(__bot_organics(900))')), L = JSON.parse(g.ev('JSON.stringify(__R.lv.organics)'));

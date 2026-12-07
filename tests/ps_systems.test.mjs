@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const toStage = (key, seed = 3) => {
-  const g = loadGame({ mol0: true, seed });
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   for (let i = 0; i < 9 && g.ev('G.stage.key') !== key; i++) g.ev('advance(); G.trans = 99');
   g.step(240);
@@ -61,9 +61,3 @@ test('«Атомы»: P и S — фосфор и сера (не «магний»
   assert.equal(g.ev('ATOM_ORDER.includes(15) && ATOM_ORDER.includes(16) && !!ATOM_INFO[15] && !!ATOM_INFO[16]'), true);
 });
 
-test('«Молекулы»: HPO₃ и H₂S в счётчике первыми и на узком экране; факты в Кодексе', () => {
-  const g = toStage('molecules');
-  const rows = JSON.parse(g.ev(`(() => { const S = G.stage; S.found = COMP.map(x => x.f); return JSON.stringify(S.countRows(M_CNT_N).map(r => r.sym)); })()`));
-  assert.deepEqual(rows.slice(0, 2).sort(), ['HPO₃', 'H₂S'].sort(), rows.join(' '));
-  assert.equal(g.ev(`!!MOL_FACT['HPO₃'] && !!MOL_FACT['H₂S']`), true);
-});

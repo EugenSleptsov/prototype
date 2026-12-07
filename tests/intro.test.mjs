@@ -8,7 +8,7 @@ import { loadGame, PREP } from './harness.mjs';
 const st = g => g.ev(`['name', 'ready'].filter(s => document.getElementById('intro').classList.contains('st-' + s)).join()`);
 
 test('заставка: первый запуск — экран имени; «Дальше» — по центру только «Начать», внизу уровни', () => {
-  const g = loadGame({ mol0: true, seed: 1 });
+  const g = loadGame({ seed: 1 });
   assert.equal(st(g), 'name', 'встречает экран имени');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const ready = html.match(/<section id="ready">([\s\S]*?)<\/section>/)[1].replace(/<[^>]+>/g, '').trim();
@@ -25,7 +25,7 @@ test('заставка: первый запуск — экран имени; «�
 });
 
 test('«Управление»: окно с заставки и из игры (☰ → Управление, K); в игре держит паузу', () => {
-  const g = loadGame({ mol0: true, seed: 1, storage: { 'proto.name': 'Боб' } });
+  const g = loadGame({ seed: 1, storage: { 'proto.name': 'Боб' } });
   assert.notEqual(g.ev(`document.getElementById('ctlm').style.display`), 'flex', 'закрыто');
   g.ev(`document.getElementById('ctl').onclick()`);
   assert.equal(g.ev(`document.getElementById('ctlm').style.display`), 'flex');
@@ -46,7 +46,7 @@ test('«Управление»: окно с заставки и из игры (�
 });
 
 test('имя позже: пока его нет, общая таблица ждёт; вписал — свои строки переименованы, ждавшее ушло под именем', () => {
-  const g = loadGame({ mol0: true, seed: 1 });
+  const g = loadGame({ seed: 1 });
   g.ev(`Online.on = () => true; globalThis.__sent = []; Online.req = (p, o) => { __sent.push(JSON.parse(o.body)); return Promise.resolve(null); }`);
   g.ev(`Online.send('heat', 1234); LB.add('run.x', { n: LB.name(), s: 7, t: 10, d: 0 })`);
   assert.equal(g.ev('__sent.length'), 0, 'безымянное в общую таблицу не уходит');
@@ -60,7 +60,7 @@ test('имя позже: пока его нет, общая таблица жд�
 });
 
 test('заставка: имя уже было — сразу «Начать» и уровни внизу; сменить имя — по кнопке сверху', () => {
-  const g = loadGame({ mol0: true, seed: 1, storage: { 'proto.name': 'Боб' } });
+  const g = loadGame({ seed: 1, storage: { 'proto.name': 'Боб' } });
   assert.equal(st(g), 'ready');
   assert.equal(g.ev(`document.getElementById('whon').textContent`), 'Боб');
   g.ev(`document.getElementById('who').onclick()`);
@@ -70,22 +70,8 @@ test('заставка: имя уже было — сразу «Начать» �
   assert.equal(g.ev(`localStorage.getItem('proto.name')`), 'Вера');
 });
 
-test('сенсор: ⟲ ⟳ видны, только пока в руке молекула из нескольких атомов', () => {
-  const g = loadGame({ mol0: true, seed: 3 });
-  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  while (g.ev('G.stage.key') !== 'molecules') g.ev('advance(); G.trans = 99');
-  g.ev(`document.body.classList.add('touch')`);
-  const vis = () => g.ev(`document.getElementById('t-rl').style.display !== 'none' && document.getElementById('t-rr').style.display !== 'none'`);
-  g.ev('G.stage.sl.held = null; touchBar()');
-  assert.equal(vis(), false, 'в руке ничего — кнопок нет');
-  g.ev(`G.stage.sl.held = { atoms: [{}] }; touchBar()`);
-  assert.equal(vis(), false, 'один атом — поворачивать нечего');
-  g.ev(`G.stage.sl.held = { atoms: [{}, {}, {}] }; touchBar()`);
-  assert.equal(vis(), true, 'фрагмент — можно довернуть');
-});
-
 test('пустота — старт по первому нажатию, без пузырей про ✦, кодекс и лестницу', () => {
-  const g = loadGame({ mol0: true, seed: 3 });
+  const g = loadGame({ seed: 3 });
   assert.ok(g.ev('VOID_MIN') <= .5, 'предыстория не держит игрока');
   const src = g.ev(`G.stage.reveal.toString()`);
   for (const k of ["'kn'", "'codex'", "'ladder'"]) assert.ok(!src.includes(`Hint.once(${k}`), k);

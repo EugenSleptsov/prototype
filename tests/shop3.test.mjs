@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ mol0: true, seed, last: key });
+  const g = loadGame({ seed, last: key });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.ev('Cine.clear(); Spot.clear()');
@@ -73,23 +73,3 @@ test('«Звёзды» (З5): в недрах глав 2 и 3 — «Долгий
   assert.match(g.ev('JSON.stringify(ST_UP)'), /правило игры/, 'стоп-кадры называют правило игры');
 });
 
-test('«Молекулы» (М3): в главах 2 и 3 — «Пылинка-катализатор», «Тяжёлая рука», «Сито»; в главе 3 первым «Тихое облако»', () => {
-  const g = toStage('molecules');
-  g.ev('const S = G.stage; S.kn += 200; S.chap = 1');
-  assert.equal(ups(g), '');
-  g.ev('G.stage.chap = 2'); assert.equal(ups(g), 'dust,hand,sieve');
-  assert.ok(g.ev('G.stage.shopItems().filter(it => !it.up).length') <= 3, 'пока выбор открыт, «Синтезов» до трёх');
-  g.ev('G.stage.buy(G.stage.shopItems().findIndex(it => it.k === "dust"))');
-  const d = JSON.parse(g.ev('JSON.stringify(G.stage.dust)'));
-  assert.ok(d, 'пылинка в кадре');
-  assert.equal(g.ev(`G.stage.eaK(${d.x}, ${d.y})`), g.ev('M_DUST_K'), 'у пылинки барьер ниже');
-  assert.equal(g.ev(`G.stage.eaK(${d.x} + M_DUST_R + 1, ${d.y})`), 1, 'дальше — как было');
-  g.ev('G.stage.dust.x = cam.x + 500; G.stage.dustTick(1)');
-  assert.ok(g.ev('G.stage.dust.x') < g.ev('cam.x + 500'), 'ушла за край — плывёт к кадру');
-  g.ev('G.stage.chap = 3'); assert.equal(ups(g), 'quiet,hand,sieve');
-  assert.equal(g.ev('bondN(27 + 8, 27, 3, G.stage.nK())'), 1, 'без «Тяжёлой руки» удар +8 — одинарная');
-  g.ev('G.stage.buy(G.stage.shopItems().findIndex(it => it.k === "hand"))');
-  assert.equal(g.ev('G.stage.nK()'), g.ev('M_HAND'));
-  assert.equal(g.ev('bondN(27 + 8, 27, 3, G.stage.nK())'), 2, 'с ней — уже двойная');
-  assert.equal(g.ev('G.stage.spent'), g.ev('M_SHOP[2][0] + M_SHOP[3][0]'));
-});

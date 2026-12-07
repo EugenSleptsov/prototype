@@ -17,7 +17,7 @@ const toStage = (key, opt = {}) => {
 test('узкий экран: название у второстепенных кнопок лавки не прячется; у всех лавок title', () => {
   const html = src('index.html');
   assert.ok(!/#shop button\.sec b\{display:none\}/.test(html), 'sec b не display:none');
-  for (const f of ['s0_quarks', 's1_nuclei', 's1_evo', 's3_molecules', 's4_organics', 's5_rna', 's_particles']) assert.match(src(`js/${f}.js`), /class="res [^`]*" title="\$\{/, f);
+  for (const f of ['s1_nuclei', 's1_evo', 's4_organics', 's5_rna', 's_particles']) assert.match(src(`js/${f}.js`), /class="res [^`]*" title="\$\{/, f);
 });
 
 test('#uni — над строками уровня над лавкой (до двух рядов), а не впритык к лавке', () => {

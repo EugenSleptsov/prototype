@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { loadGame, PREP } from './harness.mjs';
 
 function to(key, seed) {
-  const g = loadGame({ had0: true, seed });
+  const g = loadGame({ seed });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   return g;
@@ -61,20 +61,6 @@ const HBOT = `globalThis.__hbot = (secs, gap) => {
   mouse.down = false;
   return { done: S.doneAt !== null, failed: !!S.failed, why: S.failWhy || '', ch: S.chapOf ? S.chapOf() : 0, steps: S.steps().map(s => +!!s.d).join(''), t: Math.round(S.clock) };
 };`;
-
-test('«Адроны» сквозь все главы 10–15: бот ведёт кварки мышью на струне, кадрами игры, проходит уровень', () => {
-  const won = [];
-  // зёрна 7 и 11 (было 3 и 5, урок 96): раньше в «Адроны» переезжал кадр первого закона из PREP.light (пауза и
-  // замедление 0,8 с на старте); с паузой после успеха его нет, ход мира другой. С финалами «Серия» и «Заказ» и
-  // притоком на экзамене бот проходит 16 зёрен из 16 (без финалов — 15; урок 100)
-  for (const seed of [7, 11]) {
-    const g = to('quarks', seed);
-    g.ev(HBOT);
-    const r = g.ev('__hbot(420, .9)');
-    won.push(`зерно ${seed}: ${JSON.stringify(r)}`);
-    assert.ok(r.done && !r.failed, won.join('\n'));
-  }
-});
 
 // бот недр «Звёзд» — тот же, что в review2_stars (обычный игрок, бросок раз в 3 с), но кадрами игры
 const src = fs.readFileSync(new URL('./review2_stars.test.mjs', import.meta.url), 'utf8');

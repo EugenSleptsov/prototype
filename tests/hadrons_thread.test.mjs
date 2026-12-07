@@ -17,9 +17,9 @@ function thr(seed = 3, opt = {}) {
   return g;
 }
 
-test('нить: уровень 2 — «Нить»; прежние «Адроны» — had0 и в рекорды не идут по адресу', () => {
-  const g = loadGame({ seed: 1 }); assert.ok(g.ev('STAGES[1] === Thread && !HAD0'));
-  assert.ok(loadGame({ seed: 1, had0: true }).ev('STAGES[1] === Quarks'));
+test('нить: уровень 2 — «Нить»; прежних «Адронов» нет (урок 279)', () => {
+  const g = loadGame({ seed: 1 }); assert.ok(g.ev('STAGES[1] === Thread'));
+  assert.equal(g.ev('typeof Quarks'), 'undefined');
   assert.equal(thr().ev('S.cheated'), false);
 });
 

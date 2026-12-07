@@ -67,7 +67,7 @@ test('«?» возвращает кадры без своих флагов ур�
   assert.equal(g.ev(`Spot.had('Свойства матрицы')`), false, '«?» забыл кадр — уровень покажет его снова');
   // флаги, которых больше нет: «Ядра» (learn.bar / shat / gam, cosSpot, coolSpot), «Мир РНК» (poorShown, crookShown,
   // propsShown), «Органика» (crookShown), «Молекулы» (psSpot, cloudSpot)
-  const src = ['s1_evo', 's5_rna', 's4_organics', 's3_molecules'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const src = ['s1_evo', 's5_rna', 's4_organics', 's3_table'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const f of ['learn.bar', 'learn.shat', 'learn.gam', 'cosSpot', 'coolSpot', 'poorShown', 'crookShown', 'propsShown', 'psSpot', 'cloudSpot']) assert.ok(!src.includes(f), f);
 });
 
@@ -76,12 +76,10 @@ test('тексты: клавиш в кадрах нет', () => {
   assert.ok(!/клавиша C\)/.test(pa), 'кадр «Кодекс» без клавиши: под стоп-кадром клавиши не работают');
 });
 
-test('недостающие кадры: рывок, срыв сетью, улучшения, «не из каталога»', () => {
+test('недостающие кадры: срыв сетью, улучшения', () => {
   const src = f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8');
-  assert.match(src('s0_quarks'), /'Струна натянута'/);
   assert.match(src('s2_atoms'), /this\.spot\(io, 'Сеть срывает'/);
   assert.match(src('core'), /'Магазин'/); // улучшения «Атомов» — «одно из трёх» общим Shop3 (REVIEW_LEVELS_4_8 А4, С3)
-  assert.match(src('s3_molecules'), /'Не из каталога'/);
 });
 
 test('«Атомы»: кадр «Магазин» на кнопке «одно из трёх», пока выбор главы открыт', () => {

@@ -2,7 +2,7 @@
 // чит «]» — только при разработке, прежние уровни (?had=0, ?mol=0) мимо таблиц.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { loadGame, PREP } from './harness.mjs';
 
 const key = (/** @type {any} */ g, /** @type {string} */ code) => g.ev(`dispatchEvent({ type: 'keydown', code: '${code}', preventDefault() {} })`);
@@ -47,12 +47,17 @@ test('сохранение у каждого имени своё: другое �
   assert.equal(g.ev('Save.get().score'), 100, 'у Ани оно на месте');
 });
 
-test('прежние уровни (?had=0, ?mol=0) — legacy: итоги уровня мимо таблицы браузера', () => {
-  const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(HAD0\) Quarks\.legacy = true; if \(MOL0\) Mols\.legacy = true;/);
-  const run = (/** @type {boolean} */ leg) => { const g = loadGame({ seed: 2 }); g.ev(PREP.start); g.ev(`jumpTo(2); G.stage.legacy = ${leg}; Tally.show(G.stage)`); return g.ev('!!LB.best("run.nuclei")'); };
-  assert.equal(run(false), true, 'нынешний уровень пишется');
-  assert.equal(run(true), false, 'прежний — нет');
+test('прежних уровней (?had=0, ?mol=0) нет: лестница одна, файлов s0_quarks.js и s3_molecules.js нет (урок 279)', () => {
+  const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /HAD0|MOL0|Quarks|Mols/);
+  assert.doesNotMatch(html, /s0_quarks|s3_molecules/);
+  assert.equal(existsSync(new URL('../js/s0_quarks.js', import.meta.url)), false);
+  assert.equal(existsSync(new URL('../js/s3_molecules.js', import.meta.url)), false);
+  const g = loadGame({ seed: 2 });
+  assert.equal(g.ev(`STAGES.map(s => s.key).join()`), 'particles,quarks,nuclei,stars,atoms,molecules,organics,rna');
+  assert.equal(g.ev(`typeof Quarks + typeof Mols`), 'undefinedundefined');
+  g.ev(PREP.start); g.ev(`jumpTo(2); Tally.show(G.stage)`);
+  assert.equal(g.ev('!!LB.best("run.nuclei")'), true, 'итог уровня пишется');
 });
 
 test('SQL: ★ уровня до 8 (у «Частиц» 4 эпохи по 2)', () => {

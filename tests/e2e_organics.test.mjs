@@ -16,13 +16,13 @@ import { loadGame } from './harness.mjs';
 const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip();';
 // «Органика» после «Молекул» с бульоном: soup соединений, из них ph фосфатов
 function toOrg(seed, soup, ph) {
-  const g = loadGame({ mol0: true, seed });
+  const g = loadGame({ seed });
   g.ev('G.started = true; for (let i = 0; i < 5; i++) { advance(); G.trans = 99; }');
   g.ev(`G.stage.soupList = [...Array.from({ length: ${soup - ph} }, () => ({ f: 'HCN', n: 'циановодород', v: 150, src: 'hand', star: false })),
     ...Array.from({ length: ${ph} * O_RING }, () => ({ f: 'H₂CO', n: 'формальдегид', v: 150, src: 'hand', star: false })), // сахар к каждому фосфату (урок 258)
     ...Array.from({ length: 2 }, () => ({ f: 'H₂O', n: 'вода', v: 60, src: 'hand', star: false })), // вода: лужа полная, O_FULL
     ...Array.from({ length: ${ph} }, () => ({ f: 'HPO₃', n: 'метафосфат', v: 360, src: 'hand', star: false }))]`);
-  g.ev('G.stage.endNow(); G.trans = 99');
+  g.ev('G.stage.advanced = true; advance(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'organics');
   return g;
 }
@@ -155,7 +155,7 @@ const OBOT = `globalThis.__obot = (secs, gap = .8, pre = true) => {
 };`;
 
 test('«Органика» и «Мир РНК» насквозь: бот проходит три главы с проверками и засуху, застывший бульон кормит матрицы (8 матриц до того, как лужа высохнет)', () => {
-  const soup = loadGame({ mol0: true }).ev('M_SOUP'), M = loadGame({ mol0: true }).ev('M_PHOS'), won = [];
+  const soup = 10, M = 2, won = []; // как у прежних «Молекул» (M_SOUP, M_PHOS; уровень убран в уроке 279)
   // 1 и 4 фосфата из 10 — бульон с перекосом: приток считает, сколько выйдет нуклеотидов, и не запирается (01.12)
   for (const [seed, ph] of [[3, M], [9, M + 1], [9, 1]]) {
     const g = toOrg(seed, soup, ph);
