@@ -65,6 +65,6 @@ test('«Исследовать максимальный удар»: строка
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light); g.ev(PREP.hit);
   const h = g.ev(`(() => { const S = G.stage; return S.steps0().find(s => s.t === 'Исследовать максимальный удар').h; })()`);
   assert.doesNotMatch(h, /три частицы|глюон/);
-  assert.match(h, /Что родится\? Исследуй/);
+  assert.match(h, /Родится новая частица: .* по ней, чтобы сделать снимок/); // урок 281: без «Что родится? Узнай сам»
   assert.doesNotMatch(g.ev('String(G.stage.drawHint)'), /держать до \$\{zap\(LV_N\)\}: три частицы|кварк излучит глюон/);
 });

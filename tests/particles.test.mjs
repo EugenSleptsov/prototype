@@ -140,14 +140,14 @@ test('новое понятие — пауза и объяснение: перв
   // урок 230 (автор 05.12): не пауза — надпись на источнике висит, пока игрок им не воспользуется
   assert.equal(g.ev('Spot.on'), false, 'источник — без паузы');
   const hzCap = () => g.ev(`(G.stage.capts.find(q => /горячий источник/.test(q.txt)) || {}).txt || ''`);
-  assert.match(hzCap(), /возмущение за 1 ⚡ родит свет/);
+  assert.match(hzCap(), /потратишь\s1 ⚡, и источник родит свет/);
   g.step(60 * 20);
   assert.match(hzCap(), /горячий источник/, 'висит, пока не воспользовался');
   g.ev('G.stage.learn.pert = true'); g.step(2);
   assert.equal(hzCap(), '', 'воспользовался — надпись ушла');
   g.ev('G.stage.hz = []; G.stage.hzCd = 999; G.stage.rs.g = 1; G.stage.cz = []; G.stage.czSeen = false; G.stage.czCd = 0'); g.step(60 * 4); // закон «Глюоны» — первый цветной вихрь (в кадре есть место)
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Цветной вихрь');
-  assert.match(g.ev('Spot.sub'), /за 1 ⚡ родятся глюоны/);
+  assert.match(g.ev('Spot.sub'), /за 1 ⚡ родятся новые глюоны/);
 });
 
 test('новое понятие — пауза и объяснение: аннигиляция, масса, перекраска — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
@@ -335,7 +335,7 @@ test('школа жестов: впервые пролог учит жесты �
   next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'move9', 'три собраны — второй заход: девять');
   for (let t = 0; t < 200 && !g.ev('G.stage.school.done'); t++) { const b = near(g, '!b.fly')[0]; goTo(g, b.x, b.y, 5); }
   assert.equal(g.ev('G.stage.school.n'), 8, 'девятый не собран');
-  assert.match(g.ev('G.stage.capts.map(q => q.txt).join()'), /Всё не успеть/, 'надпись: не всё успеешь (урок 227)');
+  assert.match(g.ev('G.stage.capts.map(q => q.txt).join()'), /Всё поймать не успеть/, 'надпись: не всё успеешь (урок 227)');
   next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'look');
   // 2 — посмотреть: клик мимо — «пусто», клик с кругом на сгустке — снимок: это фотон; потом каскад распада
   const far = sch(g, 'G.stage.school.fl[0]');
@@ -502,8 +502,8 @@ test('«Разогрев» (урок 189): первый свет — стоп-к
   const all = () => JSON.parse(g.ev('JSON.stringify((Spot.on ? [Spot.txt] : []).concat(Spot.q.map(s => s.txt)))'));
   assert.deepEqual(all(), ['Создан свет']);
   const caps = () => g.ev('G.stage.capts.map(q => q.txt).join("|")');
-  assert.match(caps(), /качество разогрева[\s\S]*\|часы поля/, 'шкала и часы — надписи');
-  assert.match(g.ev('HEAT_SPOT.light[1]'), /Фотон даёт ⚡ на удар/); assert.match(g.ev('HEAT_SPOT.scale[1]'), /горячее/); assert.match(g.ev('HEAT_SPOT.clock[1]'), /распадётся/);
+  assert.match(caps(), /качество разогрева[\s\S]*\|Это часы поля/, 'шкала и часы — надписи');
+  assert.match(g.ev('HEAT_SPOT.light[1]'), /фотон даёт ⚡ на удар/); assert.match(g.ev('HEAT_SPOT.scale[1]'), /горячее/); assert.match(g.ev('HEAT_SPOT.clock[1]'), /распадается/);
   g.ev('G.stage.capts = []; G.stage.captAt = {}; G.stage.infBounce(.6)'); assert.equal(all().length, 1, 'второй свет — без новых стоп-кадров');
   assert.equal(caps(), '', '…и без надписей: они раз за забег');
   g.ev('Spot.clear(); G.stage.inf.t = 22; G.stage.caption(atP(), "x"); render()'); // последние секунды: красные часы и искры рисуются без ошибок (и надписи)
@@ -527,6 +527,6 @@ test('урок 218: стоп-кадр «Мягкий и жёсткий свет�
   const g = loadGame();
   const t = g.ev('PH_DIFF[1]');
   assert.doesNotMatch(t, /раскачаешь/i);
-  assert.match(t, /Лови жёсткий/);
+  assert.match(t, /лови его первым/);
   assert.doesNotMatch(t, /—/);
 });

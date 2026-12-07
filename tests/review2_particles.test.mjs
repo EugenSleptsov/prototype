@@ -80,13 +80,13 @@ test('№11 эпоха 4: Вселенная остывает за ~81 с без
   assert.equal(r.done, false);
   assert.ok(r.minT < .5, `ниже прежнего «пола»: ${r.minT}`);
   assert.ok(r.t > 75 && r.t < 90, `аннигиляция догорела за ${r.t.toFixed(1)} с`);
-  assert.equal(r.failed, true, 'цель не выполнена');
+  assert.equal(r.failed, true, 'уровень не пройден');
   const S = 'G.stageI';
   const i0 = g.ev(S); g.step(60 * 4);
   assert.equal(g.ev(S), i0 + 1, 'и всё равно дальше — в «Адроны»');
   const note = g.ev('globalThis.__note');
   assert.match(note.kick, /ВРЕМЯ ВЫШЛО/);
-  assert.ok(note.rows.some(row => row[0] === 'цель не выполнена'), JSON.stringify(note.rows));
+  assert.ok(note.rows.some(row => row[0] === 'уровень не пройден'), JSON.stringify(note.rows));
 });
 
 test('№11 эпоха 4: цель выполнена — бонус есть; поле Хиггса застывает за 3 с', () => {

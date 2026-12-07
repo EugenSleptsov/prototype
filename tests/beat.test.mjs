@@ -46,7 +46,7 @@ test('пауза после успеха: первый закон — кадр �
   assert.equal(ribbon(g), '', 'без ленты-паузы');
   assert.equal(g.ev('LawPop.on'), true); assert.match(g.ev(`document.getElementById('law').innerHTML`), /Закон сформирован/);
   assert.equal(g.ev('Spot.on'), false);
-  assert.ok(g.ev(`G.stage.capts.some(q => /здесь твои законы/.test(q.txt))`), 'надпись у панели законов');
+  assert.ok(g.ev(`G.stage.capts.some(q => /Здесь собраны твои законы/.test(q.txt))`), 'надпись у панели законов');
 });
 
 test('пауза после успеха: под паузой мир стоит — и отсчёт тоже; сменился уровень — отложенное снимается', () => {

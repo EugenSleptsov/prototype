@@ -107,7 +107,7 @@ test('«Рецепт жизни» (уроки 258, 263, 266): HCN и форма�
   const step = () => JSON.parse(g.ev(`JSON.stringify(Table.steps0().find(s => s.k === 'tb.bowls'))`));
   assert.equal(step().t, 'Миски жизни: любые 3 из 4');
   assert.deepEqual(step().items.map(x => x[0]), ['основания 0/2', 'сахар 0/2', 'фосфат 0/2', 'вода 0/2'], 'ещё ничего не засчитано');
-  assert.equal(step().h, 'пусти HCN в мир: он кормит основания', 'строка «как» — один путь к первой пустой миске');
+  assert.match(step().h, /^собери HCN, отпусти три таких в облаке и купи в лавке «HCN в мир»: шкала HCN наполнит миску оснований$/, 'строка «как» — один путь к первой пустой миске');
   sp('HCN'); sp('CH₄');
   assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 4, s: 0, p: 0, w: 0 }), 'HCN — 4 основания, метан — ничего');
   g.ev('Table.chap = 3; Table.update(1 / 60, true)');
@@ -115,9 +115,9 @@ test('«Рецепт жизни» (уроки 258, 263, 266): HCN и форма�
   sp('H₂O'); g.ev('Table.update(1 / 60, true)');
   assert.deepEqual(step().p, [2, 3], 'основания и вода');
   assert.equal(step().d, false);
-  assert.equal(step().h, 'пусти H₂CO в мир: он кормит сахар', 'строка «как» — к первой пустой миске');
+  assert.match(step().h, /^собери H₂CO, .*миску сахара$/, 'строка «как» — к первой пустой миске');
   g.ev(`Table.st.life.s = true; Table.update(1 / 60, true)`);
-  assert.match(step().h, /^HPO₃: к фосфору два O двойными и ·OH/, 'миска фосфата: дорога к HPO₃');
+  assert.match(step().h, /^собери HPO₃: прицепи к фосфору P два O двойными связями и группу ·OH/, 'миска фосфата: дорога к HPO₃');
   g.ev('Table.st.life.s = undefined');
   sp('HPO₃'); g.ev('Table.update(1 / 60, true)');
   assert.equal(g.ev('Table.lifeRaw().p'), 2 * 4, 'HPO₃ — по два за тяжёлый атом');
@@ -129,8 +129,8 @@ test('«Рецепт жизни» (уроки 258, 263, 266): HCN и форма�
   assert.match(g.ev('Table.endText(true)'), /Основания 0 · сахар 0 · фосфат 8 · вода 2\./, 'HCN на дне — round(0,1 × 2) = 0');
   // фосфор не принёс — миска фосфата полна сама: фосфат принесёт берег
   g.ev(`Table.locked = new Set(['P']); Table.st.life = {}`);
-  assert.deepEqual(step().items[2], ['фосфат: принесёт берег', true]);
-  assert.equal(g.ev(`Table.bowlBy('p')`), 'принесёт берег');
+  assert.deepEqual(step().items[2], ['фосфат: даст «Органика»', true]);
+  assert.equal(g.ev(`Table.bowlBy('p')`), 'даст «Органика»');
   assert.match(g.ev(`(() => { Table.barTip = { b: Table.bars.findIndex(b => b.f === 'HCN'), t: G.T }; return Table.lifeOf(Table.bars[Table.barTip.b]); })()`), /^b$/);
 });
 
@@ -138,7 +138,7 @@ test('законов нет (урок 256): ни «Закона», ни шаго
   const g = table();
   assert.equal(g.ev('[typeof Table.teachLaw, typeof Table.mCost, typeof Table.tickLaws, typeof Table.geo().law].join()'), 'undefined,undefined,undefined,undefined');
   assert.equal(g.ev('TB_CH[2].n'), 'Мир');
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.goals(2).map(x => x.t))')), ['первое в мире', 'облако родило', 'ударила молния', 'из рождённого крупнее', 'две шкалы соединений']);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.goals(2).map(x => x.t))')), ['первое в мире', 'облако родило', 'ударила молния', 'достроить рождённое', 'две шкалы соединений']);
   assert.equal(g.ev('Table.starPool().some(s => s.t === "шкал соединений сразу: " + TB_STAR_SP)'), true);
   assert.equal(g.ev('Table.shopItems().length'), 0, 'в лавке пусто, пока нет трёх одинаковых в облаке');
 });
@@ -148,7 +148,7 @@ test('распространение обрывка: три ·OH в облако
   g.ev(`Known.add('spot:Интенсивность'); Table.chap = 2; Table.kn = 100`);
   g.ev(`J('H','H','O','O'); J('H','H','O','O'); J('H','H','O','O')`);
   assert.equal(g.ev(`Table.slots[fk('·OH')].n`), 3);
-  assert.equal(g.ev(`Table.spreadNo(tbMk(['O'], []))`), 'атом и так в облаке');
+  assert.equal(g.ev(`Table.spreadNo(tbMk(['O'], []))`), 'отдельные атомы облако и так рождает само');
   g.ev(`for (let k = 0; k < 3; k++) Table.toCloud(fk('·OH'), 300 + k * 20, 300)`);
   assert.equal(g.ev('Table.st.trio'), 1, 'шаг «Три одинаковых в облако»');
   const it = g.ev('Table.shopItems()[0]');
@@ -349,7 +349,7 @@ test('главы без рельсов (урок 263): три главы; «Ру
   assert.equal(g.ev('Table.chap'), 2, 'глава 2 «Мир»');
   const pre = st()[2].items.filter(x => x[1]).map(x => x[0]);
   assert.ok(pre.includes('ударила молния') && pre.includes('две шкалы соединений') && !pre.includes('первое в мире'), `сделанное заранее — уже отмечено: ${pre}`);
-  assert.equal(st()[2].h, 'отпусти в облаке три одинаковых куска. В лавке зажжётся покупка «в мир»', 'строка «как» — один путь');
+  assert.equal(st()[2].h, 'отпусти в облаке три одинаковые молекулы, и в лавке появится покупка «в мир». Купи её', 'строка «как» — один путь');
   assert.equal(g.ev(`Table.bowlBy('b')`), 'молния сделала за тебя', 'миска оснований от молнии называет путь');
   // ★ — потолок глав
   assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.starPool().map(x => x.t))')), ['глицин из атома твоей звезды', 'все пять целей главы «Руки»', 'шкал соединений сразу: 6', 'все четыре миски жизни', 'шестнадцать открытий', 'кольцо из шести C']);
@@ -459,7 +459,7 @@ test('вызов «Венец» (уроки 263, 271): глицин за TB_CROW
     g.ev(`Object.assign(Table.st, { multi: 1, born: 1, spread: 2, life: { b: true, s: true, p: true } }); Table.found.push('H₂O', 'CH₄'); Object.assign(Table.exRes, { shop: 0, ox: 0 });
       for (const f of ['H₂O', 'CH₄']) Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`);
     return g; };
-  assert.match(TB(table(), 'TB_CH[3.5].line'), /Глицин: N, два C, два O, пять H\. Заготовь куски заранее\./, 'на экране вызова — что нужно (урок 271)');
+  assert.match(TB(table(), 'TB_CH[3.5].line'), /Глицин состоит из десяти атомов: одного N, двух C, двух O и пяти H\.[\s\S]*из готовых обрывков глицин собирается быстрее\./, 'на экране вызова — что нужно (урок 271)');
   const g = ready();
   assert.equal(toEx(g, 'crown'), 'crown', 'глава «Рецепт» закрыта — «Венец» сам');
   run(g, 60 * (g.ev('TB_CROWN_T') + 1));
@@ -561,10 +561,10 @@ test('урок 267: вход без C — основания и сахар «п�
   assert.deepEqual(lifeFree(g), [true, true, false, false], 'всё с основаниями и сахаром — с углеродом');
   assert.equal(g.ev('Table.lifeNeed().join()'), 'p', '«Дальше» ждёт только фосфат');
   assert.equal(g.ev('Table.lifeLine()'), 'основания принесёт берег · сахар принесёт берег · HPO₃ → фосфат · H₂O → лужа');
-  assert.equal(g.ev(`Table.bowlBy('b') + ' / ' + Table.bowlBy('s')`), 'принесёт берег / принесёт берег');
+  assert.equal(g.ev(`Table.bowlBy('b') + ' / ' + Table.bowlBy('s')`), 'даст «Органика» / даст «Органика»');
   g.ev('Table.chap = 3; Table.update(1 / 60, true)');
   let st = bowlStep(g);
-  assert.deepEqual(st.items.map(x => x[0]), ['основания: принесёт берег', 'сахар: принесёт берег', 'фосфат 0/2', 'вода 0/2']);
+  assert.deepEqual(st.items.map(x => x[0]), ['основания: даст «Органика»', 'сахар: даст «Органика»', 'фосфат 0/2', 'вода 0/2']);
   assert.deepEqual([st.p, st.d], [[2, 3], false], 'две миски полны сами: одной не хватает');
   assert.equal(g.ev(`Table.spreadNo(tbComp('HPO₃')) + '|' + Table.spreadNo(tbComp('H₂O'))`), '|', 'HPO₃ и воду пустить в мир можно');
   assert.match(g.ev(`Table.spreadNo(tbComp('HCN'))`), /C ты не принёс/, 'HCN — нет');
@@ -583,7 +583,7 @@ test('урок 267: вход без O — сахар, фосфат и вода �
   assert.equal(g.ev('Table.lifeLine()'), 'HCN → основания · сахар принесёт берег · фосфат принесёт берег · воду принесёт берег');
   g.ev('Table.chap = 3; Table.update(1 / 60, true)');
   const st = bowlStep(g);
-  assert.deepEqual(st.items.map(x => x[0]), ['основания 0/2', 'сахар: принесёт берег', 'фосфат: принесёт берег', 'вода: принесёт берег']);
+  assert.deepEqual(st.items.map(x => x[0]), ['основания 0/2', 'сахар: даст «Органика»', 'фосфат: даст «Органика»', 'вода: даст «Органика»']);
   assert.equal(st.d, true, 'три миски из четырёх полны сами');
   assert.equal(g.ev(`Table.spreadNo(tbComp('HCN'))`), '', 'HCN пустить в мир можно: H, C и N принесены');
   assert.equal(g.ev('Table.goOn'), false, 'сырья на основания ещё нет');
@@ -596,7 +596,7 @@ test('урок 267: без N — основания «принесёт бере�
   g.ev(`Table.locked = new Set(['N'])`);
   assert.deepEqual(lifeFree(g), [true, false, false, false]);
   assert.equal(g.ev('Table.lifeNeed().join()'), 's,p');
-  assert.equal(g.ev(`Table.bowlBy('b')`), 'принесёт берег');
+  assert.equal(g.ev(`Table.bowlBy('b')`), 'даст «Органика»');
   g.ev('Table.chap = 3; Table.update(1 / 60, true)');
   assert.deepEqual(bowlStep(g).p, [1, 3]);
 });
@@ -660,8 +660,8 @@ test('урок 267: очки сырья — шкалы атомов и соед�
   assert.equal(g.ev('Table.rawPtsN()'), n0 + TB(g, 'TB_RAW'), 'вода — молекула каталога: TB_RAW единиц за тяжёлый атом');
 });
 
-test('урок 267: «Молния» — правило игры и грозы ранней Земли, не опыт Миллера', () => {
+test('урок 267: «Молния» — правило и грозы ранней Земли, не опыт Миллера', () => {
   const src = readFileSync(new URL('../js/s3_table.js', import.meta.url), 'utf8');
-  assert.match(src, /в облаке бьёт молния\.\\nОна рвёт азот: из N₂ и метана выходит HCN\.\\nТак бывает в грозах ранней Земли\./);
+  assert.match(src, /в облаке бьёт молния\. Она разбивает молекулы азота, и из N₂ и метана получается циановодород HCN\. Такие грозы бушевали на ранней Земле\./);
   assert.doesNotMatch(src, /опыте Миллера/);
 });

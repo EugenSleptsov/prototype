@@ -30,7 +30,7 @@ test('«Ливень»: шаг после света источника; идё�
   g.step(60 * 3);
   assert.ok(g.ev('G.stage.p.filter(o => o.fcB != null && !o.dead).length') > g.ev('FC_N') * 2, 'вспышки идут раз в FC_CD с');
   assert.ok(g.ev('G.stage.p.filter(o => o.fcB != null && !o.dead).every(o => G.stage.t - o.fcB <= FC_LIFE + 1)'), 'кольцо живёт FC_LIFE с, не копится');
-  assert.match(cur(g), /^Ливень: поймать как можно больше света за 30 с$/, 'строка задания не меняется (урок 193)');
+  assert.match(cur(g), /^Ливень$/, 'строка задания — имя вызова (уроки 193, 280)');
   assert.match(hud(g), /^2[67] с · γ \d+ · счёт \d+$/, 'время и счёт — плашкой');
 });
 
@@ -84,7 +84,7 @@ test('глава 2: нашёл одно из двух — через STRONG_T с
   const g = toWall();
   g.ev(`Codex.run.delete('mu'); Codex.known.delete('mu'); G.stage.handSp.add('ta')`);
   assert.equal(cur(g), 'Исследовать удары посильнее');
-  assert.match(g.ev('G.stage.steps().find(s => !s.d).h'), /Дальше через \d+ с/);
+  assert.match(g.ev('G.stage.steps().find(s => !s.d).h'), /Через \d+ с задание пойдёт дальше/);
   assert.equal(g.ev('G.stage.steps().find(s => !s.d).rx.k'), 2, 'тау есть — пульсирует вторая ступень');
   const T = g.ev('STRONG_T'); assert.ok(T >= 30 && T <= 40);
   g.ev('G.stage.t += STRONG_T - 1'); assert.equal(cur(g), 'Исследовать удары посильнее');
@@ -103,7 +103,7 @@ test('«Ложный вакуум» (урок 247): пузырь вздувае�
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'пузырь в кадре');
   assert.ok(Math.abs(g.ev('Math.hypot(P.x - G.stage.wall.x, P.y - G.stage.wall.y)') - g.ev('FV_D')) < .01, 'на FV_D от детектора');
   g.step(100); assert.equal(g.ev('G.stage.wall.st'), 1, 'вырос: пузырь живой');
-  assert.equal(cur(g), 'Лопнуть пузырь лептонами');
+  assert.equal(cur(g), 'Разрушить пузырь лептонами');
   const r0 = g.ev('G.stage.wall.r'); g.step(120);
   assert.ok(Math.abs(g.ev('G.stage.wall.r') - r0 - 2 * g.ev('FV_V')) < 1e-6, 'растёт на FV_V');
   g.ev('G.stage.wall.idle = 0');
@@ -185,6 +185,19 @@ const toWhite = () => {
 const startWhite = g => { g.ev('G.stage.chap = 6.5; G.stage.exCh = 6.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()'); };
 const quarkIn = (g, sp, col, anti = false) => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${anti}, P.x, P.y, 0, .5); o.col = ${col}; o.born = 1; update(1 / 60); return JSON.stringify(S.wh.q.map(q => q.col)); })()`);
 
+test('«Белое»: всё, кроме кварков для ячеек, — фон WH_DIM; после вызова снова ярко (автор 07.12, урок 282)', () => {
+  const g = toWhite(); startWhite(g);
+  const dim = sp => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${sp === 'ubar'}, P.x + 3, P.y + 3, 0, .5); o.born = 1; return S.finDim(o); })()`.replace("'ubar'", "'u'"));
+  assert.equal(g.ev('G.stage.wh.st'), 1);
+  assert.equal(dim('ph'), g.ev('WH_DIM'), 'свет — фон');
+  assert.equal(dim('g'), g.ev('WH_DIM'), 'глюон — фон');
+  assert.equal(dim('e'), g.ev('WH_DIM'), 'лептон — фон');
+  assert.equal(dim('u'), 1, 'кварк — ярко');
+  assert.equal(dim('ubar'), g.ev('WH_DIM'), 'антикварк — фон');
+  g.ev('G.stage.endWh()');
+  assert.equal(dim('ph'), 1, 'вызов кончился — свет снова ярок');
+});
+
 test('«Белое»: шаг после первого поколения; идёт после ленты, правило на экране; часы WH_T с', () => {
   const g = toWhite();
   assert.equal(cur(g), 'Задание выполнено');
@@ -195,7 +208,7 @@ test('«Белое»: шаг после первого поколения; ид�
   assert.notEqual(g.ev('Spot.on && Spot.txt'), 'Белое', 'правило — на экране «Проверка», второго кадра нет (урок 226)');
   assert.match(g.ev('CHAPTERS[6.5].line'), /три ячейки/);
   g.ev('Spot.clear()'); g.step(60 * 2);
-  assert.match(cur(g), /^Белое: собрать как можно больше белых троек за 60 с$/);
+  assert.match(cur(g), /^Белое$/); // имя вызова (урок 280)
   assert.match(hud(g), /^5[78] с · троек 0$/);
 });
 
@@ -273,7 +286,7 @@ test('«Хиггс»: шаг после Z; поле — кругами: в кр�
   assert.ok(Math.abs(g.ev('G.stage.hg.z[0].r') - r0 - 10 * g.ev('HG_V')) < 1e-6, 'до вызова круг растёт медленно, HG_V');
   startFin(g, 7.5);
   assert.equal(g.ev('G.stage.hg.st'), 1);
-  assert.equal(cur(g), 'Хиггс: заполнить Вселенную полем как можно быстрее');
+  assert.equal(cur(g), 'Хиггс');
   assert.match(hud(g), /^0 с · поле \d+ % · бозонов 0$/, 'часы с нуля (урок 248)');
 });
 
@@ -282,7 +295,7 @@ test('«Хиггс»: вне поля поле детектора не берё�
   const r = JSON.parse(g.ev(`(() => { const S = G.stage, c = S.hg.z[0], out = []; S.p.length = 0;
     P.x = c.x + c.r + 6; P.y = c.y; const o = S.mk('e', false, P.x, P.y, 0, 1); o.born = 1; S.hgRule(); out.push(!!o.fzF);
     const f = { cap: [], q: 0, E: 0, lv: 0, ang: 0, t: 0 }; out.push(S.pickNext(f) === null); S.focus = f; S.tickFocus(1 / 60);
-    out.push(S.floats.some(x => /без массы: не взять/.test(x.txt))); S.focus = null;
+    out.push(S.floats.some(x => /без массы, поймать нельзя/.test(x.txt))); S.focus = null;
     const n = S.hg.z.length; S.hgAdd(P.x, P.y); out.push(S.hg.z.length - n, S.hg.n, S.hgIn(P.x, P.y));
     S.hgAdd(c.x, c.y); out.push(S.hg.z.length - n, S.hg.n, S.floats.some(x => /здесь поле уже есть/.test(x.txt)));
     return JSON.stringify(out); })()`));

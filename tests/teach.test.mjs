@@ -127,7 +127,7 @@ test('показ, а не текст: снимка ещё не было — зн
 // «в главе «Собрать весь свет» всё, что за экраном, — маленькими стрелками»
 test('столкновение не освоено: строка у детектора при двух квантах рядом — и после таймера подсказок; курсор-подсказка повторяется', () => {
   const g = lit();
-  const line = 'для столкновения: зажать у двух квантов и отпустить';
+  const line = 'чтобы столкнуть, зажми у двух квантов и отпусти';
   g.ev(`${clear} G.stage.learn.smash = false; G.stage.missT = -99; G.stage.focus = null; Tips.m[${JSON.stringify(line)}] = 999;
     const a = G.stage.mk('ph', false, P.x + .3, P.y, 0, 1), b = G.stage.mk('ph', false, P.x + .5, P.y + .1, 1, 1); a.born = b.born = 1; a.v = b.v = 0`);
   const said = g.ev(`(() => { const L = [], f = label; globalThis.label = (t, ...r) => { L.push(t); return f(t, ...r); }; G.stage.drawHint(300, 300, 40); globalThis.label = f; return L; })()`);
@@ -138,6 +138,13 @@ test('столкновение не освоено: строка у детект
   assert.equal(g.ev('G.stage.coach.kind'), null, 'повтор — не сразу');
   g.ev(`for (let i = 0; i < 60 * 5; i++) G.stage.tickCoach(1 / 60)`);
   assert.equal(g.ev('G.stage.coach.kind'), 'hold', 'не зажимал COACH_AGAIN с — показан снова');
+  // урок 280: пауза до следующего повтора — от конца показа (было от начала: курсор летел снова через 0,2 с, стрелка мигала)
+  g.ev(`for (let i = 0; i < 60 * (COACH_T + .2); i++) G.stage.tickCoach(1 / 60)`);
+  assert.equal(g.ev('G.stage.coach.kind'), null, 'показ кончился');
+  g.ev(`for (let i = 0; i < 60 * (COACH_AGAIN - 1.5); i++) G.stage.tickCoach(1 / 60)`); // показ кончился до 1 с назад
+  assert.equal(g.ev('G.stage.coach.kind'), null, 'между показами — COACH_AGAIN с тишины, строка и стрелка держатся');
+  g.ev(`for (let i = 0; i < 60 * 2.5; i++) G.stage.tickCoach(1 / 60)`);
+  assert.equal(g.ev('G.stage.coach.kind'), 'hold', 'потом — снова');
 });
 
 test('«Собрать весь свет»: каждый фотон за кадром — мелкая стрелка у края', () => {
@@ -158,14 +165,14 @@ test('новое родилось и не снято: строка «навес�
   assert.ok(sp, 'есть неоткрытое для задания');
   const hint = () => g.ev(`(() => { const L = [], f = label; globalThis.label = (t, ...r) => { L.push(t); return f(t, ...r); }; G.stage.focus = null; G.stage.drawHint(300, 300, 40); globalThis.label = f; return L.join(' | '); })()`);
   g.ev(`${clear} Spot.clear(); globalThis.__u = G.stage.mk('${sp}', false, P.x + 1, P.y, 0, .1); __u.born = 1`);
-  assert.match(hint(), /новая частица .+: навести на неё круг/);
+  assert.match(hint(), /новая частица .+: наведи на неё круг/);
   g.ev(`__u.x = P.x + 60`);
-  assert.match(hint(), /за кадром: догнать по стрелке/);
+  assert.match(hint(), /за кадром: догони её по стрелке/);
   g.ev(`G.stage.unsnapHits = 0; G.stage.unsnapHit()`);
   assert.equal(g.ev('Spot.q.length + (Spot.on ? 1 : 0)'), 0, 'первый удар — без остановки');
   g.ev(`G.stage.unsnapHit()`);
   assert.equal(g.ev('Spot.q.length + (Spot.on ? 1 : 0)'), 0, 'второй удар — тоже без остановки (урок 227)');
-  assert.ok(g.ev(`G.stage.capts.some(q => /не снят: задание ждёт снимка/.test(q.txt))`), 'второй удар, а новое не снято — надпись у частицы');
+  assert.ok(g.ev(`G.stage.capts.some(q => /ещё не снят, а задание ждёт его снимка/.test(q.txt))`), 'второй удар, а новое не снято — надпись у частицы');
   g.ev(`Spot.clear(); __u.dead = true`);
   assert.doesNotMatch(hint(), /новая частица/);
 });

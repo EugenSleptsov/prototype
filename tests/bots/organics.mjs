@@ -113,7 +113,7 @@ globalThis.__bot_organics = (maxSec = 900) => {
     // лавка: то, что просит шаг; в главе 3 — закон, если хватает (бульон полнее)
     let bi = -1;
     if (/^Сформировать закон/.test(st)) bi = it.findIndex(x => x.k === 'self');
-    else if (/^Взять улучшение/.test(st)) bi = it.findIndex(x => x.up);
+    else if (/^Взять одно улучшение/.test(st)) bi = it.findIndex(x => x.up);
     else if (S.chap >= 3) bi = it.findIndex(x => x.law);
     if (bi >= 0 && S.bal() >= it[bi].c && !S.exRun) { log.buys.push(it[bi].k + '@' + Math.round(S.clock)); S.buy(bi); return; }
     // поворот остова: клик

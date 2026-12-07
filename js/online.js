@@ -139,7 +139,7 @@ function mxHtml(rows, c, cum, isMe, src) {
     `<button type="button" data-m="1" class="${cum ? 'on' : ''}" aria-pressed="${cum}">накопительный</button></span></div>` +
     `<div class="mxw"><table class="lb mx"><thead><tr><th>#</th><th class="nm">имя</th>${cols.map(th).join('')}<th class="tm">время</th></tr></thead>` +
     `<tbody>${rows.slice(0, MX_TOP).map(row).join('')}${me >= MX_TOP ? row(rows[me], me) : ''}</tbody></table></div>` +
-    `<div class="mxh">${cum ? 'в столбце: сумма очков с «Частиц» по этот уровень' : 'в столбце: очки одного уровня'} · ${gestHtml('нажми')}нажми на столбец: сортировка · золото: лучший в столбце</div>`;
+    `<div class="mxh">${cum ? 'в столбце: сумма очков с «Частиц» по этот уровень' : 'в столбце: очки одного уровня'} · ${gestHtml('нажми')}нажми на столбец, чтобы отсортировать по нему · золотом отмечен лучший в столбце</div>`;
 }
 /** живая матрица в элементе: клики по режиму и столбцам перерисовывают
  * @param {HTMLElement} el @param {RunRow[]} all @param {boolean} online @param {(r: RunRow) => boolean} isMe @param {string} src */
@@ -162,10 +162,10 @@ function mxMount(el, all, online, isMe, src) {
 async function endBoard(el, run, cheated) {
   const mine = (/** @type {RunRow} */ r) => r.d === run.d && r.s === run.s;
   const local = (/** @type {HTMLElement} */ to) => mxMount(to, Runs.load(), false, mine, 'в этом браузере');
-  if (cheated) { el.innerHTML = '<div class="rk">отладка или забег не с начала: без таблицы рекордов</div>'; return; }
+  if (cheated) { el.innerHTML = '<div class="rk">забег начат не с начала или с отладкой, поэтому в таблицу рекордов он не попадёт</div>'; return; }
   if (!Online.on()) { local(el); return; }
   if (!LB.named()) { // имя не спрашивали на входе — спросим здесь, когда есть что записать
-    el.innerHTML = '<div class="rk">общая таблица: впиши имя</div><form id="endname" class="row"><input maxlength="16" placeholder="Имя" autocomplete="nickname"><button type="submit">В таблицу</button></form><div id="endloc"></div>';
+    el.innerHTML = '<div class="rk">впиши имя, чтобы попасть в общую таблицу</div><form id="endname" class="row"><input maxlength="16" placeholder="Имя" autocomplete="nickname"><button type="submit">В таблицу</button></form><div id="endloc"></div>';
     local(/** @type {HTMLElement} */ (el.querySelector('#endloc')));
     const f = /** @type {HTMLFormElement} */ (el.querySelector('#endname')), inp = /** @type {HTMLInputElement} */ (f.querySelector('input'));
     f.onsubmit = e => {
@@ -179,7 +179,7 @@ async function endBoard(el, run, cheated) {
   el.innerHTML = '<div class="rk">общая таблица · отправка…</div>';
   const ok = await Online.send('run', run.s, run.t, run.lv);
   const list = await Online.runs();
-  if (!list) { el.innerHTML = '<div class="rk">общая таблица недоступна: нет сети</div><div id="endloc"></div>'; local(/** @type {HTMLElement} */ (el.querySelector('#endloc'))); return; }
+  if (!list) { el.innerHTML = '<div class="rk">общая таблица недоступна, потому что нет сети</div><div id="endloc"></div>'; local(/** @type {HTMLElement} */ (el.querySelector('#endloc'))); return; }
   const me = Online.name().toLowerCase();
   mxMount(el, list, true, r => r.n.toLowerCase() === me, ok ? 'общая таблица' : 'общая таблица · результат не принят');
 }
@@ -210,7 +210,7 @@ async function lvBoard(el, i) {
 /** @param {HTMLElement} el */
 async function recBoard(el) {
   const me = Online.name().toLowerCase(), mine = (/** @type {RunRow} */ r) => r.n.toLowerCase() === me;
-  const local = () => { const l = Runs.load(); if (l.length) mxMount(el, l, false, mine, 'в этом браузере'); else el.innerHTML = '<div class="rk">пока пусто: пройди игру с начала, и забег попадёт сюда</div>'; };
+  const local = () => { const l = Runs.load(); if (l.length) mxMount(el, l, false, mine, 'в этом браузере'); else el.innerHTML = '<div class="rk">пока пусто. Пройди игру с самого начала, и твой забег попадёт сюда</div>'; };
   local();
   if (!Online.on()) return;
   const list = await Online.runs();

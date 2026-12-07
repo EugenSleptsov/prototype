@@ -79,7 +79,7 @@ test('ревью-2 №6б: доля ⁴He в недрах на старте — 
   }
 });
 
-test('ревью-2 №6б: итог «Ядер» виден при зажигании — «гелий из «Ядер»: N % → в ядре ⁴He …»', () => {
+test('ревью-2 №6б: итог «Ядер» виден при зажигании — «гелий из «Ядер»: N %, а в недрах звезды гелия …»', () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'nuclei') g.ev('advance(); G.trans = 99');
@@ -89,7 +89,7 @@ test('ревью-2 №6б: итог «Ядер» виден при зажига�
   g.ev(IGN(.5, .4));
   const pct = g.ev('Math.round(G.stage.he0 * 100)');
   assert.ok(Math.abs(pct - 40) <= 3, `в ядре ${pct} %`);
-  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'гелий из «Ядер»: 40 % → в ядре ⁴He ${pct} %')`), 'строка показана');
+  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'гелий из «Ядер»: 40 %, а в недрах звезды гелия ${pct} %')`), 'строка показана');
 });
 
 test('ревью-2 №6б: водород выгорает в гелий — доля ⁴He растёт к ST_HEMAX, у тяжёлой быстрее; конвекция несёт этот состав', () => {
@@ -159,7 +159,7 @@ test('ревью-2 №8а: время видно — весы показываю
   g.ev(`globalThis.__lbl = []; const L0 = label; label = (t, ...a) => { __lbl.push(String(t)); return L0(t, ...a); }`);
   // весы: комок у верха полосы — тяжёлая, «живёт 1:15»
   g.ev(`(() => { const S = G.stage; S.well = { x: P.x, y: P.y }; S.near = S.hi; S.drawGauge(1); })()`);
-  assert.ok(g.ev(`__lbl.some(t => t === 'тяжёлая: горячо, но живёт ' + fmtClock(ST_LIFE[1]))`), g.ev('__lbl.join(" | ")'));
+  assert.ok(g.ev(`__lbl.some(t => t === 'тяжёлая: горячая, но живёт ' + fmtClock(ST_LIFE[1]))`), g.ev('__lbl.join(" | ")'));
   g.ev(`__lbl.length = 0; (() => { const S = G.stage; S.near = S.lo; S.drawGauge(1); })()`);
   assert.ok(g.ev(`__lbl.some(t => t === 'лёгкая: живёт ' + fmtClock(ST_LIFE[0]) + ', но кислород сделать трудно')`));
   g.ev(`G.stage.well = null; ${IGN(1, .25)}; __lbl.length = 0; G.stage.overlay(1)`);

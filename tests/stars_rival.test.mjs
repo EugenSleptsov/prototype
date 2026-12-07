@@ -36,7 +36,7 @@ test('соперник: в главе 1 его нет; с главы 2 вста�
   assert.ok(Math.hypot(at.x, at.y) > 3, 'не у середины, где собираешь ты');
   g.play(2);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Соседняя звезда', 'новое понятие — стоп-кадр');
-  assert.match(g.ev('Spot.sub'), /сгреби её газ своей ямой/);
+  assert.match(g.ev('Spot.sub'), /зажми рядом с соседкой: твоя гравитация отнимет у неё газ/);
   assert.match(g.ev('G.stage.steps().find(s => !s.d).h'), /соседняя звезда/, 'подсказка шага — о ней');
 });
 

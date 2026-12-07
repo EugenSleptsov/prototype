@@ -65,7 +65,7 @@ test('кадр-пауза: начало нового уровня — один �
   assert.equal(g.ev('Cine.stop'), false, 'лента без паузы: игра идёт');
   assert.equal(g.ev('Cine.tick(.1)'), false);
   assert.match(html(g), /class="on">Адроны/, 'на пути подсвечен текущий уровень');
-  assert.match(html(g), /поодиночке кварки не уцелеют/);
+  assert.match(html(g), /поодиночке кварки не выживут/);
   g.ev('Cine.tick(99)');
   g.step(30, true);
   assert.ok(!g.ev('Cine.on') || !/class="on">Адроны/.test(html(g)), 'заголовок уровня не повторяется');
@@ -92,7 +92,7 @@ test('закон глюонов: окно до крестика с тем, чт�
 test('карточка открытия глюона: закон глюонов можно и позже (урок 242)', () => {
   const g = lit({ protoCodex: JSON.stringify(['ph']) });
   g.ev(`Codex.see('ph'); Cine.clear(); Cine.tick(99); Codex.see('g')`);
-  assert.match(card(g), /Закон глюонов наполнит ими мир. Можно и позже/);
+  assert.match(card(g), /Закон глюонов наполнит ими мир. Спешить с ним не нужно/);
   assert.equal(g.ev(`G.stage.seeNext('e')`), '', 'у других — без этой строки');
 });
 

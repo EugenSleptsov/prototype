@@ -2,13 +2,13 @@
 // Приёмы — из бота tests/hadrons_thread.test.mjs, переложены под общий кадр __frame() (tests/bots/common.mjs):
 // линию ведёт мышью по ходу, который игра сама подсказывает (S.wantMove — ход под шаг или проверку, S.exoPath, S.best — подсказка
 // «tip» после простоя), обмен цветом — если троек нет, стрелка сдвига — на шаге «сдвиг», лавка «одно из трёх» — по видимой кнопке,
-// «Порвать нить» / «Закончить» — когда ходов нет. Свой tick не зовёт, паузы не пропускает, состояние не меняет: обмен на пробу
+// «Порвать нить» / «Закончить» — когда ходов нет; троек нет, а сжигание есть — значок сжигания у нити с парами. Свой tick не зовёт, паузы не пропускает, состояние не меняет: обмен на пробу
 // считает на копии нити. Думает раз в 40 кадров (⅔ с) — после стяжки нити и ленты. Ход, который игра не приняла (нить та же),
 // до перемены на нити не повторяет — берёт следующий (fail — сколько таких по источникам: want, exo, best, mv, swap).
 // globalThis.__bot_quarks(maxSec) → { ok, why, secs, chapters: [{ ch, secs }], ... }
 export const BOT = `
 globalThis.__bot_quarks = (maxSec = 1800) => {
-  const S = G.stage, K = S.key; let n = 0, moves = 0, swaps = 0, shifts = 0, buys = 0, tears = 0, lastSig = '', lastKey = null, lastSrc = ''; const ch = {}, order = [], bad = new Set(), fail = {};
+  const S = G.stage, K = S.key; let n = 0, moves = 0, swaps = 0, shifts = 0, burns = 0, buys = 0, tears = 0, lastSig = '', lastKey = null, lastSrc = ''; const ch = {}, order = [], bad = new Set(), fail = {};
   const live = () => G.stage === S && !G.ended && n < maxSec * 60;
   const fr = () => { const c = String(S.chap); if (!(c in ch)) { ch[c] = 0; order.push(c); } ch[c]++; n++; __frame(); };
   const paused = () => Cine.stop || Spot.on || Lore.run;
@@ -25,7 +25,7 @@ globalThis.__bot_quarks = (maxSec = 1800) => {
     if (!live() || paused() || !S.bd || S.lock > 0 || S.mrg.length || S.doneAt !== null || S.pend || S.allD || n % 40) continue; // pend, allD — руки игры заняты (ждёт ленту главы)
     // ход, после которого нить не изменилась, игра не приняла: до перемены на нити его не повторять (см. отчёт: путь экзотики
     // через нити, который подсказывает игра, ввод читает как «пион через нити»)
-    const sig = S.bd.rows.map(r => r.off + ':' + r.q.map(q => q.col + q.fl + (q.anti ? '~' : '') + (q.ice ? '*' : '')).join('')).join('/') + '|' + S.gl + '|' + S.sh;
+    const sig = S.bd.rows.map(r => r.off + ':' + r.q.map(q => q.col + q.fl + (q.anti ? '~' : '') + (q.ice ? '*' : '')).join('')).join('/') + '|' + S.gl + '|' + S.sh + '|' + S.bn;
     if (sig !== lastSig) bad.clear(); else if (lastKey) { bad.add(lastKey); fail[lastSrc] = (fail[lastSrc] || 0) + 1; }
     lastSig = sig; lastKey = null;
     // лавка: одно из трёх — случайное из того, на что хватает ✦ (кнопка видна, раз список не пуст)
@@ -36,6 +36,8 @@ globalThis.__bot_quarks = (maxSec = 1800) => {
     const rows = S.bd.rows, mv = S.moves(rows), key = m => m.map(c => c.k + ':' + c.x).join(',');
     const C = [['want', S.wantMove(mv)], ['exo', S.has('exo') && S.exoPath()], ['best', S.best(rows)], ...mv.map(m => ['mv', m])].find(([, m]) => m && !bad.has(key(m)));
     if (C) { go(C[1]); moves++; lastKey = key(C[1]); lastSrc = C[0]; continue; }
+    // троек нет: сжигание по значку у нити, где есть пары (автор 07.12) — антикварки гаснут, у кварков новые соседи
+    { const b = S.burnIcons().find(b => b[3] > 0); if (b) { click(b[1], b[2]); burns++; continue; } }
     // троек нет: обмен цветом соседей, после которого ходов больше (на копии нити)
     if (S.gl > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k, r.off + i + 1); if (!b || bad.has('sw' + key([a, b])) || a.q.col === b.q.col || !a.q.anti !== !b.q.anti || a.q.ice || b.q.ice) return;
       const R = copy(rows), A = S.cell(R, k, r.off + i), B = S.cell(R, k, r.off + i + 1); [A.q.col, B.q.col] = [B.q.col, A.q.col]; const c = S.moves(R).length; if (!best || c > best[0]) best = [c, a, b]; }));
@@ -46,6 +48,6 @@ globalThis.__bot_quarks = (maxSec = 1800) => {
   const ok = G.stage !== S || G.ended, st = S.steps()[S.curStep()];
   return { ok, why: ok ? '' : 'глава ' + S.chap + (S.fin ? ' · проверка ' + S.fin.k : '') + ' · шаг «' + (st ? st.s : '-') + '» · ' + (S.doneAt !== null ? 'готово, ждёт перехода' : 'не готово'),
     secs: +(n / 60).toFixed(1), chapters: order.map(c => ({ ch: +c, secs: +(ch[c] / 60).toFixed(1) })), clock: Math.round(S.doneAt ?? S.clock),
-    p: S.np().p, n: S.np().n, fins: S.fins, moves, swaps, shifts, buys, tears, fail, kn: S.kn };
+    p: S.np().p, n: S.np().n, fins: S.fins, moves, swaps, shifts, burns, buys, tears, fail, kn: S.kn };
 };
 `;

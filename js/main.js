@@ -30,7 +30,7 @@ const Ctl = {
     /** @type {HTMLElement} */ (document.getElementById('ctlb')).innerHTML =
       (rows ? `<h4>Сейчас: ${S.name}</h4><div class="lv">${rows}</div>` : '') +
       (det ? `<h4>Детектор (уровень «Частицы»)</h4><div class="mo gests">${GDESK}</div><ul class="to gl">${GTOUCH.map(l => `<li>${l}</li>`).join('')}</ul>` : '') +
-      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b><span>${gestHtml('зажать, отпустить')}зажать, оттянуть, отпустить: рогатка; в «Адронах» линию ведут через соседние кварки, в «Ядрах» летишь сам</span></div><div><b>по пустому</b>тянуть: карта</div></div>`) +
+      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b><span>${gestHtml('зажать, отпустить')}зажми, оттяни и отпусти, как рогатку. В «Адронах» так ведут линию через соседние кварки, а в «Ядрах» так летишь ты сам</span></div><div><b>по пустому</b>тяни, чтобы сдвинуть карту</div></div>`) +
       `<h4>Всегда</h4><ul class="gl">${keysL.filter(l => !det || t || !/^(M|Колесо|X или)/.test(l)).map(l => `<li>${gestHtml(l)}${l}</li>`).join('')}</ul>`; // у детектора M, колесо и X уже есть
     /** @type {HTMLElement} */ (document.getElementById('ctlm')).style.display = 'flex';
   },
@@ -416,7 +416,7 @@ const Menu = {
     const h = /** @type {HTMLElement} */ (document.getElementById('gm-home'));
     h.textContent = this.sure ? 'Точно выйти? Забег прервётся' : 'На главную'; h.classList.toggle('sure', this.sure);
     /** @type {HTMLElement} */ (document.getElementById('gm-tel')).textContent = Tel.off ? 'Статистика игры: не отправляется' : 'Статистика игры: отправляется анонимно';
-    /** @type {HTMLElement} */ (document.getElementById('gmn')).textContent = this.sure ? 'Ещё раз: на первую страницу. Esc: остаться.' : 'Пока меню открыто, Вселенная стоит.';
+    /** @type {HTMLElement} */ (document.getElementById('gmn')).textContent = this.sure ? 'Нажми ещё раз, чтобы выйти на первую страницу, или Esc, чтобы остаться.' : 'Пока меню открыто, Вселенная стоит.';
   },
   home() { if (!this.sure) { this.sure = true; this.draw(); return; } Tel.ev('home'); Tel.flush(true); location.reload(); },
 };
@@ -647,7 +647,7 @@ function recover(err) {
   if (err && !errShown) { // первая ошибка — в консоль и на экран: игрок пришлёт скриншот
     errShown = true; console.error(err);
     const at = String(err.stack || '').split('\n').find(l => /\.js/.test(l)) || '';
-    try { msg(`Ошибка: ${err.message} ${(at.match(/(\w+\.js)[^:]*:(\d+)/) || []).slice(1).join(':')}. Скриншот поможет исправить`, 12); } catch (e) { /* без экрана */ }
+    try { msg(`Ошибка: ${err.message} ${(at.match(/(\w+\.js)[^:]*:(\d+)/) || []).slice(1).join(':')}. Пришли скриншот этого экрана, и ошибку исправят`, 12); } catch (e) { /* без экрана */ }
   }
   if (!isFinite(P.x + P.y)) { P.x = P.y = 0; }
   if (!isFinite(P.vx + P.vy)) { P.vx = P.vy = 0; }

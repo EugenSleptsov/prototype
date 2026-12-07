@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
 
-test('серия есть у каждого уровня и у пролога: 3–6 кадров, кадр в 1–3 строки, первый кадр без чисел игрока', () => {
+// кадр — связный рассказ (автор 07.12, design/0_voice.md): до 5 строк с ручным переносом, строка не длиннее 60 знаков
+test('серия есть у каждого уровня и у пролога: 3–6 кадров, кадр в 1–5 строк до 60 знаков, первый кадр без чисел игрока', () => {
   const g = loadGame({ lore: true });
   const keys = g.ev('STAGES.map(s => s.key)');
   assert.ok(g.ev('LORE_PROLOG.length') >= 3 && g.ev('LORE_PROLOG.length') <= 6);
@@ -14,7 +15,7 @@ test('серия есть у каждого уровня и у пролога: 3
     assert.equal(g.ev(`typeof LORE_END['${k}'][0].p`), 'string', `${k}: первый кадр повторяет «История Вселенной»`);
   }
   const lines = g.ev(`JSON.stringify([...LORE_PROLOG, ...Object.values(LORE_END).flat()].filter(f => typeof f.p === 'string').map(f => f.p))`);
-  for (const p of JSON.parse(lines)) assert.ok(p.split('\n').length <= 3, p);
+  for (const p of JSON.parse(lines)) assert.ok(p.split('\n').length <= 5 && p.split('\n').every(l => l.length <= 60), p);
 });
 
 test('одна правда лора: заголовок и неизменный текст каждого кадра есть в design/0_lore.md', async () => {

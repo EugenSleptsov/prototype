@@ -32,5 +32,5 @@ test('«Мир РНК» на сенсоре: коснулся матрицы —
     G.T += O_PIN + .1; S.draw(1); const z = !S.hov;
     return JSON.stringify({ a, b, z }); })()`));
   assert.deepEqual(r, { a: true, b: true, z: true });
-  assert.match(src('js/s5_rna.js'), /isTouch\(\) \? 'Коснись матрицы' : 'Наведи на матрицу'/);
+  assert.match(src('js/s5_rna.js'), /isTouch\(\) \? 'Коснись матрицы' : 'Наведи курсор на матрицу'/);
 });

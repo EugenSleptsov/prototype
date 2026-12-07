@@ -25,6 +25,6 @@ test('школа на сенсоре: на картинках итога пал�
 
 test('пустота на сенсоре: подсказка — «коснись и держи», без ◉', () => {
   const src = readFileSync(new URL('../js/s_particles.js', import.meta.url), 'utf8');
-  assert.match(src, /коснись и держи: тронуть поле/);
+  assert.match(src, /коснись и держи, чтобы тронуть поле/);
   assert.doesNotMatch(src, /держать ◉: тронуть поле/);
 });

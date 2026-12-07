@@ -26,7 +26,7 @@ test('интенсивность: чего не принёс — низкая ш
   const g = table();
   g.ev(`S.locked = new Set(['P']); S.bars = ['H', 'C', 'P'].map(e => S.mkBar(tbMk([e], []), e === 'H' ? TB_HDRIP : TB_DRIP, S.locked.has(e) ? TB_DRIP / TB_RARE : 1, 2))`);
   near(g.ev(`B('P').base`), g.ev('TB_DRIP / TB_RARE'), 'P');
-  assert.equal(g.ev(`S.spreadNo(tbComp('HPO₃'))`), 'P ты не принёс: Вселенная его не делает');
+  assert.equal(g.ev(`S.spreadNo(tbComp('HPO₃'))`), 'P ты не принёс из «Атомов», поэтому в мир это не пустить');
 });
 
 test('интенсивность: забрал атом из облака — шкала падает; своё выброшенное — нет; обратно не растёт (урок 257)', () => {

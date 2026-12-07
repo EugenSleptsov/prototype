@@ -32,7 +32,7 @@ test('урок 228: перед «Ливнем» — «Задание выпол�
   assert.equal(g.ev('Exam.counting(G.stage)'), false, 'на экране отсчёта нет');
   g.ev('Cine.clear()'); run(g, 2);
   assert.equal(g.ev('G.stage.fc.st'), 1, 'закрыл экран — ливень сразу, без второго отсчёта');
-  assert.equal(cur().t, 'Ливень: поймать как можно больше света за 30 с', 'заголовок не меняется');
+  assert.equal(cur().t, 'Ливень', 'заголовок — имя вызова, не меняется (урок 280)');
   const H = g.ev('G.stage.exHud()');
   assert.ok(H.left > 25 && H.left <= 30); assert.equal(H.items.join(), 'γ 0,счёт 0');
 });

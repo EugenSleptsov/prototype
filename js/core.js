@@ -424,7 +424,7 @@ const Shop3 = {
     // now — кнопка без задержки лавки: «Взорвать звезду» стоит очков каждую секунду (REVIEW_NEON_9 б4, урок 275)
     for (const r of items) if (r.now && (Shop.of !== G.stage || !(r.k in Shop.at))) { Shop.mark(r.k); Shop.at[r.k] -= Shop.LATE; }
     if (items.some((/** @type {any} */ r) => r.up && r.k in Shop.at && !Shop.late(r.k)) && !S.exRun && !Exam.counting(S))
-      Spot.show({ x: 0, y: 0, sel: '#shop button[data-up="1"]', calm: true }, 'Магазин', sp.sub || `за ✦ можно взять улучшение: одно из трёх${Object.keys(sp.ch).length > 1 ? ', раз в главу' : ''}. Остальные два уйдут. Выбирай под свою игру`, 0, () => !!this.ch(S, sp));
+      Spot.show({ x: 0, y: 0, sel: '#shop button[data-up="1"]', calm: true }, 'Магазин', sp.sub || `Здесь за знания ✦ покупаются улучшения.\nВзять можно одно из трёх${Object.keys(sp.ch).length > 1 ? ', раз в главу' : ''}, а остальные два исчезнут,\nпоэтому выбирай то, что подходит твоей игре.`, 0, () => !!this.ch(S, sp));
   },
 };
 
@@ -472,9 +472,9 @@ const TASK_CARD_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => G.taskCard 
 // карточка задания — что это и зачем, раз за жизнь имени: перед первым жестом школы, а пропустил школу — в начале уровня
 // (автор 04.12: «верхний блок с заданиями надо бы объяснить до игры», урок 191). Шаг и путь шагов — один кадр (урок 227, было два)
 const TASK_SPOT = {
-  card: () => /** @type {[string, string]} */ (['Задание', 'здесь всегда то, что сделать сейчас: один шаг.\nСтрока под ним подсказывает, как.\n' +
-    'Метки шагов: весь путь главы. Золотая: шаг сейчас,\nзелёные: сделанные. Сделал шаг: вспыхнет ✓ и встанет следующий.\n' +
-    (isTouch() ? 'Коснись карточки' : 'Кликни по карточке') + ': там всё о шаге.'])
+  card: () => /** @type {[string, string]} */ (['Задание', 'Здесь всегда написан один шаг, который нужно сделать сейчас.\nСтрока под ним подсказывает, как его выполнить.\n' +
+    'Метки показывают все шаги главы. Золотая метка отмечает\nтекущий шаг, а зелёные отмечают сделанные.\nКогда шаг сделан, вспыхнет ✓ и появится следующий.\n' +
+    (isTouch() ? 'Коснись карточки' : 'Кликни по карточке') + ', чтобы прочитать о шаге подробнее.'])
 };
 /** @param {(() => boolean) | null} [ok] */
 function taskSpots(ok = null) { Spot.show(TASK_CARD_AT, ...TASK_SPOT.card(), 0, ok); }
@@ -800,7 +800,7 @@ const Exam = {
 /** лавка: на покупку не хватает ✦ @param {{ x: number, y: number }} at @param {number} cost @param {number} bal */
 function noFunds(at, cost, bal) {
   Tel.ev('nofunds', { cost, bal: Math.floor(bal) });
-  Spot.show(at, 'Не хватает знаний ✦', `это стоит ${cost} ✦, а у тебя ${Math.max(0, Math.floor(bal))} ✦.\n✦ дают открытия, снимки и шаги задания`);
+  Spot.show(at, 'Не хватает знаний ✦', `Это стоит ${cost} ✦, а у тебя только ${Math.max(0, Math.floor(bal))} ✦.\nЗнания ✦ приносят открытия, снимки и сделанные шаги задания.`);
 }
 
 // ---------- ✦ летят в копилку: заработанное — искрами от места к счётчику «знания» ----------
@@ -843,7 +843,7 @@ const Fly = {
   first() {
     // надпись, не пауза: «знания тоже можно не паузировать, просто показываем подольше» (автор 05.12, урок 230)
     const S = /** @type {any} */ (G.stage); if (S.key !== 'particles' || Spot.had('Знания ✦')) return;
-    S.caption({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'знания ✦. Их приносят свет и открытия.\nЗа них ты дашь Вселенной законы', undefined, 'knowledge', CAP_LONG);
+    S.caption({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'Знания ✦. Их приносят свет и открытия.\nЗа них покупаются законы Вселенной.', undefined, 'knowledge', CAP_LONG);
   },
   /** что показать на счётчике: баланс без того, что ещё летит @param {number} b */
   shown(b) { return Math.max(0, Math.round(b - this.lag)); },
@@ -1108,7 +1108,7 @@ function taskHelp(tk, cur) {
   tk.help.push(k); Tel.ev('help2', { t: cur.t });
   const its = cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
   Cine.show(`<div class="ck">Задание · как выполнить</div><div class="cn">${symHtml(cur.t)}</div>${cur.rx ? rxHtml(cur.rx) : ''}` +
-    `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>${its}<div class="cg">Строка «как» останется в карточке. Подсказки уровня снова: кнопка «?»${isTouch() ? '' : ' или H'}</div>`);
+    `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>${its}<div class="cg">Эта подсказка останется в карточке под шагом. Подсказки уровня можно снова вызвать кнопкой «?»${isTouch() ? '' : ' или H'}.</div>`);
 }
 // панель задания под точкой экрана (рисовалась только что, игра идёт): курсор над ней детектор не ведёт, как над лавкой
 /** @param {number} x @param {number} y */
@@ -1264,11 +1264,11 @@ const Tally = {
     // последний уровень — нести ✦ некуда: строки «с собой» нет
     const carry = G.stageI < STAGES.length - 1 ? carryOf(st) : 0; if (carry > 0) rows.push([`✦ с собой (остаток ÷ ${CARRY_DIV})`, '+' + carry, 'tb']);
     const fw = /** @type {any} */ (st).failWhy; // уровень знает, чего не хватило («Адроны» №5)
-    rows.push(won ? ['уровень пройден', '+' + LVL_BONUS, 'tb'] : [fw ? `не хватило: ${fw}` : 'цель не выполнена', 'без бонуса', 'tx']);
+    rows.push(won ? ['уровень пройден', '+' + LVL_BONUS, 'tb'] : [fw ? `не хватило: ${fw}` : 'уровень не пройден', 'без бонуса', 'tx']);
     if (m.st) rows.push([`шаги задания × ${m.st}`, '+' + m.st * STEP_PTS, 'tb']);
     if (m.star) rows.push([`испытания ★ × ${m.star}`, '+' + m.star * STAR_PTS, 'tb']);
     rows.push(['очки за уровень', fmtScore(lvl), 'tl'], ['всего', fmtScore(G.score), 'tt']);
-    this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ЦЕЛЬ НЕ ВЗЯТА' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, d.foot || '', auto, d.svg, d.rec);
+    this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ВСЕЛЕННАЯ НЕ ЖДЁТ' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, d.foot || '', auto, d.svg, d.rec);
     if (!off) this.world(st.key, lvl, secs, m.star);
     let sd = null; try { const l = st.steps ? st.steps() : []; sd = [l.filter(s => s.d).length, l.length]; } catch (e) { /* шагов нет */ }
     Tel.ev('level_end', { won, why: fw || null, secs, score: lvl, stars: m.star, st: (d.stars || []).map(s => [s.t, s.st]), steps: sd,
@@ -1409,9 +1409,9 @@ const Uni = {
     // первое выключение за жизнь имени — стоп-кадр: что выключилось, что из этого следует и зачем (автор 04.12, урок 191).
     // Уровень с надписями без паузы (captionEl, «Частицы») — надпись у строки закона, раз за жизнь (урок 227)
     const Sc = /** @type {any} */ (S);
-    if (!on && Sc.captionEl) Sc.captionEl(`#uni .ur[data-k="${k}"]`, `«${r.name}» выключен: Вселенная это не делает, ✦ он не приносит.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз: закон снова включится`, undefined, 'lawoff');
-    else if (!on) Spot.show({ x: 0, y: 0, sel: `#uni .ur[data-k="${k}"]` }, 'Закон выключен', `«${r.name}» больше не работает:\nВселенная перестала это делать, и ✦ он не приносит.\n` +
-      `Зачем: так ты решаешь, что творится в мире,\nнапример убираешь лишнее, чтобы не мешало заданию.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз: закон снова включится`);
+    if (!on && Sc.captionEl) Sc.captionEl(`#uni .ur[data-k="${k}"]`, `Закон «${r.name}» выключен: Вселенная\nбольше этого не делает, и ✦ он не приносит.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз, и закон снова включится.`, undefined, 'lawoff');
+    else if (!on) Spot.show({ x: 0, y: 0, sel: `#uni .ur[data-k="${k}"]` }, 'Закон выключен', `Закон «${r.name}» больше не действует:\nВселенная перестала это делать, и знания ✦ он не приносит.\n` +
+      `Так ты сам решаешь, что происходит в мире. Например,\nможно выключить лишнее, чтобы оно не мешало заданию.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз, и закон снова включится.`);
   },
   /** уровень завершён — все законы снова работают @param {Stage} S */
   allOn(S) {

@@ -138,7 +138,7 @@ test('аннигиляция в кадре — стоп-кадр с повтор
   g.step(30); assert.equal(g.ev('Spot.on'), false, 'посреди главы — ждёт спокойного момента (урок 192)'); 
   for (let i = 0; i < 60 && g.ev(`Spot.txt`) !== 'Аннигиляция'; i++) { g.ev(`if (Spot.txt !== 'Аннигиляция') Spot.clear(); G.stage.chapAt = G.T`); g.step(1); }
   assert.equal(g.ev('Spot.txt'), 'Аннигиляция');
-  assert.match(g.ev('Spot.sub'), /сплошная.*полая/s); assert.match(g.ev('Spot.sub'), /e⁻ и e⁺/);
+  assert.match(g.ev('Spot.sub'), /сплошной.*полой/s); assert.match(g.ev('Spot.sub'), /e⁻ и e⁺/);
   g.ev('Spot.o.anim(1, 100, 100, 60); Spot.o.anim(2.4, 100, 100, 60); Spot.o.anim(3, 100, 100, 60)'); // сценка рисуется во всех фазах без ошибок
 });
 

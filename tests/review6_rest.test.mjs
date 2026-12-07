@@ -49,7 +49,7 @@ test('«Звёзды»: пепел прошлой звезды весь в не�
 test('«Звёзды»: цель одними словами — C, N, O, P', () => {
   const g = toStage('stars');
   g.ev('G.stage.phase = "core"');
-  assert.match(g.ev('G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").h'), /^C, N, O, P/);
+  assert.match(g.ev('G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").h'), /^накопи C, N, O, P/);
   const src = readFileSync(new URL('../js/s_stars.js', import.meta.url), 'utf8');
   const L = strings(src).map(x => x.s).filter(s => /C, N, O(?!, P)/.test(s));
   assert.deepEqual(L, []);
@@ -101,16 +101,16 @@ test('«Мир РНК»: подсказка разрыва не целится �
   g.ev(`(() => { const S = G.stage; S.ch = []; S.n = []; S.banner = 9; S.st.bonds = 1; S.st.long = 6; S.st.dup = 1;
     S.newChain([...'GACAUG'], P.x, P.y + 8, 0, true, 0); globalThis.__own = S.newChain([...'GACAU'], P.x, P.y, 0, true, 1); globalThis.__tip = []; tipLine = t => __tip.push(t); ghostLong = () => {}; Spot.clear(); Talk.blocked = () => false; })()`);
   g.ev('G.stage.drawHint(1)');
-  assert.equal(g.ev('__tip.some(t => /лишняя/.test(t))'), false, 'своя свежая матрица не лишняя');
+  assert.equal(g.ev('__tip.some(t => /лишнюю/.test(t))'), false, 'своя свежая матрица не лишняя');
   g.ev(`globalThis.__bits = G.stage.newChain(['A', 'U'], P.x + 4, P.y - 6, 0, true, 0); G.stage.drawHint(1)`);
-  assert.equal(g.ev('__tip.some(t => /лишняя/.test(t))'), true);
+  assert.equal(g.ev('__tip.some(t => /лишнюю/.test(t))'), true);
 });
 
 test('«Мир РНК»: промахи не гасят подсказку первой цепочки', () => {
   const g = toStage('rna');
   g.ev(`globalThis.__tip = []; tipLine = t => __tip.push(t); ghostSling = () => {}; Spot.clear(); Talk.blocked = () => false;
     for (let i = 0; i < 4; i++) Tips.did('rna:sling'); G.stage.n = [G.stage.addNt('A', P.x, P.y), G.stage.addNt('U', P.x + 5, P.y)]; for (const o of G.stage.n) o.age = 2; G.stage.drawHint(1)`);
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(__tip)')), ['нуклеотид в кольце: оттянуть, отпустить в другой']);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(__tip)')), ['оттяни нуклеотид в кольце и отпусти в другой нуклеотид']);
 });
 
 test('прицел «Мира РНК» и «Органики»: сужение до линии броска ничего не меняет', () => {
@@ -146,7 +146,7 @@ test('«Мир РНК»: лужа полна — матрицы не кормя�
 });
 
 test('«Мир РНК»: о буквах, которых мало, — по правде: G и C крепче, A и U хрупче', () => {
-  for (const [poor, re] of [[['G', 'C'], /Матрица из G и C крепче/], [['A', 'U'], /Матрица из A и U копируется быстрее, но хрупче/]]) {
+  for (const [poor, re] of [[['G', 'C'], /Такая матрица крепче других/], [['A', 'U'], /Такая матрица копируется быстрее других, но она хрупче/]]) {
     const g = toStage('rna');
     g.ev(`(() => { const S = G.stage; S.poor = ${JSON.stringify(poor)}; Spot.clear(); globalThis.__s = []; S.spot = (o, t, x) => __s.push(t + ': ' + x); const c = S.newChain(['A', 'G'], 0, 0, 0, true, 0), o = S.addNt('${poor[0]}', 0, 0); o.vx = 30; S.hit(o, { t: 'end', o: c, i: 2, x: 0, y: 0 }, 'hand'); })()`);
     assert.match(g.ev('__s.join("|")'), re);

@@ -35,7 +35,7 @@ test('школа: каждый жест начинается стоп-кадро
   assert.equal(spot(g), null, 'сразу за кадром — игра, а не следующий кадр');
   g.play(60 * 6);
   assert.equal(spot(g), 'Задание'); assert.match(g.ev('Spot.sub'), /один шаг/);
-  assert.match(g.ev('Spot.sub'), /Метки шагов: весь путь/, 'путь шагов — в том же кадре (урок 227)'); skip(g); g.play(60 * 9);
+  assert.match(g.ev('Spot.sub'), /Метки показывают все шаги главы/, 'путь шагов — в том же кадре (урок 227)'); skip(g); g.play(60 * 9);
   assert.equal(spot(g), null, 'второго кадра о карточке нет');
   // «девять» — тот же жест: надпись у круга, не кадр (урок 226)
   for (const [k, t] of [['look', 'Посмотреть'], ['casc', 'Распад'], ['join', 'Удар: 1, 2, 3, 4'], ['drop', 'Разжать без удара'], ['sling', 'Рогатка']]) {
@@ -54,7 +54,7 @@ test('школа: первый экран говорит, зачем она, и 
   assert.equal(spot(g), 'Круг: это ты'); skip(g);
   to(g, 'sling'); g.play(150);
   // «зачем качать поле» — в самом кадре «Рогатка», а не отдельным кадром перед ним (урок 226)
-  assert.equal(spot(g), 'Рогатка'); assert.match(g.ev('Spot.sub'), /поле спит/); assert.match(g.ev('Spot.sub'), /свет/);
+  assert.equal(spot(g), 'Рогатка'); assert.match(g.ev('Spot.sub'), /Поле спит/); assert.match(g.ev('Spot.sub'), /свет/);
 });
 
 test('школа: картинки «Ты научился» перед рогаткой и «Обучение пройдено» после; панели приглушены; клик — дальше', () => {
@@ -108,7 +108,7 @@ test('школа «Разжать»: отпустил вместо правой 
   assert.equal(g.ev('G.stage.school.miss'), 1);
   g.play(150);
   assert.equal(spot(g), null, 'первый промах — надпись, не пауза (урок 227)');
-  assert.match(cap(g), /отпустил: это удар[\s\S]*правую/);
+  assert.match(cap(g), /отпустил, и вышел удар[\s\S]*правую/);
   g.ev('G.stage.school.miss = 2; G.stage.capts = []; G.stage.captAt = {}');
   g.ev('(() => { const S = G.stage.school; for (const b of S.fl) { b.x = P.x + (b.x - P.x) * .3; b.y = P.y + (b.y - P.y) * .3; } })()');
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(30); g.ev('mouse.down = false'); g.step(2);
@@ -142,7 +142,7 @@ test('школа «Рогатка»: сначала слегка; резинка
   }
   assert.equal(g.ev('G.stage.school.miss'), 2);
   g.play(2);
-  assert.equal(spot(g), null); assert.match(cap(g), /перетянул: шарик вывалился/);
+  assert.equal(spot(g), null); assert.match(cap(g), /перетянул, и шарик вывалился/);
   // тугая резинка рисуется (дрожит, пунктир до курсора)
   g.ev('G.stage.school.bw.stiff = true');
   g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
@@ -180,7 +180,7 @@ test('школа «Удар» (урок 184): ступени по порядку
   g.ev('(() => { const S = G.stage.school; for (const b of S.fl) { b.x = P.x + (b.x - P.x) * .3; b.y = P.y + (b.y - P.y) * .3; } })()');
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(30);
   assert.equal(g.ev('G.stage.school.lv'), 1);
-  assert.equal(g.ev('G.stage.schoolHint()[0]'), 'отпустить!', 'нужна 1 ⚡ — уже она');
+  assert.equal(g.ev('G.stage.schoolHint()[0]'), 'отпусти!', 'нужна 1 ⚡ — уже она');
   g.step(Math.round(60 * g.ev('LV_T')));
   assert.equal(g.ev('G.stage.school.lv'), 2);
   assert.match(g.ev('G.stage.schoolHint()[0]'), /перебор/);
@@ -199,7 +199,7 @@ test('школа «Вести» (урок 184): девятый сгусток р
   assert.equal(g.ev('G.stage.school.fl[0].dead'), true, 'распался');
   assert.equal(g.ev('G.stage.school.n'), 8, 'не собран');
   assert.ok(g.ev('G.stage.school.done') > 0, 'сцена пройдена: урок «не всё успеешь»');
-  assert.match(cap(g), /девятый распался. Всё не успеть/, 'надпись, не кадр (урок 227)');
+  assert.match(cap(g), /Девятый сгусток распался[\s\S]*Всё поймать не успеть/, 'надпись, не кадр (урок 227)');
   assert.ok(!g.ev(`Spot.q.length`));
 });
 // Значки мыши по словам (автор 04.12, урок 185: «какой это клик? левая кнопка мыши… везде где у нас сказано как-то выполнить

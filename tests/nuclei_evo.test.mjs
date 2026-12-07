@@ -36,7 +36,7 @@ test('выбор: мышь водит над телами без клика — 
     assert.equal(g.ev('S.kMe()'), k); assert.ok(g.ev('S.steps()[0].d'));
     assert.ok(g.ev(`Spot.txt === '${name}' || Spot.q.some(s => s.txt === '${name}')`), 'стоп-кадр: что выбрал и что дальше');
     assert.ok(g.ev(`S.floats.some(f => f.txt === '${name.toLowerCase()}')`), 'и надпись у тебя');
-    assert.match(g.ev(`Spot.txt === '${name}' ? Spot.sub : Spot.q.find(s => s.txt === '${name}').sub`), /дейтерий/);
+    assert.match(g.ev(`Spot.txt === '${name}' ? Spot.sub : Spot.q.find(s => s.txt === '${name}').sub`), /стать дейтерием/);
   }
 });
 
@@ -56,9 +56,9 @@ test('выбор: уйти от него некуда — сдвинуло, тя
   for (let i = 0; i < 300; i++) { g.ev('mouse.has = true; mouse.idle = false; mouse.x = 2; mouse.y = 2; mouse.clicked = false'); g.step(1, i % 60 === 0); }
   assert.ok(g.ev('!S.me && Math.hypot(P.x - M0[0], P.y - M0[1]) < .2'), 'вернуло на середину выбора');
   assert.ok(g.ev('S.choice.every(c => { const [x, y] = W2S(c.x, c.y); return onScreen(x, y, -20); })'), 'оба тела в кадре');
-  assert.match(g.ev('S.how()'), /^кликни по протону или нейтрону: кем быть, решаешь ты$/);
+  assert.match(g.ev('S.how()'), /^кликни по протону или нейтрону, чтобы выбрать, кем быть$/);
   assert.equal(g.ev('gestOf(S.how()).join()'), 'click', 'строка шага — со значком клика');
-  assert.match(g.ev('S.steps()[0].hx'), /Кликни по тому, кем станешь/);
+  assert.match(g.ev('S.steps()[0].hx'), /Кликни по той частице, которой хочешь стать/);
   g.ev("globalThis.C = S.choice.find(c => c.k === '0,1'); at(C.x, C.y)"); g.step(1); g.ev('mouse.clicked = true'); g.step(1);
   assert.equal(g.ev('S.kMe()'), '0,1', 'выбор ждал и сделан кликом');
 });

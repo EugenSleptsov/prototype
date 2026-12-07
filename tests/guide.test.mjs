@@ -30,9 +30,9 @@ test('неудача: ⚡ не хватило, клетка закрыта, ✦ 
   assert.equal(g.ev('Spot.on'), false, 'без паузы');
   assert.match(caps(), /не хватает ⚡/);
   g.ev(`G.stage.whySpot('c: сначала s', P.x, P.y)`); g.play(1);
-  assert.match(caps(), /c: сначала s[\s\S]*по порядку/);
+  assert.match(caps(), /родить c, сначала открой s[\s\S]*по порядку/);
   g.ev(`G.stage.whySpot('t: нужен удар сильнее: 3⚡', P.x, P.y)`); g.play(1);
-  assert.match(caps(), /t тяжелее этого удара[\s\S]*3⚡ на кольце/);
+  assert.match(caps(), /t тяжелее, чем может родить этот удар[\s\S]*3⚡ на кольце/);
   assert.equal(g.ev('G.stage.capts.length'), 2, 'на экране не больше двух надписей');
   g.ev(`G.stage.kn = G.stage.spent; G.stage.buy(0)`); g.play(1);
   assert.match(caps(), /не хватает ✦: нужно/);
@@ -65,8 +65,8 @@ test('«Распады»: после первой вершины — стоп-к
   const T0 = g.ev('G.T'); g.play(60 * 30);
   assert.equal(g.ev('Spot.on && G.T'), T0, 'стоп-кадр ждёт игрока: время стоит');
   g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; Codex.open(); Codex.sel = "c"; Codex.draw()');
-  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /Создай сам: γ \+ g · 2 ⚡/);
-  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /перед ним нужен «Кварки I»/);
+  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /c-кварк[^<]*: как создать.*Столкни γ \+ g ударом в 2 ⚡, и родится c.*золотая вершина/s); // урок 283: рецепт и распад, а не «Ещё не открыто»
+  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /перед ним нужен закон «Кварки I»/);
   assert.equal(g.ev(`Known.has('guide:cx')`), true);
   g.ev('G.stage.kn = G.stage.spent; Codex.close()'); g.play(2);
   assert.equal(g.ev('Codex.want'), null);
@@ -77,7 +77,7 @@ test('«Распады»: после первой вершины — стоп-к
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Закон «Кварки I»');
   g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.buy(0)'); g.ev('Cine.clear()'); g.play(2);
   assert.equal(g.ev('G.stage.cxg.st'), 9, '«Кварки II» появится в лавке, только когда c создан руками — проводка закончена');
-  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /появится в лавке, когда создашь c сам/);
+  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /появится в лавке, когда ты создашь c своими руками/);
 });
 
 // Просьба 28.11: «Свет II» не куплен NUDGE_T с, хотя ✦ хватает, — стрелка к кнопке и просьба нажать, без паузы (урок 107: 4 с, было 10)
