@@ -1,5 +1,6 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, урок 292): ты буква, нить растёт концами из осколков, вид копирует
-// себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–293): нить начинается одной буквой и растёт концами, каждая
+// буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, пасть кусает тех, кто короче, гибель — продолжение линии;
+// вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
@@ -22,7 +23,7 @@ test('прототип: по умолчанию уровень 8 прежний,
   assert.equal(g.ev('STAGES[7] === Rna && typeof Rna1 === "object" && !RNA1'), true);
 });
 
-test('выбор буквы: ты одна буква, три невыбранные — обычные сборщики; кривой старт, когда кривых больше половины', () => {
+test('выбор буквы: нить начинается одной буквой, три невыбранные — обычные сборщики; кривой старт, когда кривых больше половины', () => {
   const g = toRna1(3, false);
   assert.equal(g.ev('G.stage.choice.length'), 4);
   g.ev('Spot.clear(); G.stage.pick("C")');
@@ -37,7 +38,7 @@ test('выбор буквы: ты одна буква, три невыбранн
 test('рост концами: осколок пришивается касанием кольца в том порядке, как лежит; длиннее RV_MAX не растёт', () => {
   const g = toRna1();
   // кольцо головы — на шаге O_D впереди; осколок AU лежит ближним концом A к кольцу
-  g.ev(`(() => { const S = G.stage, m = S.me, [rx, ry] = S.ringAt(m, 0); const f = ${frag('AU', 'rx', 'ry', 0)}; f.age = 1;
+  g.ev(`(() => { const S = G.stage, m = S.me, [rx, ry] = S.ringAt(m, 0); m.fed = 1; const f = ${frag('AU', 'rx', 'ry', 0)}; f.age = 1;
     for (const p of f.p) { p[0] += 0; } S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'UAG', 'дальний конец осколка стал головой');
   assert.equal(g.ev('G.stage.st.links'), 2);
@@ -120,21 +121,98 @@ test('перепись и фиксация: пять самых частых и 
   g.ev(`(() => { const S = G.stage; [['GGGGU', 1], ['UUUUC', 2], ['ACACA', 3], ['GAGAG', 4]].forEach(([s, n], k) => { for (let i = 0; i < n; i++) S.mkC('wild', [...s], [false, false, false, false, false], 200 + k * 30 + i * 3, 0, 0); }); })()`);
   assert.equal(g.ev('G.stage.fixOf(G.stage.census()).length'), 6, 'дорос до порога — уходит сверх пятёрки');
   // пузырёк: голова внутри — нить заперта, хвост втянут
-  g.ev(`(() => { const S = G.stage; S.startFat(); const b = S.fat.bub[0], c = S.c[0]; c.p = c.s.map((_, i) => [b.x + i * O_D, b.y]); S.fat.t = b.T; S.tickFat(0); })()`);
+  // остальные нити — подальше от всех пузырьков (место бульона зависит от случая)
+  g.ev(`(() => { const S = G.stage; S.startFat(); const b = S.fat.bub[0], c = S.c[0]; c.p = c.s.map((_, i) => [b.x + i * O_D, b.y]);
+    const far = q => S.fat.bub.every(B => Math.hypot(torD(q[0] - B.x), torD(q[1] - B.y)) > RV_BUB_R + 8);
+    let q = [b.x, b.y]; for (let k = 0; k < 500 && !far(q); k++) q = [b.x + (Math.random() - .5) * torL(), b.y + (Math.random() - .5) * torL()];
+    for (const o of S.c) if (o !== c) { o.p = o.s.map((_, i) => [q[0] + i * O_D, q[1]]); o.x = q[0]; o.y = q[1]; }
+    S.fat.t = b.T; S.tickFat(0); })()`);
   assert.equal(g.ev('G.stage.c[0].bub'), 0);
   assert.equal(g.ev('G.stage.c[0].p.every(p => Math.hypot(p[0] - G.stage.fat.bub[0].x, p[1] - G.stage.fat.bub[0].y) <= RV_BUB_R)'), true);
   assert.equal(g.ev('G.stage.census(true).length'), 1);
 });
 
-test('бот прототипа: главы 1–2 и вызовы «Охота» и «Зеркало» за 6 минут часов уровня (зерно 3)', () => {
+test('сытость: тает, длинная нить тратит больше; буква стоит RV_GROW, голодной нити не пришивается; пища даёт сытость и ✦', () => {
+  const g = toRna1();
+  g.ev('G.stage.items = []; G.stage.me.fed = .5; G.stage.body(10)');
+  const f1 = g.ev('G.stage.me.fed');
+  assert.ok(Math.abs(f1 - (.5 - 10 * g.ev('RV_HUNGER + RV_HUNGER_L'))) < 1e-9, `одна буква: ${f1}`);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.fed = RV_GROW * .9; const [rx, ry] = S.ringAt(m, 0); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  assert.equal(g.ev('G.stage.me.s.length'), 1, 'мало сытости: буква не пришилась');
+  assert.match(g.ev(`G.stage.verdict(G.stage.me, 0, G.stage.c.find(c => c.k === 'frag'))[0]`), /мало сытости/);
+  g.ev('G.stage.me.fed = .5; G.stage.growEnds(G.stage.me)');
+  assert.equal(g.ev('G.stage.me.s.length'), 2);
+  assert.ok(Math.abs(g.ev('G.stage.me.fed') - (.5 - g.ev('RV_GROW'))) < 1e-9, 'буква стоит RV_GROW');
+  const kn = g.ev('G.stage.kn');
+  g.ev('(() => { const S = G.stage, m = S.me; m.fed = .1; S.mkI("food", m.p[1][0], m.p[1][1]).age = 1; S.body(1 / 60); })()');
+  assert.ok(g.ev('G.stage.me.fed') > .1 + g.ev('RV_EAT') - .01, 'пища любой буквой');
+  assert.equal(g.ev('G.stage.kn'), kn + 1);
+  assert.equal(g.ev('G.stage.st.eat'), 1);
+});
+
+test('развитие буквы: элемент цепляется к ближней букве без развития и стоит сытости; метил — броня, сера — крепче звенья', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.items = []; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = .5; })()`);
+  const hp0 = g.ev('G.stage.me.pr.hp');
+  g.ev('(() => { const S = G.stage, m = S.me; S.mkI("el", m.p[2][0], m.p[2][1] + .5, "me").age = 1; S.body(1 / 60); })()');
+  assert.equal(g.ev('G.stage.me.md[2] && G.stage.me.md[2].k'), 'me');
+  assert.equal(g.ev('G.stage.me.pr.arm'), g.ev('RV_ARM'));
+  assert.ok(Math.abs(g.ev('G.stage.me.fed') - (.5 - g.ev('RV_EL_COST')) + g.ev('(RV_HUNGER + 5 * RV_HUNGER_L) / 60')) < 1e-6);
+  g.ev('(() => { const S = G.stage, m = S.me; S.mkI("el", m.p[2][0], m.p[2][1] + .5, "s").age = 1; S.body(1 / 60); })()');
+  assert.equal(g.ev('G.stage.me.md.filter(Boolean).length'), 2, 'вторая — к соседней букве');
+  assert.ok(g.ev('G.stage.me.pr.hp') > hp0, 'сера крепит звенья');
+  g.ev('(() => { const S = G.stage, m = S.me; m.fed = .05; S.mkI("el", m.p[0][0], m.p[0][1] + .5, "mg").age = 1; S.body(1 / 60); })()');
+  assert.equal(g.ev('G.stage.me.md.filter(Boolean).length'), 2, 'голодной — не цепляется');
+  assert.equal(g.ev('G.stage.items.filter(it => !it.dead).length'), 1);
+});
+
+test('деление: закреплённое развитие у копии всегда, незакреплённое закрепляется с шансом RV_INH', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[1] = { k: 'aa', fx: false }; m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
+    m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); const r = Math.random; Math.random = () => .99; S.splitOne(m); Math.random = r; })()`);
+  assert.equal(g.ev('G.stage.c.find(c => c.k === "kin").md.filter(Boolean).length'), 0, 'не закрепилось — копия без развития');
+  g.ev(`(() => { const S = G.stage, m = S.me; m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); const r = Math.random; Math.random = () => 0; S.splitOne(m); Math.random = r; Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.me.md[1].fx'), true);
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").at(-1).md[1].k'), 'aa', 'закрепилось — копия с пастью');
+  assert.equal(g.ev('G.stage.st.inh'), 1);
+});
+
+test('пасть кусает нить короче; съели — ты продолжаешься в копии вида, без копий — видом без последней буквы и без развития', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.items = []; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[0] = { k: 'me', fx: false }; m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); m.hp = m.pr.hp; S.found(); Spot.clear();
+    const w = S.mkC('wild', [...'GGCCGG'], [...'GGCCGG'].map(() => false), 0, .5, 0); w.md[0] = { k: 'aa', fx: false }; w.pr = S.props(w); w.fed = .5; S.tryBite(w); })()`);
+  const hp = g.ev('G.stage.me.hp'), max = g.ev('G.stage.me.pr.hp');
+  assert.ok(Math.abs(max - hp - g.ev('RV_BITE * (1 - RV_ARM)')) < 1e-9, `укус с бронёй: ${max - hp}`);
+  assert.ok(g.ev('G.stage.c.find(c => c.k === "wild").fed') > .5, 'укусивший сытеет');
+  // без копий: съели — вид без последней буквы, без развития, в другом месте
+  g.ev('(() => { const S = G.stage, w = S.c.find(c => c.k === "wild"); S.me.hp = .1; w.bcd = 0; S.tryBite(w); Spot.clear(); })()');
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GACA');
+  assert.equal(g.ev('G.stage.me.md.filter(Boolean).length'), 0);
+  assert.equal(g.ev('G.stage.st.death'), 1);
+  assert.equal(g.ev('G.stage.gate()'), false, 'не вид: гнёзда закрыты');
+  // с копией: продолжаешься в ней
+  g.ev(`(() => { const S = G.stage; const k = S.mkC('kin', [...'AUGUC'], [...'AUGUC'].map(() => false), 30, 30, 0); k.sp = S.spCur; S.die(S.me, 'голод'); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'AUGUC');
+  assert.equal(g.ev('G.stage.st.death'), 2);
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 0);
+});
+
+test('голод: сытость на нуле — прочность тает, на нуле нить гибнет', () => {
+  const g = toRna1();
+  g.ev('(() => { const S = G.stage; S.items = []; S.me.fed = 0; S.me.hp = .2; S.body(1); Spot.clear(); })()');
+  assert.equal(g.ev('G.stage.st.death'), 1);
+  assert.equal(g.ev('G.stage.me.s.length'), 1, 'одна буква — снова одна буква');
+  assert.equal(g.ev('G.stage.me.fed'), g.ev('RV_FED0'));
+});
+
+test('бот прототипа: уровень до конца — фиксация и итог игры (зерно 3)', () => {
   const g = loadGame({ seed: 3, lore: true });
   g.ev('Lore.off = true; STAGES[7] = Rna1; G.started = true; for (let i = 0; i < 7; i++) { advance(); G.trans = 99; } Lore.off = false');
   g.ev(FRAME); g.ev(BOT1);
-  const r = JSON.parse(g.ev('JSON.stringify(__bot_rna1(360))'));
-  assert.ok(r.chap >= 3, `глава ${r.chap}`);
-  assert.deepEqual(Object.keys(r.ex).sort(), ['hunt', 'mir']);
-  assert.ok(r.species >= 1, 'вид есть');
+  const r = JSON.parse(g.ev('JSON.stringify(__bot_rna1(1500))'));
+  assert.ok(r.ended, `не дошёл до конца: глава ${r.chap}, вызовы ${JSON.stringify(r.ex)}`);
+  assert.deepEqual(Object.keys(r.ex).sort(), ['hot', 'hunt', 'mir']);
+  assert.ok(r.species >= 2, 'два вида и больше');
+  assert.ok(r.st.eat > 0 && r.st.el > 0, 'ел и развивал букву');
+  assert.ok(r.fixed.length >= 1, 'в «Протоклетки» ушла хотя бы одна семья');
 });
-
-// глава 3 у бота затягивается (зерно 3: 40 мин часов уровня без «Жары»); прототип переделывается по замечаниям автора 07.12
-test.todo('бот прототипа: уровень до конца — фиксация и итог игры');

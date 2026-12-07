@@ -1,8 +1,9 @@
-// Бот прототипа «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, урок 292): ведёт уровень до конца — фиксация и итог игры.
+// Бот прототипа «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–293): ведёт уровень до конца — фиксация и итог игры.
 // Каждый кадр — __frame() из common.mjs; руки — только мышью: курсор ведёт голову, клик по своей нити — вид, зажим на звене
 // паразита — разрыв, лавка — S.buy (то же, что клик по кнопке). Правила игры ради бота не менять.
 //
-// Что делает (по очереди важности): выбирает G; паразит в кадре — зажать его звено; финал «Жиры» — заплыть в ближний открытый
+// Что делает (по очереди важности): выбирает G; голоден или не хватает сытости на букву — к пище (и на «Охоте за пищей»); с главы 2
+// без развития — к элементу; паразит в кадре — зажать его звено; финал «Жиры» — заплыть в ближний открытый
 // пузырёк через щель; в тепле с главы 3 — одиночной нитью в пору, двойной — вне поры (чтобы разошлась); «Охота» — к ближнему
 // осколку; нить короче 5 — расти (ровные осколки вперёд); нет вида или нить не вид — клик по своей нити; шаг «новый вид» — пришить
 // осколок; иначе копия: курсор так, чтобы нужная буква прошла вдоль бока (гнёзда), а не в кольцо на голове.
@@ -35,6 +36,7 @@ globalThis.__bot_rna1 = (maxSec = 900) => {
     // лавка: «Спаривание», как только хватает ✦
     if (S.chap >= 3 && !S.res.has('pair')) { const i = S.shopItems().findIndex(it => it.k === 'pair'); if (i >= 0 && S.bal() >= S.shopItems()[i].c) { S.buy(i); log.buy++; } }
     const step = cur(), hunt = S.exRun && S.exRun.k === 'hunt', mir = S.exRun && S.exRun.k === 'mir';
+    const nearI = ok => { let b = null, bd = 1e9; for (const it of S.items) { if (it.dead || !ok(it)) continue; const d = D([it.x, it.y], [P.x, P.y]); if (d < bd) { bd = d; b = it; } } return b; };
     // паразит в кадре — зажать (с главы 3, вне финала)
     const pz = S.chap >= 3 && !S.fat ? near(c => c.k === 'pz' && inView(c.x, c.y, -2)) : null;
     if (pz && !S.press && !S.ch) { pzC = pz; hold = Math.ceil((RV_TAP + RV_CUT + .2) * 60); const q = S.pressAt({ c: pz, i: 1, x: 0, y: 0 }); at(q[0], q[1]); mouse.down = true; __frame(); continue; }
@@ -50,8 +52,12 @@ globalThis.__bot_rna1 = (maxSec = 900) => {
     }
     // тепло жжёт: одиночной — в пору, двойной — вне поры (разойтись)
     if (S.chap >= 3 && S.warm && !S.dbl(m) && S.pores.length) { const q = S.pores.slice().sort((a, b) => D([a.x, a.y], [P.x, P.y]) - D([b.x, b.y], [P.x, P.y]))[0]; at(q.x, q.y); __frame(); continue; }
-    const grow = () => { const ok = f => f.k === 'frag' && f.nog <= 0 && m.s.length + f.s.length <= (hunt ? 99 : RV_MAX); const t = near(f => ok(f) && !f.kr.some(Boolean) && inView(f.x, f.y, 0)) || near(ok); if (t) at(t.x, t.y); else at(P.x, P.y); };
-    if (hunt || m.s.length < RV_TPL) { grow(); __frame(); continue; }
+    // сытость: голоден, «Охота за пищей» или не хватает на букву — к пище
+    const food = () => { const it = nearI(it => it.k === 'food'); if (it) at(it.x, it.y); else at(P.x, P.y); };
+    if (hunt || m.fed < (S.gate() && !S.dbl(m) ? .2 : .35)) { food(); log.food = (log.food || 0) + (hunt ? 0 : 1); __frame(); continue; }
+    if (S.chap >= 2 && !S.st.el && m.fed > RV_EL_COST + .1 && !S.warm) { const it = nearI(it => it.k === 'el'); if (it && D([it.x, it.y], [P.x, P.y]) < 25) { at(it.x, it.y); __frame(); continue; } }
+    const grow = () => { const ok = f => f.k === 'frag' && f.nog <= 0 && m.s.length + f.s.length <= RV_MAX && f.s.length * RV_GROW <= m.fed && !S.forSlot(m, f); const t = near(f => ok(f) && !f.kr.some(Boolean) && inView(f.x, f.y, 0)) || near(ok); if (t) at(t.x, t.y); else food(); };
+    if (m.s.length < RV_TPL) { if (m.fed < RV_GROW + .05) food(); else grow(); __frame(); continue; }
     // не вид (лопнул, вырос): с главы 3 — пересесть в копию нынешнего вида, иначе дать начало новому
     if (S.chap >= 3 && S.sp() && !S.gate() && !/новому виду/.test(step)) {
       const k = near(c => c.k === 'kin' && c.sp === S.spCur && c.bub < 0);
@@ -60,8 +66,8 @@ globalThis.__bot_rna1 = (maxSec = 900) => {
     if (S.chap >= 2 && !mir && S.grows(m) && (!S.sp() || !S.gate())) { if (!m.cp || !m.cp.some(Boolean)) {
       if (m.s.length > 7) { cutI = 6; cut = Math.ceil((RV_TAP + RV_CUT + .2) * 60); log.cut = (log.cut || 0) + 1; } else { click = 3; log.found++; } __frame(); continue; } }
     if (S.chap >= 2 && /новому виду/.test(step) && S.gate() && !S.dbl(m) && !(m.cp && m.cp.some(Boolean))) {
-      if (m.s.length >= RV_MAX - 1) { cutI = m.s.length - 3; cut = Math.ceil((RV_TAP + RV_CUT + .2) * 60); log.cut = (log.cut || 0) + 1; mouse.down = false; __frame(); continue; }
-      grow(); __frame(); continue; }
+      if (m.s.length >= RV_MAX - 1 || (m.s.length > RV_TPL && !near(f => f.k === 'frag' && f.s.length > 1 && f.s.length * RV_GROW <= m.fed && inView(f.x, f.y, 0)))) { cutI = m.s.length - 3; cut = Math.ceil((RV_TAP + RV_CUT + .2) * 60); log.cut = (log.cut || 0) + 1; mouse.down = false; __frame(); continue; }
+      if (m.fed < RV_GROW + .05) food(); else grow(); __frame(); continue; }
     // копия: нужная одиночная буква — пусть пройдёт вдоль бока
     if (S.chap >= 2 && S.gate() && !S.dbl(m)) {
       const need = new Set(m.s.map((l, i) => m.cp && m.cp[i] ? '' : PAIR[l]).filter(Boolean));
