@@ -710,10 +710,10 @@ const Exam = {
     label(String(n), G.W / 2, y + 2, 64 * (.92 + .12 * f), EX_C, .45 + .5 * f, 800);
   },
   /** экран итога до крестика: игрок видит, что прошёл, и собирается с мыслями @param {ExamStage} S @param {string} name @param {string} main @param {string} rec */
-  done(S, name, main, rec) {
+  done(S, name, main, rec, out = false) {
     S.exCh = 0;
-    // лента без паузы: «Проверка пройдена — давай не будем делать это паузой» (автор 05.12, урок 230)
-    Cine.show(`<div class="exam exd"><div class="exk">Вызов пройден</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
+    // лента без паузы: «Проверка пройдена — давай не будем делать это паузой» (автор 05.12, урок 230); без очка — «Время вышло»
+    Cine.show(`<div class="exam exd"><div class="exk">${out ? 'Время вышло' : 'Вызов пройден'}</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
       (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', EXD_T, 0, true);
   },
   /** рекорд проверки — в таблицу браузера (LB); строка для экрана итога; low — меньше лучше (урок 248)
@@ -766,19 +766,21 @@ const Exam = {
     }
     if (!sp || sp.k !== R.k) return R;
     R.t += dt; if (sp.tick) sp.tick(dt, R);
-    // время вышло без единого очка — ждёт первое, как финалы «Частиц»: «пройдена» со счётом 0 и «рекорд: 0» — не проверка
-    if ((sp.T != null && R.t >= sp.T && R.s > 0) || (sp.over && sp.over(R))) this.end(S, sp);
+    // время вышло: и без очка конец — экран «Время вышло», рекорда нет, уровень идёт дальше. Раньше вызов ждал первое очко,
+    // а часы уровня на вызове стоят: с нулём их держали сколько угодно (REVIEW_NEON_9 б2, урок 276; «Молекулы» — уроки 267, 271)
+    if (sp.T != null && R.t >= sp.T) this.end(S, sp, !(R.s > 0)); else if (sp.over && sp.over(R)) this.end(S, sp);
     return S.exRun || null;
   },
-  /** конец проверки: ✦, итог, рекорд, экран итога (hold — экран покажет уровень сам: exShow) @param {ExamStage} S @param {ExamSpec} sp */
-  end(S, sp) {
+  /** конец проверки: ✦, итог, рекорд, экран итога (hold — экран покажет уровень сам: exShow)
+   * @param {ExamStage} S @param {ExamSpec} sp @param {boolean} [out] время вышло без очка */
+  end(S, sp, out = false) {
     const R = S.exRun; if (!R) return;
     S.exRun = null;
     const pay = sp.pay ? sp.pay(R) : 0; if (pay > 0) S.kn = (S.kn || 0) + pay;
     (S.exRes ||= {})[sp.k] = R.s;
     const r = this.record(sp.lb, R.s, !!S.cheated, !!sp.low);
     Sfx.play(r.rec ? 'star' : 'goal'); Tel.ev('fin', { k: sp.k, st: 'end', s: R.s, n: R.n, best: R.best, rec: r.rec });
-    const show = () => this.done(S, sp.n, sp.sum(R, pay), r.line);
+    const show = () => this.done(S, sp.n, sp.sum(R, pay), r.line, out);
     if (sp.hold) S.exShow = show; else show();
   },
   /** время и счёт для плашки; null — проверка не идёт @param {ExamStage} S @param {ExamSpec | null} sp @returns {ExamHud | null} */

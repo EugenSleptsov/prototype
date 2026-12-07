@@ -536,9 +536,11 @@ const Atoms = {
   // отпустил: всё, что в сети, летит в лукошко
   release() {
     const N = this.net; let k = 0;
+    const room = Math.max(0, this.cap() - this.bk.n - this.el.filter(o => !o.dead && !o.net && o.fly !== undefined).length); // место в лукошке за летящими
     for (const e of this.el) if (e.net && !e.dead) { e.net = false; this.scoop(e); k++; }
     this.net = null;
-    const R = this.exOn('ul'); if (R && N && N.t >= TAP_T) this.ulNet(R, k, N); // клик — горсть, а не сеть
+    // «Улов»: очки — только за то, что ляжет в лукошко; полное лукошко — сеть пустая (REVIEW_NEON_9 б5, урок 276)
+    const R = this.exOn('ul'); if (R && N && N.t >= TAP_T) { if (k > 0 && !room) this.float(N.x, N.y - .5, 'лукошко полно: рассыпь горсть', [255, 190, 150], 13); this.ulNet(R, Math.min(k, room), N); } // клик — горсть, а не сеть
   },
   // «Улов»: сеть отпущена — электроны в ней очки, сеть подряд — комбо; пустая сеть — комбо с начала
   /** @param {ExamRun} R @param {number} k @param {{ x: number, y: number }} at */

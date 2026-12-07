@@ -260,11 +260,13 @@ const Rna = {
     this.dropCopy(c);
     c.dead = true; this.ch = this.ch.filter(q => q !== c);
     /** @type {any[]} */ const out = [];
-    for (const [a, b] of R) {
+    // род (gen, cpd) — одному, большему куску (при равных — первому): иначе разрыв матрицы рода давал две матрицы рода (REVIEW_NEON_9 б3, урок 276)
+    const big = R.reduce((m, r, i) => (r[1] - r[0] > R[m][1] - R[m][0] ? i : m), 0);
+    for (const [ri, [a, b]] of R.entries()) {
       if (b <= a) continue;
       const s = c.s.slice(a, b), kr = c.kr.slice(a, b);
       if (s.length === 1) { const o = this.addNt(s[0], pts[a][0], pts[a][1]); o.age = 1; o.vx = randn() * 2; o.vy = randn() * 2; o.cr = kr[0]; continue; }
-      const mx = (pts[a][0] + pts[b - 1][0]) / 2, my = (pts[a][1] + pts[b - 1][1]) / 2, d = this.newChain(s, mx, my, c.a, c.mine, c.gen, kr);
+      const mx = (pts[a][0] + pts[b - 1][0]) / 2, my = (pts[a][1] + pts[b - 1][1]) / 2, d = this.newChain(s, mx, my, c.a, c.mine, ri === big ? c.gen : 0, kr); if (ri === big && c.cpd) d.cpd = true; if (c.tplPaid) d.tplPaid = true;
       d.hp = d.pr.hp * frac; d.age = 1; d.vx = c.vx + (a ? 1 : -1) * Math.cos(c.a) * 1.5; d.vy = c.vy + (a ? 1 : -1) * Math.sin(c.a) * 1.5; out.push(d);
     }
     if (out[0]) c.into = out[0]; // стоп-кадр о лопнувшей цепочке — на её куске (урок 127)
@@ -415,7 +417,7 @@ const Rna = {
       fxRing(h.x, h.y, 1.2, [140, 240, 170], 5, .35);
       if (me && !Spot.had('Букв мало') && this.poor.includes(b.l)) { const sk = this.stock().n; this.spot(c, 'Букв мало', `в луже мало букв ${this.poor.join(' и ')} (${this.poor.map(l => l + ' ' + sk[l]).join(', ')}) и много ${this.rich.join(' и ')}. Каждая копия забирает из лужи те же буквы, что в матрице. Матрица из ${this.poor.join(' и ')} ${this.poor.includes('G') ? 'крепче' : 'копируется быстрее, но хрупче'}, но букв может не хватить на все копии. Остаток написан над лавкой`); }
       if (c.s.length === O_TPL) {
-        this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); if (me) this.kn += 5;
+        this.float(h.x, h.y - 1.5, 'матрица: по ней можно копировать', GOLD, 15); if (me && !c.tplPaid) { this.kn += 5; c.tplPaid = true; } // +5 ✦ — раз на цепочку и её куски (урок 276)
         this.spot(c, 'Матрица', `цепочка из ${O_TPL} букв стала образцом: по нему собирают копию, к каждой букве её пару, A к U, G к C. Копия ждёт в главе 2`);
       }
     } else if (h.t === 'pair') {
