@@ -218,7 +218,7 @@ test('«Белое»: кварк — в ячейку своего цвета, а
   assert.equal(quarkIn(g, 'u', 0), '[0]');
   assert.equal(quarkIn(g, 'd', 0), '[0]', 'красный уже есть');
   assert.ok(g.ev(`G.stage.p.some(o => !o.dead && o.sp === 'd' && !o.anti && Math.hypot(o.x - P.x, o.y - P.y) > G.stage.hr() * 1.2)`), 'отскочил, а не пропал');
-  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'красный уже есть')`));
+  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'красный уже есть: второй повтор разобьёт тройку')`), 'первый повтор — предупреждение');
   assert.equal(quarkIn(g, 'u', 1), '[0,1]');
   const kn = g.ev('G.stage.kn');
   assert.equal(quarkIn(g, 'u', 2), '[]', 'R·G·B ушли белой тройкой');
@@ -251,6 +251,29 @@ test('«Белое»: время вышло — итог, рекорд white, э
 
 // ---------- эпохи 2–3: «Хиггс» (урок 244) и «Каскад» (урок 99) ----------
 // эпоха ep, все шаги до финала сделаны
+test('«Белое»: второй повтор в одной тройке — кварки из ячеек разлетаются и летят по кадру; после тройки счёт повторов с нуля (автор 07.12, урок 287)', () => {
+  const g = toWhite(); startWhite(g); g.ev('G.stage.wh.cd = 1e9');
+  assert.equal(quarkIn(g, 'u', 0), '[0]'); assert.equal(quarkIn(g, 'u', 1), '[0,1]');
+  assert.equal(quarkIn(g, 'd', 0), '[0,1]', 'первый повтор — отскок, тройка цела');
+  assert.equal(g.ev('G.stage.wh.rep'), 1);
+  const n0 = g.ev('G.stage.p.filter(o => o.whQ && !o.dead).length');
+  assert.equal(quarkIn(g, 'u', 1), '[]', 'второй повтор — ячейки пусты');
+  assert.equal(g.ev('G.stage.wh.burst'), 1); assert.equal(g.ev('G.stage.wh.rep'), 0); assert.equal(g.ev('G.stage.wh.n'), 0);
+  const fl = JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => o.whQ && !o.dead && o.v === WH_BURST).map(o => ({ col: o.col, d: Math.hypot(o.x - P.x, o.y - P.y) })))`));
+  assert.deepEqual(fl.map(o => o.col).sort(), [0, 1], 'красный и зелёный снова летят');
+  assert.ok(fl.every(o => o.d > g.ev('G.stage.hr()')), 'вылетели из круга');
+  assert.ok(g.ev('G.stage.p.filter(o => o.whQ && !o.dead).length') >= n0 + 1);
+  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'второй повтор: тройка разлетелась')`));
+  // повтор в прошлой тройке не тянется в следующую
+  g.ev('G.stage.t += 2'); assert.equal(quarkIn(g, 'u', 0), '[0]'); assert.equal(quarkIn(g, 'd', 0), '[0]'); assert.equal(g.ev('G.stage.wh.rep'), 1);
+  g.ev('G.stage.t += 2'); quarkIn(g, 'u', 1); quarkIn(g, 'u', 2); assert.equal(g.ev('G.stage.wh.n'), 1); assert.equal(g.ev('G.stage.wh.rep'), 0, 'тройка сложилась — повторы с нуля');
+  // тот же отскочивший кварк снова у круга — не второй повтор
+  g.ev('G.stage.t += 2'); quarkIn(g, 'u', 0);
+  g.ev(`(() => { const S = G.stage, o = S.mk('d', false, P.x, P.y, 0, .5); o.col = 0; o.born = 1; S.whCatch(o); S.whCatch(o); })()`);
+  assert.equal(g.ev('G.stage.wh.rep'), 1); assert.equal(g.ev('G.stage.wh.q.length'), 1);
+  assert.match(g.ev('CHAPTERS[6.5].line'), /дважды заденешь такой повтор, кварки из ячеек разлетятся/);
+});
+
 const toEp = ep => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
@@ -288,6 +311,28 @@ test('«Хиггс»: шаг после Z; поле — кругами: в кр�
   assert.equal(g.ev('G.stage.hg.st'), 1);
   assert.equal(cur(g), 'Хиггс');
   assert.match(hud(g), /^0 с · поле \d+ % · бозонов 0$/, 'часы с нуля (урок 248)');
+});
+
+test('«Хиггс»: на вызове света в HGX_PH раз меньше числом, глюонов столько же; после вызова свет прежний (автор 07.12, урок 287)', () => {
+  const g = toEp(1); g.ev('G.stage.rs.g = 1; G.stage.unlockGluons()'); // в игре к «Хиггсу» глюоны давно во Вселенной
+  const cnt = () => JSON.parse(g.ev(`(() => { const c = { ph: 0, g: 0 }; for (const o of G.stage.p) if (!o.dead && !(o.fade >= 0) && o.sp in c) c[o.sp]++; return JSON.stringify(c); })()`));
+  const avg = () => { let ph = 0, gl = 0; for (let i = 0; i < 30; i++) { g.step(60); const c = cnt(); ph += c.ph; gl += c.g; } return { ph: ph / 30, g: gl / 30 }; };
+  g.step(60 * 20); const a = avg();
+  startFin(g, 7.5); assert.equal(g.ev('G.stage.hg.st'), 1);
+  assert.ok(Math.abs(g.ev('G.stage.phSh()') * g.ev('HGX_PH') - 5 / 6) < 1e-9);
+  g.ev('G.stage.hg.v = 0'); g.step(60 * 20); const b = avg();
+  assert.ok(b.ph < a.ph / 2.2, `света было ${a.ph.toFixed(1)}, на вызове ${b.ph.toFixed(1)}`);
+  assert.ok(b.ph >= 3, `немного света на ⚡ есть: ${b.ph.toFixed(1)}`);
+  assert.ok(b.g > a.g * .7, `глюонов было ${a.g.toFixed(1)}, на вызове ${b.g.toFixed(1)}`);
+  g.ev('G.stage.endHg()'); assert.equal(g.ev('G.stage.phOver()'), -Infinity, 'после вызова свет не режется');
+});
+
+test('«Хиггс» без закона глюонов: весь запас квантов — свет, на вызове его тоже в HGX_PH раз меньше (урок 287)', () => {
+  const g = toEp(1); assert.equal(g.ev('G.stage.gOn'), false);
+  const ph = () => g.ev(`G.stage.p.filter(o => !o.dead && !(o.fade >= 0) && o.sp === 'ph').length`);
+  g.step(60 * 20); const a = ph();
+  startFin(g, 7.5); g.ev('G.stage.hg.v = 0'); g.step(60 * 30); const b = ph();
+  assert.ok(b < a / 2.2 && b >= 3, `света было ${a}, на вызове ${b}`);
 });
 
 test('«Хиггс»: вне поля поле детектора не берёт и говорит почему; бозон рукой там, где поля нет, — новый круг; в поле — не нужен', () => {

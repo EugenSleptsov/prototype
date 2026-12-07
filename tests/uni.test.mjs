@@ -32,7 +32,7 @@ test('законы Вселенной: лавка говорит, сколько
   assert.match(sh, /<s class="pm">\+\d+ ✦\/мин<\/s>/, 'метка в углу кнопки (урок 161)');
   assert.doesNotMatch(sh, /понемногу/, 'фразы о доходе нет');
   const e = buy(g, 'e'), q1 = buy(g, 'q1');
-  assert.equal(e, 50); assert.equal(q1, 60, 'кварки — один закон на поколение: «Кварки I» вместо u и d; цена не выросла от покупки «Лептонов I»');
+  assert.equal(e, g.ev('LAW_COST.e')); assert.equal(q1, g.ev('LAW_COST.q1'), 'кварки — один закон на поколение: «Кварки I» вместо u и d; цена не выросла от покупки «Лептонов I»');
   assert.equal(buy(g, 'coll'), null, '«Столкновения» в лавке не продаются: пришли с первым законом вещества');
   g.ev("Codex.see('c'); Codex.run.add('c'); G.stage.handSp?.add('c')");
   assert.ok(g.ev(`G.stage.resList().find(r => r.k === 'q2').cost[0]`) > q1, '«Кварки II» дороже «Кварков I»');

@@ -118,6 +118,7 @@ test('показ, а не текст: раскачка — «зажми → от
 test('показ, а не текст: снимка ещё не было — значок клика; жест не вышел — «зажми → отпусти»', () => {
   const g = lit(); g.ev(spy);
   g.ev(`G.stage.learn.snap = false; G.stage.en = E_CAP; G.stage.full = true; for (const c of G.stage.madeCls()) G.stage.measure(c); G.stage.learn.buy = true`);
+  g.ev(clear); // два кванта у круга — это уже подсказка удара (зерно: какие кванты рядом, урок 287)
   assert.equal(shown(g), 'click');
   g.ev(`G.stage.learn.snap = true; G.stage.learn.smash = false; G.stage.missT = G.stage.t`);
   assert.equal(shown(g), 'holdrel');

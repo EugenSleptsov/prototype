@@ -116,11 +116,11 @@ test('лавка: закон поколения — только когда ег
 });
 
 // Просьбы 28.11: полоса сообщения — 6,5 с; цель — строкой у детектора; квантов на треть меньше
-test('полоса сообщения держится 6,5 с; строка цели у детектора рисуется; квантов меньше (N_QUANTA 15)', () => {
+test('полоса сообщения держится 6,5 с; строка цели у детектора рисуется; квантов меньше (N_QUANTA 7,5: «слишком пестро», урок 287)', () => {
   const g = lit();
   g.ev(`msg('проверка')`);
   assert.equal(g.ev('msgT'), 6.5);
-  assert.equal(g.ev('N_QUANTA'), 15);
+  assert.equal(g.ev('N_QUANTA'), 7.5);
   const said = g.ev(`(() => { const S = G.stage, L = []; const f = label; globalThis.label = (t, ...r) => { L.push(t); return f(t, ...r); };
     Spot.clear(); Cine.clear(); S.focus = null; S.drawGoal(200, 200, 40); globalThis.label = f; return L; })()`);
   const cur = g.ev('G.stage.steps().find(s => !s.d).t');

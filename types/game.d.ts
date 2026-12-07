@@ -152,6 +152,7 @@ interface Q {
   /** рождён твоим ударом: только такие бьют барьер (урок 194) */ own?: boolean;
   /** в стае зоопарка (tickZoo): движет стая, calm поставила она */ zoo?: boolean;
   /** кварк «Белого»: бросила Вселенная */ whQ?: boolean;
+  /** «Белое»: когда этот кварк последний раз отскочил повтором (один повтор на кварк за секунду) */ whNo?: number;
   /** вне круга поля Хиггса: без массы, летит со скоростью света (calm поставило поле, урок 244) */ fzF?: boolean;
   /** «Каскад»: звено цепочки, рождённой финалом (осколки медленнее) */ csL?: boolean;
   /** след, в котором родился (звено цепочки распадов) */ trk?: Track;
@@ -302,7 +303,7 @@ interface ParticlesState {
   /** обучение эпохи 1: свет вспышки (сколько, когда кончился), пойманный после закона и у источника, соединение открыто, вспышки трат ⚡ */
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
   /** финал главы 1 «Ливень» (ExamRun: s — счёт с комбо, c — цепочка, at — F.t последнего пойманного; Exam.hit/mul): st 0 ждёт, 1 идёт, 2 сделан */ fc: ExamRun & { st: number }; /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
-  /** финал главы 3 «Белое»: ячейки цвета q, белых троек n */ wh: { st: number, t: number, n: number, q: { fl: string, col: number }[], idle: number, cd?: number, no?: number, fx?: { t: number, q: { fl: string, col: number }[], b: boolean } };
+  /** финал главы 3 «Белое»: ячейки цвета q, белых троек n */ wh: { st: number, t: number, n: number, q: { fl: string, col: number }[], idle: number, cd?: number, no?: number, rep?: number, burst?: number, fx?: { t: number, q: { fl: string, col: number }[], b: boolean } };
   /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number }[] };
   /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
   /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean };

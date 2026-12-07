@@ -351,9 +351,13 @@ const Shop = {
     if (this.of !== G.stage) { this.at = {}; this.of = G.stage; }
     if (el.style.display === 'none') return; // лавка спрятана целиком (финал, пустота) — её кнопки не забыты
     const bs = /** @type {HTMLElement[]} */ ([...el.querySelectorAll('button')]), on = new Set();
+    // покупку, которую велит текущий шаг, — сразу, без LATE: глава и надпись «купи закон» не ждут кнопку (автор 07.12: «глава про закон
+    // появляется раньше чем закон можно купить. то есть 3 секунды ничего нельзя сделать», урок 287)
+    const S = /** @type {any} */ (G.stage), now = S && S.shopNow ? S.shopNow() : null;
     let shown = 0;
     for (const b of bs) {
       const k = b.dataset.k || ''; on.add(k); this.mark(k);
+      if (now && k === now && G.T - this.at[k] < this.LATE) this.at[k] = G.T - this.LATE;
       const age = G.T - this.at[k] - this.LATE, d = age < 0 ? 'none' : '', a = age >= 0 && age < this.FADE ? `shopIn ${this.FADE}s ease-out ${(-age).toFixed(2)}s both` : '';
       if (b.style.display !== d) b.style.display = d;
       if (!a) { if (b.style.animation) b.style.animation = ''; } else if (!b.style.animation) b.style.animation = a; // лавка перерисовалась — проступание продолжается с того же места
@@ -1058,6 +1062,15 @@ function wrapText(t, px, weight, maxW) {
   if (line) out.push(line);
   return out;
 }
+// перенос поровну: столько же строк, что и у wrapText, но самая узкая ширина — последнее слово не висит один (автор 07.12 о
+// «Исследовать максимальный / удар»: «тут конец вываливается будто», урок 287)
+/** @param {string} t @param {number} px @param {number} weight @param {number} maxW */
+function wrapBal(t, px, weight, maxW) {
+  const L = wrapText(t, px, weight, maxW); if (L.length < 2) return L;
+  let lo = maxW / L.length * .8, hi = maxW;
+  for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (wrapText(t, px, weight, m).length > L.length) lo = m; else hi = m; }
+  return wrapText(t, px, weight, hi);
+}
 // Испытания ★ — два случайных из набора эпохи, каждый забег разные.
 // ok() — выполнено; bad() — провалено; atEnd — засчитывается в конце, если не провалено.
 /** @template {object} T @param {T[]} pool @param {number} [n] @returns {(T & { st: number })[]} */
@@ -1233,7 +1246,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   // задание сделано, «Проверка» ещё не встала: карточка говорит это и молчит о проверке: её экран сам всё скажет (уроки 143, 161)
   const SX = /** @type {any} */ (G.stage), soon = !!(cur && cur.ch && SX.examCh && SX.examCh(cur.ch) && SX.chap < cur.ch);
   const fr = soon && !!cur.free; // уровень назвал свободную игру перед проверкой — её и показать (урок 193)
-  const title = wrapText(soon && !fr ? 'Задание выполнено' : cur ? symText(cur.t) : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
+  const title = wrapBal(soon && !fr ? 'Задание выполнено' : cur ? symText(cur.t) : after || 'Задание выполнено', 18, 800, iw); // шрифты крупнее (просьба 28.11: «шрифт везде маленький»)
   // строка «как» — пока этот шаг ни разу не сделан: потом игрок знает сам (подсказок — к нулю)
   const [t1, t2] = cur && cur.ht || [HELP_T1, HELP_T2]; // шаг под часами — свои пороги
   const stuck = soon ? 0 : taskStuck(tk, i, cur), open = stuck >= t1; // лестница «как»: стоит — раскрыть

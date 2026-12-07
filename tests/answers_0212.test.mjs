@@ -156,7 +156,8 @@ test('«Частицы»: изученные кварки и лептоны ко
     for (const k of ['q1','q2','e','mu']) S.rs[k] = 1; S.rs.coll = 1; for (const k of ['e','mu']) Codex.auto.add(k); S.qSync(); })()`);
   const n = sp => g.ev(`G.stage.p.filter(o => !o.dead && o.sp === '${sp}').length`);
   g.step(60 * 90);
-  for (const sp of ['u', 'd', 's', 'c', 'mu']) { assert.ok(n(sp) >= 8, `${sp}: накопилось ${n(sp)}`); assert.ok(n(sp) <= 16, `${sp}: не без меры ${n(sp)}`); }
-  assert.ok(n('e') >= 4, `электроны копятся, прежде чем гаснуть: ${n('e')}`);
+  const cap = g.ev('MAT_CAP'); // 6 (урок 287: частиц вдвое меньше)
+  for (const sp of ['u', 'd', 's', 'c', 'mu']) { assert.ok(n(sp) >= cap * 2 / 3, `${sp}: накопилось ${n(sp)}`); assert.ok(n(sp) <= cap * 4 / 3, `${sp}: не без меры ${n(sp)}`); }
+  assert.ok(n('e') >= 3, `электроны копятся, прежде чем гаснуть: ${n('e')}`);
 });
 

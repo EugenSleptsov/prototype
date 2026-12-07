@@ -29,12 +29,10 @@ const Codex = {
     const first = !this.known.has(k);
     if (first) { this.known.add(k); this.save(); }
     Sfx.play('fresh');
-    // открылось следующее поколение — сказать на той же карточке, кто теперь может родиться
-    const nx = Object.keys(GEN_PREV).filter(sp => GEN_PREV[sp].includes(k) && !this.run.has(sp) && genOpen(sp));
+    // строки «Открыто II поколение: теперь в столкновениях могут рождаться μ» нет (автор 07.12: «вот это можно убрать», урок 287):
+    // поколение открывается само, что родится — игрок видит в столкновениях
     const then = G.stage && G.stage.seeNext ? G.stage.seeNext(k) : ''; // уровень подсказывает, что дальше
-    // не встречал ни разу — не называть: что родится, игрок узнаёт сам (автор 05.12, урок 242)
-    const nxT = nx.every(sp => this.known.has(sp)) ? `теперь в столкновениях могут рождаться ${nx.map(sp => SM[sp].sym).join(' и ')}.` : 'попробуй удары посильнее, и в них родятся новые частицы.';
-    showCard(k, first, nx.length ? `Открыто ${GEN_N[SM[nx[0]].gen]} поколение: ${nxT}` : then || '', rx);
+    showCard(k, first, then || '', rx);
 
     return first ? 'new' : 'run';
   },
