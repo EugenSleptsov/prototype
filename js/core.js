@@ -536,7 +536,7 @@ const Spot = {
   // (29.11, живая проверка: текст стоп-кадра уходил под «Законы Вселенной» и не читался)
   /** @param {boolean} on */
   dim(on) {
-    document.body.classList.toggle('spotting', on);
+    document.body.classList.toggle('spotting', on); document.body.classList.toggle('spotlock', on); // spotlock — кнопки не жмутся (урок 273)
     for (const el of document.querySelectorAll('.spot-tgt')) el.classList.remove('spot-tgt');
     const sel = on && this.o && this.o.sel; if (sel) for (const q of sel.split(',')) { const el = document.querySelector(q.trim()); if (el) el.classList.add('spot-tgt'); }
   },

@@ -133,7 +133,10 @@ function drawCont() {
 
 // ---------- Законы Вселенной: схема забега слева направо (меню → «Законы Вселенной») ----------
 const Laws = {
+  on: false, wasPaused: false,
+  // окно поверх всего: пока открыто, Вселенная стоит, Esc закрывает (REVIEW_NEON_9 в7, урок 273)
   open() {
+    if (!this.on) { this.on = true; this.wasPaused = G.paused; if (G.started) G.paused = true; mouse.down = false; mouse.clicked = false; }
     /** @type {Record<string, string>} */
     const ENT = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
     const esc = (/** @type {unknown} */ x) => String(x).replace(/[&<>"]/g, ch => ENT[ch]);
@@ -147,7 +150,10 @@ const Laws = {
     /** @type {HTMLElement} */ (document.getElementById('lawm')).style.display = 'block';
     Tel.ev('laws');
   },
-  close() { /** @type {HTMLElement} */ (document.getElementById('lawm')).style.display = 'none'; },
+  close() {
+    if (this.on) { this.on = false; if (G.started) G.paused = this.wasPaused; mouse.down = false; mouse.clicked = false; }
+    /** @type {HTMLElement} */ (document.getElementById('lawm')).style.display = 'none';
+  },
 };
 /** @type {HTMLElement} */ (document.getElementById('lawm')).onclick = e => { const t = /** @type {HTMLElement} */ (e.target); if (t.id === 'lawm' || t.closest('#lawx')) Laws.close(); };
 
@@ -290,7 +296,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 const stDrop = () => { const s = G.stage; return s.drop ? s.drop() : !!(s.sl && s.sl.drop && s.sl.drop()); };
 const stCanDrop = () => { const s = G.stage; return s.canDrop ? s.canDrop() : !!(s.sl && s.sl.canDrop && s.sl.canDrop()); };
 // правая кнопка — разжать взятое без удара (mousedown приходит и второй кнопкой при зажатой левой — pointerdown тогда нет)
-cv.addEventListener('mousedown', e => { if (e.button === 2 && G.started && !G.paused) stDrop(); });
+cv.addEventListener('mousedown', e => { if (e.button === 2 && G.started && !G.paused && !Spot.on && !Cine.stop && !Lore.run) stDrop(); }); // пауза держит и правую (урок 273)
 // Кнопка действия: тап — как клик, удержание — как зажатая кнопка мыши
 const actBtn = document.getElementById('act');
 actBtn.addEventListener('pointerdown', e => { e.preventDefault(); try { actBtn.setPointerCapture(e.pointerId); } catch (err) { /* без захвата */ } mouse.down = true; if (G.started) mouse.clicked = true; actBtn.classList.add('on'); });
@@ -365,6 +371,8 @@ addEventListener('keydown', e => {
   // кодекс: C — открыть / закрыть, Esc — закрыть; пока открыт, игра стоит и клавиши не доходят до этапа
   if (Codex.isOpen) { if (e.code === 'KeyC' || e.code === 'Escape') Codex.close(); return; }
   if (Ctl.on) { if (e.code === 'Escape' || e.code === 'KeyK') Ctl.close(); return; }
+  if (Laws.on) { if (e.code === 'Escape') Laws.close(); return; } // «Законы Вселенной» поверх меню: Esc закрывает их, а не открывает меню
+  if (recM.style.display === 'flex') { if (e.code === 'Escape') recM.style.display = 'none'; return; } // рекорды заставки — так же
   if (Menu.on) { if (e.code === 'Escape') Menu.close(); else if (e.code === 'KeyK') { Menu.close(); Ctl.open(); } else if (e.code === 'KeyH') { Menu.close(); helpAgain(); } else if (e.code === 'KeyC') { Menu.close(); Codex.open(); } return; }
   if (e.code === 'KeyC' && G.started && document.activeElement !== pname) { Codex.open(); return; }
   if (e.code === 'KeyK' && document.activeElement !== pname && !Cine.stop) { Ctl.open(); return; }
