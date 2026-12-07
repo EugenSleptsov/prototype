@@ -4,6 +4,10 @@ const HAD0 = /[?&]had=0(&|$)/.test(location.search || '');
 // уровень 6 — «Стол элементов» (s3_table.js, урок 235); ?mol=0 — прежние «Молекулы» с рогаткой
 const MOL0 = /[?&]mol=0(&|$)/.test(location.search || '');
 const STAGES = [Particles, HAD0 ? Quarks : Thread, Evo, Stars, Atoms, MOL0 ? Mols : Table, Orgs, Rna];
+// прежние уровни (?had=0, ?mol=0) — мимо таблиц: их очки не сравнимы с нынешними (REVIEW_NEON_9 в6, урок 272)
+if (HAD0) Quarks.legacy = true; if (MOL0) Mols.legacy = true;
+// чит «]» — только при разработке: localhost, файл или ?dev=1 (REVIEW_NEON_9 а1, урок 272)
+const DEV = /[?&]dev=1(&|$)/.test(location.search || '') || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname || '') || location.protocol === 'file:';
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
 const TRANS_DUR = 3, CTL_T = 15; // CTL_T — сколько секунд в первый визит видна строка управления
 // Управление — окном по кнопке (заставка: «Управление» сверху; игра: ☰ → «Управление», K), а не списком на заставке
@@ -101,19 +105,21 @@ const heirIn = h => !h ? null : h.key === 'nuclei' ? { ...h, Y: () => h.y } : h;
 
 // ---------- Сохранение: забег продолжается с начала уровня, на котором закрыл игру ----------
 // В начале каждого уровня (кроме первого) — уровень, очки, очки уровней, законы прошлых уровней, время забега.
-// Конец игры стирает сохранение. Продолженный забег честный: в общую таблицу идёт, если начат с «Частиц».
+// Конец игры стирает сохранение. Продолженный забег честный: в общую таблицу идёт, если начат с «Частиц» и без чита (ch).
+// Сохранение — у каждого имени своё (Who.key): другой игрок в том же браузере не продолжает чужой забег (REVIEW_NEON_9 а1, в8, урок 272).
 const SAVE_K = 'proto.save';
+const saveK = () => Who.key(SAVE_K);
 /** законы уровня i для схемы @param {number} i */
 const lawSnap = i => (STAGES[i].uni || []).map(r => ({ k: r.k, ic: r.ic, name: r.name, lv: r.lv, kn: Math.floor(r.kn) }));
 const Save = {
   put() {
     if (G.gest || G.ended || G.stageI < 1) return;
     const from = G.cont ? G.cont.from : G.fromI;
-    const sv = { v: 1, n: LB.name(), i: G.stageI, score: G.score, lv: G.lv, laws: G.laws || {}, secs: Math.floor((Date.now() - (G.runT0 || Date.now())) / 1000), from, d: Date.now(), heir: G.heir || null, carry: G.carry || 0, eRes: G.eRes || 0 };
-    try { localStorage.setItem(SAVE_K, JSON.stringify(sv)); } catch (e) { /* без хранилища */ }
+    const sv = { v: 1, n: LB.name(), i: G.stageI, score: G.score, lv: G.lv, laws: G.laws || {}, secs: Math.floor((Date.now() - (G.runT0 || Date.now())) / 1000), from, d: Date.now(), heir: G.heir || null, carry: G.carry || 0, eRes: G.eRes || 0, ch: !!G.cheat };
+    try { localStorage.setItem(saveK(), JSON.stringify(sv)); } catch (e) { /* без хранилища */ }
   },
-  get() { try { const s = JSON.parse(localStorage.getItem(SAVE_K) || 'null'); return s && s.v === 1 && s.i > 0 && s.i < STAGES.length ? s : null; } catch (e) { return null; } },
-  clear() { try { localStorage.removeItem(SAVE_K); } catch (e) { /* без хранилища */ } },
+  get() { try { const s = JSON.parse(localStorage.getItem(saveK()) || 'null'); return s && s.v === 1 && s.i > 0 && s.i < STAGES.length ? s : null; } catch (e) { return null; } },
+  clear() { try { localStorage.removeItem(saveK()); } catch (e) { /* без хранилища */ } },
 };
 function drawCont() {
   const sv = Save.get(), b = /** @type {HTMLElement} */ (document.getElementById('cont'));
@@ -172,7 +178,7 @@ function endGame(text) {
   document.getElementById('endrun').innerHTML = runPortrait();
   // счёт забега: в таблицу браузера и (если включена) в общую
   Save.clear();
-  const cheated = (G.cont ? G.cont.from > 0 : G.fromI > 0) || STAGES.some(s => s.cheated), secs = (Date.now() - (G.runT0 || Date.now())) / 1000, el = document.getElementById('endlb');
+  const cheated = (G.cont ? G.cont.from > 0 : G.fromI > 0) || !!G.cheat || STAGES.some(s => s.cheated || s.legacy), secs = (Date.now() - (G.runT0 || Date.now())) / 1000, el = document.getElementById('endlb');
   // матрица рекордов: строка — забег, столбцы — уровни и Σ (в браузере; общая — если включена)
   const run = { n: LB.name(), lv: STAGES.map((_, i) => G.lv[i] ?? null), s: Math.round(G.score), t: Math.floor(secs), d: Date.now() };
   if (!cheated) Runs.add(run);
@@ -189,7 +195,7 @@ function runPortrait() {
     if (G.lv[i] == null) return '';
     const m = S.paidRun === G.run && S.mile || { st: 0, star: 0 };
     let hand = null; try { const a = S.tally && S.tally().auto; if (a && a[1] > 0) hand = Math.round(100 * (1 - a[0] / a[1])); } catch (e) { /* без итогов */ }
-    return `<div><b>${S.name}</b><span>${fmtScore(G.lv[i])}</span><i>${m.star ? '★'.repeat(Math.min(m.star, 4)) : '·'}${hand != null ? ` · руками ${hand} %` : ''}</i></div>`;
+    return `<div><b>${S.name}</b><span>${fmtScore(G.lv[i])}</span><i>${m.star ? '★'.repeat(m.star) : '·'}${hand != null ? ` · руками ${hand} %` : ''}</i></div>`;
   }).join('');
   return cells ? `<div class="runp">${cells}</div>` : '';
 }
@@ -373,7 +379,7 @@ addEventListener('keydown', e => {
   if (/^Digit[1-9]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (G.paused) G.stage.pick && G.stage.pick(i); else if (G.stage.buy && !Shop.hid(i)) G.stage.buy(i); }
   if (G.paused && (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); G.stage.closeCard && G.stage.closeCard(); return; }
   if (G.paused) return;
-  if (e.code === 'BracketRight') G.stage.cheat && G.stage.cheat();
+  if (e.code === 'BracketRight' && DEV && G.stage.cheat) { G.stage.cheat(); G.cheat = true; } // забег с читом — мимо таблиц и после «Продолжить»
   if (e.code === 'KeyR' && G.ended) location.reload();
 });
 // «?» (H): подсказки текущего уровня — снова: жесты-подсказки, строка «как» у шага задания, строка управления
@@ -448,7 +454,7 @@ function nameDone() {
   const fresh = Who.use(v); if (v !== savedName) Tel.ev('name', { fresh }); // новое имя — новичок: обучение, кодекс и подсказки с чистого листа; старое — его память (урок 66)
   document.getElementById('whon').textContent = v;
   if (!savedName) { LB.rename('Игрок', v); Online.flush(); } // впервые: свои строки в таблице браузера — под именем
-  savedName = v; preGest(); introSt('ready');
+  savedName = v; preGest(); drawCont(); introSt('ready'); // у нового имени своё сохранение
   return true;
 }
 document.getElementById('nameform').onsubmit = e => { e.preventDefault(); nameDone(); };
@@ -458,7 +464,7 @@ preGest();
 if (savedName) { intro.classList.add('quick'); introSt('ready'); } else introSt('name'); // вернулся — всё уже на местах, без полёта
 function startRun() {
   const v = pname.value.trim(); if (v && v !== savedName) nameDone(); // вписал и не нажал «Дальше» — тоже имя
-  document.getElementById('intro').style.display = 'none'; G.started = true; Known.newRun(); Tips.newRun(); G.runT0 = Date.now(); G.run = (G.run || 0) + 1; G.lv = []; G.laws = {};
+  document.getElementById('intro').style.display = 'none'; G.started = true; Known.newRun(); Tips.newRun(); G.runT0 = Date.now(); G.run = (G.run || 0) + 1; G.lv = []; G.laws = {}; G.cheat = !!(G.cont && G.cont.ch); // чит забега переживает «Продолжить»
   const sv = G.cont; // продолжить: очки, очки уровней, законы и время забега — как на начале уровня
   G.eRes = 0;
   if (sv) { G.score = sv.score || 0; G.lv = sv.lv || []; G.laws = sv.laws || {}; G.runT0 = Date.now() - (sv.secs || 0) * 1000; G.eRes = sv.eRes || 0; } // наследство уровня — в jumpTo

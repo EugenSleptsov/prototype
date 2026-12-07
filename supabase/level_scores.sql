@@ -8,8 +8,8 @@ create table if not exists public.level_scores (
   lvl        text        not null check (lvl in ('particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules', 'organics', 'rna')),
   name       text        not null check (char_length(name) between 1 and 24 and name !~ '[<>]'),
   score      integer     not null check (score between 0 and 200000), -- очки уровня (шаги, ★, бонус за уровень)
-  secs       integer     check (secs between 0 and 7200),              -- часы уровня, с
-  stars      smallint    check (stars between 0 and 6),                -- взятые испытания ★
+  secs       integer     check (secs between 0 and 36000),             -- часы уровня, с (на ускорении «Частиц» быстрее стены)
+  stars      smallint    check (stars between 0 and 8),                -- взятые испытания ★ (в «Частицах» до 8: 4 эпохи по 2)
   v          integer     not null default 1,                           -- версия правил игры (ONLINE.v в js/online.js)
   created_at timestamptz not null default now()
 );

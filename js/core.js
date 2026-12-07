@@ -13,7 +13,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   /** вся панель задания на экране [x, y, w, h], когда рисовалась (performance.now) и что в ней: курсор над ней карту не ведёт, клик — taskCard */
   taskRect: /** @type {[number, number, number, number] | null} */ (null), taskRectAt: 0, taskCur: /** @type {{ kicker: string, steps: Step[], stars: Star[], i: number, after?: string } | null} */ (null),
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
-  zoom: 1, runT0: 0, run: 0, ctlT: 0, /** «Жесты» на пути уровней: в этом забеге — школа жестов, хоть и пройдена */ gest: false,
+  zoom: 1, runT0: 0, run: 0, ctlT: 0, /** в забеге был чит «]» (и до «Продолжить»): мимо таблиц */ cheat: false, /** «Жесты» на пути уровней: в этом забеге — школа жестов, хоть и пройдена */ gest: false,
   /** очки каждого уровня этого забега (индекс — уровень; матрица рекордов в конце) */ lv: /** @type {(number | null)[]} */ ([]),
   ladP: /** @type {number | null} */ (null), ladT: /** @type {number | undefined} */ (undefined), /** конец перехода: путь всей игры висит ещё LAD_HOLD с (урок 189) */ ladEnd: /** @type {number | undefined} */ (undefined),
   /** единицы уходящего этапа: x_prev = x·s + ox (на переходе со сменой масштаба, см. rescale) */
@@ -1247,7 +1247,8 @@ const Tally = {
     /** @type {number | null} */
     let place = null;
     const secs = Math.floor(st.clock ?? st.t ?? 0), m = st.paidRun === G.run && st.mile || { st: 0, star: 0 };
-    if (!st.cheated) place = LB.add('run.' + st.key, { n: LB.name(), s: lvl, t: secs, d: Date.now() }).place;
+    const off = !!st.cheated || !!st.legacy; // чит уровня или прежний уровень (?had=0, ?mol=0) — мимо таблиц
+    if (!off) place = LB.add('run.' + st.key, { n: LB.name(), s: lvl, t: secs, d: Date.now() }).place;
     const uk = Math.floor(Uni.total(st));
     /** @type {TallyData['rows']} */
     const rows = [...d.rows];
@@ -1260,7 +1261,7 @@ const Tally = {
     if (m.star) rows.push([`испытания ★ × ${m.star}`, '+' + m.star * STAR_PTS, 'tb']);
     rows.push(['очки за уровень', fmtScore(lvl), 'tl'], ['всего', fmtScore(G.score), 'tt']);
     this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ЦЕЛЬ НЕ ВЗЯТА' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, d.foot || '', auto, d.svg, d.rec);
-    if (!st.cheated) this.world(st.key, lvl, secs, m.star);
+    if (!off) this.world(st.key, lvl, secs, m.star);
     let sd = null; try { const l = st.steps ? st.steps() : []; sd = [l.filter(s => s.d).length, l.length]; } catch (e) { /* шагов нет */ }
     Tel.ev('level_end', { won, why: fw || null, secs, score: lvl, stars: m.star, st: (d.stars || []).map(s => [s.t, s.st]), steps: sd,
       throws: Tel.c.throw || 0, cancels: Tel.c.cancel || 0, ...Tel.fps(), zoom: telR(G.zoom || 1, 2), auto: auto == null ? null : telR(auto, 2), cheated: !!st.cheated });
@@ -1467,7 +1468,7 @@ const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 // Игрок — по имени (просьба игрока 29.11, урок 66): память обучения, кодекс и подсказки свои у каждого имени в этом
 // браузере. Новое имя (не из списка proto.names) — новичок с чистой памятью; вернулся к старому — его память. Без имени —
 // прежние ключи без суффикса; первый, кто назвался, забирает их себе (память прежних версий не теряется).
-const WHO_KEYS = ['proto.known', 'proto.tipd', 'proto.tipw', 'protoCodex', 'proto.tut'];
+const WHO_KEYS = ['proto.known', 'proto.tipd', 'proto.tipw', 'protoCodex', 'proto.tut', 'proto.save'];
 const Who = {
   n: '', // ключ игрока: имя строчными; '' — без имени
   /** @type {string[]} */ names: [],

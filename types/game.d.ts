@@ -67,6 +67,8 @@ interface Stage {
   seeNext?(k: string): string;
   uniPop?(k: string): boolean;
   cheated?: boolean;
+  /** прежний уровень (?had=0, ?mol=0): очки мимо таблиц */
+  legacy?: boolean;
   /** копилка уровня: ✦ на руках; потрачено (в минус — принесено с прошлого уровня, carryIn — ещё не показано) */
   bal?(): number; spent?: number; carryIn?: number;
   /** уровень кончился по времени (или тупику), а цель не выполнена — без бонуса уровня */
