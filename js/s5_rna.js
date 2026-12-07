@@ -443,7 +443,7 @@ const Rna = {
   // начало тепла: недостроенная копия рассыпается (кроме цепких), её буквы снова свободны
   melt() {
     // свободный кривой нуклеотид распадается обратно: основание и остов
-    for (const o of this.n) if (!o.dead && !o.held && o.k === 'nt' && o.cr) { o.dead = true; this.addPart('b', o.l, o.x - .6, o.y).age = 1; this.addPart('s', '', o.x + .6, o.y).age = 1; }
+    for (const o of this.n) if (!o.dead && !o.held && o.k === 'nt' && o.cr) { o.dead = true; o.fly = null; this.addPart('b', o.l, o.x - .6, o.y).age = 1; this.addPart('s', '', o.x + .6, o.y).age = 1; }
     for (const c of this.ch) if (!c.dead && !c.pz && c.cp && c.cp.length < c.s.length && !c.pr.fx.grip) this.dropCopy(c);
   },
   // двойная нить набрала тепла (плавление) — расходится: копия становится цепочкой (её буквы — пары матрицы), обе — матрицы
@@ -735,7 +735,7 @@ const Rna = {
     let n = L.length;
     for (const c of L) {
       if (c.cp && c.cp.length === c.s.length) { if (n < RX_PZ_MAX[i]) { this.pzSplit(c); n++; } continue; } // мест нет — держит копию
-      if (c.in && c.in.fly) continue;
+      if (c.in && !c.in.dead && c.in.fly) continue; // буква ещё летит; растаяла по дороге — паразит берёт следующую (REVIEW_NEON_9 б6, урок 275)
       if ((c.lawT += dt) < RX_PZ_EAT[i]) continue;
       c.lawT = 0;
       const j = c.cp ? c.cp.length : 0, need = PAIR[c.s[j]], [sx, sy] = this.slot(c, j);

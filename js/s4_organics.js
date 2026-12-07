@@ -398,6 +398,7 @@ const Orgs = {
     if (this.doneAt !== null) { // застыл: ничего не движется, итог на экране; клик — дальше
       this.iceT += dt;
       if (live && this.endCd > 0 && this.iceT > 1.5 && mouse.clicked) { mouse.clicked = false; this.endCd = .01; }
+      else if (this.iceT <= 1.5) mouse.clicked = false; // клик до 1,5 с (и бросок перед застыванием) не ждёт и сам итог не закрывает (REVIEW_NEON_9 б7, урок 275)
       if (this.endCd > 0 && (this.endCd -= dt) <= 0) this.endNow();
       return;
     }

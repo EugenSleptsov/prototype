@@ -501,7 +501,8 @@ h)` — угол от остова к букве против `a + w·tt`, до�
 **Время и итог.** `update`: часы только при `G.started` и без перехода (`!G.prev`); движение — дрожание и затухание, вмёрзшее стоит;
 приток; `tickChapter`/`tickExam`; `tickStars(false)`; `rest() = life − clock`; `≤ 0` → `freeze()`: рука и полёты сброшены, идущая
 проверка снята, `frozen = count()`, `failed`/`failWhy`, `rec = Exam.record('o.dry', done)`, `tickStars(true)`, `endCd = S_FREEZE`.
-После застывания `update` двигает только `iceT`/`endCd`; клик после 1,5 с → `endNow()` → `advance()`. `count()` → `{ nt, cr, b, s,
+После застывания `update` двигает только `iceT`/`endCd`; клик после 1,5 с → `endNow()` → `advance()`; нажатие раньше
+сбрасывается и не ждёт (урок 275: иначе бросок перед застыванием сам закрывал итог). `count()` → `{ nt, cr, b, s,
 done, crn, left, rest, lost, lostNt }`. `drawFrozen` — карточка (на узком экране `W < 600` сверху). `tally()` — строки итога уровня
 (и «во льду у берега», «вызовы: ровно · пары»), `auto` — доля Вселенной.
 

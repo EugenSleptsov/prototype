@@ -421,6 +421,8 @@ const Shop3 = {
     el.style.display = 'flex';
     // выбор главы проступает через UP_IN с, а не через Shop.LATE: стоп-кадр с calm успевает в спокойное окно после ленты главы
     for (const r of items) if (r.up && (Shop.of !== G.stage || !(r.k in Shop.at))) { Shop.mark(r.k); Shop.at[r.k] -= Shop.LATE - this.UP_IN; }
+    // now — кнопка без задержки лавки: «Взорвать звезду» стоит очков каждую секунду (REVIEW_NEON_9 б4, урок 275)
+    for (const r of items) if (r.now && (Shop.of !== G.stage || !(r.k in Shop.at))) { Shop.mark(r.k); Shop.at[r.k] -= Shop.LATE; }
     if (items.some((/** @type {any} */ r) => r.up && r.k in Shop.at && !Shop.late(r.k)) && !S.exRun && !Exam.counting(S))
       Spot.show({ x: 0, y: 0, sel: '#shop button[data-up="1"]', calm: true }, 'Магазин', sp.sub || `за ✦ можно взять улучшение: одно из трёх${Object.keys(sp.ch).length > 1 ? ', раз в главу' : ''}. Остальные два уйдут. Выбирай под свою игру`, 0, () => !!this.ch(S, sp));
   },

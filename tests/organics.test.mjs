@@ -191,7 +191,8 @@ test('«Органика»: застывший бульон — сырьё «М�
   // клик до 1,5 с не уводит (не проскочить итог случайно), после — дальше
   g.ev('mouse.clicked = true'); g.step(1);
   assert.equal(g.ev('G.stage.key'), 'organics');
-  g.step(100); g.ev('mouse.clicked = true'); g.step(2);
+  g.step(100); assert.equal(g.ev('G.stage.key'), 'organics', 'ранний клик не копится и итог сам не закрывает (урок 275)');
+  g.ev('mouse.clicked = true'); g.step(2);
   assert.equal(g.ev('G.stage.key'), 'rna');
   g.ev('G.trans = 99');
   const nt = l => cnt(g, `o.k === 'nt' && o.l === '${l}' && !o.cr`);

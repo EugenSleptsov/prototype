@@ -911,7 +911,7 @@ const Stars = {
     if (this.phase !== 'core' || this.doneAt !== null) return [];
     const L = [];
     if (this.seen.has('6,6') && !this.rs.syn) L.push({ k: 'syn', ic: '✺', name: 'Звёздный синтез', about: 'звезда куёт углерод', c: ST_COST, pm: UNI_LVL });
-    if (this.exRun && this.exRun.k === 'nova' && this.ready()) L.push({ k: 'boom', ic: '✸', name: 'Взорвать звезду', about: 'сверхновая сейчас', c: 0 });
+    if (this.exRun && this.exRun.k === 'nova' && this.ready()) L.push({ k: 'boom', ic: '✸', name: 'Взорвать звезду', about: 'сверхновая сейчас', c: 0, now: true }); // сразу: каждая секунда — очки (урок 275)
     return L.concat(Shop3.items(this, ST_SH3)); // и «одно из трёх» в главах 2 и 3 (З5)
   },
   keyOf() { return this.shopItems().length ? 1 : null; },
