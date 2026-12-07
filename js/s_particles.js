@@ -265,7 +265,7 @@ const CASC = {
 // снять в «Распаде»: три вида частиц и след распада — вершину (урок 187); вершина горит SCH_VT с
 const CASC_GOT = ['heavy', 'mid', 'light', 'vtx'], CASC_N = CASC_GOT.length, SCH_VT = 3, SQ_C = [255, 196, 110];
 // что не снято, словами: стоп-кадр «Весь путь заново» (урок 191)
-const CASC_MISS = /** @type {Record<string, string>} */ ({ heavy: 'тяжёлый сгусток в полёте', mid: 'два из его распада', light: 'их осколки', vtx: 'золотой след распада' });
+const CASC_MISS = /** @type {Record<string, string>} */ ({ heavy: 'тяжёлый сгусток', mid: 'два его осколка', light: 'осколки осколков', vtx: 'золотой след' });
 // Исход удара в школе (автор 04.12, урок 188: «удары обычно дают что-то», «круги это фотоны и как раз создаются электроны,
 // мюоны, тау, и глюон со струями»): сгустки «Удара» и «Разжать» — фотоны, их удар — строка phph матрицы игры (MATRIX):
 // 1 ⚡ e⁻e⁺, 2 ⚡ μ⁻μ⁺, 3 ⚡ τ⁻τ⁺, 4 ⚡ три струи u ū и глюон (квадрат — метка незнакомой частицы, не её форма, урок 216). Квадрат с фотоном — строка gph: u, c, t, t и глюон.
@@ -1265,7 +1265,8 @@ const Particles = {
       const miss = CASC_GOT.filter(g => !S.got.includes(g)).map(g => CASC_MISS[g]), part = S.got.length > 0;
       S.got = []; this.schCasc();
       const b = S.fl[S.fl.length - 1];
-      if (part) this.caption(atP(), `не снято: ${miss.join(', ')}.\nВот новый тяжёлый. Сними весь путь по порядку`, CAP_BAD); // надпись (урок 227)
+      if (part) this.capts = this.capts.filter(q => !q.txt.startsWith('Не снято:')); // прежний каскад — та же надпись, не вторая
+      if (part) this.caption(atP(), `Не снято: ${miss.join(', ')}.\nЛетит новый тяжёлый.\nСними весь путь по порядку.`, CAP_BAD); // надпись (урок 227; кадрами, урок 278)
       else this.float(P.x, P.y - R * 2.2, 'ещё один летит: лови', CASC.heavy.c, 14);
     }
     if (!S.press || mouse.down) return;
