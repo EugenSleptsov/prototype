@@ -217,3 +217,17 @@ test('«Мир РНК»: закон не строит мир сам — копи
   g.ev('G.stage.splitOne(__m)');
   assert.equal(g.ev('G.stage.kin()'), 2);
 });
+
+test('«Мир РНК»: цепочка растёт с обоих концов — кольцо перед первой буквой (урок 290: «матрицу с двух сторон наращивать»)', () => {
+  const g = toRna();
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.ch = []; const c = S.newChain(['G', 'A'], 0, 0, 0, true, 0), b = { k: 'nt', l: 'C' };
+    const p = [S.pos(c, 0), S.pos(c, 1)], hs = S.touch(b, ...S.pos(c, -1)), he = S.touch(b, ...S.pos(c, 2)), v = S.verdict(b, hs, 30)[0];
+    const o = S.addNt('C', 0, 0); o.vx = 30; S.hit(o, hs, 'hand');
+    const still = [S.pos(c, 1), S.pos(c, 2)].every((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1]) < 1e-9);
+    for (const l of ['U', 'A']) { const x = S.addNt(l, 0, 0); x.vx = 30; S.hit(x, S.touch(x, ...S.pos(c, -1)), 'hand'); }
+    return JSON.stringify({ hs: hs.t, he: he.t, v, still, s: c.s.join(''), kr: c.kr.length, long: S.st.long, tpl: S.isTpl(c) }); })()`));
+  assert.equal(r.hs, 'start'); assert.equal(r.he, 'end');
+  assert.match(r.v, /^в начало цепочки · C–G/, 'подпись до броска называет звено с первой буквой');
+  assert.ok(r.still, 'стоящие буквы на местах, середина сдвинулась к новой');
+  assert.equal(r.s, 'AUCGA'); assert.equal(r.kr, 5); assert.equal(r.long, 5); assert.ok(r.tpl, 'из пяти букв в начало — матрица');
+});
