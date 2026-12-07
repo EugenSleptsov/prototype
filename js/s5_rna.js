@@ -36,8 +36,14 @@ const O_COOL = 20, O_WARM = 6;
 const O_FEED = 6;
 // на сенсоре: коснулся матрицы — её свойства видны ещё O_PIN с (наведения нет, а долгий зажим на звене рвёт его; урок 133)
 const O_PIN = 2.5;
-// камера не уходит от центра лужи дальше O_CAM её радиуса; к своим матрицам за кадром — стрелки у края (урок 134)
-const O_CAM = .75;
+// Поле — тор, как на других уровнях (автор 07.12: «вообще поле можно сделать тором как везде», урок 291): сторона torL() по общему
+// правилу core.js (вдвое больше видимого на наибольшем отдалении), берега нет, камера ходит везде; к своим матрицам за кадром —
+// стрелки у края (урок 134). Вещество в торе реже, чем было в луже, поэтому оно течёт к кадру (torFeed): раз в RX_FLOW с, пока
+// ровных свободных нуклеотидов в кадре меньше RX_NEAR, далёкий из них приплывает из-за края. Приток новых частей — тоже из-за края.
+const RX_FLOW = 1, RX_NEAR = 10;
+// Части (основания и остовы) не мешают руке (автор 07.12: «в рнк остовы и части сильно мешают»): рогатка берёт часть, только если
+// рядом нет нуклеотида и цепочки; части рисуются мельче и тусклее; лужа собирает их в нуклеотиды раз в RX_NAUTO с (в «Органике» O_NAUTO)
+const RX_NAUTO = .75;
 // O_CROOK_HP — во сколько слабее звено с кривым нуклеотидом
 const O_CROOK_HP = .4;
 // кривой в цепочке: O_CROOK_COPY — доля кривых пар напротив него; O_CROOK_DECAY — шанс распада за секунду тепла
@@ -70,7 +76,7 @@ const RX_CH = {
   1.5: { n: 'Длинная нить', line: `У тебя ${RX_LONG_T} секунд, чтобы сцепить как можно больше нуклеотидов. Каждое новое звено приносит очко, а звено, добавленное к цепочке из ${O_TPL} букв или длиннее, приносит два. Цепочка может вырасти до ${O_MAX} букв.`, k: 'long', exam: 'r.long' },
   2: { n: 'Копия', line: 'Теперь по матрице можно собрать копию. Напротив каждой буквы матрицы встаёт только её пара: напротив A встаёт U, напротив G встаёт C, и наоборот. Ставь нужные нуклеотиды напротив букв матрицы, пока копия не будет готова, и вместе они станут двойной нитью. Прохлада и тепло в луже сменяют друг друга, и в тепле двойная нить расходится: из одной матрицы выходят две.' },
   2.5: { n: 'Без ошибки', line: `У тебя ${RX_ERR_T} секунд, чтобы поставить как можно больше пар к матрицам. Каждая пара, поставленная тобой, приносит очко, а пары подряд без ошибки идут с комбо и стоят дороже. Не та буква сбрасывает комбо. Пока идёт вызов, в луже прохладно, а готовая копия засчитывается и рассыпается обратно на нуклеотиды, чтобы матрицу можно было копировать снова.`, k: 'err', exam: 'r.err' },
-  3: { n: 'Тепло', line: `Теперь тепло вредит цепочкам. В тепле их прочность убывает, и цепочка, у которой она кончилась, лопается, а кривые нуклеотиды могут распасться. С берега начинают приплывать паразиты, короткие чужие цепочки, которые забирают буквы из лужи для своих копий. Зажми связь между буквами паразита и держи, не оттягивая, и он разорвётся.\n\nТвой род составляют матрицы, которые ты собрал сам и уже скопировал, и их копии, в которые ты сам поставил хотя бы одну пару. Вырасти род до ${RX_MID} матриц.` },
+  3: { n: 'Тепло', line: `Теперь тепло вредит цепочкам. В тепле их прочность убывает, и цепочка, у которой она кончилась, лопается, а кривые нуклеотиды могут распасться. В лужу начинают приплывать паразиты, короткие чужие цепочки, которые забирают буквы из лужи для своих копий. Зажми связь между буквами паразита и держи, не оттягивая, и он разорвётся.\n\nТвой род составляют матрицы, которые ты собрал сам и уже скопировал, и их копии, в которые ты сам поставил хотя бы одну пару. Вырасти род до ${RX_MID} матриц.` },
   3.5: { n: 'Жара', line: `Сейчас начнётся жара, и ${RX_HOT_T} секунд она не прервётся. В начале жары все копии рассыпаются, и матрицы остаются одиночными нитями. В жару прочность цепочек убывает: слабые лопнут, а кривые нуклеотиды могут распасться. Добавляй нуклеотиды в кольца на концах своих матриц, потому что каждое новое звено прибавляет цепочке прочности. В счёт пойдут матрицы твоего рода, которые переживут жару.`, k: 'hot', exam: 'r.hot' },
   4: { n: 'Род', line: `Это последняя глава. Каждая копия твоей матрицы становится новой матрицей, поэтому род удваивается: 1 → 2 → 4 → 8. Вырасти род до ${O_GOAL} матриц. Паразитов теперь больше, и копируются они быстрее. Лужа понемногу высыхает, и когда она высохнет, уровень закончится.` },
 };
@@ -90,7 +96,7 @@ const RX_UP = /** @type {Record<string, { ic: string, name: string, about: strin
   ice: { ic: '❄', name: 'Лёд', about: `прохлада дольше: ${O_COOL * RX_ICE} с вместо ${O_COOL}` },
   pore: { ic: '◫', name: 'Пора глины', about: 'в тепле твои матрицы тают вдвое медленнее' },
   hp: { ic: '♥', name: 'Крепкое звено', about: `прочность звеньев ×${String(RX_HPK).replace('.', ',')}` },
-  rich: { ic: '⚖', name: 'Сито берега', about: 'берег приносит редкие буквы наравне с частыми' },
+  rich: { ic: '⚖', name: 'Сито берега', about: 'приток приносит редкие буквы наравне с частыми' },
 });
 const RX_SHOP = /** @type {Record<number, [number, string[]]>} */ ({ 2: [15, ['ice', 'pore', 'hp']], 3: [25, ['ice', 'pore', 'hp', 'rich']] });
 // магазин — общий компонент core.js Shop3; «Крепкое звено» сразу крепит и живые цепочки
@@ -127,7 +133,7 @@ const Rna = {
   enter(prev) {
     this.n = []; this.ch = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.advanced = false; this.cheated = false; this.failed = false;
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.res = new Set(); this.tk = {}; this.banner = -1.5; this.autoCd = 1; this.dripT = O_DRIP;
-    this.st = { bonds: 0, ext: 0, pairs: 0, bad: 0, dup: 0, split: 0, hand: 0, auto: 0, cleanDup: 0, long: 0, tear: 0, pop: 0, best: 0, swept: 0, ntHand: 0, ntAuto: 0, crook: 0, crookAuto: 0, decay: 0, crookCopy: 0, pz: 0, pzKill: 0, pzEat: 0 }; this.made = new Set(NT_L); this.nAutoT = O_NAUTO; this.fullShown = false; this.warm = false; this.cyc = 0; this.warned = false; this.life = R_LIFE;
+    this.st = { bonds: 0, ext: 0, pairs: 0, bad: 0, dup: 0, split: 0, hand: 0, auto: 0, cleanDup: 0, long: 0, tear: 0, pop: 0, best: 0, swept: 0, ntHand: 0, ntAuto: 0, crook: 0, crookAuto: 0, decay: 0, crookCopy: 0, pz: 0, pzKill: 0, pzEat: 0 }; this.made = new Set(NT_L); this.nAutoT = RX_NAUTO; this.flowT = RX_FLOW; this.fullShown = false; this.warm = false; this.cyc = 0; this.warned = false; this.life = R_LIFE;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
     // сырьё — застывший бульон «Органики» (prev.frozen): ровные и кривые нуклеотиды по буквам, свободные основания и остовы ×CARRY_K.rna;
@@ -301,11 +307,11 @@ const Rna = {
   pickAt(x, y) {
     if (this.doneAt !== null) return null;
     const r = O_R + 14 / cam.z, d = (/** @type {number} */ px, /** @type {number} */ py) => Math.hypot(px - x, py - y);
-    const o = this.n.filter(o => !o.dead && !o.fly && o.age > .3 && d(o.x, o.y) < r).sort((u, v) => d(u.x, u.y) - d(v.x, v.y))[0];
+    const near = this.n.filter(o => !o.dead && !o.fly && o.age > .3 && d(o.x, o.y) < r).sort((u, v) => d(u.x, u.y) - d(v.x, v.y)), o = near.find(o => o.k === 'nt');
     if (o) return o;
     let best = null, bd = O_R + 8 / cam.z;
     for (const c of this.ch) if (!c.dead) for (let i = 0; i < c.s.length; i++) { const [px, py] = this.pos(c, i), q = d(px, py); if (q < bd) { bd = q; best = c; } }
-    return best;
+    return best || near[0] || null; // часть (основание, остов) — только если рядом нет нуклеотида и цепочки
   },
   // зажать на связи взятой цепочки — разорвать её
   lpAt(b, x, y) {
@@ -501,10 +507,6 @@ const Rna = {
     const live = act && G.started;
     this.t += dt;
     if (live) { this.banner += dt; if (this.doneAt === null && !G.prev && !this.frozen()) this.clock += dt; } // на проверке лужа не сохнет
-    { // камера — в луже: дальше берега пусто (урок 134, REVIEW_NEON_6 «Органика» №8)
-      const dx = P.x - this.C.x, dy = P.y - this.C.y, d = Math.hypot(dx, dy), lim = O_POOL * O_CAM;
-      if (d > lim) { P.x = this.C.x + dx / d * lim; P.y = this.C.y + dy / d * lim; P.vx = P.vy = 0; }
-    }
     if (live && !this.shown && !G.prev) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); this.spot({ x: P.x, y: P.y, R: 6 }, 'Мир РНК', 'в луже плавают нуклеотиды из твоего бульона. Оттяни нуклеотид и отпусти в другой, и они сцепятся в цепочку РНК. Когда в цепочке будет пять букв, она станет образцом, по которому собирают копии.'); }
     // свойства матрицы — после первой копии, в прохладе (не стопкой со «Матрицей»)
     if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { /* не третьим кадром подряд после первого нуклеотида */ const o = this.n.find(o => !o.dead && o.cr && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'этот нуклеотид кривой: его буква села на остов мимо светлой дуги. Кривой тоже встаёт в цепочку и в пару, но звено с ним слабое, и изъян может перейти в копию. В тепле кривой нуклеотид может распасться и порвать цепочку.'); } }
@@ -540,14 +542,14 @@ const Rna = {
         const f = o.fly, p = f.to();
         if (!p) { o.fly = null; continue; }
         f.t += dt; const k = Math.min(1, f.t / f.T), e = k * k * (3 - 2 * k);
-        o.x = f.x0 + (p[0] - f.x0) * e; o.y = f.y0 + (p[1] - f.y0) * e; o.vx = o.vy = 0;
+        o.x = f.x0 + torD(p[0] - f.x0) * e; o.y = f.y0 + torD(p[1] - f.y0) * e; o.vx = o.vy = 0; // цель за швом тора — ближний образ
         if (k >= 1) { o.fly = null; o.thrown = 9; f.done(); }
         continue;
       }
       if (o.held) continue;
       if (o.thrown < 3) { const k = Math.exp(-dt * this.damp()); o.vx *= k; o.vy *= k; }
       else { const j = 1.6 * Math.sqrt(dt); o.vx += randn() * j; o.vy += randn() * j; const k = Math.exp(-dt * .4); o.vx *= k; o.vy *= k; }
-      o.x += o.vx * dt; o.y += o.vy * dt; this.keep(o);
+      o.x += o.vx * dt; o.y += o.vy * dt;
       if (o.thrown < 3 && Math.hypot(o.vx, o.vy) > 1) { const h = this.touch(o, o.x, o.y); if (h) this.hit(o, h, 'hand'); }
     }
     for (const c of this.ch) {
@@ -556,7 +558,7 @@ const Rna = {
       if (c.thrown < 2) { const k = Math.exp(-dt * this.damp()); c.vx *= k; c.vy *= k; } // брошенная — летит, как показал пунктир
       else { const j = .5 * c.pr.sp * Math.sqrt(dt); c.vx += randn() * j; c.vy += randn() * j; const k = Math.exp(-dt * .8); c.vx *= k; c.vy *= k; }
       c.w = c.pr.rot; // вращение — само, по звеньям (не дрожит: цель на прицеле поворачивается ровно, как предсказал пунктир)
-      c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.w * dt; this.keep(c);
+      c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.w * dt;
       // магнит (звено G–A): нужная буква тянется к следующей паре
       // и подбор: следующее место пары само ловит подходящую букву, которой коснулось (крутится быстрее — метёт больше)
       const j2 = this.nextSlot(c);
@@ -576,14 +578,18 @@ const Rna = {
     if (this.doneAt === null) {
       this.tickChapter(); this.tickExam(dt); this.tickPz(dt);
       this.autoChem(dt);
-      if (this.made.size && (this.nAutoT -= dt) <= 0) { this.nAutoT = O_NAUTO; this.autoNt(); }
+      if (this.made.size && (this.nAutoT -= dt) <= 0) { this.nAutoT = RX_NAUTO; this.autoNt(); }
+      if ((this.flowT -= dt) <= 0) { // тор: ровные нуклеотиды текут к кадру, если их в кадре мало
+        this.flowT = RX_FLOW; const free = (/** @type {any} */ o) => o.k === 'nt' && !o.cr && this.idle(o) && !o.res && o.thrown > 3;
+        if (this.n.filter(o => free(o) && inView(o.x, o.y, 0)).length < RX_NEAR) torFeed(this.n, free, 2, 3);
+      }
       // приток с берега: мало того, из чего выйдут нуклеотиды (ровные + пары основание–остов) — по одной части, чего меньше
       // (бот 01.12: считали все части вместе, и лишняя половина бульона запирала приток навсегда)
       const nb = this.n.filter(o => o.k === 'b').length, ns = this.n.filter(o => o.k === 's').length, nn = this.n.filter(o => o.k === 'nt' && !o.cr).length;
       const room = this.n.length < O_FULL;
       if (room && (this.dripT -= dt) <= 0) {
-        this.dripT = nn + Math.min(nb, ns) < O_LOW ? O_DRIP : O_DRIP_ON; const a = Math.random() * TAU, x = this.C.x + Math.cos(a) * O_POOL * .9, y = this.C.y + Math.sin(a) * O_POOL * .9;
-        if (nb <= ns) this.addPart('b', this.letter(), x, y); else this.addPart('s', '', x, y);
+        this.dripT = nn + Math.min(nb, ns) < O_LOW ? O_DRIP : O_DRIP_ON; const r = rimPos(2); // из-за края кадра, внутрь
+        const o = nb <= ns ? this.addPart('b', this.letter(), r.x, r.y) : this.addPart('s', '', r.x, r.y); o.vx = r.nx * 2 + randn() * .5; o.vy = r.ny * 2 + randn() * .5;
       }
       if (room) this.feed(dt);
       else if (!this.fullShown) { this.fullShown = true; this.float(cam.x, cam.y - 6, 'лужа полна, и пока в ней тесно, новые буквы и остовы не появляются', [150, 220, 255], 16); }
@@ -604,10 +610,11 @@ const Rna = {
     this.spot(c, 'Прочность', 'в тепле прочность цепочки убывает, и когда она кончается, цепочка лопается по самому слабому звену. Дольше всех держится звено G–C.');
     this.cut(c, k, .5);
   },
-  // лужа держит: у берега — отражение
-  keep(o) {
-    const dx = o.x - this.C.x, dy = o.y - this.C.y, d = Math.hypot(dx, dy);
-    if (d > O_POOL) { const nx = dx / d, ny = dy / d, vn = o.vx * nx + o.vy * ny; o.x = this.C.x + nx * O_POOL; o.y = this.C.y + ny * O_POOL; if (vn > 0) { o.vx -= 2 * vn * nx; o.vy -= 2 * vn * ny; } }
+  // тор: всё — в образ у камеры (main.js зовёт каждый кадр); подлёт помнит, откуда начал
+  /** @param {number} L */
+  wrap(L) {
+    torWrap(this.n, L, (o, dx, dy) => { if (o.fly) { o.fly.x0 += dx; o.fly.y0 += dy; } });
+    torWrap(this.ch, L); torWrap(this.floats, L);
   },
   rest() { return this.life - this.clock; },
   finish(failed) {
@@ -690,7 +697,7 @@ const Rna = {
     if (this.n.length >= O_FULL || this.n.filter(o => this.idle(o) && o.k === 'nt' && !o.cr).length >= RX_LONG_NT) return;
     const T = this.ch.filter(c => this.nextSlot(c) >= 0), c = T[Math.floor(Math.random() * T.length)];
     const l = R.k === 'err' && c ? PAIR[c.s[this.nextSlot(c)]] : this.letter(), a = Math.random() * TAU, d = 7 + Math.random() * 6;
-    const o = this.addNt(l, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); o.age = 0; this.keep(o);
+    const o = this.addNt(l, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); o.age = 0;
   },
   /** «Длинная нить»: звено рукой — очко, в цепочку из O_TPL и длиннее — два @param {any} h @param {number} k @param {number} len */
   exLink(h, k, len) {
@@ -730,8 +737,8 @@ const Rna = {
   spawnPz() {
     const a = Math.random() * TAU, x = P.x + Math.cos(a) * O_VIEW * 1.15, y = P.y + Math.sin(a) * O_VIEW * 1.15;
     const c = this.newChain(Array.from({ length: RX_PZ_LEN }, () => NT_L[Math.floor(Math.random() * 4)]), x, y, Math.random() * TAU, false, 0);
-    c.pz = true; c.age = 0; c.vx = -Math.cos(a) * 3.5; c.vy = -Math.sin(a) * 3.5; c.thrown = 0; this.st.pz++; this.keep(c);
-    if (inView(x, y, 0)) this.float(x, y - 3, 'с берега приплыл паразит', [255, 130, 170], 14);
+    c.pz = true; c.age = 0; c.vx = -Math.cos(a) * 3.5; c.vy = -Math.sin(a) * 3.5; c.thrown = 0; this.st.pz++;
+    if (inView(x, y, 0)) this.float(x, y - 3, 'приплыл паразит', [255, 130, 170], 14);
   },
   // паразиты: приплывают, тянут буквы своей копии, копия готова — расходятся сразу; их больше и они быстрее с главы 4
   /** @param {number} dt */
@@ -840,9 +847,8 @@ const Rna = {
 
   // ---------- рисование ----------
   draw(al) {
-    const z = cam.z, [cx, cy] = W2S(this.C.x, this.C.y);
+    const z = cam.z;
     if (this.warm) { ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 120, 60], .07 * al); ctx.fillRect(0, 0, G.W, G.H); }
-    ring(cx, cy, O_POOL * z, [210, 190, 140], .35 * al, 3); // берег лужи
     this.hov = null; let hd = Infinity; // матрица под курсором (или взятая): её строка свойств — поверх всего, в drawPlayer
     for (const c of this.ch) {
       if (c.dead) continue;
@@ -891,7 +897,7 @@ const Rna = {
   /** @param {any} o @param {number} sx @param {number} sy @param {number} a */
   part(o, sx, sy, a) {
     if (o.k === 'nt') return this.nt(sx, sy, o.l, a, o.cr);
-    const r = O_R * cam.z * .75; ctx.globalAlpha = 1;
+    const r = O_R * cam.z * .6; a *= .55; ctx.globalAlpha = 1; // мельче и тусклее нуклеотидов: части — сырьё, не цель руки
     if (o.k === 'b') {
       ctx.beginPath(); ctx.roundRect(sx - r, sy - r * .8, 2 * r, 1.6 * r, r * .3); ctx.fillStyle = rgb(NT[o.l], .35 * a); ctx.fill();
       ctx.strokeStyle = rgb(NT[o.l], .9 * a); ctx.lineWidth = 1.5; ctx.stroke();

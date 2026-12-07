@@ -136,7 +136,7 @@ test('«Мир РНК»: кривой в цепочке — изъян в коп
   g.ev(`(() => { const S = G.stage; S.n = []; S.ch = []; globalThis.__m = S.newChain('GACAU'.split(''), 0, 0, 0, true, 0); __m.cp = 'CUGUA'.split(''); __m.cpk = [false, true, false, false, false]; S.splitOne(__m); })()`);
   assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.ch.find(c => c !== __m).kr)')), [false, true, false, false, false]);
   // тепло: кривая цепочка рвётся распадом, ровная — нет (прочность не кончается: hp велико)
-  g.ev(`(() => { const S = G.stage; S.n = []; S.ch = []; S.dripT = 1e9;
+  g.ev(`(() => { const S = G.stage; S.n = []; S.ch = []; S.dripT = 1e9; S.made = new Set(); // лужа не собирает части обратно (RX_NAUTO)
     globalThis.__k = S.newChain('GCGCGCG'.split(''), -10, 0, 0, true, 0, [false, false, false, true, false, false, false]); __k.hp = 1e9; __k.w = 0;
     globalThis.__s = S.newChain('GCGCGCG'.split(''), 10, 0, 0, true, 0); __s.hp = 1e9; __s.w = 0; S.cyc = O_COOL; })()`);
   let gone = false;
@@ -158,7 +158,7 @@ test('«Мир РНК»: в тепле свободный кривой нукл�
 test('«Мир РНК»: приток с берега считает, сколько выйдет нуклеотидов, а не все части вместе (бульон с перекосом не запирает)', () => {
   const g = rna();
   // 30 оснований и ни одного остова: раньше 30 ≥ O_LOW держали приток закрытым
-  g.ev(`(() => { const S = G.stage; S.ch = []; for (let i = 0; i < 30; i++) S.addPart('b', 'A', (i % 6) * 3, Math.floor(i / 6) * 3).thrown = 9; })()`);
+  g.ev(`(() => { const S = G.stage; S.ch = []; S.made = new Set(); for (let i = 0; i < 30; i++) S.addPart('b', 'A', (i % 6) * 3, Math.floor(i / 6) * 3).thrown = 9; })()`);
   g.step(60 * 10);
   assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's').length`) >= 2, 'берег несёт остовы');
 });
@@ -230,4 +230,26 @@ test('«Мир РНК»: цепочка растёт с обоих концов 
   assert.match(r.v, /^в начало цепочки · C–G/, 'подпись до броска называет звено с первой буквой');
   assert.ok(r.still, 'стоящие буквы на местах, середина сдвинулась к новой');
   assert.equal(r.s, 'AUCGA'); assert.equal(r.kr, 5); assert.equal(r.long, 5); assert.ok(r.tpl, 'из пяти букв в начало — матрица');
+});
+
+test('«Мир РНК»: поле — тор, как на других уровнях; части не перехватывают руку; нуклеотиды текут к кадру (урок 291)', () => {
+  const g = rna();
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, L = torL(); S.ch = []; S.n = [];
+    const far = S.addNt('A', cam.x + L * .75, cam.y); far.thrown = 9; far.vx = far.vy = 0; update(1 / 60);
+    const wrapped = Math.abs(far.x - cam.x) <= L / 2 + 1e-6;
+    P.x = cam.x + L * 3; const px = P.x; update(1 / 60); const free = Math.abs(P.x - px) < 1;
+    S.n = []; const part = S.addPart('s', '', 0, 0), nt = S.addNt('G', .9, 0); part.age = nt.age = 1;
+    const pick = S.pickAt(.1, 0).k, part2 = S.addPart('b', 'C', 20, 0); part2.age = 1;
+    return JSON.stringify({ wrapped, free, pick, alone: S.pickAt(20.1, 0) === part2 }); })()`));
+  assert.ok(r.wrapped, 'далёкое тело перекладывается в образ у камеры');
+  assert.ok(r.free, 'камера не держится в луже: берега нет');
+  assert.equal(r.pick, 'nt', 'рядом нуклеотид — рогатка берёт его, а не остов, что ближе');
+  assert.ok(r.alone, 'часть берётся, когда рядом нет нуклеотида');
+  // ровных в кадре мало — далёкие приплывают из-за края
+  g.ev(`(() => { const S = G.stage, L = torL(); S.ch = []; S.n = []; S.dripT = 1e9;
+    for (let i = 0; i < 20; i++) { const o = S.addNt('U', cam.x + L / 2 - 2, cam.y + (i - 10) * 3); o.thrown = 9; o.age = 1; o.vx = o.vy = 0; } })()`);
+  const inv = () => g.ev(`G.stage.n.filter(o => o.k === 'nt' && inView(o.x, o.y, 0)).length`);
+  assert.equal(inv(), 0);
+  g.step(60 * 15);
+  assert.ok(inv() >= 4, 'приплыли к кадру: ' + inv());
 });
