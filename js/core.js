@@ -489,6 +489,67 @@ function taskSpots(ok = null) { Spot.show(TASK_CARD_AT, ...TASK_SPOT.card(), 0, 
 const SPOT_GAP = 8;
 // кадры с одним названием, но своими правилами на каждом уровне: ключ с уровнем, иначе объяснит только первый (REVIEW_NEON_9 в12, урок 277)
 const SPOT_LOCAL = new Set(['Комбо', 'Магазин']);
+// карточка стоп-кадра: пятно на цели, заголовок, объяснение, стрелка и ✕. dark — мир затемнён и стоит (Spot); без него —
+// живая карточка (Note): мир идёт, текст на подложке (автор 07.12 об «Адронах», урок 289)
+/** @param {{ o: SpotAt | null, txt: string, sub: string, r: number, t: number, hot: boolean, xb: [number, number, number] | null }} S @param {boolean} dark */
+function spotCard(S, dark) {
+    if (!S.o) return;
+    const pt = Spot.at(S.o) || [G.W / 2, G.H / 2, 0]; // цель ушла с экрана — пятно посреди: кнопка ✕ всё равно видна
+    const [x, y, Re] = pt, a = smooth(0, .25, S.t), R = Math.max(34, Re || Math.min(S.r * cam.z, Math.min(G.W, G.H) * .32)); // мировое пятно — не больше трети экрана (³¹P было 468 px на 800×600, урок 127)
+    // объяснение — с переносом по ширине экрана (на телефоне длинная строка уходила за край, REVIEW_NEON_4 «Атомы» №9);
+    // строк больше одной — блок текста выше
+    const wrap = (/** @type {number} */ w) => symText(S.sub).split('\n').flatMap(s => s ? wrapText(s, 15, 700, w) : ['']);
+    let L = wrap(Math.min(G.W - 24, 620)), ex = 19 * (L.length - 1);
+    // темнота вокруг, светлое пятно на цели
+    if (dark) { ctx.save(); ctx.globalAlpha = .55 * a; ctx.fillStyle = '#04060d';
+    ctx.beginPath(); ctx.rect(0, 0, G.W, G.H); ctx.arc(x, y, R + 10, 0, TAU, true); ctx.fill('evenodd'); ctx.restore(); }
+    const p = (S.t * 1.6) % 1;
+    ring(x, y, R + 4 * Math.sin(S.t * 6), SPOT_C, .9 * a, 2.5);
+    ring(x, y, R + 30 * p, SPOT_C, .5 * a * (1 - p), 2);
+    if (S.o.anim) { ctx.save(); ctx.globalAlpha = a; S.o.anim(S.t, x, y, R); ctx.restore(); }
+    // строка — над целью (у верха экрана — под ней), стрелка от строки к цели «кивает»
+    // не под панелью задания: сверху места нет — строка под целью
+    const lo = Math.max(60, G.T - (G.taskAt ?? -9) < .3 ? G.taskY + 30 : 0), bot = Math.min(G.H - 65, aboveShop()) - 20, hi = bot - 15 - ex; // последняя строка (и «дальше» под ней) — над лавкой (на телефоне уходила под неё)
+    // живая карточка — от середины экрана наружу (там игра: нить «Адронов»), урок 289
+    const up = (dark ? y > G.H * .35 : y < G.H * .5) && !(y - R - 96 - ex < lo && y + R + 96 <= hi), bob = 6 * Math.sin(S.t * 7);
+    // строка не уходит за край: середина — не ближе к краю, чем половина самой широкой строки (было 160 px — длинная уходила)
+    ctx.font = '800 22px system-ui,sans-serif'; let hw = ctx.measureText(S.txt).width / 2; ctx.font = '700 15px system-ui,sans-serif';
+    for (const s of L) hw = Math.max(hw, ctx.measureText(s).width / 2); hw = Math.min(G.W / 2, hw + 14);
+    let ty = clamp(up ? y - R - 96 - ex : y + R + 96, lo, hi), tx = clamp(x, hw, G.W - hw);
+    let ax0 = tx, ay0 = up ? ty + 30 + ex : ty - 30, ax1 = x, ay1 = up ? y - R - 10 - bob : y + R + 10 + bob;
+    // пятно большое, а экран низкий: над и под ним места нет — строка сбоку, стрелка вбок (а не сквозь текст);
+    // и сбоку нет — строка у дальнего края экрана, без стрелки (пятно видно и так)
+    if (up ? ay0 > ay1 - 20 : ay0 < ay1 + 20) {
+      const right = x < G.W / 2, room = right ? G.W - (x + R) : x - R;
+      if (room >= 370) { L = wrap(290); ex = 19 * (L.length - 1); } // сбоку — колонка по ширине места
+      ty = clamp(y - ex / 2, lo, bot - 15 - ex);
+      if (room >= 370) { tx = right ? x + R + 70 + 150 : x - R - 70 - 150; ax0 = right ? tx - 160 : tx + 160; ay0 = ty + ex / 2; ax1 = right ? x + R + 12 + bob : x - R - 12 - bob; ay1 = y; }
+      else { ty = y > G.H / 2 ? lo : hi; ax0 = ax1; ay0 = ay1; }
+    }
+    if (Math.hypot(ax1 - ax0, ay1 - ay0) > 20) {
+      const an = Math.atan2(ay1 - ay0, ax1 - ax0);
+      line(ax0, ay0, ax1, ay1, SPOT_C, a, 3.5);
+      ctx.fillStyle = rgb(SPOT_C, a); ctx.beginPath(); ctx.moveTo(ax1, ay1);
+      ctx.lineTo(ax1 - Math.cos(an - .45) * 16, ay1 - Math.sin(an - .45) * 16); ctx.lineTo(ax1 - Math.cos(an + .45) * 16, ay1 - Math.sin(an + .45) * 16); ctx.fill();
+    }
+    // живая карточка (без затемнения мира) — на тёмной подложке, иначе текст тонет в игре
+    if (!dark) { ctx.save(); ctx.globalAlpha = .88 * a; ctx.fillStyle = '#04060d'; ctx.beginPath(); ctx.roundRect(tx - hw - 6, ty - 34, 2 * hw + 12, 58 + 19 * (L.length - 1), 12); ctx.fill(); ctx.restore(); ring(x, y, R + 10, SPOT_C, .25 * a, 1.5); }
+    labelR(S.txt, tx, ty - 9, 22, [255, 255, 255], a, 800); // заголовок тоже через labelR: ⚡ нарисованная, на iPhone эмодзи в холсте пропадал (урок 216)
+    L.forEach((s, i) => labelR(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
+    // строка велит действие — значки мыши слева от заголовка, а нет места — над ним (автор 04.12, урок 185)
+    const gs = S.o.ng ? [] : gestOf(S.txt + ' ' + S.sub);
+    if (gs.length) {
+      ctx.font = '800 22px system-ui,sans-serif'; const h2 = ctx.measureText(S.txt).width / 2, gw = gestW(gs, 40), gx = tx - h2 - 12 - gw / 2;
+      gestRow(gs, gx - gw / 2 >= 4 ? gx : tx, gx - gw / 2 >= 4 ? ty - 9 : ty - 52, 40, a * (.85 + .15 * Math.sin(S.t * 6)));
+    }
+    // ждёт игрока: закрыть — только кнопкой ✕ у заголовка (появляется, когда снять уже можно)
+    const xr = 18, xx = clamp(tx + hw + 6, xr + 6, G.W - xr - 6), xy = clamp(ty - 14, xr + 6, G.H - xr - 6), xa = smooth(.4, .7, S.t);
+    S.xb = xa > .5 ? [xx, xy, xr] : null;
+    const hot = S.hot && !!S.xb, xc = hot ? [4, 6, 13] : SPOT_C; // под мышью — кнопка заливается золотом, крестик тёмный
+    ctx.save(); ctx.globalAlpha = xa; ctx.fillStyle = hot ? rgb(SPOT_C, 1) : '#04060de6'; ctx.beginPath(); ctx.arc(xx, xy, xr, 0, TAU); ctx.fill(); ctx.restore();
+    ring(xx, xy, xr, SPOT_C, xa, 2);
+    line(xx - 6, xy - 6, xx + 6, xy + 6, xc, xa, 2.5); line(xx + 6, xy - 6, xx - 6, xy + 6, xc, xa, 2.5);
+}
 const Spot = {
   on: false, t: 0,
   /** @type {SpotAt | null} */ o: null,
@@ -574,58 +635,52 @@ const Spot = {
   },
   draw() {
     if (!this.on || !this.o || Cine.on) { this.xb = null; return; }
-    const pt = this.at(this.o) || [G.W / 2, G.H / 2, 0]; // цель ушла с экрана — пятно посреди: кнопка ✕ всё равно видна
-    const [x, y, Re] = pt, a = smooth(0, .25, this.t), R = Math.max(34, Re || Math.min(this.r * cam.z, Math.min(G.W, G.H) * .32)); // мировое пятно — не больше трети экрана (³¹P было 468 px на 800×600, урок 127)
-    // объяснение — с переносом по ширине экрана (на телефоне длинная строка уходила за край, REVIEW_NEON_4 «Атомы» №9);
-    // строк больше одной — блок текста выше
-    const wrap = (/** @type {number} */ w) => symText(this.sub).split('\n').flatMap(s => s ? wrapText(s, 15, 700, w) : ['']);
-    let L = wrap(Math.min(G.W - 24, 620)), ex = 19 * (L.length - 1);
-    // темнота вокруг, светлое пятно на цели
-    ctx.save(); ctx.globalAlpha = .55 * a; ctx.fillStyle = '#04060d';
-    ctx.beginPath(); ctx.rect(0, 0, G.W, G.H); ctx.arc(x, y, R + 10, 0, TAU, true); ctx.fill('evenodd'); ctx.restore();
-    const p = (this.t * 1.6) % 1;
-    ring(x, y, R + 4 * Math.sin(this.t * 6), SPOT_C, .9 * a, 2.5);
-    ring(x, y, R + 30 * p, SPOT_C, .5 * a * (1 - p), 2);
-    if (this.o.anim) { ctx.save(); ctx.globalAlpha = a; this.o.anim(this.t, x, y, R); ctx.restore(); }
-    // строка — над целью (у верха экрана — под ней), стрелка от строки к цели «кивает»
-    // не под панелью задания: сверху места нет — строка под целью
-    const lo = Math.max(60, G.T - (G.taskAt ?? -9) < .3 ? G.taskY + 30 : 0), bot = Math.min(G.H - 65, aboveShop()) - 20, hi = bot - 15 - ex; // последняя строка (и «дальше» под ней) — над лавкой (на телефоне уходила под неё)
-    const up = y > G.H * .35 && !(y - R - 96 - ex < lo && y + R + 96 <= hi), bob = 6 * Math.sin(this.t * 7);
-    // строка не уходит за край: середина — не ближе к краю, чем половина самой широкой строки (было 160 px — длинная уходила)
-    ctx.font = '800 22px system-ui,sans-serif'; let hw = ctx.measureText(this.txt).width / 2; ctx.font = '700 15px system-ui,sans-serif';
-    for (const s of L) hw = Math.max(hw, ctx.measureText(s).width / 2); hw = Math.min(G.W / 2, hw + 14);
-    let ty = clamp(up ? y - R - 96 - ex : y + R + 96, lo, hi), tx = clamp(x, hw, G.W - hw);
-    let ax0 = tx, ay0 = up ? ty + 30 + ex : ty - 30, ax1 = x, ay1 = up ? y - R - 10 - bob : y + R + 10 + bob;
-    // пятно большое, а экран низкий: над и под ним места нет — строка сбоку, стрелка вбок (а не сквозь текст);
-    // и сбоку нет — строка у дальнего края экрана, без стрелки (пятно видно и так)
-    if (up ? ay0 > ay1 - 20 : ay0 < ay1 + 20) {
-      const right = x < G.W / 2, room = right ? G.W - (x + R) : x - R;
-      if (room >= 370) { L = wrap(290); ex = 19 * (L.length - 1); } // сбоку — колонка по ширине места
-      ty = clamp(y - ex / 2, lo, bot - 15 - ex);
-      if (room >= 370) { tx = right ? x + R + 70 + 150 : x - R - 70 - 150; ax0 = right ? tx - 160 : tx + 160; ay0 = ty + ex / 2; ax1 = right ? x + R + 12 + bob : x - R - 12 - bob; ay1 = y; }
-      else { ty = y > G.H / 2 ? lo : hi; ax0 = ax1; ay0 = ay1; }
-    }
-    if (Math.hypot(ax1 - ax0, ay1 - ay0) > 20) {
-      const an = Math.atan2(ay1 - ay0, ax1 - ax0);
-      line(ax0, ay0, ax1, ay1, SPOT_C, a, 3.5);
-      ctx.fillStyle = rgb(SPOT_C, a); ctx.beginPath(); ctx.moveTo(ax1, ay1);
-      ctx.lineTo(ax1 - Math.cos(an - .45) * 16, ay1 - Math.sin(an - .45) * 16); ctx.lineTo(ax1 - Math.cos(an + .45) * 16, ay1 - Math.sin(an + .45) * 16); ctx.fill();
-    }
-    labelR(this.txt, tx, ty - 9, 22, [255, 255, 255], a, 800); // заголовок тоже через labelR: ⚡ нарисованная, на iPhone эмодзи в холсте пропадал (урок 216)
-    L.forEach((s, i) => labelR(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
-    // строка велит действие — значки мыши слева от заголовка, а нет места — над ним (автор 04.12, урок 185)
-    const gs = this.o.ng ? [] : gestOf(this.txt + ' ' + this.sub);
-    if (gs.length) {
-      ctx.font = '800 22px system-ui,sans-serif'; const h2 = ctx.measureText(this.txt).width / 2, gw = gestW(gs, 40), gx = tx - h2 - 12 - gw / 2;
-      gestRow(gs, gx - gw / 2 >= 4 ? gx : tx, gx - gw / 2 >= 4 ? ty - 9 : ty - 52, 40, a * (.85 + .15 * Math.sin(this.t * 6)));
-    }
-    // ждёт игрока: закрыть — только кнопкой ✕ у заголовка (появляется, когда снять уже можно)
-    const xr = 18, xx = clamp(tx + hw + 6, xr + 6, G.W - xr - 6), xy = clamp(ty - 14, xr + 6, G.H - xr - 6), xa = smooth(.4, .7, this.t);
-    this.xb = xa > .5 ? [xx, xy, xr] : null;
-    const hot = this.hot && !!this.xb, xc = hot ? [4, 6, 13] : SPOT_C; // под мышью — кнопка заливается золотом, крестик тёмный
-    ctx.save(); ctx.globalAlpha = xa; ctx.fillStyle = hot ? rgb(SPOT_C, 1) : '#04060de6'; ctx.beginPath(); ctx.arc(xx, xy, xr, 0, TAU); ctx.fill(); ctx.restore();
-    ring(xx, xy, xr, SPOT_C, xa, 2);
-    line(xx - 6, xy - 6, xx + 6, xy + 6, xc, xa, 2.5); line(xx + 6, xy - 6, xx - 6, xy + 6, xc, xa, 2.5);
+    spotCard(this, true);
+  },
+};
+
+// ---------- живая карточка: стоп-кадр без паузы (автор 07.12 об «Адронах»: «почти полностью убери паузы … там же некуда
+// спешить, можно просто ставить там крестики и/или закрывать позднее если уже неактуально», урок 289) ----------
+// Тот же вид, что у Spot, но мир идёт и клики уходят в игру. Закрывает ✕, ok() стал false, цель исчезла, уровень сменился или прошло
+// NOTE_MAX с. Следующая в очереди сменяет нынешнюю, когда та провисела NOTE_MIN с. Ключ памяти — как у Spot: Spot.had() видит и её.
+const NOTE_MIN = 6, NOTE_MAX = 40;
+const Note = {
+  on: false, t: 0,
+  /** @type {SpotAt | null} */ o: null,
+  txt: '', sub: '', r: 0,
+  /** @type {SpotItem[]} */ q: [],
+  /** @type {SpotItem | null} */ cur: null,
+  /** @type {[number, number, number] | null} */ xb: null,
+  hot: false,
+  /** @param {SpotAt} o @param {string} txt @param {string} sub @param {number} [r] @param {(() => boolean) | null} [ok] ещё нужна? */
+  show(o, txt, sub, r = 0, ok = null) {
+    const k = Spot.key(txt);
+    if (Known.has(k) || Known.has(learntK(k)) || this.q.some(s => s.k === k) || Spot.q.some(s => s.k === k)) return;
+    this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now: true });
+    this.pump();
+  },
+  /** @param {SpotItem} s */
+  live(s) { return s.of === G.stage && !s.o.dead && (!s.ok || s.ok()); },
+  pump() {
+    if (this.on && this.cur && (!this.live(this.cur) || this.t > NOTE_MAX)) this.end(); // уже неактуальна
+    for (const s of this.q) for (let n = 0; s.o.dead && s.o.into && n < 8; n++) s.o = s.o.into;
+    this.q = this.q.filter(s => this.live(s) && !Known.has(s.k));
+    if (this.on && (this.t < NOTE_MIN || !this.q.length)) return;
+    const S = /** @type {any} */ (G.stage);
+    if (!G.started || G.paused || G.prev || Cine.on || Spot.on || (S && S.spotOk && !S.spotOk())) return;
+    const i = this.q.findIndex(s => Spot.seen(s.o)); if (i < 0) return;
+    const s = this.q.splice(i, 1)[0]; Known.add(s.k); G.taught.push(learntK(s.k)); Tel.ev('note', { k: s.txt });
+    this.cur = s; this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; this.hot = false;
+  },
+  /** мир идёт: только часы карточки @param {number} dt */
+  tick(dt) { if (this.on && !Cine.on && !Spot.on && !G.paused) this.t += dt; this.pump(); },
+  /** нажатие в ✕ (с запасом под палец) @param {number} x @param {number} y */
+  hitX(x, y) { const b = this.xb; return this.on && !!b && Math.hypot(x - b[0], y - b[1]) < b[2] + 12; },
+  end() { if (!this.on) return; Tel.ev('note', { k: this.txt, held: telR(this.t) }); this.on = false; this.o = this.cur = null; this.xb = null; this.hot = false; },
+  clear() { this.q = []; this.end(); },
+  draw() {
+    if (!this.on || !this.o || Cine.on || Spot.on) { this.xb = null; return; }
+    spotCard(this, false);
   },
 };
 

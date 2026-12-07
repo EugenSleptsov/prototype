@@ -44,7 +44,7 @@ test('сжигание: клик по значку у нити гасит пар
   assert.equal(g.ev('S.bn'), 0, 'сжигание потрачено'); assert.equal(g.ev('row(0)'), '2d2u', 'остались кварки без пары');
   assert.equal(g.ev('S.st.turns'), t0, 'ход не потрачен'); assert.equal(g.ev('S.st.brn'), 1);
   assert.deepEqual(J(g, 'S.mrg.map(m => m.k + ":" + m.q.map(q => q.col + (q.anti ? "A" : q.fl)).join(""))'), ['meson:0u0A', 'meson:1d1A'], 'каждая пара — пион своего цвета');
-  g.step(60); assert.equal(g.ev('S.st.meson'), 2); assert.ok(g.ev('S.pi.filter(o => o.g).length === 2'), 'пионы распадутся с глюоном');
+  g.step(36); assert.equal(g.ev('S.st.meson'), 2); assert.equal(g.ev('S.pi.filter(o => o.g).length + S.gf.length + S.st.glu'), 2, 'пионы распадутся с глюоном'); // пион с глюоном живёт TH_PIG (урок 289)
   g.step(120); assert.equal(g.ev('S.st.glu'), 2, 'оба глюона долетели'); assert.equal(g.ev('S.gl'), 1, 'запас глюонов держит один');
   assert.equal(g.ev('S.burnIcons().length'), 0, 'запаса нет — значков нет');
   g.ev('S.bn = 1; S.burn(1)'); assert.equal(g.ev('S.bn'), 1, 'без пар запас цел');

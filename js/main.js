@@ -219,7 +219,7 @@ addEventListener('pointermove', e => {
     // курсор над лавкой, кодексом, законами — детектор стоит (просьба 28.11: шёл к кнопке лавки — детектор уезжал вниз)
     // и над панелью задания (просьба 30.11): курсор-рука, клик по ней — задание крупно
     const ot = !mpan && !mouse.down && e.target === cv && overTask(e.clientX, e.clientY);
-    Spot.hot = Spot.on && Spot.hitX(e.clientX, e.clientY); cv.style.cursor = ot || Spot.hot ? 'pointer' : ''; // ✕ стоп-кадра под мышью — рука и подсветка
+    Spot.hot = Spot.on && Spot.hitX(e.clientX, e.clientY); Note.hot = !Spot.on && Note.hitX(e.clientX, e.clientY); cv.style.cursor = ot || Spot.hot || Note.hot ? 'pointer' : ''; // ✕ стоп-кадра под мышью — рука и подсветка
     if (!mpan && !mouse.down && (e.target !== cv || ot)) { mouse.idle = true; return; }
     mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; mouse.idle = false; return;
   }
@@ -251,6 +251,7 @@ addEventListener('pointerdown', e => {
   // кадр-пауза и стоп-кадр закрываются только кнопкой ✕ (автор 01.12): нажатие мимо в игру не идёт и паузу не снимает
   if (Cine.stop) { e.stopPropagation(); const t = /** @type {any} */ (e.target); if (t && t.closest && t.closest('#cine .cx')) Cine.skip(); if (e.pointerType !== 'mouse') touchMode(); return; }
   if (Spot.on) { e.stopPropagation(); if (Spot.hitX(e.clientX, e.clientY)) Spot.skip(); return; }
+  if (Note.hitX(e.clientX, e.clientY)) { e.stopPropagation(); Note.end(); return; } // ✕ живой карточки; мимо — в игру (урок 289)
   // открытый список законов (телефон): касание мимо — свернуть; касание поля только сворачивает и в игру не идёт
   { const u = byId('uni'); if (u.classList.contains('open') && !(e.target instanceof Node && u.contains(e.target))) { u.classList.remove('open'); if (e.target === cv) { e.stopPropagation(); return; } } }
   if (e.pointerType === 'mouse') {
@@ -599,6 +600,7 @@ function render() {
   Talk.draw(); // вспышка шага — в очереди реплик, не поверх стоп-кадра и сообщения
   if (!Spot.on) Hint.draw(); // под стоп-кадром плашка подсказки не просвечивает сквозь его текст
   Fly.draw(); // ✦ летят к счётчику — поверх всего на холсте
+  Note.draw(); // живая карточка — мир идёт (урок 289)
   Spot.draw();
 }
 
@@ -661,6 +663,7 @@ G.stage = STAGES[0]; G.stage.enter(null);
 function tick(dt) {
   const hold = Lore.tick(dt) || Cine.tick(dt) || Spot.tick(dt); // лор (урок 205) и стоп-кадр со стрелкой — тоже время стоит
   if (hold) Spot.gap = 0; // пауза: следующий стоп-кадр — не раньше SPOT_GAP с игры после неё (урок 226)
+  Note.tick(Lore.run ? 0 : dt);
   Talk.tick(G.paused || Lore.run ? 0 : dt); // реплики посреди экрана — по очереди; под стоп-кадром прячутся
   const slow = G.slowT > 0 && !G.paused && !hold ? (G.slowT -= dt, .3) : 1;
   try { if (!G.paused && !hold) update(dt * slow); else Sfx.hum(0); } catch (err) { recover(err); }
