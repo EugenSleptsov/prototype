@@ -4684,8 +4684,8 @@ const Particles = {
         if (o.thrown) { ctx.lineCap = 'round'; line(sx, sy, sx - o.dx * 34, sy - o.dy * 34, GOLD, .5 * a, 4); }
         if (!known) {
           if (glu) gluonCoil(sx, sy, o.dx, o.dy, gc, .6 * a, 1.6, o.ph + G.T * GLU_SPIN); else wavePacket(sx, sy, o.dx, o.dy, L, per, amp, phase, c, .6 * a, 1.6);
-          ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,16,32,.85)'; ctx.beginPath(); ctx.arc(sx, sy, 7.5, 0, TAU); ctx.fill(); // кружок — на оси: волна бежит, а он стоит
-          ring(sx, sy, 7.5, [235, 245, 255], .9, 1.3); label('?', sx, sy + .5, 10, [255, 255, 255], 1, 800); ctx.globalAlpha = 1;
+          ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,16,32,.85)'; ctx.beginPath(); ctx.arc(sx, sy, 10, 0, TAU); ctx.fill(); // кружок — на оси: волна бежит, а он стоит
+          ring(sx, sy, 10, [235, 245, 255], .9, 1.6); label('?', sx, sy + .5, 14, [255, 255, 255], 1, 800); // было 7,5 и 10 px (урок 288) ctx.globalAlpha = 1;
           // нужный для задания квант (глюон третьей струи) — золотые дуги и что сделать
           if (this.wanted(o.sp, o)) { const s0 = G.T * 2; for (let k = 0; k < 4; k++) arc(sx, sy, 17, s0 + k * Math.PI / 2, s0 + k * Math.PI / 2 + .9, GOLD, .9 * a, 2.2); glow(sx, sy, 26, GOLD, .18 * a); this.wantTag(o, sx, sy, 17); }
         } else if (o.sp === 'ph' && this.ep === 3) { // аннигиляция: свет — фон, фокус на кварках и глюонах
@@ -4758,7 +4758,7 @@ const Particles = {
   /** @param {Q} o @param {number} sx @param {number} sy @param {RGB} c @param {number} a */
   qTag(o, sx, sy, c, a) {
     const k = o.cap ? 1 : clamp(1.6 - Math.hypot(o.x - P.x, o.y - P.y) / this.hr(), 0, 1) * .6; if (k <= 0) return;
-    label(this.lab(o), sx, sy - 13, o.cap ? 13 : 11, c, a * k, 800);
+    label(this.lab(o), sx, sy - 17, o.cap ? 18 : 14, c, a * k, 800); // было 13/11: «очень маленькие детали, которые не видны» (урок 288)
   },
   // эпоха 1: нужное — снять; в круге и снимок готов — «клик!», иначе у глюона третьей струи — «наведи круг»
   /** @param {Q} o @param {number} sx @param {number} sy @param {number} r — радиус меток */
@@ -5100,7 +5100,7 @@ const Particles = {
     for (const o of f.cap) { const [ox, oy] = W2S(o.x, o.y); line(ox, oy, sx, sy, FIELD_C, .45 + .4 * f.q, 1.5 + 4 * f.q); }
     if (!f.cap.length) return;
     const Rg = r + 13, a0 = -Math.PI / 2;
-    this.drawCapTag(f, sx, sy - Rg - 44);
+    this.drawCapTag(f, sx, sy - Rg - 68); // выше крупных подписей ступеней 1 и 4 (урок 288)
     // рогатка взведена: стрелка — куда полетят кванты, если отпустить сейчас
     const pv = Math.hypot(P.vx, P.vy);
     if (THROW && pv > THROW_V * .6) {
@@ -5141,13 +5141,14 @@ const Particles = {
         // и выше потолка lvTop() — пустая: «4⚡ ?» звала туда, куда заряд не дойдёт (урок 139)
         if (!x || k > lvT || this.cellHidden(why)) { line(sx + c * (Rg - 5), sy + s * (Rg - 5), sx + c * (Rg + 5), sy + s * (Rg + 5), [255, 255, 255], .25, 2); continue; }
         line(sx + c * (Rg - 8), sy + s * (Rg - 8), sx + c * (Rg + 8), sy + s * (Rg + 8), !open ? NO_C : got ? GOLD : [255, 255, 255], got || !open ? 1 : .7, 2);
-        const lc = Math.cos(la), R = Rg + (Math.abs(lc) > .5 ? 42 : 24), lx = sx + lc * R, ly = sy + Math.sin(la) * R; // сбоку надпись шире — дальше от круга
+        const lc = Math.cos(la), R = Rg + (Math.abs(lc) > .5 ? 50 : 32), lx = sx + lc * R, ly = sy + Math.sin(la) * R; // сбоку надпись шире — дальше от круга
         const col = !open ? NO_C : got ? GOLD : [255, 255, 255];
         // ⚡ ступени — без ГэВ (просьба игрока: энергия удара в цифрах мешала); остывание видно по красным ступеням
-        label(`${k}⚡`, lx, ly - 8, 10, !open ? NO_C : got ? GOLD : [200, 210, 230], .85, 600);
-        if (this.cellKnown(x)) label(this.cellSym(x), lx, ly + 7, 13, col, .95, 800); // уже создавали — символ (красный — сейчас не создать)
-        else { ring(lx, ly + 7, 8, col, .9, 1.5); label('?', lx, ly + 7.5, 11, col, .95, 800); } // ещё не создано, но можно — кружок с «?»
-        if (k === tg) { const p = (G.T * 1.4) % 1; ring(lx, ly, 19 + 3 * Math.sin(G.T * 6), GOLD, .9, 2.5); ring(lx, ly, 19 + 16 * p, GOLD, .6 * (1 - p), 2); } // ступень шага задания
+        // крупно (урок 288, автор 07.12: «очень маленькие детали, которые не видны. давай укрупним»; было 10 и 13 px)
+        label(`${k}⚡`, lx, ly - 11, 15, !open ? NO_C : got ? GOLD : [200, 210, 230], .9, 700);
+        if (this.cellKnown(x)) label(this.cellSym(x), lx, ly + 10, 20, col, .95, 800); // уже создавали — символ (красный — сейчас не создать)
+        else { ring(lx, ly + 10, 12, col, .9, 2); label('?', lx, ly + 10.5, 16, col, .95, 800); } // ещё не создано, но можно — кружок с «?»
+        if (k === tg) { const p = (G.T * 1.4) % 1; ring(lx, ly, 27 + 3 * Math.sin(G.T * 6), GOLD, .9, 2.5); ring(lx, ly, 27 + 18 * p, GOLD, .6 * (1 - p), 2); } // ступень шага задания
       }
     }
     // энергия столкновения — клин: чем больше набрал, тем толще линия; нити к квантам тоже толстеют
