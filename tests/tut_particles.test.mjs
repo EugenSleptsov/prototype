@@ -37,10 +37,11 @@ test('обучение: закон «Свет» генерирует свет п
   g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 3; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); })()`);
   g.ev('Cine.clear(); Spot.clear()');
   assert.equal(g.ev('G.stage.rs.ph'), 1);
+  // показ закона короткий (LAW_WAIT): шаг виден сразу после покупки, а не через 6 с (урок 277: тест ждал дольше показа)
+  assert.equal(first(g), 'Закон «Свет» работает', 'сперва показ закона (урок 143)');
   g.step(60 * 6);
   assert.ok(nPh(g) > 3, `свет генерируется сам: ${nPh(g)} γ`);
   assert.equal(g.ev('G.stage.hz.length'), 0, 'закон I источников не зажигает');
-  assert.equal(first(g), 'Закон «Свет» работает', 'сперва показ закона (урок 143)');
   for (let k = 0; k < 120; k++) { g.step(1); g.ev('Cine.clear(); Spot.clear()'); }
   assert.equal(first(g), 'Поймать 15 γ нового света');
   // ловля засчитывается
@@ -52,7 +53,8 @@ test('обучение: закон «Свет» генерирует свет п
   g.ev(`(() => { const S = G.stage; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); })()`);
   g.ev('Cine.clear(); Spot.clear()');
   assert.equal(g.ev('G.stage.rs.ph'), 2);
-  assert.equal(g.ev('G.stage.hz.length'), 2, '«Свет II» — сразу 2 горячих источника у детектора');
+  // «Свет II»: один источник сразу в кадре (не у круга), второй вспыхивает сам по Вселенной (автор 03.12, урок 178)
+  assert.equal(g.ev('G.stage.hz.length'), 1, '«Свет II» — сразу источник в кадре');
   assert.equal(g.ev('G.stage.hzN()'), 2);
   assert.equal(first(g), 'Поймать 20 γ у горячего источника');
   // свет у источника: пойманный фотон рядом с пятном
@@ -61,7 +63,7 @@ test('обучение: закон «Свет» генерирует свет п
   g.step(2);
   assert.ok(g.ev('G.stage.hzCaught') >= g.ev('HZ_CATCH'), 'фотон у источника засчитан');
   // урок 97: финал главы 1 — «Ливень»; соединение открывает его конец
-  assert.match(first(g), /^Ливень/);
+  assert.equal(first(g), 'Задание выполнено', 'перед вызовом — свободная игра (урок 228)');
   assert.equal(g.ev('G.stage.fieldOn()'), false, 'сначала ливень');
   g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
   g.ev('G.stage.fc.t = FC_T'); g.step(2);
@@ -107,12 +109,14 @@ test('источник (урок 66): шаг стоит HZ_HELP с — надп�
   // источник в кадре, круг не в нём, ничего не ловим
   g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; cam.x = P.x; cam.y = P.y; })()`);
   const capt = re => g.ev(`G.stage.capts.some(q => ${re}.test(q.txt))`);
-  for (let i = 0; i < 60 * 16 && !capt('/оранжевое пятно/'); i++) g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; Spot.clear(); update(1 / 60); })()`);
+  // свет источника гасим: пойманный у пятна — уже «воспользовался» (hzIdle с нуля, урок 230), а тест о простое (урок 277)
+  for (let i = 0; i < 60 * 16 && !capt('/оранжевое пятно/'); i++) g.ev(`(() => { const S = G.stage, z = S.hz[0]; P.x = z.x + z.r + 1.2; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; for (const o of S.p) if (o.sp === 'ph') o.dead = true; Spot.clear(); update(1 / 60); })()`);
   assert.ok(capt('/оранжевое пятно/'), 'надпись у источника');
   // увёл экран: источников в кадре нет — компас
-  g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); P.x = z.x + 11; P.y = z.y; cam.x = P.x; cam.y = P.y; })()`);
+  // второй источник вспыхивает сам где угодно (урок 178) — для проверки компаса один источник и без новых
+  g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); S.hz = [S.hz[0]]; S.hzCd = 1e9; P.x = z.x + 11; P.y = z.y; cam.x = P.x; cam.y = P.y; })()`);
   assert.ok(g.ev('G.stage.hzCompassAt()'), 'компас у круга');
-  for (let i = 0; i < 60 * 16 && !capt('/по стрелке/'); i++) g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); P.x = z.x + 11; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; Spot.clear(); update(1 / 60); })()`);
+  for (let i = 0; i < 60 * 16 && !capt('/по стрелке/'); i++) g.ev(`(() => { const S = G.stage, z = globalThis.__z || (globalThis.__z = { x: S.hz[0].x, y: S.hz[0].y }); P.x = z.x + 11; P.y = z.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; S.hzCd = 1e9; for (const o of S.p) if (o.sp === 'ph') o.dead = true; Spot.clear(); update(1 / 60); })()`);
   assert.ok(capt('/по стрелке/'), 'надпись у компаса');
   assert.doesNotMatch(g.ev('G.stage.capts.map(q => q.txt).join()'), /справа|слева|внизу|сверху|—/);
 });

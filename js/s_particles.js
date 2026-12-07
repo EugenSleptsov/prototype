@@ -2359,6 +2359,11 @@ const Particles = {
     // снимать нечего (пусто или только знакомый свет и глюоны) — ⚡ не тратится: свет ловится кругом сам, кликать не нужно
     const worth = this.p.some(o => !o.dead && !o.veil && this.inHand(o) && !((o.sp === 'ph' || o.sp === 'g') && Codex.has(o.sp)))
       || this.tracks.some(tr => this.t - tr.t < tr.life && Math.hypot(tr.x - P.x, tr.y - P.y) < R0);
+    // в источнике клик будит его, если снимать нового нечего: знакомая частица в круге больше не отнимает отклик
+    // (REVIEW_NEON_9 а8, урок 277); новый вид или неснятая вершина — по-прежнему снимок
+    const novel = this.p.some(o => !o.dead && !o.veil && this.inHand(o) && !Codex.has(o.sp))
+      || this.tracks.some(tr => tr.parent && !tr.rec && this.t - tr.t < tr.life && Math.hypot(tr.x - P.x, tr.y - P.y) < R0);
+    if (worth && !novel) { const zp = this.zoneHere(); if (zp) { this.perturb(zp[0], zp[1]); return; } }
     if (!worth) {
       const zp = this.zoneHere(); if (zp) { this.perturb(zp[0], zp[1]); return; } // круг в источнике или вихре — клик будит его (урок 108)
       this.st.empty++; this.shotCd = .3; this.shotFx = .15;

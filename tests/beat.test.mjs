@@ -91,9 +91,13 @@ test('пауза после успеха: сцена закона и снимо�
   g.ev(`(() => { const S = G.stage; S.en = 5; S.mk('e', false, P.x, P.y, 0, .1).born = 1; S.shotCd = 0; S.snapshot(); })()`);
   assert.equal(g.ev(`Codex.has('e')`), true, 'снят');
   assert.equal(g.ev('Beat.busy'), true);
+  // снимок сам ставит свои кадры (новая частица, кодекс) — ждёт только кадр закона (урок 277: тест считал все кадры)
+  const law = () => g.ev(`Spot.q.some(s => s.txt === 'Лептоны I: что это') || (Spot.on && Spot.txt === 'Лептоны I: что это')`);
   g.ev(`G.stage.teachLaw('e', 'Лептоны I')`);
-  assert.equal(g.ev(`Spot.q.length + (Spot.on ? 1 : 0)`), 0, 'объяснение закона ждёт');
-  g.step(60 * 3.6);
+  assert.equal(law(), false, 'объяснение закона ждёт');
+  // кадры снимка закрыты игроком (под ними отсчёт стоит); ждём, пока сцены и смена главы отыграют (Beat), не дольше 40 с
+  for (let i = 0; i < 160 && g.ev('Beat.busy'); i++) { g.ev('Spot.clear(); Cine.clear()'); g.step(15); }
+  assert.equal(g.ev('Beat.busy'), false);
   g.ev(`G.stage.teachLaw('e', 'Лептоны I')`);
-  assert.ok(g.ev(`Spot.on || Spot.q.length > 0`), 'после сцены — объясняет');
+  assert.equal(law(), true, 'после сцены — объясняет');
 });

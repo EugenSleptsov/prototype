@@ -483,6 +483,8 @@ function taskSpots(ok = null) { Spot.show(TASK_CARD_AT, ...TASK_SPOT.card(), 0, 
 // лора). Автор 05.12: «в частицах прерывания происходят чуть ли не каждые 3 секунды», урок 226. Без ожидания — now (сценка школы
 // жестов: её жест и есть сцена). Включает уровень: spotGap() — его срок (пока только «Частицы»; без spotGap — без ожидания)
 const SPOT_GAP = 8;
+// кадры с одним названием, но своими правилами на каждом уровне: ключ с уровнем, иначе объяснит только первый (REVIEW_NEON_9 в12, урок 277)
+const SPOT_LOCAL = new Set(['Комбо', 'Магазин']);
 const Spot = {
   on: false, t: 0,
   /** @type {SpotAt | null} */ o: null,
@@ -492,14 +494,16 @@ const Spot = {
   /** с идущего мира после прошлой паузы (main.js обнуляет, пока время стоит) */ gap: 99,
   /** @param {SpotAt} o — цель в мире или элемент страницы ({ x: 0, y: 0, sel }) @param {string} txt @param {string} sub @param {number} [r] радиус пятна в мире (0 — обычное) @param {(() => boolean) | null} [ok] ещё нужен? @param {boolean} [now] без SPOT_GAP */
   show(o, txt, sub, r = 0, ok = null, now = false) {
-    const k = 'spot:' + txt.replace(/\d+/g, '#');
+    const k = this.key(txt);
     if (Known.has(k) || Known.has(learntK(k)) || (this.on && this.txt === txt) || this.q.some(s => s.k === k)) return;
     this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now });
     this.pump();
   },
   // кадр уже показан (или усвоен) — вместо своего флага уровня: «?» возвращает и его (урок 127)
   /** @param {string} txt */
-  had(txt) { const k = 'spot:' + txt.replace(/\d+/g, '#'); return Known.has(k) || Known.has(learntK(k)); },
+  had(txt) { const k = this.key(txt); return Known.has(k) || Known.has(learntK(k)); },
+  /** ключ кадра в памяти: числа — «#», общие названия (SPOT_LOCAL) — с уровнем @param {string} txt */
+  key(txt) { return 'spot:' + (SPOT_LOCAL.has(txt) && G.stage ? G.stage.key + ':' : '') + txt.replace(/\d+/g, '#'); },
   // кадр с calm ждёт спокойного момента: у главы свой игровой фокус, понятие «по случаю» ему не мешает — показ между главами
   // (автор 04.12: «в каждой главе есть игровой фокус и его нельзя терять, нельзя игроку мешать», урок 192). Уровень без calm() — сразу
   calmOk() { const S = /** @type {any} */ (G.stage); return !S || !S.calm || S.calm(); },

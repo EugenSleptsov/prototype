@@ -861,7 +861,8 @@ kinds, stay)` по `SCH_OUT` (`phph` e, μ, τ, u как `MATRIX.phph`; `gph` u,
 `heavy`, `speed`. Снимок `snapshot`, распад `decay`/`decayProducts`, вершины `event`, кузница `forge` (`FORGE_Q`, `FORGE_L`).
 
 **Мир.** `tick` — пополнение `populate`/`spawnQuantum`, лимит `qCap`/`qFull`, `spontaneous` (самостолкновения), `thin` (лишнее за кадром).
-Источники `tickHz`/`hzN`/`hzOn`, вихри `tickCz`/`czOn`, возмущение `perturb`/`tickPert`, огибание `skirt`, горячие точки эпохи 3
+Источники `tickHz`/`hzN`/`hzOn`, вихри `tickCz`/`czOn`, возмущение `perturb`/`tickPert` (клик в источнике будит его, если снимать нового нечего:
+знакомая частица в круге отклик не отнимает, новый вид или неснятая вершина — снимок; `snapshot`, урок 277), огибание `skirt`, горячие точки эпохи 3
 `tickHot`/`hotTarget`, Хиггс `higgsOn` (зовёт `update`, когда в эпохе 2 снят H и карточка закрыта; круг — у места рождения бозона)/`tickRipples`, суп `soup`. Цвета: `PH_C`, `HZ_C`, `CZ_C`, `GOLD`, `FIELD_C`, `SHIELD_C`, `NU_C`,
 `NO_C` (закрытая клетка), `BOS_C` (W, Z, H, γ), `LEP_C` (лептоны по поколениям). `FERMIONS` — фермионы Стандартной модели по порядку.
 
