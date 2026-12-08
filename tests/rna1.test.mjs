@@ -1,5 +1,5 @@
 // Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–296): нить начинается одной буквой и растёт концами в купленные
-// за ✦ места под буквы (одно за раз; от 5 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
+// за ✦ места под буквы (одно за раз; от 4 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,7 +56,7 @@ test('отсечь: остаётся большая часть, отсечённ
   assert.equal(g.ev('G.stage.me.s.length'), 5);
 });
 
-test('вид: клик по нити из 5 — вид; гнёзда ловят пару, не та отскакивает; буква для гнезда не идёт в кольцо; копия расходится в тепле', () => {
+test('вид: клик по нити от RV_TPL букв — вид; гнёзда ловят пару, не та отскакивает; буква для гнезда не идёт в кольцо; копия расходится в тепле', () => {
   const g = toRna1();
   g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); })()`);
   assert.equal(g.ev('G.stage.species.length'), 1);
@@ -185,10 +185,10 @@ test('место под букву: лавка после первой пищи,
 
 test('потомок: нить от RV_TPL букв покупает место, только когда её семья дала потомка — копия разошлась в тепле', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; S.st.eat = 1; S.kn = 100; m.fed = 1; m.s = [...'GACA']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; S.st.eat = 1; S.kn = 100; m.fed = 1; m.s = [...'GACA'].slice(0, g_TPL - 1); m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); })()`.replace('g_TPL', g.ev('RV_TPL')));
   assert.equal(g.ev('G.stage.needKid()'), false, 'короче RV_TPL растёт без потомка');
   assert.equal(g.ev('G.stage.slotItems().length'), 4);
-  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('U'); m.kr.push(false); m.md.push(null); m.p.push([-4 * O_D, 0]); S.rope(m); m.pr = S.props(m); })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('U'); m.kr.push(false); m.md.push(null); m.p.push([-m.s.length * O_D, 0]); S.rope(m); m.pr = S.props(m); })()`);
   assert.equal(g.ev('G.stage.needKid()'), true);
   assert.equal(g.ev('G.stage.slotItems().length'), 0, 'без потомка места нет');
   assert.match(g.ev(`G.stage.wantMsg(${frag("A", 70, 70)})`), /нужен потомок/);
@@ -199,7 +199,7 @@ test('потомок: нить от RV_TPL букв покупает место,
   assert.equal(g.ev('G.stage.slotItems().length'), 4, 'место снова в лавке');
   // пришил букву — нить другая, снова нужен потомок; копия этой нити, разойдясь, тоже доказывает
   g.ev(`(() => { const S = G.stage, m = S.me; S.buy(0); const [rx, ry] = S.ringAt(m, 1); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
-  assert.equal(g.ev('G.stage.me.s.length'), 6);
+  assert.equal(g.ev('G.stage.me.s.length'), g.ev('RV_TPL + 1'));
   assert.equal(g.ev('G.stage.needKid()'), true);
   g.ev(`(() => { const S = G.stage, m = S.me; S.found(); Spot.clear(); const k = S.mkC('kin', m.s.map(l => PAIR[l]), m.s.map(() => false), 30, 30, 0); k.cp = m.s.slice(); k.cpk = m.s.map(() => false); S.splitOne(k); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.needKid()'), false, 'копия копии — тоже потомок семьи');
