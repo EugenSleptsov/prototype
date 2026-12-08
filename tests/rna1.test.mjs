@@ -1,4 +1,4 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–300): нить начинается одной буквой и растёт концами в купленные
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–301): нить начинается одной буквой и растёт концами в купленные
 // за ✦ места под буквы (одно за раз; от 4 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
@@ -392,6 +392,19 @@ test('память тела: «Отринуть память» — растёш�
   g.ev(`(() => { const S = G.stage; for (const c of S.c) if (c.k === 'kin') c.dead = true; S.meDie('голод'); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'GACA');
   assert.equal(g.ev('G.stage.memAt(1).join("")'), 'U');
+});
+
+test('деление на вид: пара сжимается в точку за RV_MELT с и там становится пищей; копия уже плывёт сама', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
+    m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); m.c3 = m.s.slice(); m.c3k = m.s.map(() => false); S.items = []; S.splitOne(m); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 1, 'копия отделилась сразу');
+  assert.equal(g.ev('G.stage.melts.length'), 1, 'пара сжимается');
+  assert.equal(g.ev('G.stage.items.filter(i => i.k === "food").length'), 0, 'пищи ещё нет');
+  g.ev('(() => { for (let i = 0; i < Math.ceil(RV_MELT * 60) + 2; i++) G.stage.heat(1 / 60); })()');
+  assert.equal(g.ev('G.stage.melts.length'), 0);
+  assert.equal(g.ev('G.stage.items.filter(i => i.k === "food").length'), 2, 'шарик на две буквы');
+  assert.ok(g.ev('(() => { const F = G.stage.items.filter(i => i.k === "food"); return Math.hypot(torD(F[0].x - F[1].x), torD(F[0].y - F[1].y)); })()') < 2.5, 'пища — в одной точке');
 });
 
 test('бот прототипа: уровень до конца — фиксация и итог игры (зерно 3)', () => {

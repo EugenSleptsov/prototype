@@ -2,7 +2,7 @@
 /* Уровень 8. Мир РНК — прототип новой концепции «Путь буквы» по адресу ?rna=1 (автор 07.12: «я бы хотел чтобы мы начинали
    одним из 4 нуклеотидов (в том числе и слабым) … путешествуем по бульону и собираем осколки, перемежая те же самые циклы
    холода и тепла … в самом конце игры, фиксируются какие-то несколько самых распространенных цепочек»; «Прототип делаем рядом»).
-   Концепция — design/8_rna_new.md; нынешний уровень (s5_rna.js) не тронут, отсюда берутся его звенья LINK, FX, O_D, O_PW и законы
+   Концепция — design/8_rna_new.md; нынешний уровень (s5_rna.js) не тронут, отсюда берутся его звенья LINK, FX, O_D и законы
    кривых. Что здесь:
    - твоя нить начинается одной буквой (выбор из четырёх; кривых в бульоне «Органики» больше половины — все четыре кривые), ты
      ведёшь её по тору (автор 07.12: «мы же не буква»);
@@ -43,6 +43,12 @@ const RV_SLOT = 1.9;
 const RV_PULL = 1.2, RV_PULL_R = 4;
 // память тела (автор 08.12): потерянную букву нить тянет к кольцу своего конца с RV_MEM_R, сила RV_MEM_PULL
 const RV_MEM_R = 7, RV_MEM_PULL = 1.6;
+// вид (автор 08.12: «визуально уменьшаем кружочки», «кружки комплементации чуть меньше основы … ближе друг к другу»): буква —
+// RV_NTK от прежней, буквы пары и копии — ещё RV_LYK от неё; слои отстоят от нити на RV_PW; при делении пара сжимается в точку
+// за RV_MELT с и там становится пищей
+const RV_NTK = .72, RV_LYK = .78, RV_PW = 1.55, RV_MELT = .9;
+// гнездо ловит букву на прежнем расстоянии RV_SW от нити (ближе — буквы с трудом доходят до гнёзд: бот на шагах копии вдвое дольше)
+const RV_SW = 2.3;
 // бульон: доля букв бульона «Органики», что лежат осколками по 2–4 (остальные — одиночные буквы); в кадре меньше RV_NEAR кусков —
 // раз в RV_FLOW с далёкий приплывает из-за края; во всём торе меньше RV_LOW кусков — раз в RV_DRIP с новый из-за края
 const RV_FRAG = .25, RV_NEAR = 8, RV_FLOW = 1, RV_LOW = 90, RV_DRIP = 1.5;
@@ -161,7 +167,7 @@ const Rna1 = {
       me: null, choice: null, idle0: true, press: null, was: false, held0: false, ch: null, dcd: 0, hd: [1, 0],
       species: [], spCur: -1, myKeys: new Set(), warm: false, cyc: 0, heatPh: null, pores: [], flowT: RV_FLOW, dripT: RV_DRIP, wildT: 4, pzT: 4, clayT: 2, helpT: 0,
       chap: 0, chapAt: -99, praised: 0, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, got: {}, picks: new Set(), ups: new Set(), selT: 0,
-      fat: null, fatDone: false, fixed: null, shown: false, sawT: -9, items: [], foodT: RV_FOOD_FLOW, elT: 2, hungrySaid: 0, want: [], mem: null, wantSaid: -9, proven: new Set(),
+      fat: null, fatDone: false, fixed: null, shown: false, sawT: -9, items: [], foodT: RV_FOOD_FLOW, elT: 2, hungrySaid: 0, want: [], mem: null, melts: [], wantSaid: -9, proven: new Set(),
       st: { grow: 0, links: 0, long: 1, crookL: 0, cut: 0, dash: 0, dup: 0, split: 0, hand: 0, bad: 0, cleanDup: 0, pop: 0, mePop: 0, decay: 0, heatOk: 0, pz: 0, pzKill: 0, sw: 0, best: 0, cleanSp: 0, wildGrow: 0, wildSplit: 0, eat: 0, el: 0, bite: 0, eaten: 0, death: 0, inh: 0, bitten: 0, buy: 0, pair: 0, mut: 0 } });
     P.vx = P.vy = 0; P.dashT = 0; if (!prev) P.x = P.y = 0;
     // бульон — застывший «Органики» (prev.frozen: ровные и кривые нуклеотиды по буквам ×CARRY_K.rna); без него — по 14 ровных и 3 кривых
@@ -252,9 +258,10 @@ const Rna1 = {
   },
   /** кольцо на конце @param {any} c @param {number} e */
   ringAt(c, e) { const p = e ? c.p[c.p.length - 1] : c.p[0], [ux, uy] = this.outDir(c, e); return [p[0] + ux * O_D, p[1] + uy * O_D]; },
-  /** гнездо напротив буквы i: слой 2 — пара, слой 3 — копия (дальше, напротив буквы пары) @param {any} c @param {number} i @param {number} [L] */
-  slot(c, i, L = 2) {
-    const p = c.p, n = p.length, a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], o = O_PW * (L - 1);
+  /** гнездо напротив буквы i: слой 2 — пара, слой 3 — копия (дальше, напротив буквы пары); w — шаг слоя: ловит на RV_SW, рисуется
+   * на RV_PW @param {any} c @param {number} i @param {number} [L] @param {number} [w] */
+  slot(c, i, L = 2, w = RV_SW) {
+    const p = c.p, n = p.length, a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], o = w * (L - 1);
     let tx = torD(b[0] - a[0]), ty = torD(b[1] - a[1]); const D = Math.hypot(tx, ty) || 1; tx /= D; ty /= D;
     return [p[i][0] - ty * o, p[i][1] + tx * o];
   },
@@ -520,7 +527,7 @@ const Rna1 = {
   /** нить c ловит гнёздами куски, что коснулись (рука — твоя нить) @param {any} c */
   catchSlots(c) {
     if (!this.open(c) || (this.warm && !this.inPore(c) && c.k !== 'pz') || this.full(c)) return;
-    const n = c.s.length, m = this.mid(c), R = n / 2 * O_D + 2 * O_PW + 3, me = c.k === 'me';
+    const n = c.s.length, m = this.mid(c), R = n / 2 * O_D + 2 * RV_SW + 3, me = c.k === 'me';
     for (const f of [...this.c]) {
       if (c.dead || this.full(c)) return;
       const L = this.layer(c), [A, K] = this.layArr(c);
@@ -583,13 +590,14 @@ const Rna1 = {
   splitOne(c) {
     if (this.c.filter(q => !q.dead && q.k !== 'frag').length >= RV_POP) return; // в луже тесно: ждёт места
     const pz = c.k === 'pz', L = pz ? 2 : 3, src = pz ? c.cp : c.c3, srcK = pz ? c.cpk : c.c3k;
-    const pts = c.s.map((/** @type {string} */ _, /** @type {number} */ i) => this.slot(c, i, L));
+    const pts = c.s.map((/** @type {string} */ _, /** @type {number} */ i) => this.slot(c, i, L, RV_PW));
     const mine = c.k === 'me' || c.k === 'kin', same = pz || rvKey(src) === rvKey(c.s);
     const k = pz ? 'pz' : c.k === 'wild' || !same ? 'wild' : 'kin';
     const d = this.mkC(k, src.slice(), srcK.slice(), pts[0][0], pts[0][1], 0); d.p = pts.map((/** @type {number[]} */ q) => [q[0], q[1]]); this.rope(d); d.age = 1;
     d.sp = k === 'kin' ? (c.k === 'me' ? this.spCur : c.sp) : -1; d.line = mine && !same ? (c.k === 'me' ? this.spCur : c.sp) : c.line; if (c.mate) d.mate = true;
     const kid = mine && same && !this.proven.has(rvKey(c.s)); if (mine && same) this.proven.add(rvKey(c.s));
-    if (!pz) for (let i = 0; i < c.s.length; i += 2) { const [x, y] = this.slot(c, i, 2), it = this.mkI('food', x, y); it.age = .1; it.vx = randn() * .8; it.vy = randn() * .8; } // пара растворилась: пища, по шарику на две буквы
+    if (!pz) { const P2 = c.s.map((/** @type {string} */ _, /** @type {number} */ i) => this.slot(c, i, 2, RV_PW)), o = P2[0], at = [o[0] + P2.reduce((t, q) => t + torD(q[0] - o[0]), 0) / P2.length, o[1] + P2.reduce((t, q) => t + torD(q[1] - o[1]), 0) / P2.length];
+      this.melts.push({ p: P2, s: c.cp.slice(), at, t: 0, n: Math.ceil(c.s.length / 2), done: false }); } // пара растворяется: сжимается в точку (tickMelt), там — пища, по шарику на две буквы
     // развитие буквы i достаётся той же букве копии, если закреплено; незакреплённое закрепляется с шансом RV_INH
     let inh = 0;
     c.md.forEach((/** @type {any} */ q, /** @type {number} */ i) => { if (!q) return; if (!q.fx && Math.random() < RV_INH) { q.fx = true; inh++; } if (q.fx) d.md[i] = { k: q.k, fx: true }; });
@@ -613,7 +621,7 @@ const Rna1 = {
   },
   /** слои рассыпаются: их буквы снова свободны; out — только недособранный внешний слой (тепло: готовая пара держится) @param {any} c @param {boolean} [out] */
   scatter(c, out = false) {
-    const free = (/** @type {any} */ A, /** @type {any} */ K, /** @type {number} */ L) => { if (A) A.forEach((/** @type {any} */ l, /** @type {number} */ i) => { if (!l) return; const [x, y] = this.slot(c, i, L), f = this.mkC('frag', [l], [!!K[i]], x, y, 0); f.vx = randn() * 1.5; f.vy = randn() * 1.5; f.age = .5; f.nog = RV_NOG; }); };
+    const free = (/** @type {any} */ A, /** @type {any} */ K, /** @type {number} */ L) => { if (A) A.forEach((/** @type {any} */ l, /** @type {number} */ i) => { if (!l) return; const [x, y] = this.slot(c, i, L, RV_PW), f = this.mkC('frag', [l], [!!K[i]], x, y, 0); f.vx = randn() * 1.5; f.vy = randn() * 1.5; f.age = .5; f.nog = RV_NOG; }); };
     if (out && this.layer(c) === 3) { free(c.c3, c.c3k, 3); c.c3 = null; c.c3k = null; c.cph = c.s.length; c.heat = 0; return; }
     free(c.c3, c.c3k, 3); free(c.cp, c.cpk, 2); this.clearCp(c);
   },
@@ -723,7 +731,7 @@ const Rna1 = {
     const mine = c.k === 'me' || c.k === 'kin', pull = (c.pr.fx.mag || 0) * O_MAG + (mine && this.res.has('pair') && Uni.on(this, 'pair') ? 1.4 : 0) + (c.k === 'pz' ? 2.4 : 0) + (mine ? RV_PULL : 0);
     if (!pull) return;
     // своё гнездо тянет подходящую букву с RV_PULL_R; магнит, «Спаривание» и паразит — издалека
-    const R = c.k === 'pz' ? RV_PZ_R : pull > RV_PULL ? O_MAG_R : RV_PULL_R, m = this.mid(c), Ly = this.layer(c), A = Ly === 3 ? c.c3 : c.cp;
+    const Ly = this.layer(c), R = c.k === 'pz' ? RV_PZ_R : (pull > RV_PULL ? O_MAG_R : RV_PULL_R) + (Ly - 2) * RV_SW, m = this.mid(c), A = Ly === 3 ? c.c3 : c.cp; // гнёзда копии дальше от нити — и тянут дальше: буква, прошедшая у нити, доходит до них
     for (const f of this.c) {
       if (f.dead || f.k !== 'frag' || f.s.length !== 1 || rvD(f.p[0], m) > R + c.s.length) continue;
       let bi = -1, bd = R; for (let i = 0; i < c.s.length; i++) { if ((A && A[i]) || !this.fits(c, this.tmpl(c, i), f.s[0])) continue; const d = rvD(this.slot(c, i, Ly), f.p[0]); if (d < bd) { bd = d; bi = i; } }
@@ -1027,7 +1035,13 @@ const Rna1 = {
   },
   // тепло и холод: глава 1 — только прохлада; перед вызовом и на нём (кроме «Жары») цикл ждёт в прохладе; в финале прохладно
   /** @param {number} dt */
+  /** пара после деления сжимается в точку и становится пищей (зовётся из heat: каждый кадр уровня) @param {number} dt */
+  tickMelt(dt) {
+    for (const q of this.melts) { q.t += dt; if (q.t < RV_MELT) continue; q.done = true; for (let i = 0; i < q.n; i++) { const it = this.mkI('food', q.at[0] + randn() * .3, q.at[1] + randn() * .3); it.age = .1; it.vx = randn() * .8; it.vy = randn() * .8; } }
+    if (this.melts.some(q => q.done)) this.melts = this.melts.filter(q => !q.done);
+  },
   heat(dt) {
+    this.tickMelt(dt);
     const was = this.warm, hot = !!this.exRun && this.exRun.k === 'hot';
     if (this.chap < 2 || this.fat) { this.cyc = 0; this.warm = false; }
     else { if (!hot && !(this.frozen() && !this.warm)) this.cyc += dt; this.warm = hot || this.cyc % (this.coolT() + RV_WARM) >= this.coolT(); }
@@ -1200,7 +1214,7 @@ const Rna1 = {
     const R = this.exRun; if (!R) return; const clean = !c.bad && c.cph === 2 * c.s.length, [x, y] = this.mid(c);
     if (clean) { R.s += RV_MIR_DUP; R.m++; }
     this.float(x, y - 2.5, clean ? `копия без ошибки +${RV_MIR_DUP}: ушла в счёт` : 'копия засчитана: ушла в счёт', clean ? GOLD : [200, 230, 240], 15); Sfx.play(clean ? 'upgrade' : 'snap');
-    c.s.forEach((/** @type {string} */ _, /** @type {number} */ i) => { for (const L of [2, 3]) { const [sx, sy] = this.slot(c, i, L); fxRing(sx, sy, .3, clean ? GOLD : [200, 230, 240], 1.6, .45); } });
+    c.s.forEach((/** @type {string} */ _, /** @type {number} */ i) => { for (const L of [2, 3]) { const [sx, sy] = this.slot(c, i, L, RV_PW); fxRing(sx, sy, .3, clean ? GOLD : [200, 230, 240], 1.6, .45); } });
     this.clearCp(c);
   },
 
@@ -1330,6 +1344,8 @@ const Rna1 = {
       this.drawC(c, al * appear(c.age), z);
       if (c.k !== 'frag' && c.p.some((/** @type {number[]} */ p) => rvD(p, [mx, my]) < 1.4)) this.hovC = c;
     }
+    // пара после деления: буквы сходятся в точку и гаснут
+    for (const q of this.melts) { const k = clamp(q.t / RV_MELT, 0, 1), e = k * k * (3 - 2 * k); q.p.forEach((/** @type {number[]} */ p, /** @type {number} */ i) => { const [x, y] = W2S(p[0] + torD(q.at[0] - p[0]) * e, p[1] + torD(q.at[1] - p[1]) * e); this.nt(x, y, q.s[i], .6 * al * (1 - k), false, RV_LYK * (1 - .8 * e)); }); const [x, y] = W2S(q.at[0], q.at[1]); glow(x, y, (.6 + k) * z, RV_FOOD_C, .25 * al * k); }
     if (this.choice && G.started && !G.prev) this.drawChoice(al, z);
   },
   /** цвет нити @param {any} c @returns {RGB} */
@@ -1348,22 +1364,27 @@ const Rna1 = {
     if (c.cp || (this.open(c) && c.k !== 'pz')) {
       const Ly = this.layer(c), A = Ly === 3 ? c.c3 : c.cp, wob = !!c.pr.fx.wob;
       for (let i = 0; i < c.s.length; i++) {
-        const l = c.cp && c.cp[i], [sx, sy] = W2S(...this.slot(c, i));
-        if (l) { line(P0[i][0], P0[i][1], sx, sy, [255, 255, 255], .3 * a, 1); this.nt(sx, sy, l, (wild ? .6 : .9) * a, !!c.cpk[i], .85); if (i && c.cp[i - 1]) { const [px, py] = W2S(...this.slot(c, i - 1)); line(px, py, sx, sy, [220, 240, 235], .5 * a, Math.max(1, .25 * z)); } }
+        const l = c.cp && c.cp[i], [sx, sy] = W2S(...this.slot(c, i, 2, RV_PW));
+        if (l) { line(P0[i][0], P0[i][1], sx, sy, [255, 255, 255], .2 * a, 1); this.nt(sx, sy, l, (wild ? .4 : .6) * a, !!c.cpk[i], RV_LYK); if (i && c.cp[i - 1]) { const [px, py] = W2S(...this.slot(c, i - 1, 2, RV_PW)); line(px, py, sx, sy, [220, 240, 235], .3 * a, Math.max(1, .15 * z)); } }
         const l3 = c.c3 && c.c3[i];
-        if (l3) { const [tx, ty] = W2S(...this.slot(c, i, 3)); line(sx, sy, tx, ty, [255, 255, 255], .3 * a, 1); this.nt(tx, ty, l3, (wild ? .6 : .9) * a, !!c.c3k[i], .85); if (i && c.c3[i - 1]) { const [px, py] = W2S(...this.slot(c, i - 1, 3)); line(px, py, tx, ty, [220, 240, 235], .5 * a, Math.max(1, .25 * z)); } }
+        if (l3) { const [tx, ty] = W2S(...this.slot(c, i, 3, RV_PW)); line(sx, sy, tx, ty, [255, 255, 255], .2 * a, 1); this.nt(tx, ty, l3, (wild ? .5 : .8) * a, !!c.c3k[i], RV_LYK); if (i && c.c3[i - 1]) { const [px, py] = W2S(...this.slot(c, i - 1, 3, RV_PW)); line(px, py, tx, ty, [220, 240, 235], .4 * a, Math.max(1, .18 * z)); } }
         if (!(A && A[i]) && c.k === 'me' && !this.full(c) && (!this.warm || this.inPore(c))) {
-          const t = this.tmpl(c, i), need = PAIR[t], [gx, gy] = W2S(...this.slot(c, i, Ly)), alt = wob && (t === 'G' || t === 'U') ? '·' + (t === 'G' ? 'U' : 'G') : '';
-          ring(gx, gy, O_R * z * .85, NT[need], .6 * a, 1.5, [3, 3]); if (z > 14) label(need + alt, gx, gy, Math.max(9, O_R * z * .7), NT[need], .55 * a, 800);
+          const t = this.tmpl(c, i), need = PAIR[t], [gx, gy] = W2S(...this.slot(c, i, Ly, RV_PW)), alt = wob && (t === 'G' || t === 'U') ? '·' + (t === 'G' ? 'U' : 'G') : '';
+          ring(gx, gy, O_R * z * RV_NTK * RV_LYK, NT[need], .5 * a, 1.2, [3, 3]); if (z > 14) label(need + alt, gx, gy, Math.max(8, O_R * z * RV_NTK * .75), NT[need], .5 * a, 800);
         }
       }
     }
     c.s.forEach((/** @type {string} */ l, /** @type {number} */ i) => this.nt(P0[i][0], P0[i][1], l, (wild ? .75 : 1) * a, !!c.kr[i], fr ? .9 : 1));
     // развитие: значок над буквой; закреплённое — сплошное кольцо, нет — пунктир
-    if (c.md) c.md.forEach((/** @type {any} */ q, /** @type {number} */ i) => { if (!q) return; const E = RV_EL[q.k], r = O_R * z, x = P0[i][0], y = P0[i][1] - r * 1.05; ball(x, y, Math.max(3.5, r * .4), E[3], .95 * a); ring(P0[i][0], P0[i][1], r * 1.15, E[3], .8 * a, 2, q.fx ? undefined : [3, 3]); if (r > 8) label(E[0], x, y, Math.max(8, r * .46), [20, 25, 35], a, 800); });
-    if (c.k === 'wild' && c.line >= 0) for (const [x, y] of P0) ring(x, y, O_R * z * 1.05, col, .5 * a, 1.5); // кайма отпущенных
-    if (this.grows(c)) for (const e of [0, 1]) { if (c.s.length < 2 && e) continue; const [ex, ey] = W2S(...this.ringAt(c, e)); const W = c.k === 'me' ? this.wantAt(e) : [], w = W[0] || ''; ring(ex, ey, O_R * z * .8, w ? NT[w] : c.k === 'me' ? [255, 255, 255] : col, (c.k === 'me' ? .55 : .25) * a, 1.5, [3, 4]); if (w) label(w, ex, ey, Math.max(9, O_R * z * .75), NT[w], .5 * a, 800);
+    if (c.md) c.md.forEach((/** @type {any} */ q, /** @type {number} */ i) => { if (!q) return; const E = RV_EL[q.k], r = O_R * z * RV_NTK, x = P0[i][0], y = P0[i][1] - r * 1.05; ball(x, y, Math.max(3.5, r * .4), E[3], .95 * a); ring(P0[i][0], P0[i][1], r * 1.15, E[3], .8 * a, 2, q.fx ? undefined : [3, 3]); if (r > 8) label(E[0], x, y, Math.max(8, r * .46), [20, 25, 35], a, 800); });
+    if (c.k === 'wild' && c.line >= 0) for (const [x, y] of P0) ring(x, y, O_R * z * RV_NTK * 1.05, col, .5 * a, 1.5); // кайма отпущенных
+    if (this.grows(c)) for (const e of [0, 1]) { if (c.s.length < 2 && e) continue; const [ex, ey] = W2S(...this.ringAt(c, e)); const W = c.k === 'me' ? this.wantAt(e) : [], w = W[0] || ''; const hd = c.k === 'me' && !e; ring(ex, ey, O_R * z * RV_NTK * (hd ? 1.15 : .9), w ? NT[w] : c.k === 'me' ? [255, 255, 255] : col, (hd ? .9 : c.k === 'me' ? .3 : .25) * a, hd ? 2.2 : 1.2, hd ? [6, 3] : [3, 4]); if (w) label(w, ex, ey, Math.max(9, O_R * z * .75), NT[w], .5 * a, 800);
       if (this.mem && c.k === 'me' && W.length > 1) { const [ux, uy] = this.outDir(c, e), r0 = this.ringAt(c, e); for (let k = 1; k < Math.min(W.length, 5); k++) { const [gx, gy] = W2S(r0[0] + ux * O_D * k, r0[1] + uy * O_D * k); ring(gx, gy, O_R * z * .6, NT[W[k]], .22 * a, 1, [2, 4]); label(W[k], gx, gy, Math.max(8, O_R * z * .6), NT[W[k]], .3 * a, 700); } } }
+    if (c.k === 'me') {
+      for (const [x, y] of P0) ring(x, y, O_R * z * RV_NTK * 1.12, GOLD, .35 * a, 1.2); // золотая кайма: это ты, основа
+      const [ux, uy] = this.outDir(c, 0), r0 = this.ringAt(c, 0), [tx, ty] = W2S(r0[0] + ux * O_R * RV_NTK * 1.9, r0[1] + uy * O_R * RV_NTK * 1.9), s0 = Math.max(5, .45 * z);
+      ctx.globalAlpha = 1; ctx.fillStyle = rgb(GOLD, .85 * a); ctx.beginPath(); ctx.moveTo(tx + ux * s0, ty + uy * s0); ctx.lineTo(tx - ux * s0 * .4 - uy * s0 * .7, ty - uy * s0 * .4 + ux * s0 * .7); ctx.lineTo(tx - ux * s0 * .4 + uy * s0 * .7, ty - uy * s0 * .4 - ux * s0 * .7); ctx.closePath(); ctx.fill(); // шеврон: голова плывёт сюда
+    }
     if (c.k === 'pz') { const [x, y] = W2S(...this.mid(c)); glow(x, y, 3 * z, RV_PZ_C, .14 * a); label('паразит', x, y - 2.2 * z, 11, RV_PZ_C, .8 * a, 700); }
     // прочность: полоска над серединой у каждой нити; у свободных букв и осколков — когда задеты или рядом с тобой (автор 08.12)
     const f = clamp(c.hp / (c.pr.hp || 1), 0, 1);
@@ -1378,7 +1399,7 @@ const Rna1 = {
   },
   /** буква: шар с буквой, кривая — рыжий пунктир @param {number} sx @param {number} sy @param {string} l @param {number} a @param {boolean} [cr] @param {number} [k] */
   nt(sx, sy, l, a, cr = false, k = 1) {
-    const r = O_R * cam.z * k; glow(sx, sy, r * 1.4, NT[l], .14 * a); ball(sx, sy, r * .8, NT[l], cr ? .6 * a : a);
+    const r = O_R * cam.z * k * RV_NTK; glow(sx, sy, r * 1.4, NT[l], .14 * a); ball(sx, sy, r * .8, NT[l], cr ? .6 * a : a);
     if (r > 7) label(l, sx, sy, Math.max(9, r * .8), [20, 30, 35], .9 * a, 800);
     if (cr) ring(sx, sy, r * 1.05, [255, 150, 90], .95 * a, 2, [3, 3]);
   },

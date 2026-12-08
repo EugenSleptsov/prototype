@@ -89,7 +89,8 @@ globalThis.__bot_rna1 = (maxSec = 900) => {
       const need = S.needs(m); // пара, потом копия поверх пары
       const t = near(f => f.k === 'frag' && f.s.length === 1 && need.has(f.s[0]) && f.nog <= 0);
       if (t) { const dx = torD(t.x - P.x), dy = torD(t.y - P.y), L = Math.hypot(dx, dy) || 1, hx = dx / L, hy = dy / L;
-        at(t.x + hx * 4, t.y + hy * 4); }
+        if (L < 1.5) { const sl = S.slot(m, 0, S.layer(m)), [ux, uy] = S.outDir(m, 0); at(t.x - torD(sl[0] - P.x) + ux * 1.5, t.y - torD(sl[1] - P.y) + uy * 1.5); } // буква на голове: провести гнездо над ней
+        else at(t.x + hx * 4, t.y + hy * 4); }
       else at(P.x + 6, P.y);
       __frame(); continue;
     }
