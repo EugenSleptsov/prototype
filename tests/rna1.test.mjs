@@ -1,4 +1,4 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–301): нить начинается одной буквой и растёт концами в купленные
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–302): нить начинается одной буквой и растёт концами в купленные
 // за ✦ места под буквы (одно за раз; от 4 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
@@ -37,19 +37,19 @@ test('выбор буквы: нить начинается одной букво
 
 test('рост концами: осколок встаёт в места касанием кольца в том порядке, как лежит; длиннее RV_MAX не растёт', () => {
   const g = toRna1();
-  // кольцо головы — на шаге O_D впереди; осколок AU лежит ближним концом A к кольцу
+  // кольцо головы — на шаге RV_D впереди; осколок AU лежит ближним концом A к кольцу
   g.ev(`(() => { const S = G.stage, m = S.me, [rx, ry] = S.ringAt(m, 0); m.fed = 1; S.want = ['A', 'U']; const f = ${frag('AU', 'rx', 'ry', 0)}; f.age = 1;
     for (const p of f.p) { p[0] += 0; } S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'UAG', 'дальний конец осколка стал головой');
   assert.equal(g.ev('G.stage.st.links'), 2);
-  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GCGCGCGCGCGC']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GCGCGCGCGCGC']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m);
     const [rx, ry] = S.ringAt(m, 1); S.want = ['A']; const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.length'), 12, 'нить из RV_MAX букв не растёт');
 });
 
 test('отсечь: остаётся большая часть, отсечённое плавает осколком и RV_NOG с не пришивается обратно', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GACAUGC']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.cut(5); })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GACAUGC']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.cut(5); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'GACAU');
   assert.equal(g.ev('G.stage.c.filter(c => !c.dead && c.k === "frag").map(f => f.s.join("") + ":" + (f.nog > 0)).join()'), 'GC:true');
   g.ev('G.stage.growEnds(G.stage.me)');
@@ -58,7 +58,7 @@ test('отсечь: остаётся большая часть, отсечённ
 
 test('вид: клик по нити от RV_TPL букв — вид; гнёзда ловят пару, не та отскакивает; буква для гнезда не идёт в кольцо; к паре — копия, в тепле она отделяется, пара в пищу', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); })()`);
   assert.equal(g.ev('G.stage.species.length'), 1);
   assert.equal(g.ev('G.stage.gate()'), true);
   // не та буква в гнездо 0 (к G встаёт C): отскок и промах
@@ -93,17 +93,17 @@ test('вид: клик по нити от RV_TPL букв — вид; гнёзд
 
 test('новый вид: копии прежнего становятся обычными с каймой; пересесть — прежняя нить не вид становится обычной', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found();
     const k = S.mkC('kin', [...'CUGUA'], [false, false, false, false, false], 10, 10, 0); k.sp = S.spCur; S.kinRef = k; })()`);
   g.ev(`(() => { const S = G.stage; S.switchTo(S.kinRef); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'CUGUA');
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 1, 'прежняя нить — вид, стала копией');
   // выросла и пересела снова: прежняя нить — не вид, обычная
-  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('G'); m.kr.push(false); m.p.push([m.p[4][0] - O_D, m.p[4][1]]); m.pr = S.props(m);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('G'); m.kr.push(false); m.p.push([m.p[4][0] - RV_D, m.p[4][1]]); m.pr = S.props(m);
     const k = S.c.find(c => c.k === 'kin'); S.switchTo(k); })()`);
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "wild" && c.line === G.stage.spCur).length'), 1);
   // новый вид отпускает копии прежнего
-  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('C'); m.kr.push(false); m.p.push([m.p[4][0] - O_D, m.p[4][1]]); m.pr = S.props(m);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('C'); m.kr.push(false); m.p.push([m.p[4][0] - RV_D, m.p[4][1]]); m.pr = S.props(m);
     S.mkC('kin', [...'GACAU'], [false, false, false, false, false], 20, 20, 0).sp = S.spCur; S.found(); })()`);
   assert.equal(g.ev('G.stage.species.length'), 2);
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 0);
@@ -112,10 +112,10 @@ test('новый вид: копии прежнего становятся обы
 
 test('паразит у твоей нити: зажим берёт паразита, а не твоё звено', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m);
-    const z = S.mkC('pz', [...'AAA'], [false, false, false], -2 * O_D, .9, 0); z.p = [[-1.5 * O_D, .9], [-2.5 * O_D, .9], [-3.5 * O_D, .9]]; S.pzRef = z; })()`);
-  assert.equal(g.ev('G.stage.under(-2 * O_D, .9).k'), 'pz', 'курсор у звена паразита над твоей нитью');
-  assert.equal(g.ev('G.stage.under(-3 * O_D, 0).k'), 'own');
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m);
+    const z = S.mkC('pz', [...'AAA'], [false, false, false], -2 * RV_D, .9, 0); z.p = [[-1.5 * RV_D, .9], [-2.5 * RV_D, .9], [-3.5 * RV_D, .9]]; S.pzRef = z; })()`);
+  assert.equal(g.ev('G.stage.under(-2 * RV_D, .9).k'), 'pz', 'курсор у звена паразита над твоей нитью');
+  assert.equal(g.ev('G.stage.under(-3 * RV_D, 0).k'), 'own');
   g.ev('G.stage.killPz(G.stage.pzRef)');
   assert.equal(g.ev('G.stage.st.pzKill'), 1);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'GACAU');
@@ -133,10 +133,10 @@ test('перепись и фиксация: пять самых частых и 
   assert.equal(g.ev('G.stage.fixOf(G.stage.census()).length'), 6, 'дорос до порога — уходит сверх пятёрки');
   // пузырёк: голова внутри — нить заперта, хвост втянут
   // остальные нити — подальше от всех пузырьков (место бульона зависит от случая)
-  g.ev(`(() => { const S = G.stage; S.startFat(); const b = S.fat.bub[0], c = S.c[0]; c.p = c.s.map((_, i) => [b.x + i * O_D, b.y]);
+  g.ev(`(() => { const S = G.stage; S.startFat(); const b = S.fat.bub[0], c = S.c[0]; c.p = c.s.map((_, i) => [b.x + i * RV_D, b.y]);
     const far = q => S.fat.bub.every(B => Math.hypot(torD(q[0] - B.x), torD(q[1] - B.y)) > RV_BUB_R + 8);
     let q = [b.x, b.y]; for (let k = 0; k < 500 && !far(q); k++) q = [b.x + (Math.random() - .5) * torL(), b.y + (Math.random() - .5) * torL()];
-    for (const o of S.c) if (o !== c) { o.p = o.s.map((_, i) => [q[0] + i * O_D, q[1]]); o.x = q[0]; o.y = q[1]; }
+    for (const o of S.c) if (o !== c) { o.p = o.s.map((_, i) => [q[0] + i * RV_D, q[1]]); o.x = q[0]; o.y = q[1]; }
     S.fat.t = b.T; S.tickFat(0); })()`);
   assert.equal(g.ev('G.stage.c[0].bub'), 0);
   assert.equal(g.ev('G.stage.c[0].p.every(p => Math.hypot(p[0] - G.stage.fat.bub[0].x, p[1] - G.stage.fat.bub[0].y) <= RV_BUB_R)'), true);
@@ -163,7 +163,7 @@ test('сытость: тает, длинная нить тратит больш�
 
 test('место под букву: лавка после первой пищи, ✦ за место, пришивается только купленная буква; место одно, пока буква не пришита; буква места идёт в кольцо, а не в гнездо', () => {
   const g = toRna1();
-  assert.equal(g.ev('G.stage.slotItems().length'), 0, 'до первой пищи мест в лавке нет');
+  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'до первой пищи мест в лавке нет');
   g.ev('(() => { const S = G.stage; S.st.eat = 1; S.kn = 10; S.me.fed = 1; })()');
   assert.equal(g.ev('G.stage.shopItems().slice(0, 4).map(r => r.k).join()'), 'sl:A,sl:U,sl:G,sl:C');
   assert.equal(g.ev('G.stage.buyCost()'), g.ev('RV_BUY'));
@@ -184,30 +184,30 @@ test('место под букву: лавка после первой пищи,
   assert.equal(g.ev('G.stage.buyCost()'), g.ev('RV_BUY + Math.floor(RV_BUY_L)'));
   g.ev('(() => { const S = G.stage; S.kn = 100; for (let i = 0; i < 5; i++) S.buy(2); })()');
   assert.equal(g.ev('G.stage.want.join()'), 'G');
-  assert.equal(g.ev('G.stage.slotItems().length'), 0, 'место уже куплено');
+  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'место уже куплено');
   assert.equal(g.ev('G.stage.st.buy'), 2);
   // осколок из двух букв в одно место не встаёт
   assert.match(g.ev(`G.stage.verdict(G.stage.me, 0, ${frag('GA', 70, 70)})[0]`), /место одно/);
   // вид: буква, под которую куплено место, идёт в кольцо, а не в гнездо
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.want = ['C']; })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.want = ['C']; })()`);
   assert.equal(g.ev(`G.stage.forSlot(G.stage.me, ${frag('C', 50, 50)})`), false);
   assert.equal(g.ev(`G.stage.forSlot(G.stage.me, ${frag('U', 60, 60)})`), true);
 });
 
 test('потомок: нить от RV_TPL букв покупает место, только когда её семья дала потомка — копия разошлась в тепле', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; S.st.eat = 1; S.kn = 100; m.fed = 1; m.s = [...'GACA'].slice(0, g_TPL - 1); m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); })()`.replace('g_TPL', g.ev('RV_TPL')));
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; S.st.eat = 1; S.kn = 100; m.fed = 1; m.s = [...'GACA'].slice(0, g_TPL - 1); m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); })()`.replace('g_TPL', g.ev('RV_TPL')));
   assert.equal(g.ev('G.stage.needKid()'), false, 'короче RV_TPL растёт без потомка');
-  assert.equal(g.ev('G.stage.slotItems().length'), 4);
-  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('U'); m.kr.push(false); m.md.push(null); m.p.push([-m.s.length * O_D, 0]); S.rope(m); m.pr = S.props(m); })()`);
+  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 4);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('U'); m.kr.push(false); m.md.push(null); m.p.push([-m.s.length * RV_D, 0]); S.rope(m); m.pr = S.props(m); })()`);
   assert.equal(g.ev('G.stage.needKid()'), true);
-  assert.equal(g.ev('G.stage.slotItems().length'), 0, 'без потомка места нет');
+  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'без потомка места нет');
   assert.match(g.ev(`G.stage.wantMsg(${frag("A", 70, 70)})`), /нужен потомок/);
   // вид, копия собрана, тепло — разошлись: потомок есть
   g.ev(`(() => { const S = G.stage, m = S.me; S.found(); Spot.clear(); m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); m.c3 = m.s.slice(); m.c3k = m.s.map(() => false); S.splitOne(m); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 1);
   assert.equal(g.ev('G.stage.needKid()'), false);
-  assert.equal(g.ev('G.stage.slotItems().length'), 4, 'место снова в лавке');
+  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 4, 'место снова в лавке');
   // пришил букву — нить другая, снова нужен потомок; копия этой нити, разойдясь, тоже доказывает
   g.ev(`(() => { const S = G.stage, m = S.me; S.buy(0); const [rx, ry] = S.ringAt(m, 1); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.length'), g.ev('RV_TPL + 1'));
@@ -229,7 +229,7 @@ test('рывок на перезарядке: надпись «перезаря�
 
 test('гнездо: буква встаёт в ближнее подходящее гнездо, а не отскакивает от соседнего чужого', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GCGCG']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GCGCG']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); })()`);
   // буква C между гнёздами 1 (ждёт G) и 2 (ждёт C), чуть ближе к гнезду 1
   g.ev(`(() => { const S = G.stage, m = S.me, a = S.slot(m, 1), b = S.slot(m, 2); const x = a[0] + (b[0] - a[0]) * .4, y = a[1] + (b[1] - a[1]) * .4; const f = ${frag('C', 'x', 'y')}; f.age = 1; S.catchSlots(m); })()`);
   assert.equal(g.ev('G.stage.me.cp.map(x => x || ".").join("")'), '..C..');
@@ -238,7 +238,7 @@ test('гнездо: буква встаёт в ближнее подходяще
 
 test('«Зеркало»: готовая копия засчитана и уходит в счёт — буквы пары и копии не высыпаются обратно к гнёздам', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
     S.exRun = { k: 'mir', s: 0, m: 0, n: 0, c: 0, t: 0 }; m.cp = [...'CUGA']; m.cpk = m.s.map(() => false); m.c3 = ['G', 'A', 'C', null]; m.c3k = m.s.map(() => false); m.cph = 7;
     const sl = S.slot(m, 3, 3); const f = ${frag('U', 'sl[0]', 'sl[1]')}; f.age = 1; S.catchSlots(m); })()`);
   assert.equal(g.ev('G.stage.me.cp'), null, 'гнёзда пустые');
@@ -263,7 +263,7 @@ test('обычные нити: начинают с 2 букв, растут не
 
 test('развитие буквы: элемент цепляется к ближней букве без развития и стоит сытости; метил — броня, сера — крепче звенья', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.items = []; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = .5; })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; S.items = []; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = .5; })()`);
   const hp0 = g.ev('G.stage.me.pr.hp');
   g.ev('(() => { const S = G.stage, m = S.me; S.mkI("el", m.p[2][0], m.p[2][1] + .5, "me").age = 1; S.body(1 / 60); })()');
   assert.equal(g.ev('G.stage.me.md[2] && G.stage.me.md[2].k'), 'me');
@@ -279,7 +279,7 @@ test('развитие буквы: элемент цепляется к ближ
 
 test('деление: закреплённое развитие у копии всегда, незакреплённое закрепляется с шансом RV_INH', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[1] = { k: 'en', fx: false }; m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[1] = { k: 'en', fx: false }; m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
     m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); m.c3 = m.s.slice(); m.c3k = m.s.map(() => false); const r = Math.random; Math.random = () => .99; S.splitOne(m); Math.random = r; })()`);
   assert.equal(g.ev('G.stage.c.find(c => c.k === "kin").md.filter(Boolean).length'), 0, 'не закрепилось — копия без развития');
   g.ev(`(() => { const S = G.stage, m = S.me; m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); m.c3 = m.s.slice(); m.c3k = m.s.map(() => false); const r = Math.random; Math.random = () => 1e-9; /* не 0: randn ждёт не ноль */ S.splitOne(m); Math.random = r; Spot.clear(); })()`);
@@ -290,7 +290,7 @@ test('деление: закреплённое развитие у копии в
 
 test('фермент растворяет нить короче в пищу; растворили — ты продолжаешься в копии вида, без копий — видом без последней буквы и без развития', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.items = []; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[0] = { k: 'me', fx: false }; m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); m.hp = m.pr.hp; S.found(); Spot.clear();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.items = []; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[0] = { k: 'me', fx: false }; m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); m.hp = m.pr.hp; S.found(); Spot.clear();
     const w = S.mkC('wild', [...'GGCCGG'], [...'GGCCGG'].map(() => false), 0, .5, 0); w.md[0] = { k: 'en', fx: false }; w.pr = S.props(w); w.fed = .9; S.tryDis(w); })()`);
   const hp = g.ev('G.stage.me.hp'), max = g.ev('G.stage.me.pr.hp');
   assert.ok(Math.abs(max - hp - g.ev('RV_DIS * (1 - G.stage.me.pr.arm)')) < 1e-9, `фермент с бронёй (метил и C): ${max - hp}`);
@@ -336,7 +336,7 @@ test('голод: сытость на нуле — прочность тает, 
 
 test('память тела: лопнула — нить помнит целое и тянет потерянную букву; пришита у своего конца — тело восстановлено, вид снова открыт', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.proven.add(rvKey(m.s)); S.st.eat = 1; })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.proven.add(rvKey(m.s)); S.st.eat = 1; })()`);
   // лопнула между C и A: ты — бо́льший кусок GAC
   g.ev(`(() => { const S = G.stage, m = S.me; S.pieces(m, [[0, 3], [3, 5]], .5); S.remember([...'GACAU'], S.me.from || 0); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'GAC');
@@ -366,17 +366,17 @@ test('память тела: лопнула — нить помнит целое
 
 test('память тела: нить лопнула в тепле — помнит целое; распалась кривая буква — тоже', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.pop(m); Spot.clear(); })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.pop(m); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.mem && G.stage.mem.s.join("")'), 'GACAU');
   assert.equal(g.ev('G.stage.memN() + G.stage.me.s.length'), 5);
-  g.ev(`(() => { const S = G.stage; S.forget(); const m = S.me; m.s = [...'GACAU']; m.kr = [false, false, true, false, false]; m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.decay(m, 2); Spot.clear(); })()`);
+  g.ev(`(() => { const S = G.stage; S.forget(); const m = S.me; m.s = [...'GACAU']; m.kr = [false, false, true, false, false]; m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.decay(m, 2); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.mem && G.stage.mem.s.join("")'), 'GACAU');
   assert.equal(g.ev('G.stage.me.s.length'), 2);
 });
 
 test('память тела: «Отринуть память» — растёшь нынешним куском; отсечь — память гаснет; гибель без копий — нить помнит последнюю букву вида', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.st.eat = 1; S.kn = 99;
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.st.eat = 1; S.kn = 99;
     S.pieces(m, [[0, 2], [2, 5]], .5); S.remember([...'GACAU'], S.me.from || 0); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'CAU');
   assert.equal(g.ev('G.stage.memAt(0).join("")'), 'AG', 'голова помнит A, потом G');
@@ -385,7 +385,7 @@ test('память тела: «Отринуть память» — растёш�
   assert.equal(g.ev('G.stage.st.forget'), 1);
   assert.ok(g.ev('G.stage.slotItems().some(i => i.k.startsWith("sl:"))'), 'места под буквы снова в лавке');
   // отсечь — твой выбор: память гаснет
-  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m);
     S.pieces(m, [[0, 4], [4, 5]], .5); S.remember([...'GACAU'], S.me.from || 0); Spot.clear(); S.cut(2); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.mem'), null, 'отсёк сам — помнить нечего');
   // гибель без копий: нить вида без последней буквы помнит её
@@ -396,7 +396,7 @@ test('память тела: «Отринуть память» — растёш�
 
 test('деление на вид: пара сжимается в точку за RV_MELT с и там становится пищей; копия уже плывёт сама', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
     m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); m.c3 = m.s.slice(); m.c3k = m.s.map(() => false); S.items = []; S.splitOne(m); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 1, 'копия отделилась сразу');
   assert.equal(g.ev('G.stage.melts.length'), 1, 'пара сжимается');
@@ -405,6 +405,29 @@ test('деление на вид: пара сжимается в точку за
   assert.equal(g.ev('G.stage.melts.length'), 0);
   assert.equal(g.ev('G.stage.items.filter(i => i.k === "food").length'), 2, 'шарик на две буквы');
   assert.ok(g.ev('(() => { const F = G.stage.items.filter(i => i.k === "food"); return Math.hypot(torD(F[0].x - F[1].x), torD(F[0].y - F[1].y)); })()') < 2.5, 'пища — в одной точке');
+});
+
+test('бросить копию: слои рассыпаются, гнёзда закрыты, концы растут; клик по своей нити — гнёзда снова открыты', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.st.eat = 1; S.kn = 99; S.proven.add(rvKey(m.s));
+    m.cp = ['C', 'U', null, null]; m.cpk = m.s.map(() => false); })()`);
+  assert.equal(g.ev('G.stage.grows(G.stage.me)'), false, 'слой начат — концы закрыты');
+  assert.ok(g.ev('G.stage.slotItems().some(i => i.k === "stop")'));
+  g.ev('G.stage.buy(G.stage.shopItems().findIndex(i => i.k === "stop"))');
+  assert.equal(g.ev('G.stage.me.cp'), null);
+  assert.equal(g.ev('G.stage.gate()'), false, 'гнёзда закрыты');
+  assert.equal(g.ev('G.stage.grows(G.stage.me)'), true, 'концы открыты');
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "frag" && !c.dead).length'), 2, 'буквы пары свободны');
+  // буква для бывшего гнезда теперь идёт в кольцо: место под U, U у кольца — пришита
+  g.ev(`(() => { const S = G.stage, m = S.me; for (const f of S.c.filter(f => f.k === 'frag')) f.dead = true; S.buy(S.shopItems().findIndex(i => i.k === 'sl:U')); m.fed = 1; const [rx, ry] = S.ringAt(m, 1); const f = ${frag('U', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GACUU');
+  // отсечь лишнее и кликнуть по себе — тот же вид, гнёзда снова открыты
+  g.ev(`(() => { const S = G.stage; S.cut(4); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GACU');
+  assert.ok(g.ev('G.stage.slotItems().some(i => i.k === "go")'), '«Копировать снова» в лавке');
+  g.ev('G.stage.found()');
+  assert.equal(g.ev('G.stage.noCopy'), false);
+  assert.equal(g.ev('G.stage.gate()'), true);
 });
 
 test('бот прототипа: уровень до конца — фиксация и итог игры (зерно 3)', () => {
