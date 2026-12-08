@@ -1,5 +1,5 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–295): нить начинается одной буквой и растёт концами в купленные
-// за ✦ места под буквы, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–296): нить начинается одной буквой и растёт концами в купленные
+// за ✦ места под буквы (одно за раз; от 5 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -150,7 +150,7 @@ test('сытость: тает, длинная нить тратит больш�
   assert.equal(g.ev('G.stage.st.eat'), 1);
 });
 
-test('место под букву: лавка после первой пищи, ✦ за место, пришивается только купленная буква и по очереди мест; буква места идёт в кольцо, а не в гнездо', () => {
+test('место под букву: лавка после первой пищи, ✦ за место, пришивается только купленная буква; место одно, пока буква не пришита; буква места идёт в кольцо, а не в гнездо', () => {
   const g = toRna1();
   assert.equal(g.ev('G.stage.slotItems().length'), 0, 'до первой пищи мест в лавке нет');
   g.ev('(() => { const S = G.stage; S.st.eat = 1; S.kn = 10; S.me.fed = 1; })()');
@@ -169,15 +169,74 @@ test('место под букву: лавка после первой пищи,
   g.ev(`(() => { const S = G.stage, m = S.me; for (const f of S.c.filter(f => f.k === 'frag')) f.dead = true; const [rx, ry] = S.ringAt(m, 0); const f = ${frag('U', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'UG');
   assert.equal(g.ev('G.stage.want.length'), 0, 'место занято');
-  // очередь: не больше RV_BUY_N, цена растёт с длиной
+  // место одно: следующее не купить, пока буква не пришита; цена растёт с длиной
+  assert.equal(g.ev('G.stage.buyCost()'), g.ev('RV_BUY + Math.floor(RV_BUY_L)'));
   g.ev('(() => { const S = G.stage; S.kn = 100; for (let i = 0; i < 5; i++) S.buy(2); })()');
-  assert.equal(g.ev('G.stage.want.length'), g.ev('RV_BUY_N'));
-  assert.equal(g.ev('G.stage.slotItems().length'), 0, 'очередь полна');
-  assert.equal(g.ev('G.stage.st.buy'), 1 + g.ev('RV_BUY_N'));
+  assert.equal(g.ev('G.stage.want.join()'), 'G');
+  assert.equal(g.ev('G.stage.slotItems().length'), 0, 'место уже куплено');
+  assert.equal(g.ev('G.stage.st.buy'), 2);
+  // осколок из двух букв в одно место не встаёт
+  assert.match(g.ev(`G.stage.verdict(G.stage.me, 0, ${frag('GA', 70, 70)})[0]`), /место одно/);
   // вид: буква, под которую куплено место, идёт в кольцо, а не в гнездо
   g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.want = ['C']; })()`);
   assert.equal(g.ev(`G.stage.forSlot(G.stage.me, ${frag('C', 50, 50)})`), false);
   assert.equal(g.ev(`G.stage.forSlot(G.stage.me, ${frag('U', 60, 60)})`), true);
+});
+
+test('потомок: нить от RV_TPL букв покупает место, только когда её семья дала потомка — копия разошлась в тепле', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; S.st.eat = 1; S.kn = 100; m.fed = 1; m.s = [...'GACA']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); })()`);
+  assert.equal(g.ev('G.stage.needKid()'), false, 'короче RV_TPL растёт без потомка');
+  assert.equal(g.ev('G.stage.slotItems().length'), 4);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('U'); m.kr.push(false); m.md.push(null); m.p.push([-4 * O_D, 0]); S.rope(m); m.pr = S.props(m); })()`);
+  assert.equal(g.ev('G.stage.needKid()'), true);
+  assert.equal(g.ev('G.stage.slotItems().length'), 0, 'без потомка места нет');
+  assert.match(g.ev(`G.stage.wantMsg(${frag("A", 70, 70)})`), /нужен потомок/);
+  // вид, копия собрана, тепло — разошлись: потомок есть
+  g.ev(`(() => { const S = G.stage, m = S.me; S.found(); Spot.clear(); m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); S.splitOne(m); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 1);
+  assert.equal(g.ev('G.stage.needKid()'), false);
+  assert.equal(g.ev('G.stage.slotItems().length'), 4, 'место снова в лавке');
+  // пришил букву — нить другая, снова нужен потомок; копия этой нити, разойдясь, тоже доказывает
+  g.ev(`(() => { const S = G.stage, m = S.me; S.buy(0); const [rx, ry] = S.ringAt(m, 1); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  assert.equal(g.ev('G.stage.me.s.length'), 6);
+  assert.equal(g.ev('G.stage.needKid()'), true);
+  g.ev(`(() => { const S = G.stage, m = S.me; S.found(); Spot.clear(); const k = S.mkC('kin', m.s.map(l => PAIR[l]), m.s.map(() => false), 30, 30, 0); k.cp = m.s.slice(); k.cpk = m.s.map(() => false); S.splitOne(k); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.needKid()'), false, 'копия копии — тоже потомок семьи');
+});
+
+test('рывок на перезарядке: надпись «перезаряжается» уходит, когда рывок готов, и при новом нажатии показывается снова', () => {
+  const g = toRna1();
+  g.ev('(() => { const S = G.stage; S.dcd = 1.2; S.startDash(); })()');
+  assert.equal(g.ev('G.stage.capts.filter(q => q.txt.startsWith("рывок перезаряжается")).length'), 1);
+  g.ev('(() => { const S = G.stage; for (let i = 0; i < 80; i++) { S.dcd = Math.max(0, S.dcd - 1 / 60); S.tickCaps(1 / 60); } })()');
+  assert.equal(g.ev('G.stage.dcd'), 0);
+  assert.equal(g.ev('G.stage.capts.filter(q => q.txt.startsWith("рывок перезаряжается")).length'), 0, 'рывок готов — надписи нет');
+  g.ev('(() => { const S = G.stage; S.dcd = 1.2; S.startDash(); })()');
+  assert.equal(g.ev('G.stage.capts.filter(q => q.txt.startsWith("рывок перезаряжается")).length'), 1, 'снова нажал на перезарядке — снова видна');
+});
+
+test('гнездо: буква встаёт в ближнее подходящее гнездо, а не отскакивает от соседнего чужого', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GCGCG']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); })()`);
+  // буква C между гнёздами 1 (ждёт G) и 2 (ждёт C), чуть ближе к гнезду 1
+  g.ev(`(() => { const S = G.stage, m = S.me, a = S.slot(m, 1), b = S.slot(m, 2); const x = a[0] + (b[0] - a[0]) * .4, y = a[1] + (b[1] - a[1]) * .4; const f = ${frag('C', 'x', 'y')}; f.age = 1; S.catchSlots(m); })()`);
+  assert.equal(g.ev('G.stage.me.cp.map(x => x || ".").join("")'), '..C..');
+  assert.equal(g.ev('G.stage.st.bad'), 0);
+});
+
+test('обычные нити: начинают с 2 букв, растут не чаще раза в RV_WGCD с и не длиннее RV_WMAX своей главы', () => {
+  const g = toRna1(3, false);
+  assert.ok(g.ev('G.stage.c.filter(c => c.k === "wild").every(c => c.s.length === 2 && c.gcd > 0)'));
+  g.ev('Spot.clear(); G.stage.pick("C"); Spot.clear()');
+  assert.equal(g.ev('G.stage.wmax()'), g.ev('RV_WMAX[0]'));
+  g.ev(`(() => { const S = G.stage; S.c = S.c.filter(c => c.k === 'me'); const w = S.mkC('wild', ['G'], [false], 40, 40, 0); w.fed = 1; S.st.wildGrow = 0;
+    const put = () => { const [rx, ry] = S.ringAt(w, 0); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; };
+    put(); S.growEnds(w); put(); S.growEnds(w); })()`);
+  assert.equal(g.ev('G.stage.st.wildGrow'), 1, 'после роста — перерыв');
+  assert.equal(g.ev('G.stage.c.find(c => c.k === "wild").gcd'), g.ev('RV_WGCD'));
+  g.ev('G.stage.chap = 3');
+  assert.equal(g.ev('G.stage.wmax()'), g.ev('RV_WMAX[2]'));
 });
 
 test('развитие буквы: элемент цепляется к ближней букве без развития и стоит сытости; метил — броня, сера — крепче звенья', () => {
