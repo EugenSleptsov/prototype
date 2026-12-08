@@ -1,5 +1,5 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–293): нить начинается одной буквой и растёт концами, каждая
-// буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, пасть кусает тех, кто короче, гибель — продолжение линии;
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–294): нить начинается одной буквой и растёт концами в купленные
+// за ✦ места под буквы, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, пасть кусает тех, кто короче, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,15 +35,15 @@ test('выбор буквы: нить начинается одной букво
   assert.equal(g.ev('G.stage.crookStart'), false, '8 кривых из 20 — ровные');
 });
 
-test('рост концами: осколок пришивается касанием кольца в том порядке, как лежит; длиннее RV_MAX не растёт', () => {
+test('рост концами: осколок встаёт в места касанием кольца в том порядке, как лежит; длиннее RV_MAX не растёт', () => {
   const g = toRna1();
   // кольцо головы — на шаге O_D впереди; осколок AU лежит ближним концом A к кольцу
-  g.ev(`(() => { const S = G.stage, m = S.me, [rx, ry] = S.ringAt(m, 0); m.fed = 1; const f = ${frag('AU', 'rx', 'ry', 0)}; f.age = 1;
+  g.ev(`(() => { const S = G.stage, m = S.me, [rx, ry] = S.ringAt(m, 0); m.fed = 1; S.want = ['A', 'U']; const f = ${frag('AU', 'rx', 'ry', 0)}; f.age = 1;
     for (const p of f.p) { p[0] += 0; } S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'UAG', 'дальний конец осколка стал головой');
   assert.equal(g.ev('G.stage.st.links'), 2);
   g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GCGCGCGCGCGC']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m);
-    const [rx, ry] = S.ringAt(m, 1); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+    const [rx, ry] = S.ringAt(m, 1); S.want = ['A']; const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.length'), 12, 'нить из RV_MAX букв не растёт');
 });
 
@@ -137,7 +137,7 @@ test('сытость: тает, длинная нить тратит больш�
   g.ev('G.stage.items = []; G.stage.me.fed = .5; G.stage.body(10)');
   const f1 = g.ev('G.stage.me.fed');
   assert.ok(Math.abs(f1 - (.5 - 10 * g.ev('RV_HUNGER + RV_HUNGER_L'))) < 1e-9, `одна буква: ${f1}`);
-  g.ev(`(() => { const S = G.stage, m = S.me; m.fed = RV_GROW * .9; const [rx, ry] = S.ringAt(m, 0); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  g.ev(`(() => { const S = G.stage, m = S.me; m.fed = RV_GROW * .9; S.want = ['A']; const [rx, ry] = S.ringAt(m, 0); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.length'), 1, 'мало сытости: буква не пришилась');
   assert.match(g.ev(`G.stage.verdict(G.stage.me, 0, G.stage.c.find(c => c.k === 'frag'))[0]`), /мало сытости/);
   g.ev('G.stage.me.fed = .5; G.stage.growEnds(G.stage.me)');
@@ -148,6 +148,36 @@ test('сытость: тает, длинная нить тратит больш�
   assert.ok(g.ev('G.stage.me.fed') > .1 + g.ev('RV_EAT') - .01, 'пища любой буквой');
   assert.equal(g.ev('G.stage.kn'), kn + 1);
   assert.equal(g.ev('G.stage.st.eat'), 1);
+});
+
+test('место под букву: лавка после первой пищи, ✦ за место, пришивается только купленная буква и по очереди мест; буква места идёт в кольцо, а не в гнездо', () => {
+  const g = toRna1();
+  assert.equal(g.ev('G.stage.slotItems().length'), 0, 'до первой пищи мест в лавке нет');
+  g.ev('(() => { const S = G.stage; S.st.eat = 1; S.kn = 10; S.me.fed = 1; })()');
+  assert.equal(g.ev('G.stage.shopItems().slice(0, 4).map(r => r.k).join()'), 'sl:A,sl:U,sl:G,sl:C');
+  assert.equal(g.ev('G.stage.buyCost()'), g.ev('RV_BUY'));
+  // без места буква не пришивается
+  g.ev(`(() => { const S = G.stage, m = S.me, [rx, ry] = S.ringAt(m, 0); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  assert.equal(g.ev('G.stage.me.s.length'), 1);
+  assert.match(g.ev(`G.stage.verdict(G.stage.me, 0, G.stage.c.find(c => c.k === 'frag'))[0]`), /нет места/);
+  // место под U: A не встаёт, U встаёт
+  g.ev('G.stage.buy(1)');
+  assert.equal(g.ev('G.stage.want.join()'), 'U');
+  assert.equal(g.ev('G.stage.bal()'), 10 - g.ev('RV_BUY'));
+  g.ev('G.stage.growEnds(G.stage.me)');
+  assert.equal(g.ev('G.stage.me.s.length'), 1, 'место ждёт U');
+  g.ev(`(() => { const S = G.stage, m = S.me; for (const f of S.c.filter(f => f.k === 'frag')) f.dead = true; const [rx, ry] = S.ringAt(m, 0); const f = ${frag('U', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'UG');
+  assert.equal(g.ev('G.stage.want.length'), 0, 'место занято');
+  // очередь: не больше RV_BUY_N, цена растёт с длиной
+  g.ev('(() => { const S = G.stage; S.kn = 100; for (let i = 0; i < 5; i++) S.buy(2); })()');
+  assert.equal(g.ev('G.stage.want.length'), g.ev('RV_BUY_N'));
+  assert.equal(g.ev('G.stage.slotItems().length'), 0, 'очередь полна');
+  assert.equal(g.ev('G.stage.st.buy'), 1 + g.ev('RV_BUY_N'));
+  // вид: буква, под которую куплено место, идёт в кольцо, а не в гнездо
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.want = ['C']; })()`);
+  assert.equal(g.ev(`G.stage.forSlot(G.stage.me, ${frag('C', 50, 50)})`), false);
+  assert.equal(g.ev(`G.stage.forSlot(G.stage.me, ${frag('U', 60, 60)})`), true);
 });
 
 test('развитие буквы: элемент цепляется к ближней букве без развития и стоит сытости; метил — броня, сера — крепче звенья', () => {
