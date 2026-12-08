@@ -1,4 +1,4 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–302): нить начинается одной буквой и растёт концами в купленные
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–304): нить начинается одной буквой и растёт концами в купленные
 // за ✦ места под буквы (одно за раз; от 4 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
@@ -227,6 +227,20 @@ test('рывок на перезарядке: надпись «перезаря�
   assert.equal(g.ev('G.stage.capts.filter(q => q.txt.startsWith("рывок перезаряжается")).length'), 1, 'снова нажал на перезарядке — снова видна');
 });
 
+test('рывок от букв: A — дальше и чаще, G — короче и реже; длинная нить перезаряжается дольше (урок 303)', () => {
+  const g = toRna1();
+  const set = (/** @type {string} */ s) => g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'${s}']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [P.x - i * RV_D, P.y]); S.rope(m); m.pr = S.props(m); S.dcd = 0; return [S.dashV(1), m.pr.dcd]; })()`);
+  const [vA, cA] = set('AAA'), [vG, cG] = set('GGG'), [vA6, cA6] = set('AAAAAA');
+  assert.ok(vA > vG * 1.3 && cA * 1.5 < cG, `A: ${vA.toFixed(1)} за ${cA.toFixed(1)} с, G: ${vG.toFixed(1)} за ${cG.toFixed(1)} с`);
+  assert.ok(vA6 < vA && cA6 > cA, 'длинная тяжелее: рывок слабее, перезарядка дольше');
+  // бросок как у игрока: зажал мимо нити и отпустил — перезарядка той, что сейчас
+  set('GGG');
+  g.ev('(() => { const S = G.stage; mouse.has = true; mouse.idle = false; S.ch = { t: RV_CHG }; mouse.down = false; S.tickHand(1 / 60); })()');
+  assert.equal(g.ev('G.stage.dcd'), cG);
+  assert.equal(g.ev('G.stage.dcd0'), cG, 'дуга перезарядки меряет от своей полной');
+  assert.match(g.ev(`(() => { const S = G.stage; S.st.eat = 1; return S.slotItems().find(r => r.k === "sl:A").about; })()`), /рывок дальше/);
+});
+
 test('гнездо: буква встаёт в ближнее подходящее гнездо, а не отскакивает от соседнего чужого', () => {
   const g = toRna1();
   g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GCGCG']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); })()`);
@@ -324,6 +338,15 @@ test('буквы различаются: G прочнее и тяжелее, A �
   assert.ok(U[3] < A[3] && A[3] < Gg[3], 'U дешевле, G дороже');
   assert.ok(C[2] > 0 && A[2] === 0, 'C — броня');
   assert.match(g.ev('(() => { const S = G.stage; S.st.eat = 1; return S.slotItems().find(r => r.k === "sl:G").about; })()'), /крепкая/, 'свойства буквы — в кнопке места');
+});
+
+test('фермент — цена силы: нить с ферментом голоднее в RV_EN_HUNGER раз, буквы ей на 10 % дороже (урок 304)', () => {
+  const g = toRna1();
+  const burn = (/** @type {boolean} */ en) => g.ev(`(() => { const S = G.stage, m = S.me; m.md = m.s.map((_, i) => ${en} && i === 0 ? { k: 'en', fx: false } : null); m.pr = S.props(m); m.fed = .8; m.bcd = 99; S.items = []; for (let i = 0; i < 120; i++) S.body(1 / 60); return [.8 - m.fed, S.growCost(['A'])]; })()`);
+  const [h0, g0] = burn(false), [h1, g1] = burn(true);
+  assert.ok(Math.abs(h1 / h0 - g.ev('RV_EN_HUNGER')) < .05, `голод ${h0.toFixed(4)} → ${h1.toFixed(4)}`);
+  assert.ok(Math.abs(g1 / g0 - 1.1) < 1e-9, 'буква на 10 % дороже');
+  assert.match(g.ev('(() => { G.stage.st.eat = 1; return G.stage.slotItems().find(r => r.k === "sl:A").about; })()'), new RegExp(`${Math.round(g1 * 100)} %`), 'в лавке — цена с ферментом');
 });
 
 test('голод: сытость на нуле — прочность тает, на нуле нить гибнет', () => {
