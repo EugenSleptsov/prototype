@@ -1,4 +1,4 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–304): нить начинается одной буквой и растёт концами в купленные
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–310): нить начинается одной буквой и растёт концами в купленные
 // за ✦ места под буквы (одно за раз; от 4 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
@@ -110,15 +110,19 @@ test('новый вид: копии прежнего становятся обы
   assert.equal(g.ev('G.stage.kin() >= 2'), true, 'отпущенные с тем же составом — твоя семья (автор 07.12)');
 });
 
-test('паразит у твоей нити: зажим берёт паразита, а не твоё звено', () => {
+test('паразит: зажим его не рвёт (это жест своей нити), рвёт рывок — голова таранит паразита (урок 309)', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m);
-    const z = S.mkC('pz', [...'AAA'], [false, false, false], -2 * RV_D, .9, 0); z.p = [[-1.5 * RV_D, .9], [-2.5 * RV_D, .9], [-3.5 * RV_D, .9]]; S.pzRef = z; })()`);
-  assert.equal(g.ev('G.stage.under(-2 * RV_D, .9).k'), 'pz', 'курсор у звена паразита над твоей нитью');
-  assert.equal(g.ev('G.stage.under(-3 * RV_D, 0).k'), 'own');
-  g.ev('G.stage.killPz(G.stage.pzRef)');
-  assert.equal(g.ev('G.stage.st.pzKill'), 1);
-  assert.equal(g.ev('G.stage.me.s.join("")'), 'GACAU');
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [P.x - i * RV_D, P.y]); S.rope(m); m.pr = S.props(m);
+    const z = S.mkC('pz', [...'AAA'], [false, false, false], P.x + 5, P.y, 0); z.p = [[P.x + 5, P.y], [P.x + 5, P.y + RV_D], [P.x + 5, P.y + 2 * RV_D]]; z.vx = z.vy = 0; S.pzRef = z; })()`);
+  assert.equal(g.ev('G.stage.under(P.x + 5, P.y)'), null, 'под курсором паразит — не цель зажима: зажим там — рывок');
+  // аим: путь рывка показывает, что паразит разорвётся
+  g.ev('(() => { const S = G.stage; mouse.has = true; mouse.idle = false; const [sx, sy] = W2S(P.x + 5, P.y); mouse.x = sx; mouse.y = sy; S.ch = { t: RV_CHG }; mouse.down = true; })()');
+  assert.equal(g.ev('(() => { const A = G.stage.aim(); return A && A.j && A.j[0]; })()'), 'паразит разорвётся');
+  // отпустил — рывок; голова доходит до паразита и рвёт его
+  g.ev('(() => { const S = G.stage; S.pzRef.ai = null; mouse.down = false; for (let i = 0; i < 30; i++) { S.tickHand(1 / 60); S.moveMe(1 / 60); P.dashT = Math.max(0, P.dashT - 1 / 60); } })()');
+  assert.equal(g.ev('G.stage.st.pzKill'), 1, 'паразит разорван рывком');
+  assert.equal(g.ev('G.stage.pzRef.dead'), true);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GACAU', 'твоя нить цела');
 });
 
 test('перепись и фиксация: пять самых частых и все от RV_FIX копий; в финале — только запертые в пузырьках', () => {
@@ -250,15 +254,59 @@ test('гнездо: буква встаёт в ближнее подходяще
   assert.equal(g.ev('G.stage.st.bad'), 0);
 });
 
-test('«Зеркало»: готовая копия засчитана и уходит в счёт — буквы пары и копии не высыпаются обратно к гнёздам', () => {
+test('«Зеркало»: готовая копия засчитана и сразу отделяется, как в тепле — потомок плывёт сам, пара — в пищу, буквы не высыпаются к гнёздам (урок 307)', () => {
   const g = toRna1();
   g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
     S.exRun = { k: 'mir', s: 0, m: 0, n: 0, c: 0, t: 0 }; m.cp = [...'CUGA']; m.cpk = m.s.map(() => false); m.c3 = ['G', 'A', 'C', null]; m.c3k = m.s.map(() => false); m.cph = 7;
     const sl = S.slot(m, 3, 3); const f = ${frag('U', 'sl[0]', 'sl[1]')}; f.age = 1; S.catchSlots(m); })()`);
   assert.equal(g.ev('G.stage.me.cp'), null, 'гнёзда пустые');
-  assert.equal(g.ev('G.stage.c.filter(c => c.k === "frag" && !c.dead).length'), 0, 'буквы копии ушли в счёт');
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "frag" && !c.dead).length'), 0, 'свободных букв у гнёзд нет');
   assert.equal(g.ev('G.stage.exRun.m'), 1, 'копия без ошибки');
-  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 0, 'это не потомок');
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin" && !c.dead).map(c => c.s.join("")).join()'), 'GACU', 'копия отделилась: потомок, такой же, как ты');
+  assert.equal(g.ev('G.stage.melts.length'), 1, 'пара растворяется в пищу');
+  assert.equal(g.ev('G.stage.st.split'), 1);
+});
+
+test('тело червя: на ходу по телу бежит волна размахом до RV_WORM_A, звенья держат шаг; встал — волна гаснет (урок 305)', () => {
+  const g = toRna1();
+  const r = g.ev(`(() => { const S = G.stage, c = S.mkC('wild', [...'ACGUACGU'], Array(8).fill(false), 0, 0, 0); c.p = c.s.map((_, i) => [-i * RV_D, 0]); c.vx = RV_V; c.vy = 0;
+    let lat = 0, dmin = 9, dmax = 0;
+    for (let f = 0; f < 240; f++) { c.p[0][0] += c.vx / 60; S.worm(c, 1 / 60); if (f > 90) for (let i = 1; i < 8; i++) { lat = Math.max(lat, Math.abs(c.p[i][1])); const sp = (/** @type {number} */ j) => [c.p[j][0] - (c.p[j][2] || 0), c.p[j][1] - (c.p[j][3] || 0)], u = sp(i), w = sp(i - 1), d = Math.hypot(u[0] - w[0], u[1] - w[1]); dmin = Math.min(dmin, d); dmax = Math.max(dmax, d); } }
+    c.vx = 0; for (let f = 0; f < 240; f++) S.worm(c, 1 / 60);
+    return [lat, dmin, dmax, c.wa, Math.max(...c.p.map(q => Math.abs(q[2] || 0) + Math.abs(q[3] || 0)))]; })()`);
+  const [lat, dmin, dmax, wa, off] = r, A = g.ev('RV_WORM_A'), D = g.ev('RV_D'), Sx = g.ev('RV_WORM_S');
+  assert.ok(lat > A * .5 && lat < A * 1.2, `волна: размах ${lat.toFixed(2)}`);
+  assert.ok(dmin >= D * (1 - Sx) - 1e-9 && dmax <= D * (1 + Sx) + 1e-9, `хребет держит шаг: ${dmin.toFixed(2)}…${dmax.toFixed(2)}`);
+  assert.ok(wa < .02 && off < .05, 'встал — волна погасла');
+});
+
+test('места под буквы: колец на концах нет, ищем букву к голове или хвосту; с памятью — у каждого конца своё (урок 306)', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GAC']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.want = ['A']; })()`);
+  assert.equal(g.ev('G.stage.seekTxt()'), 'ищем A к голове или хвосту');
+  g.ev('(() => { const S = G.stage; S.want = []; S.mem = { s: [..."UGACC"], a: 1 }; })()');
+  assert.equal(g.ev('G.stage.seekTxt()'), 'ищем U к голове, C к хвосту');
+  g.ev('(() => { const S = G.stage; S.mem = { s: [..."GACCU"], a: 0 }; })()');
+  assert.equal(g.ev('G.stage.seekTxt()'), 'ищем C к хвосту');
+  g.ev('(() => { const S = G.stage; S.mem = null; })()');
+  assert.equal(g.ev('G.stage.seekTxt()'), '', 'ничего не ищем — нет и метки');
+});
+
+test('укус: рывок головой в чужую нить отламывает букву, в которую ударил; одна за рывок, своя семья не кусается (урок 310)', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GA']; m.kr = [false, false]; m.md = [null, null]; m.p = [[P.x, P.y], [P.x - RV_D, P.y]]; S.rope(m); m.pr = S.props(m);
+    const w = S.mkC('wild', [...'CUAG'], [false, false, false, false], P.x + 5, P.y - 1.5 * RV_D, 0); w.p = [0, 1, 2, 3].map(i => [P.x + 5, P.y + (i - 1) * RV_D]); w.vx = w.vy = 0; S.wRef = w; })()`);
+  // прицел: пунктир пишет, что отломится
+  g.ev('(() => { const S = G.stage; mouse.has = true; mouse.idle = false; const [sx, sy] = W2S(P.x + 5, P.y); mouse.x = sx; mouse.y = sy; S.ch = { t: RV_CHG }; mouse.down = true; })()');
+  assert.equal(g.ev('(() => { const A = G.stage.aim(); return A && A.j && A.j[0]; })()'), 'отломишь U');
+  g.ev('(() => { const S = G.stage; mouse.down = false; for (let i = 0; i < 30; i++) { S.tickHand(1 / 60); S.moveMe(1 / 60); P.dashT = Math.max(0, P.dashT - 1 / 60); } })()');
+  assert.equal(g.ev('G.stage.st.nip'), 1, 'один укус за рывок');
+  assert.equal(g.ev('G.stage.wRef.dead'), true);
+  assert.equal(g.ev('G.stage.c.filter(c => !c.dead && c.k === "frag" && c.s.join("") === "U").length'), 1, 'U свободна');
+  assert.equal(g.ev('G.stage.c.filter(c => !c.dead && c.s.join("") === "AG").length'), 1, 'остаток нити — кусок AG');
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GA', 'твоя нить цела');
+  // своя семья не кусается
+  assert.equal(g.ev(`(() => { const S = G.stage, k = S.mkC('kin', [...'GACU'], [false, false, false, false], P.x, P.y, 0); return S.biteAt(P.x, P.y) === null || S.biteAt(P.x, P.y).c !== k; })()`), true);
 });
 
 test('обычные нити: начинают с 2 букв, растут не чаще раза в RV_WGCD с и не длиннее RV_WMAX своей главы', () => {

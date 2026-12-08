@@ -1,9 +1,9 @@
-// Бот прототипа «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–300): ведёт уровень до конца — фиксация и итог игры.
-// Каждый кадр — __frame() из common.mjs; руки — только мышью: курсор ведёт голову, клик по своей нити — вид, зажим на звене
+// Бот прототипа «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–309): ведёт уровень до конца — фиксация и итог игры.
+// Каждый кадр — __frame() из common.mjs; руки — только мышью: курсор ведёт голову, клик по своей нити — вид, рывок в
 // паразита — разрыв, лавка — S.buy (то же, что клик по кнопке). Правила игры ради бота не менять.
 //
 // Что делает (по очереди важности): выбирает G; голоден или не хватает сытости на букву — к пище (и на «Охоте за пищей»); с главы 2
-// без развития — к элементу; паразит в кадре — зажать его звено; финал «Жиры» — заплыть в ближний открытый
+// без развития — к элементу; паразит в кадре — догнать и ударить рывком; финал «Жиры» — заплыть в ближний открытый
 // пузырёк через щель; в тепле с главы 3 — одиночной нитью в пору, двойной — вне поры (чтобы разошлась); «Охота» — к ближнему
 // осколку; нить короче 5 — расти: купить место под ближнюю ровную букву и пришить её; нет вида или нить не вид — клик по своей нити; шаг «новый вид» — пришить
 // букву (место — только когда нить дала потомка); иначе копия: курсор так, чтобы нужная буква прошла вдоль бока (гнёзда), а не в кольцо на голове.
@@ -30,16 +30,20 @@ globalThis.__bot_rna1 = (maxSec = 900) => {
     if (kinT > 0) { kinT--; if (kinC && !kinC.dead && kinC.k === 'kin') { const p = kinC.p[Math.min(1, kinC.p.length - 1)]; at(p[0], p[1]); mouse.down = kinT > 0; } else kinT = 0; __frame(); continue; }
     // зажим на своём звене: отсечь
     if (cut > 0) { cut--; if (cutI >= m.s.length) cut = 0; else { const q = S.pressAt(S.press && S.press.c === m ? S.press : { c: m, i: cutI, x: 0, y: 0 }); at(q[0], q[1]); mouse.down = cut > 0; } __frame(); continue; }
-    // зажим на звене паразита
-    if (hold > 0 && pzC && !pzC.dead) { hold--; const q = S.pressAt(S.press && S.press.c === pzC ? S.press : { c: pzC, i: 1, x: 0, y: 0 }); at(q[0], q[1]); mouse.down = hold > 0; __frame(); if (!hold) log.pz++; if (pzC.dead) log.pzKill = (log.pzKill || 0) + 1; continue; }
+    // рывок в паразита: зажать на нём (там ничего своего), зарядить и отпустить
+    if (hold > 0 && pzC && !pzC.dead) { hold--; const q = S.mid(pzC); at(q[0], q[1]); mouse.down = hold > 0; __frame(); if (!hold) log.pz++; continue; }
     hold = 0; mouse.down = false;
     // лавка: «Спаривание», как только хватает ✦
     if (S.chap >= 3 && !S.res.has('pair')) { const i = S.shopItems().findIndex(it => it.k === 'pair'); if (i >= 0 && S.bal() >= S.shopItems()[i].c) { S.buy(i); log.buy++; } }
     const step = cur(), hunt = S.exRun && S.exRun.k === 'hunt', mir = S.exRun && S.exRun.k === 'mir';
     const nearI = ok => { let b = null, bd = 1e9; for (const it of S.items) { if (it.dead || !ok(it)) continue; const d = D([it.x, it.y], [P.x, P.y]); if (d < bd) { bd = d; b = it; } } return b; };
-    // паразит в кадре — зажать (с главы 3, вне финала)
-    const pz = S.chap >= 3 && !S.fat ? near(c => c.k === 'pz' && inView(c.x, c.y, -2)) : null;
-    if (pz && !S.press && !S.ch) { pzC = pz; hold = Math.ceil((RV_TAP + RV_CUT + .2) * 60); const q = S.pressAt({ c: pz, i: 1, x: 0, y: 0 }); at(q[0], q[1]); mouse.down = true; __frame(); continue; }
+    // паразит в кадре — догнать и ударить рывком (с главы 3, вне финала)
+    const pz = S.chap >= 3 && !S.fat ? near(c => c.k === 'pz' && inView(c.x, c.y, -2) && (S.st.pzKill === 0 || D(c.p[0], [P.x, P.y]) < 12)) : null; // далёких не гоняет (шаг главы — первый разрыв)
+    if (pz && !S.press && !S.ch) {
+      const q = S.mid(pz), d = D(q, [P.x, P.y]);
+      if (d < 6 && S.dcd <= 0 && P.dashT <= 0 && !S.under(q[0], q[1])) { pzC = pz; hold = 30; at(q[0], q[1]); mouse.down = true; __frame(); continue; }
+      if (d >= 6) { at(q[0], q[1]); __frame(); continue; }
+    }
     // финал: в ближний открытый пузырёк через щель
     if (S.fat) {
       if (m.bub >= 0) { at(P.x, P.y); __frame(); continue; }
