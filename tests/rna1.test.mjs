@@ -1,4 +1,4 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–310): нить начинается одной буквой и растёт концами в купленные
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–311): нить начинается одной буквой и растёт концами в купленные
 // за ✦ места под буквы (одно за раз; от 4 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
@@ -499,6 +499,21 @@ test('бросить копию: слои рассыпаются, гнёзда �
   g.ev('G.stage.found()');
   assert.equal(g.ev('G.stage.noCopy'), false);
   assert.equal(g.ev('G.stage.gate()'), true);
+});
+
+test('обучение коротко: стоп-кадров девять, тексты в две фразы, прочее — надпись без паузы (урок 311)', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../js/s5_rna1.js', import.meta.url), 'utf8');
+  const T = new Set([...src.matchAll(/(?:this\.spot|Spot\.show)\([^\n]{0,200}?, '([А-ЯЁ][^']+)', /g)].map(m => m[1]));
+  assert.deepEqual([...T].sort(), ['Вид', 'Жиры', 'Место под букву', 'Мир РНК', 'Паразит', 'Рывок', 'Сытость', 'Тепло и холод', 'Фермент'].sort());
+  const g = toRna1(3, false);
+  g.ev('Spot.clear(); Cine.clear(); G.stage.shown = true; G.stage.banner = 99; G.stage.pick("C"); Spot.clear()');
+  // главы: две-три фразы
+  for (const ch of [1, 1.5, 2, 2.5, 3, 3.5, 4]) assert.ok(g.ev(`RV_CH[${ch}].line.length`) < 260, `глава ${ch} длинная`);
+  // пища рядом — надпись, мир идёт
+  g.ev('(() => { const S = G.stage, m = S.me; S.chap = 1; S.sawT = -9; const it = S.mkI("food", m.p[0][0] + 4, m.p[0][1]); it.age = 1; S.teach(); })()');
+  assert.ok(g.ev('G.stage.capts.some(c => c.txt.startsWith("пища"))'), 'надпись о пище');
+  assert.equal(g.ev('Spot.on || Spot.q.length > 0'), false, 'без стоп-кадра');
+  assert.equal(g.ev('G.stage.noted("food")'), true, 'один раз');
 });
 
 test('бот прототипа: уровень до конца — фиксация и итог игры (зерно 3)', () => {
