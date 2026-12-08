@@ -1,4 +1,4 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–296): нить начинается одной буквой и растёт концами в купленные
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–300): нить начинается одной буквой и растёт концами в купленные
 // за ✦ места под буквы (одно за раз; от 4 букв — когда семья дала потомка), обычные растут медленно, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
@@ -332,6 +332,66 @@ test('голод: сытость на нуле — прочность тает, 
   assert.equal(g.ev('G.stage.st.death'), 1);
   assert.equal(g.ev('G.stage.me.s.length'), 1, 'одна буква — снова одна буква');
   assert.equal(g.ev('G.stage.me.fed'), g.ev('RV_FED0'));
+});
+
+test('память тела: лопнула — нить помнит целое и тянет потерянную букву; пришита у своего конца — тело восстановлено, вид снова открыт', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.proven.add(rvKey(m.s)); S.st.eat = 1; })()`);
+  // лопнула между C и A: ты — бо́льший кусок GAC
+  g.ev(`(() => { const S = G.stage, m = S.me; S.pieces(m, [[0, 3], [3, 5]], .5); S.remember([...'GACAU'], S.me.from || 0); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GAC');
+  assert.equal(g.ev('G.stage.mem.s.join("")'), 'GACAU');
+  assert.equal(g.ev('G.stage.memAt(1).join("")'), 'AU', 'хвост помнит A, потом U');
+  assert.equal(g.ev('G.stage.memAt(0).length'), 0, 'голова цела');
+  assert.equal(g.ev('G.stage.slotItems().map(i => i.k).join()'), 'forget', 'в лавке — «Отринуть память», мест нет');
+  // чужая буква к хвосту не встаёт, помнимая — встаёт без покупки
+  g.ev(`(() => { const S = G.stage, m = S.me; m.fed = 1; for (const f of S.c.filter(f => f.k === 'frag')) f.dead = true; const [rx, ry] = S.ringAt(m, 1); const f = ${frag('G', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GAC', 'G не помнит');
+  g.ev(`(() => { const S = G.stage, m = S.me; for (const f of S.c.filter(f => f.k === 'frag')) f.dead = true; const [rx, ry] = S.ringAt(m, 1); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GACA');
+  assert.equal(g.ev('G.stage.memN()'), 1);
+  // разворот: память разворачивается вместе с нитью
+  g.ev('G.stage.turn()');
+  assert.equal(g.ev('G.stage.memAt(0).join("") + "|" + G.stage.memAt(1).join("")'), 'U|', 'после разворота U ждёт у головы');
+  // буква памяти тянется к кольцу
+  g.ev(`(() => { const S = G.stage, m = S.me, r = S.ringAt(m, 0); const f = ${frag('U', 'r[0] + 5', 'r[1]')}; f.age = 1; f.nog = 0; globalThis.__f = f; })()`);
+  g.ev('(() => { for (let i = 0; i < 30; i++) G.stage.memPull(1 / 60); })()');
+  assert.ok(g.ev('__f.vx') < 0, 'нить тянет U к себе');
+  g.ev(`(() => { const S = G.stage, m = S.me; __f.dead = true; const [rx, ry] = S.ringAt(m, 0); const f = ${frag('U', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
+  assert.equal(g.ev('G.stage.mem'), null, 'тело целое — память гаснет');
+  assert.equal(g.ev('G.stage.st.mem'), 1);
+  assert.equal(g.ev('rvKey(G.stage.me.s) === G.stage.sp().key'), true, 'снова вид');
+  assert.equal(g.ev('G.stage.gate()'), true, 'гнёзда открыты');
+});
+
+test('память тела: нить лопнула в тепле — помнит целое; распалась кривая буква — тоже', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.pop(m); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.mem && G.stage.mem.s.join("")'), 'GACAU');
+  assert.equal(g.ev('G.stage.memN() + G.stage.me.s.length'), 5);
+  g.ev(`(() => { const S = G.stage; S.forget(); const m = S.me; m.s = [...'GACAU']; m.kr = [false, false, true, false, false]; m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.decay(m, 2); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.mem && G.stage.mem.s.join("")'), 'GACAU');
+  assert.equal(g.ev('G.stage.me.s.length'), 2);
+});
+
+test('память тела: «Отринуть память» — растёшь нынешним куском; отсечь — память гаснет; гибель без копий — нить помнит последнюю букву вида', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.st.eat = 1; S.kn = 99;
+    S.pieces(m, [[0, 2], [2, 5]], .5); S.remember([...'GACAU'], S.me.from || 0); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'CAU');
+  assert.equal(g.ev('G.stage.memAt(0).join("")'), 'AG', 'голова помнит A, потом G');
+  g.ev('G.stage.buy(G.stage.shopItems().findIndex(i => i.k === "forget"))');
+  assert.equal(g.ev('G.stage.mem'), null);
+  assert.equal(g.ev('G.stage.st.forget'), 1);
+  assert.ok(g.ev('G.stage.slotItems().some(i => i.k.startsWith("sl:"))'), 'места под буквы снова в лавке');
+  // отсечь — твой выбор: память гаснет
+  g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m);
+    S.pieces(m, [[0, 4], [4, 5]], .5); S.remember([...'GACAU'], S.me.from || 0); Spot.clear(); S.cut(2); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.mem'), null, 'отсёк сам — помнить нечего');
+  // гибель без копий: нить вида без последней буквы помнит её
+  g.ev(`(() => { const S = G.stage; for (const c of S.c) if (c.k === 'kin') c.dead = true; S.meDie('голод'); Spot.clear(); })()`);
+  assert.equal(g.ev('G.stage.me.s.join("")'), 'GACA');
+  assert.equal(g.ev('G.stage.memAt(1).join("")'), 'U');
 });
 
 test('бот прототипа: уровень до конца — фиксация и итог игры (зерно 3)', () => {

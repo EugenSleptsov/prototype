@@ -41,6 +41,8 @@ const RV_NOG = 1.5;
 const RV_SLOT = 1.9;
 // гнёзда твоих нитей сами слегка тянут подходящую одиночную букву ближе RV_PULL_R («проплыви рядом»)
 const RV_PULL = 1.2, RV_PULL_R = 4;
+// память тела (автор 08.12): потерянную букву нить тянет к кольцу своего конца с RV_MEM_R, сила RV_MEM_PULL
+const RV_MEM_R = 7, RV_MEM_PULL = 1.6;
 // бульон: доля букв бульона «Органики», что лежат осколками по 2–4 (остальные — одиночные буквы); в кадре меньше RV_NEAR кусков —
 // раз в RV_FLOW с далёкий приплывает из-за края; во всём торе меньше RV_LOW кусков — раз в RV_DRIP с новый из-за края
 const RV_FRAG = .25, RV_NEAR = 8, RV_FLOW = 1, RV_LOW = 90, RV_DRIP = 1.5;
@@ -159,7 +161,7 @@ const Rna1 = {
       me: null, choice: null, idle0: true, press: null, was: false, held0: false, ch: null, dcd: 0, hd: [1, 0],
       species: [], spCur: -1, myKeys: new Set(), warm: false, cyc: 0, heatPh: null, pores: [], flowT: RV_FLOW, dripT: RV_DRIP, wildT: 4, pzT: 4, clayT: 2, helpT: 0,
       chap: 0, chapAt: -99, praised: 0, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, got: {}, picks: new Set(), ups: new Set(), selT: 0,
-      fat: null, fatDone: false, fixed: null, shown: false, sawT: -9, items: [], foodT: RV_FOOD_FLOW, elT: 2, hungrySaid: 0, want: [], wantSaid: -9, proven: new Set(),
+      fat: null, fatDone: false, fixed: null, shown: false, sawT: -9, items: [], foodT: RV_FOOD_FLOW, elT: 2, hungrySaid: 0, want: [], mem: null, wantSaid: -9, proven: new Set(),
       st: { grow: 0, links: 0, long: 1, crookL: 0, cut: 0, dash: 0, dup: 0, split: 0, hand: 0, bad: 0, cleanDup: 0, pop: 0, mePop: 0, decay: 0, heatOk: 0, pz: 0, pzKill: 0, sw: 0, best: 0, cleanSp: 0, wildGrow: 0, wildSplit: 0, eat: 0, el: 0, bite: 0, eaten: 0, death: 0, inh: 0, bitten: 0, buy: 0, pair: 0, mut: 0 } });
     P.vx = P.vy = 0; P.dashT = 0; if (!prev) P.x = P.y = 0;
     // бульон — застывший «Органики» (prev.frozen: ровные и кривые нуклеотиды по буквам ×CARRY_K.rna); без него — по 14 ровных и 3 кривых
@@ -291,22 +293,38 @@ const Rna1 = {
     return this.chap >= 2 || c.k === 'pz';
   },
   /** пока нить — вид с открытыми гнёздами, одиночная буква, парная пустому гнезду, идёт в гнездо, а не в кольцо @param {any} c @param {any} f */
-  forSlot(c, f) { if (f.s.length !== 1 || (c.k === 'me' && this.want[0] === f.s[0]) || !(c.k === 'me' ? this.gate() : this.open(c)) || this.full(c)) return false; const A = this.layer(c) === 3 ? c.c3 : c.cp; return c.s.some((/** @type {string} */ _, /** @type {number} */ i) => !(A && A[i]) && this.fits(c, this.tmpl(c, i), f.s[0])); },
+  forSlot(c, f) { if (f.s.length !== 1 || (c.k === 'me' && (this.want[0] === f.s[0] || this.memAt(0)[0] === f.s[0] || this.memAt(1)[0] === f.s[0])) || !(c.k === 'me' ? this.gate() : this.open(c)) || this.full(c)) return false; const A = this.layer(c) === 3 ? c.c3 : c.cp; return c.s.some((/** @type {string} */ _, /** @type {number} */ i) => !(A && A[i]) && this.fits(c, this.tmpl(c, i), f.s[0])); },
   /** концы открыты для роста? @param {any} c */
   grows(c) { return (c.k === 'me' || c.k === 'wild') && c.bub < 0 && !(c.cp && c.cp.some((/** @type {any} */ l) => l)); },
   /** цена места под букву: растёт с длиной нити */
   buyCost() { return RV_BUY + Math.floor(((this.me ? this.me.s.length : 1) - 1) * RV_BUY_L); },
   /** нить от RV_TPL букв ещё не дала потомка: место не купить */
-  needKid() { const m = this.me; return !!m && m.s.length >= RV_TPL && !this.proven.has(rvKey(m.s)); },
+  needKid() { const m = this.me; return !!m && !this.mem && m.s.length >= RV_TPL && !this.proven.has(rvKey(m.s)); },
+  /** память тела: недостающие буквы у конца e, от конца наружу @param {number} e @returns {string[]} */
+  memAt(e) { const M = this.mem, m = this.me; if (!M || !m) return []; return e === 0 ? M.s.slice(0, M.a).reverse() : M.s.slice(M.a + m.s.length); },
+  memN() { const M = this.mem, m = this.me; return M && m ? M.s.length - m.s.length : 0; },
+  /** какие буквы ждёт конец e твоей нити: память или купленное место @param {number} e @returns {string[]} */
+  wantAt(e) { return this.mem ? this.memAt(e) : this.want; },
+  /** тело потеряло часть (лопнуло, распалось, погибло): нить помнит целое; s — прежние буквы, a — откуда в них начинается то,
+   * что осталось тобой (автор 08.12: «если мы потеряли части тела, то мы должны помнить и пытаться заместить буквы») @param {string[]} s @param {number} a */
+  remember(s, a) {
+    const M = this.mem; if (M) { a += M.a; s = M.s; } // уже помнила больше: держит прежнее целое
+    this.mem = { s: s.slice(), a }; if (this.memN() <= 0) { this.mem = null; return; }
+  },
+  /** отринуть память: расти дальше нынешним куском (автор 08.12: «кнопка отринуть память и продолжить текущим куском») */
+  forget() { if (!this.mem) return; this.mem = null; this.st.forget = (this.st.forget || 0) + 1; Sfx.play('fizzle'); if (this.me) this.float(P.x, P.y - 3, 'память отринута: растёшь с нынешнего куска', [200, 220, 255], 15); },
   /** кусок f встаёт в купленные места у конца e: его буквы от касающегося конца — по очереди мест (обычные нити растут без мест)
    * @param {any} c @param {number} e @param {any} f */
   fitsWant(c, e, f) {
     if (c.k !== 'me') return true;
     const r = this.ringAt(c, e), s = rvD(f.p[0], r) <= rvD(f.p[f.p.length - 1], r) ? f.s : f.s.slice().reverse();
-    return s.length <= this.want.length && s.every((/** @type {string} */ l, /** @type {number} */ i) => l === this.want[i]);
+    const W = this.wantAt(e); return s.length <= W.length && s.every((/** @type {string} */ l, /** @type {number} */ i) => l === W[i]);
   },
   /** почему кусок f не встаёт @param {any} f */
-  wantMsg(f) { return !this.want.length ? (this.needKid() ? 'места нет: нужен потомок' : 'нет места под букву: купи его в лавке') : f.s.length > 1 ? `осколок не встанет: место одно, под ${this.want[0]}` : `${f.s[0]} не встанет: место ждёт ${this.want[0]}`; },
+  wantMsg(f, e = 0) {
+    if (this.mem) { const W = this.memAt(e), o = this.memAt(1 - e); return !W.length ? `этот конец цел: нить помнит ${o[0]} у другого конца` : f.s.length > 1 ? `осколок не встанет: нить помнит ${W[0]}` : `${f.s[0]} не встанет: нить помнит ${W[0]}`; }
+    return !this.want.length ? (this.needKid() ? 'места нет: нужен потомок' : 'нет места под букву: купи его в лавке') : f.s.length > 1 ? `осколок не встанет: место одно, под ${this.want[0]}` : `${f.s[0]} не встанет: место ждёт ${this.want[0]}`;
+  },
 
   // ---------- выбор буквы ----------
   hov() {
@@ -368,6 +386,7 @@ const Rna1 = {
   dash() { if (!this.press && !this.ch) this.turn(); },
   turn() {
     const m = this.me; if (!m || this.doneAt !== null || m.bub >= 0 || m.s.length < 2) return;
+    if (this.mem) { const M = this.mem; M.a = M.s.length - M.a - m.s.length; M.s.reverse(); }
     m.s.reverse(); m.kr.reverse(); m.p.reverse(); m.md.reverse(); if (m.cp) { m.cp.reverse(); m.cpk.reverse(); } if (m.c3) { m.c3.reverse(); m.c3k.reverse(); }
     P.x = m.p[0][0]; P.y = m.p[0][1]; P.vx = P.vy = 0; P.dashT = 0; m.x = P.x; m.y = P.y;
     fxRing(P.x, P.y, .3, [255, 255, 255], 1.6, .4); Sfx.play('pop'); this.st.turn = (this.st.turn || 0) + 1; Tips.did('rna1:turn');
@@ -439,7 +458,7 @@ const Rna1 = {
     if (!this.grows(c)) return ['концы закрыты: копия строится', [200, 205, 225], false];
     if (this.forSlot(c, f)) return [`${f.s[0]} пойдёт в гнездо, не в кольцо`, [140, 240, 170], false];
     if (c.s.length + f.s.length > RV_MAX) return [`длиннее ${RV_MAX} нить не растёт`, [200, 205, 225], false];
-    if (!this.fitsWant(c, e, f)) return [this.wantMsg(f), [255, 190, 150], false];
+    if (!this.fitsWant(c, e, f)) return [this.wantMsg(f, e), [255, 190, 150], false];
     if (c.fed < this.growCost(f.s)) return [`мало сытости: ${f.s.length > 1 ? `${f.s.join('')} стоят` : `${f.s[0]} стоит`} ${Math.round(this.growCost(f.s) * 100)} %, съешь пищу`, [255, 190, 150], false];
     const end = e ? c.s[c.s.length - 1] : c.s[0], [ex, ey] = this.ringAt(c, e), near = rvD(f.p[0], [ex, ey]) <= rvD(f.p[f.p.length - 1], [ex, ey]);
     const l = near ? f.s[0] : f.s[f.s.length - 1], cr = c.kr[e ? c.kr.length - 1 : 0] || (near ? f.kr[0] : f.kr[f.kr.length - 1]);
@@ -471,12 +490,14 @@ const Rna1 = {
     if (e === 1 && !near0) { s.reverse(); kr.reverse(); p.reverse(); }
     const was = c.pr.hp, n0 = c.s.length;
     c.fed = Math.max(0, c.fed - this.growCost(s));
-    if (c.k === 'me') this.want.splice(0, s.length); // места заняты
+    if (c.k === 'me' && !this.mem) this.want.splice(0, s.length); // места заняты
+    if (c.k === 'me' && this.mem && e === 0) this.mem.a -= s.length; // память: голова стала ближе к началу целого
     if (e === 0) { c.s = s.concat(c.s); c.kr = kr.concat(c.kr); c.p = p.concat(c.p); c.md = md.concat(c.md); }
     else { c.s = c.s.concat(s); c.kr = c.kr.concat(kr); c.p = c.p.concat(p); c.md = c.md.concat(md); }
     f.dead = true; this.clearCp(c);
     c.pr = this.props(c); c.hp += c.pr.hp - was;
     if (c.k === 'me') { P.x = c.p[0][0]; P.y = c.p[0][1]; }
+    if (c.k === 'me' && this.mem && this.memN() <= 0) { this.mem = null; this.st.mem = (this.st.mem || 0) + 1; Tips.did('rna1:mem'); fxRing(P.x, P.y, 1.2, GOLD, 5, .6); this.float(P.x, P.y - 3, `тело восстановлено: ${c.s.join('')}`, GOLD, 15); }
     this.rope(c);
     const links = e === 0 ? Array.from({ length: s.length }, (_, i) => i + 1) : Array.from({ length: s.length }, (_, i) => n0 + i);
     if (c.k === 'me') this.grew(c, links, e);
@@ -609,7 +630,7 @@ const Rna1 = {
       if (k !== 'frag') { d.md = c.md.slice(a, b); d.pr = this.props(d); d.fed = c.fed; }
       d.sp = k === 'me' ? c.sp : -1; d.line = c.k === 'kin' ? c.sp : c.line; if (c.mate) d.mate = true;
       d.hp = d.pr.hp * frac; d.vx = c.vx + randn(); d.vy = c.vy + randn(); if (k === 'frag') d.nog = RV_NOG; out.push(d);
-      if (k === 'me') { this.me = d; P.x = d.p[0][0]; P.y = d.p[0][1]; }
+      if (k === 'me') { this.me = d; P.x = d.p[0][0]; P.y = d.p[0][1]; d.from = a; }
     }
     if (out[0]) c.into = out[0];
     return out;
@@ -618,6 +639,7 @@ const Rna1 = {
   cut(k) {
     const m = this.me; if (!m || k < 1 || k >= m.s.length) return;
     const a = m.p[k - 1], b = m.p[k], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    this.mem = null; // отсёк сам: выбрал это тело, помнить нечего
     this.pieces(m, [[0, k], [k, m.s.length]], 1); this.st.cut++; Tips.did('rna1:cut');
     fxRing(x, y, 1, [255, 170, 120], 5, .4); Sfx.play('snap'); this.float(x, y - 1.4, '✂ отсечено: кусок плавает осколком', [255, 170, 120], 13);
     const s = this.sp(); if (s && s.key !== rvKey(this.me.s) && this.chap >= 2) this.caption(this.me, `Ты уже не ${s.s.join('')}: гнёзда погасли. Кликни по своей нити, и новый порядок станет новым видом`, CAP_C, '', CAP_LONG);
@@ -636,7 +658,7 @@ const Rna1 = {
     // прежний вид — основа нового; его копии становятся обычными и собираются сами
     let freed = 0;
     if (old) for (const c of this.c) if (!c.dead && c.k === 'kin' && c.sp === old.id) { c.k = 'wild'; c.line = old.id; c.sp = -1; freed++; }
-    this.spCur = s.id; m.sp = s.id; this.clearCp(m);
+    this.spCur = s.id; m.sp = s.id; this.clearCp(m); this.mem = null;
     if (fresh) { if (this.species.length <= RV_SP_PAY) this.kn += 10; if (!s.crook) this.st.cleanSp++; }
     fxRing(P.x, P.y, 1, s.col, 5, .8); Sfx.play('upgrade'); Tips.did('rna1:found');
     this.float(P.x, P.y - 2, fresh ? `вид ${s.s.join('')}${this.species.length <= RV_SP_PAY ? ' +10 ✦' : ''}` : `снова вид ${s.s.join('')}`, s.col, 16);
@@ -648,7 +670,7 @@ const Rna1 = {
     const m = this.me; if (!m || c.dead || c.k !== 'kin' || this.chap < 3 && !this.fat) { if (c && !c.dead) this.caption(c, 'пересесть в копию можно с главы «Тепло»', CAP_BAD); return; }
     // прежняя нить — копия вида, если её буквы — вид; иначе обычная (кайма вида)
     if (rvKey(m.s) === this.sp().key) { m.k = 'kin'; m.sp = this.spCur; } else { m.k = 'wild'; m.sp = -1; m.line = this.spCur; this.clearCp(m); }
-    c.k = 'me'; c.sp = this.spCur; this.me = c; P.x = c.p[0][0]; P.y = c.p[0][1]; P.vx = P.vy = 0; P.dashT = 0; this.ch = null;
+    this.mem = null; c.k = 'me'; c.sp = this.spCur; this.me = c; P.x = c.p[0][0]; P.y = c.p[0][1]; P.vx = P.vy = 0; P.dashT = 0; this.ch = null;
     this.st.sw++; Tips.did('rna1:sw'); fxRing(P.x, P.y, .4, this.sp().col, 4, .6); Sfx.play('grab');
     this.float(P.x, P.y - 2, 'пересел: теперь ты эта нить', this.sp().col, 15);
     this.spot(c, 'Пересесть', 'Ты пересел в копию своего вида, а прежняя нить плывёт сама. Так меняют кривую или обгоревшую нить на целую: буквы у копии те же, а прочность своя.');
@@ -710,6 +732,18 @@ const Rna1 = {
       f.vx += dx / d * pull * dt * 3; f.vy += dy / d * pull * dt * 3;
     }
   },
+  /** память тела: твоя нить тянет к кольцу конца букву, которую помнит у этого конца @param {number} dt */
+  memPull(dt) {
+    const m = this.me; if (!this.mem || !m || m.dead || !this.grows(m)) return;
+    for (const e of [0, 1]) {
+      const w = this.memAt(e)[0]; if (!w) continue; const r = this.ringAt(m, e);
+      for (const f of this.c) {
+        if (f.dead || f.k !== 'frag' || f.s.length !== 1 || f.s[0] !== w || f.nog > 0) continue;
+        const dx = torD(r[0] - f.p[0][0]), dy = torD(r[1] - f.p[0][1]), d = Math.hypot(dx, dy) || 1; if (d > RV_MEM_R) continue;
+        f.vx += dx / d * RV_MEM_PULL * dt * 3; f.vy += dy / d * RV_MEM_PULL * dt * 3;
+      }
+    }
+  },
   /** концы нити ловят куски (ты и обычные) @param {any} c */
   growEnds(c) {
     if (!this.grows(c) || c.gcd > 0) return;
@@ -719,7 +753,7 @@ const Rna1 = {
       for (const f of this.c) {
         if (f.dead || f.k !== 'frag' || f.age < .3 || f.nog > 0 || c.s.length + f.s.length > max || this.forSlot(c, f)) continue;
         if (!f.p.some((/** @type {number[]} */ p) => rvD(p, r) < RV_RING)) continue;
-        if (!this.fitsWant(c, e, f)) { if (c.k === 'me' && !this.want.length && (this.st.grow < 3 || this.needKid()) && this.clock - this.wantSaid > 8) { this.wantSaid = this.clock; this.caption(c, this.wantMsg(f), CAP_BAD); } continue; } // буква — только в купленное место
+        if (!this.fitsWant(c, e, f)) { if (c.k === 'me' && (this.mem || !this.want.length && (this.st.grow < 3 || this.needKid())) && this.clock - this.wantSaid > 8) { this.wantSaid = this.clock; this.caption(c, this.wantMsg(f, e), CAP_BAD); } continue; } // буква — только в купленное место
         if (c.fed < this.growCost(f.s)) { if (c.k === 'me') this.hungry(); continue; } // буква стоит сытости
         this.attach(c, e, f); return;
       }
@@ -823,6 +857,7 @@ const Rna1 = {
     this.ch = null; this.press = null; P.dashT = 0; P.vx = P.vy = 0;
     const why2 = why === 'голод' ? 'Сытость кончилась, и нить погибла' : 'Твою нить растворили';
     const kin = sp ? this.c.filter(c => !c.dead && c.k === 'kin' && c.sp === this.spCur && c.bub < 0).sort((a, b) => rvD(a.p[0], [x0, y0]) - rvD(b.p[0], [x0, y0]))[0] : null;
+    this.mem = null;
     if (kin) {
       kin.k = 'me'; this.me = kin; P.x = kin.p[0][0]; P.y = kin.p[0][1];
       this.float(P.x, P.y - 2, 'линия продолжается в копии', sp.col, 15);
@@ -831,9 +866,9 @@ const Rna1 = {
     }
     const base = (sp ? sp.s : m.s).slice(), s2 = base.slice(0, Math.max(1, base.length - 1)), [x, y] = this.farPos(5);
     const d = this.mkC('me', s2, s2.map(() => false), x, y, rnd(0, TAU)); d.age = 1; d.fed = RV_FED0; this.me = d;
-    d.sp = sp && rvKey(s2) === sp.key ? sp.id : -1; P.x = x; P.y = y;
+    d.sp = sp && rvKey(s2) === sp.key ? sp.id : -1; P.x = x; P.y = y; if (sp && base.length > s2.length) this.mem = { s: base, a: 0 };
     this.float(x, y - 2, `линия продолжается: ${s2.join('')}`, GOLD, 15);
-    this.spot(d, 'Гибель', `${why2}. Это не конец: твоя линия продолжается в другом месте лужи нитью ${s2.join('')}. ${sp ? `Это твой вид ${sp.s.join('')} без последней буквы` : 'Это твоя нить без последней буквы'}, а развитие погибло вместе с телом.${sp ? ' Допиши букву или дай начало новому виду, и гнёзда откроются.' : ''}`);
+    this.spot(d, 'Гибель', `${why2}. Это не конец: твоя линия продолжается в другом месте лужи нитью ${s2.join('')}. ${sp ? `Это твой вид ${sp.s.join('')} без последней буквы` : 'Это твоя нить без последней буквы'}, а развитие погибло вместе с телом.${sp ? ` Нить помнит потерянную ${base[base.length - 1]}: найди её и коснись кольцом, и вид вернётся.` : ''}`);
   },
   /** игрок упёрся в голод: стоп-кадр «Сытость» один раз */
   hungry() {
@@ -862,14 +897,16 @@ const Rna1 = {
     fxRing(x, y, 1.2, [255, 150, 120], 6, .4);
     if (inView(x, y, 0)) this.float(x, y - 1.4, `лопнула по слабому звену ${c.s[k - 1]}–${c.s[k]}`, [255, 160, 130], 12);
     if (me) this.spot(this.me, 'Прочность', 'В тепле прочность нити убывает, и когда она кончилась, нить лопнула по самому слабому звену. Ты остался большим куском, а меньший плавает осколком. Дольше всех держится звено G–C, а в поре глины тепло не жжёт.');
-    this.pieces(c, [[0, k], [k, c.s.length]], .5);
+    const was = me ? c.s.slice() : null; this.pieces(c, [[0, k], [k, c.s.length]], .5);
+    if (was && this.me) this.remember(was, this.me.from || 0);
   },
   /** кривая буква в нити распалась: нить рвётся в этом месте @param {any} c @param {number} i */
   decay(c, i) {
     const [x, y] = c.p[i]; this.st.decay++; if (c.k === 'me' && this.heatPh) this.heatPh.pop = true;
     fxRing(x, y, 1.2, [255, 150, 90], 5, .4); if (inView(x, y, 0)) this.float(x, y - 1.4, `кривая ${c.s[i]} распалась`, [255, 160, 120], 12);
     if (c.k === 'me') this.spot({ x, y, r: 1 }, 'Распад', 'В тепле кривая буква может распасться, и нить рвётся в этом месте. Ровные буквы в тепле не распадаются. Кривое звено можно заранее отсечь: зажми его и держи.');
-    this.pieces(c, [[0, i], [i + 1, c.s.length]], 1);
+    const was = c.k === 'me' ? c.s.slice() : null; this.pieces(c, [[0, i], [i + 1, c.s.length]], 1);
+    if (was && this.me) this.remember(was, this.me.from || 0);
   },
   /** нить твоих видов (по составу) @param {any} c */
   mineC(c) { return !c.dead && c.k !== 'frag' && c.k !== 'pz' && c.s.length >= RV_TPL && this.myKeys.has(rvKey(c.s)); },
@@ -968,6 +1005,7 @@ const Rna1 = {
     if (this.doneAt === null) {
       this.heat(dt);
       for (const c of [...this.c]) if (!c.dead && c.k !== 'frag') { this.magnet(c, dt); this.catchSlots(c); }
+      this.memPull(dt);
       for (const c of [...this.c]) if (!c.dead && (c.k === 'me' || c.k === 'wild')) this.growEnds(c);
       this.body(dt);
       this.shove(dt);
@@ -1080,6 +1118,7 @@ const Rna1 = {
     const m = this.me; if (!m || this.clock - this.sawT < 4 || Spot.on || this.press) return;
     const vis = (/** @type {any} */ c) => inView(c.x, c.y, -2);
     // рост закрыт — первым, раньше прочих понятий
+    if (this.mem && !Spot.had('Память')) { const W = [...new Set([this.memAt(0)[0], this.memAt(1)[0]].filter(Boolean))].join(' и '); this.spot(m, 'Память', `Нить потеряла часть тела, но помнит её: ${this.mem.s.join('')}. У кольца на конце светится потерянная буква ${W}, и нить сама тянет такую букву к себе. Коснись её кольцом, и она встанет на место без покупки, за одну сытость. Когда тело целое, память гаснет. Если прежнее тело не нужно, в лавке есть кнопка «Отринуть память»: тогда растёшь с нынешнего куска.`); return; }
     if (this.chap >= 2 && this.species.length && this.needKid() && !Spot.had('Потомок')) { this.spot(m, 'Потомок', `В твоей нити ${m.s.length} букв, и дальше она растёт, только когда докажет, что живёт: даст потомка. ${this.gate() ? 'Гнёзда открыты: собери пару, поверх неё копию, и когда в тепле копия отделится' : `${isTouch() ? 'Коснись' : 'Кликни по'} своей нити, чтобы дать начало виду, собери пару и копию, и когда в тепле копия отделится`}, место под букву снова появится в лавке. Так каждая новая буква встаёт на нить, которая уже умеет себя копировать.`); return; }
     if (!Spot.had('Пища')) { const it = this.items.find(it => !it.dead && it.k === 'food' && inView(it.x, it.y, -2) && rvD([it.x, it.y], m.p[0]) < 9); if (it) { this.spot({ x: it.x, y: it.y, r: .8 }, 'Пища', 'Это пища. Коснись её любой буквой своей нити, и нить станет сытее, а ты получишь знание ✦. Сытость нужна, чтобы пришивать буквы, а без неё нить гибнет.'); return; } }
     if (this.chap >= 2 && !Spot.had('Элемент')) { const it = this.items.find(it => !it.dead && it.k === 'el' && inView(it.x, it.y, -2)); if (it) { const E = RV_EL[it.e]; this.spot({ x: it.x, y: it.y, r: .9 }, 'Элемент', `Это элемент: ${E[1].toLowerCase()}. Коснись его своей нитью, и он прицепится к ближней букве без развития: ${E[2]}. Развитие стоит ${Math.round(RV_EL_COST * 100)} % сытости. Копии рождаются без развития, но при делении оно иногда закрепляется в виде.`); return; } }
@@ -1170,7 +1209,9 @@ const Rna1 = {
   upCh() { return Shop3.ch(this, RV_SH3); },
   /** места под буквы: после первой пищи, одно за раз, нить от RV_TPL букв — когда дала потомка */
   slotItems() {
-    const m = this.me; if (!m || this.doneAt !== null || !this.st.eat || this.want.length || m.s.length >= RV_MAX || this.needKid()) return [];
+    const m = this.me; if (!m || this.doneAt !== null) return [];
+    if (this.mem) return [{ k: 'forget', ic: '↺', name: 'Отринуть память', about: `расти дальше нынешним куском ${m.s.join('')}: места под буквы снова в лавке`, c: 0, pri: false, now: true }];
+    if (!this.st.eat || this.want.length || m.s.length >= RV_MAX || this.needKid()) return [];
     const c = this.buyCost();
     return NT_L.map(l => ({ k: 'sl:' + l, ic: `<span style="color:${rgb(NT[l])}">${l}</span>`, name: `Место под ${l}`, about: `${RV_NT[l].d}; ${Math.round(this.growCost([l]) * 100)} % сытости`, c, pri: false, now: true }));
   },
@@ -1186,6 +1227,7 @@ const Rna1 = {
     const it = this.shopItems()[i]; if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 4, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
     if (it.up) { Shop3.pick(this, RV_SH3, it); return; }
+    if (it.k === 'forget') { this.forget(); return; }
     if (it.k.startsWith('sl:')) { // место под букву
       const l = it.k.slice(3); this.spent += it.c; this.want.push(l); this.capts = this.capts.filter(q => !q.txt.startsWith('нет места')); this.st.buy++; Sfx.play('upgrade'); Tips.did('rna1:buy');
       this.float(P.x, P.y - 3, `место под ${l}: найди ${l} и коснись её кольцом`, NT[l], 15); return;
@@ -1320,7 +1362,8 @@ const Rna1 = {
     // развитие: значок над буквой; закреплённое — сплошное кольцо, нет — пунктир
     if (c.md) c.md.forEach((/** @type {any} */ q, /** @type {number} */ i) => { if (!q) return; const E = RV_EL[q.k], r = O_R * z, x = P0[i][0], y = P0[i][1] - r * 1.05; ball(x, y, Math.max(3.5, r * .4), E[3], .95 * a); ring(P0[i][0], P0[i][1], r * 1.15, E[3], .8 * a, 2, q.fx ? undefined : [3, 3]); if (r > 8) label(E[0], x, y, Math.max(8, r * .46), [20, 25, 35], a, 800); });
     if (c.k === 'wild' && c.line >= 0) for (const [x, y] of P0) ring(x, y, O_R * z * 1.05, col, .5 * a, 1.5); // кайма отпущенных
-    if (this.grows(c)) for (const e of [0, 1]) { if (c.s.length < 2 && e) continue; const [ex, ey] = W2S(...this.ringAt(c, e)); const w = c.k === 'me' ? this.want[0] : ''; ring(ex, ey, O_R * z * .8, w ? NT[w] : c.k === 'me' ? [255, 255, 255] : col, (c.k === 'me' ? .55 : .25) * a, 1.5, [3, 4]); if (w) label(w, ex, ey, Math.max(9, O_R * z * .75), NT[w], .5 * a, 800); }
+    if (this.grows(c)) for (const e of [0, 1]) { if (c.s.length < 2 && e) continue; const [ex, ey] = W2S(...this.ringAt(c, e)); const W = c.k === 'me' ? this.wantAt(e) : [], w = W[0] || ''; ring(ex, ey, O_R * z * .8, w ? NT[w] : c.k === 'me' ? [255, 255, 255] : col, (c.k === 'me' ? .55 : .25) * a, 1.5, [3, 4]); if (w) label(w, ex, ey, Math.max(9, O_R * z * .75), NT[w], .5 * a, 800);
+      if (this.mem && c.k === 'me' && W.length > 1) { const [ux, uy] = this.outDir(c, e), r0 = this.ringAt(c, e); for (let k = 1; k < Math.min(W.length, 5); k++) { const [gx, gy] = W2S(r0[0] + ux * O_D * k, r0[1] + uy * O_D * k); ring(gx, gy, O_R * z * .6, NT[W[k]], .22 * a, 1, [2, 4]); label(W[k], gx, gy, Math.max(8, O_R * z * .6), NT[W[k]], .3 * a, 700); } } }
     if (c.k === 'pz') { const [x, y] = W2S(...this.mid(c)); glow(x, y, 3 * z, RV_PZ_C, .14 * a); label('паразит', x, y - 2.2 * z, 11, RV_PZ_C, .8 * a, 700); }
     // прочность: полоска над серединой у каждой нити; у свободных букв и осколков — когда задеты или рядом с тобой (автор 08.12)
     const f = clamp(c.hp / (c.pr.hp || 1), 0, 1);
@@ -1424,6 +1467,7 @@ const Rna1 = {
     if (Talk.blocked() || this.exRun) return;
     const ring2 = (/** @type {any} */ f) => { const [x, y] = W2S(...f.p[0]); ring(x, y, O_R * z + 8 + 3 * Math.sin(G.T * 5), GOLD, .8 * al, 2); };
     if (this.st.eat === 0 && Tips.ok('rna1:eat')) { let b = null, bd = 1e9; for (const it of this.items) { if (it.dead || it.k !== 'food' || !inView(it.x, it.y, -1)) continue; const d = rvD([it.x, it.y], m.p[0]); if (d < bd) { bd = d; b = it; } } if (b) { const [x, y] = W2S(b.x, b.y); ring(x, y, O_R * z + 6 + 3 * Math.sin(G.T * 5), GOLD, .8 * al, 2); } tipLine('веди нить к пище и коснись её любой буквой', al); return; }
+    if (this.mem && Tips.ok('rna1:mem')) { const W = new Set([this.memAt(0)[0], this.memAt(1)[0]].filter(Boolean)), f = Pin.get('rna1:m', f => !f.dead && f.k === 'frag' && f.s.length === 1 && W.has(f.s[0]) && inView(f.x, f.y, -1), () => near(f => f.k === 'frag' && f.s.length === 1 && W.has(f.s[0]))); if (f) ring2(f); tipLine(m.fed < RV_GROW ? 'мало сытости, чтобы вернуть букву: съешь пищу' : `нить помнит ${[...W].join(' и ')}: найди и коснись кольцом`, al); return; }
     if (this.st.grow === 0 && !this.want.length && Tips.ok('rna1:buy')) { const b = document.querySelector('#shop button[data-k^="sl:"]'); if (b) pointAt(b); tipLine(this.bal() < this.buyCost() ? `место стоит ${this.buyCost()} ✦: съешь ещё пищи` : 'купи в лавке место под букву: так ты выбираешь следующую', al); return; }
     if (this.st.grow === 0 && this.want.length && Tips.ok('rna1:grow')) { const w = this.want[0], f = Pin.get('rna1:f', f => !f.dead && f.k === 'frag' && f.s.length === 1 && f.s[0] === this.want[0] && inView(f.x, f.y, -1), () => near(f => f.k === 'frag' && f.s.length === 1 && f.s[0] === w)); if (f) ring2(f); tipLine(m.fed < RV_GROW ? 'мало сытости, чтобы пришить букву: съешь пищу' : `найди ${w} и коснись её кольцом на конце нити`, al); return; }
     if (this.chap >= 2 && !this.species.length && m.s.length >= RV_TPL && Tips.ok('rna1:found')) { const [x, y] = W2S(...this.mid(m)); ring(x, y, m.s.length * O_D * z * .55, GOLD, .7 * al, 2, [6, 6]); tipLine(`${isTouch() ? 'коснись' : 'кликни по'} своей нити: её порядок букв станет твоим видом`, al); return; }
@@ -1463,7 +1507,7 @@ const Rna1 = {
       else if (this.chap >= 2) txt = this.warm ? `тепло: готовые копии отделяются · ещё ${Math.ceil(per - ph)} с` : this.frozen() ? 'прохладно · перед вызовом тепло ждёт' : `прохладно: гнёзда держат буквы · ещё ${Math.ceil(this.coolT() - ph)} с`;
       if (txt) label(txt, G.W / 2, y - 4, 14, this.warm ? [255, 180, 130] : this.fat ? RV_FAT_C : [150, 220, 255], .9 * al, 800);
       if (this.chap >= 4 && !this.fat) label(`лужа сохнет: ещё ${fmtClock(Math.max(0, RV_SEL_T - this.selT))}`, G.W / 2, y + 14, 12, [255, 190, 150], .8 * al, 700);
-      const m = this.me, pr = m.pr, st = `${this.want.length ? `место под ${this.want[0]}` : this.needKid() ? 'место после потомка' : 'места нет'} · ♥ прочность ${Math.ceil(Math.max(0, m.hp))} из ${Math.ceil(pr.hp)} · ◈ броня ${Math.round(pr.arm * 100)} % · ⚡ скорость ${pr.sp.toFixed(1)}${m.s.length > 1 ? ` · ♨ деление ${pr.mt.toFixed(1)} с` : ''}${pr.en ? ` · ✺ фермент ×${pr.en}` : ''} · сытость ${Math.round(m.fed * 100)} %`;
+      const m = this.me, pr = m.pr, st = `${this.mem ? `нить помнит ${this.memN()} из ${this.mem.s.length}` : this.want.length ? `место под ${this.want[0]}` : this.needKid() ? 'место после потомка' : 'места нет'} · ♥ прочность ${Math.ceil(Math.max(0, m.hp))} из ${Math.ceil(pr.hp)} · ◈ броня ${Math.round(pr.arm * 100)} % · ⚡ скорость ${pr.sp.toFixed(1)}${m.s.length > 1 ? ` · ♨ деление ${pr.mt.toFixed(1)} с` : ''}${pr.en ? ` · ✺ фермент ×${pr.en}` : ''} · сытость ${Math.round(m.fed * 100)} %`;
       label(st, G.W / 2, y - 22, 12, m.fed < RV_GROW ? [255, 190, 150] : [215, 225, 240], .85 * al, 700);
       if (this.chap >= 3) this.drawCensus(al, y - 42);
     }

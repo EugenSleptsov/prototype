@@ -1,4 +1,4 @@
-// Бот прототипа «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–299): ведёт уровень до конца — фиксация и итог игры.
+// Бот прототипа «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–300): ведёт уровень до конца — фиксация и итог игры.
 // Каждый кадр — __frame() из common.mjs; руки — только мышью: курсор ведёт голову, клик по своей нити — вид, зажим на звене
 // паразита — разрыв, лавка — S.buy (то же, что клик по кнопке). Правила игры ради бота не менять.
 //
@@ -59,6 +59,8 @@ globalThis.__bot_rna1 = (maxSec = 900) => {
     // рост: места под буквы — в лавке (под ближнюю ровную одиночную букву), потом к букве первого места
     const grow = () => {
       const ok = f => f.k === 'frag' && f.nog <= 0 && f.s.length === 1 && m.s.length + 1 <= RV_MAX && S.growCost(f.s) <= m.fed; // буква места идёт в кольцо, а не в гнездо: forSlot не мешает
+      // память тела: потерянную букву — к кольцу того конца, что её помнит
+      if (S.mem) { const W = new Set([S.memAt(0)[0], S.memAt(1)[0]].filter(Boolean)); const t = near(f => ok(f) && W.has(f.s[0]) && inView(f.x, f.y, 0)) || near(f => ok(f) && W.has(f.s[0])); if (t) at(t.x, t.y); else food(); return; }
       if (!S.want.length) {
         // без «шатания»: G рядом с U даёт копии с ошибками, и они не твоя семья
         const wob = l => [m.s[0], m.s[m.s.length - 1]].some(e => (e === 'G' && l === 'U') || (e === 'U' && l === 'G'));
@@ -70,6 +72,8 @@ globalThis.__bot_rna1 = (maxSec = 900) => {
       if (t) at(t.x, t.y); else food();
     };
     if (m.s.length < RV_TPL) { if (m.fed < (S.want.length ? S.growCost([S.want[0]]) : RV_GROW) + .05) food(); else grow(); __frame(); continue; }
+    // нить помнит потерянное — вернуть буквы (вне вызовов)
+    if (S.mem && !mir) { if (m.fed < RV_GROW + .05) food(); else grow(); __frame(); continue; }
     // не вид (лопнул, вырос): с главы 3 — пересесть в копию нынешнего вида, иначе дать начало новому
     if (S.chap >= 3 && S.sp() && !S.gate() && !/новому виду/.test(step)) {
       const k = near(c => c.k === 'kin' && c.sp === S.spCur && c.bub < 0);
