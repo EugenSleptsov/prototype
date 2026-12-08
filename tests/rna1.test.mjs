@@ -225,6 +225,17 @@ test('гнездо: буква встаёт в ближнее подходяще
   assert.equal(g.ev('G.stage.st.bad'), 0);
 });
 
+test('«Зеркало»: готовая копия засчитана и уходит в счёт — её буквы не высыпаются обратно к гнёздам', () => {
+  const g = toRna1();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
+    S.exRun = { k: 'mir', s: 0, m: 0, n: 0, c: 0, t: 0 }; m.cp = ['C', 'U', 'G', null]; m.cpk = m.s.map(() => false); m.cph = 3;
+    const sl = S.slot(m, 3); const f = ${frag('A', 'sl[0]', 'sl[1]')}; f.age = 1; S.catchSlots(m); })()`);
+  assert.equal(g.ev('G.stage.me.cp'), null, 'гнёзда пустые');
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "frag" && !c.dead).length'), 0, 'буквы копии ушли в счёт');
+  assert.equal(g.ev('G.stage.exRun.m'), 1, 'копия без ошибки');
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 0, 'это не потомок');
+});
+
 test('обычные нити: начинают с 2 букв, растут не чаще раза в RV_WGCD с и не длиннее RV_WMAX своей главы', () => {
   const g = toRna1(3, false);
   assert.ok(g.ev('G.stage.c.filter(c => c.k === "wild").every(c => c.s.length === 2 && c.gcd > 0)'));
