@@ -1,5 +1,5 @@
-// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–294): нить начинается одной буквой и растёт концами в купленные
-// за ✦ места под буквы, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, пасть кусает тех, кто короче, гибель — продолжение линии;
+// Прототип «Мира РНК» «Путь буквы» (?rna=1, js/s5_rna1.js, уроки 292–295): нить начинается одной буквой и растёт концами в купленные
+// за ✦ места под буквы, каждая буква стоит сытости, пища даёт сытость и ✦, элементы развивают буквы, фермент растворяет тех, кто короче, в пищу, буквы A U G C различаются, гибель — продолжение линии;
 // вид копирует себя гнёздами боком, тепло делит, перепись семей, финал «Жиры». По умолчанию уровень 8 — прежний (s5_rna.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -186,7 +186,7 @@ test('развитие буквы: элемент цепляется к ближ
   const hp0 = g.ev('G.stage.me.pr.hp');
   g.ev('(() => { const S = G.stage, m = S.me; S.mkI("el", m.p[2][0], m.p[2][1] + .5, "me").age = 1; S.body(1 / 60); })()');
   assert.equal(g.ev('G.stage.me.md[2] && G.stage.me.md[2].k'), 'me');
-  assert.equal(g.ev('G.stage.me.pr.arm'), g.ev('RV_ARM'));
+  assert.equal(g.ev('G.stage.me.pr.arm'), g.ev('RV_ARM + RV_NT.C.arm'), 'метил и буква C');
   assert.ok(Math.abs(g.ev('G.stage.me.fed') - (.5 - g.ev('RV_EL_COST')) + g.ev('(RV_HUNGER + 5 * RV_HUNGER_L) / 60')) < 1e-6);
   g.ev('(() => { const S = G.stage, m = S.me; S.mkI("el", m.p[2][0], m.p[2][1] + .5, "s").age = 1; S.body(1 / 60); })()');
   assert.equal(g.ev('G.stage.me.md.filter(Boolean).length'), 2, 'вторая — к соседней букве');
@@ -198,33 +198,51 @@ test('развитие буквы: элемент цепляется к ближ
 
 test('деление: закреплённое развитие у копии всегда, незакреплённое закрепляется с шансом RV_INH', () => {
   const g = toRna1();
-  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[1] = { k: 'aa', fx: false }; m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[1] = { k: 'en', fx: false }; m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
     m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); const r = Math.random; Math.random = () => .99; S.splitOne(m); Math.random = r; })()`);
   assert.equal(g.ev('G.stage.c.find(c => c.k === "kin").md.filter(Boolean).length'), 0, 'не закрепилось — копия без развития');
   g.ev(`(() => { const S = G.stage, m = S.me; m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); const r = Math.random; Math.random = () => 0; S.splitOne(m); Math.random = r; Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.me.md[1].fx'), true);
-  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").at(-1).md[1].k'), 'aa', 'закрепилось — копия с пастью');
+  assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").at(-1).md[1].k'), 'en', 'закрепилось — копия с ферментом');
   assert.equal(g.ev('G.stage.st.inh'), 1);
 });
 
-test('пасть кусает нить короче; съели — ты продолжаешься в копии вида, без копий — видом без последней буквы и без развития', () => {
+test('фермент растворяет нить короче в пищу; растворили — ты продолжаешься в копии вида, без копий — видом без последней буквы и без развития', () => {
   const g = toRna1();
   g.ev(`(() => { const S = G.stage, m = S.me; S.items = []; S.chap = 2; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.md[0] = { k: 'me', fx: false }; m.p = m.s.map((_, i) => [-i * O_D, 0]); S.rope(m); m.pr = S.props(m); m.hp = m.pr.hp; S.found(); Spot.clear();
-    const w = S.mkC('wild', [...'GGCCGG'], [...'GGCCGG'].map(() => false), 0, .5, 0); w.md[0] = { k: 'aa', fx: false }; w.pr = S.props(w); w.fed = .5; S.tryBite(w); })()`);
+    const w = S.mkC('wild', [...'GGCCGG'], [...'GGCCGG'].map(() => false), 0, .5, 0); w.md[0] = { k: 'en', fx: false }; w.pr = S.props(w); w.fed = .9; S.tryDis(w); })()`);
   const hp = g.ev('G.stage.me.hp'), max = g.ev('G.stage.me.pr.hp');
-  assert.ok(Math.abs(max - hp - g.ev('RV_BITE * (1 - RV_ARM)')) < 1e-9, `укус с бронёй: ${max - hp}`);
-  assert.ok(g.ev('G.stage.c.find(c => c.k === "wild").fed') > .5, 'укусивший сытеет');
-  // без копий: съели — вид без последней буквы, без развития, в другом месте
-  g.ev('(() => { const S = G.stage, w = S.c.find(c => c.k === "wild"); S.me.hp = .1; w.bcd = 0; S.tryBite(w); Spot.clear(); })()');
+  assert.ok(Math.abs(max - hp - g.ev('RV_DIS * (1 - G.stage.me.pr.arm)')) < 1e-9, `фермент с бронёй (метил и C): ${max - hp}`);
+  assert.ok(g.ev('G.stage.me.pr.arm') > g.ev('RV_ARM'), 'буква C добавляет броню');
+  // без копий: растворили — буквы стали пищей, ты — вид без последней буквы, без развития, в другом месте
+  g.ev('(() => { const S = G.stage, w = S.c.find(c => c.k === "wild"); S.me.hp = .1; w.bcd = 0; S.tryDis(w); Spot.clear(); })()');
+  assert.equal(g.ev('G.stage.items.filter(it => it.k === "food" && !it.dead).length'), 5, 'пять букв — пять шариков пищи');
   assert.equal(g.ev('G.stage.me.s.join("")'), 'GACA');
   assert.equal(g.ev('G.stage.me.md.filter(Boolean).length'), 0);
   assert.equal(g.ev('G.stage.st.death'), 1);
   assert.equal(g.ev('G.stage.gate()'), false, 'не вид: гнёзда закрыты');
+  // свободная буква: сытая нить с ферментом её не трогает, голодная растворяет в пищу
+  g.ev(`(() => { const S = G.stage, w = S.c.find(c => c.k === 'wild' && !c.dead && c.pr.en); S.items = []; w.bcd = 0; const f = ${frag('A', 'w.p[0][0] + .3', 'w.p[0][1]')}; f.age = 1; S.fRef = f; S.tryDis(w); })()`);
+  assert.equal(g.ev('G.stage.fRef.dead'), false, 'сытая — буквы не растворяет');
+  g.ev('(() => { const S = G.stage, w = S.c.find(c => c.k === "wild" && !c.dead && c.pr.en); w.fed = .3; w.bcd = 0; S.tryDis(w); })()');
+  assert.equal(g.ev('G.stage.fRef.dead'), true, 'голодная растворила букву');
+  assert.equal(g.ev('G.stage.items.filter(it => it.k === "food" && !it.dead).length'), 1);
   // с копией: продолжаешься в ней
   g.ev(`(() => { const S = G.stage; const k = S.mkC('kin', [...'AUGUC'], [...'AUGUC'].map(() => false), 30, 30, 0); k.sp = S.spCur; S.die(S.me, 'голод'); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'AUGUC');
   assert.equal(g.ev('G.stage.st.death'), 2);
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 0);
+});
+
+test('буквы различаются: G прочнее и тяжелее, A быстрее, U дешевле и хрупче, C — броня; цена буквы в сытости — по букве', () => {
+  const g = toRna1();
+  const one = l => g.ev(`(() => { const S = G.stage, c = S.mkC('frag', ['${l}'], [false], 50, 50, 0); return [c.pr.hp, c.pr.sp, c.pr.arm, S.growCost(['${l}'])]; })()`);
+  const [A, U, Gg, C] = ['A', 'U', 'G', 'C'].map(one);
+  assert.ok(Gg[0] > C[0] && C[0] > A[0] && A[0] > U[0], `прочность: ${[Gg[0], C[0], A[0], U[0]]}`);
+  assert.ok(A[1] > U[1] && U[1] > C[1] && C[1] > Gg[1], `скорость: ${[A[1], U[1], C[1], Gg[1]]}`);
+  assert.ok(U[3] < A[3] && A[3] < Gg[3], 'U дешевле, G дороже');
+  assert.ok(C[2] > 0 && A[2] === 0, 'C — броня');
+  assert.match(g.ev('(() => { const S = G.stage; S.st.eat = 1; return S.slotItems().find(r => r.k === "sl:G").about; })()'), /крепкая/, 'свойства буквы — в кнопке места');
 });
 
 test('голод: сытость на нуле — прочность тает, на нуле нить гибнет', () => {
