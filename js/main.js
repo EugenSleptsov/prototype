@@ -1,9 +1,8 @@
 "use strict";
 // уровень 2 — «Нить» (s0_thread.js, урок 173), уровень 6 — «Стол элементов» (s3_table.js, урок 235); прежние версии
 // (?had=0, ?mol=0) убраны (урок 279)
-// ?rna=1 — прототип новой концепции «Мира РНК» «Путь буквы» (s5_rna1.js, design/8_rna_new.md, урок 292); нынешний уровень — по умолчанию
-const RNA1 = /[?&]rna=1(&|$)/.test(location.search || '');
-const STAGES = [Particles, Thread, Evo, Stars, Atoms, Table, Orgs, RNA1 ? Rna1 : Rna];
+// уровень 8 — «Путь буквы» (s5_rna.js, урок 312): прототип стал уровнем, ключ в адресе и прежний уровень матриц убраны
+const STAGES = [Particles, Thread, Evo, Stars, Atoms, Table, Orgs, Rna];
 // чит «]» — только при разработке: localhost, файл или ?dev=1 (REVIEW_NEON_9 а1, урок 272)
 const DEV = /[?&]dev=1(&|$)/.test(location.search || '') || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname || '') || location.protocol === 'file:';
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];

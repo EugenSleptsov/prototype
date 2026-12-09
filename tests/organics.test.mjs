@@ -195,11 +195,11 @@ test('«Органика»: застывший бульон — сырьё «М�
   g.ev('mouse.clicked = true'); g.step(2);
   assert.equal(g.ev('G.stage.key'), 'rna');
   g.ev('G.trans = 99');
-  const nt = l => cnt(g, `o.k === 'nt' && o.l === '${l}' && !o.cr`);
+  // «Путь буквы» (урок 312): буквы бульона — осколки и одиночные буквы в торе, ×CARRY_K.rna
+  const nt = l => g.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.s.filter((q, i) => q === '${l}' && !c.kr[i]).length, 0)`);
   assert.deepEqual(['A', 'U', 'G', 'C'].map(nt), [6, 4, 3, 2]);
-  assert.equal(cnt(g, `o.k === 'nt' && o.cr`), 1);
-  assert.equal(cnt(g, `o.k === 's'`), 5);
-  assert.match(g.ev('G.stage.startMsg'), /^из застывшего бульона: нуклеотидов 16 \(кривых 1\)/);
+  assert.equal(g.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.kr.filter(Boolean).length, 0)`), 1);
+  assert.equal(g.ev('G.stage.startMsg'), 'Много A и U, мало G и C.');
   assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.rich)')), ['A', 'U']);
   // сохранение: «Продолжить» входит в «Мир РНК» из того же бульона
   const sv = JSON.parse(g.ev('JSON.stringify(Save.get())'));
@@ -207,7 +207,7 @@ test('«Органика»: застывший бульон — сырьё «М�
   assert.equal(sv.heir.frozen.done, 16);
   const h = loadGame({ seed: 4 });
   h.ev(`G.started = true; jumpTo(STAGES.findIndex(s => s.key === 'rna'), ${JSON.stringify(sv)}); G.trans = 99`);
-  assert.equal(h.ev(`G.stage.n.filter(o => o.k === 'nt').length`), 16);
+  assert.equal(h.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.s.length, 0)`), 16);
 });
 
 test('«Органика»: буквы без единого нуклеотида — бульон застыл с провалом; без бульона «Мир РНК» начинает с запаса', () => {
@@ -219,5 +219,7 @@ test('«Органика»: буквы без единого нуклеотид�
   const r = loadGame({ seed: 3 });
   r.ev('G.started = true; jumpTo(STAGES.findIndex(s => s.key === "rna")); G.trans = 99');
   assert.equal(r.ev('G.stage.key'), 'rna');
-  assert.match(r.ev('G.stage.startMsg'), /^с нуля: нуклеотидов 48 \(кривых 8\)/);
+  // с нуля — по 14 ровных и 3 кривых каждой буквы (урок 312: «Путь буквы»)
+  assert.equal(r.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.s.length, 0)`), 68);
+  assert.equal(r.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.kr.filter(Boolean).length, 0)`), 12);
 });

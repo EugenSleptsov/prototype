@@ -1,5 +1,5 @@
 // Телефон (REVIEW_NEON_6 §4 п. 10, тема Е; урок 133): у кнопок лавки на узком экране остаётся название и есть title; сводка законов #uni встаёт над строками уровня
-// над лавкой; «Мир РНК» на сенсоре: коснулся матрицы — свойства видны O_PIN с, текст «Коснись», не «Наведи».
+// над лавкой (тест «Коснись матрицы» уровня матриц «Мира РНК» убран с ним в уроке 312).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,20 +17,11 @@ const toStage = (key, opt = {}) => {
 test('узкий экран: название у второстепенных кнопок лавки не прячется; у всех лавок title', () => {
   const html = src('index.html');
   assert.ok(!/#shop button\.sec b\{display:none\}/.test(html), 'sec b не display:none');
-  for (const f of ['s1_nuclei', 's1_evo', 's4_organics', 's5_rna', 's_particles']) assert.match(src(`js/${f}.js`), /class="res [^`]*" title="\$\{/, f);
+  for (const f of ['s1_nuclei', 's1_evo', 's4_organics', 's_particles']) // «Мир РНК» — через Shop3 (core.js)
+    assert.match(src(`js/${f}.js`), /class="res [^`]*" title="\$\{/, f);
 });
 
 test('#uni — над строками уровня над лавкой (до двух рядов), а не впритык к лавке', () => {
   assert.match(src('js/core.js'), /sh\.getBoundingClientRect\(\)\.top \+ 14 \+ rh\)/);
 });
 
-test('«Мир РНК» на сенсоре: коснулся матрицы — свойства держатся O_PIN с; текст «Коснись матрицы»', () => {
-  const g = toStage('rna', { touch: true });
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.ch = []; const c = S.newChain(['A', 'G', 'C', 'U', 'G'], cam.x, cam.y, 0, true, 0); c.age = 9;
-    c.held = true; S.draw(1); const a = !!S.hov && S.hov.c === c;
-    c.held = false; mouse.idle = true; S.draw(1); const b = !!S.hov && S.hov.c === c;
-    G.T += O_PIN + .1; S.draw(1); const z = !S.hov;
-    return JSON.stringify({ a, b, z }); })()`));
-  assert.deepEqual(r, { a: true, b: true, z: true });
-  assert.match(src('js/s5_rna.js'), /isTouch\(\) \? 'Коснись матрицы' : 'Наведи курсор на матрицу'/);
-});

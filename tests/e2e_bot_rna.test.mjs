@@ -1,6 +1,6 @@
-// Сквозной бот: «Мир РНК» — последний уровень — ботом сквозного прогона (tests/bots/rna.mjs) до конца игры: G.ended и серия
+// Сквозной бот: «Мир РНК» («Путь буквы», урок 312) — последний уровень — ботом сквозного прогона (tests/bots/rna.mjs) до конца игры: G.ended и серия
 // лора итога сыграна. Каждый кадр через __frame() (паузы читает и закрывает ✕, лор идёт сам), руки только мышью.
-// Наследство: прыжком «с нуля» (по 10 ровных каждой буквы) на двух зёрнах и застывший бульон «Органики», сыгранной её ботом
+// Наследство: прыжком «с нуля» (по 14 ровных и 3 кривых каждой буквы) на двух зёрнах и застывший бульон «Органики», сыгранной её ботом
 // (organics.mjs; серия лора итога «Органики» идёт уже кадрами «Мира РНК»). Учёт уровня (__R.lv.rna) — в журнал.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,13 +32,13 @@ function viaOrg(seed) {
   return { g, org: `органика ${o.secs} с, бульон ${JSON.stringify(o.soup)}` };
 }
 
-test('сквозной бот «Мира РНК»: мышью проходит четыре главы с проверками и паразитами до конца игры (экран конца после лора итога)', () => {
+test('сквозной бот «Мира РНК»: мышью проходит четыре главы с вызовами до фиксации и конца игры (экран конца после лора итога)', () => {
   const out = [];
   for (const [seed, how] of [[3, 'с нуля'], [9, 'с нуля'], [5, 'из «Органики»']]) {
     const t0 = Date.now();
     let g, pre = '';
     if (how === 'с нуля') g = toRna(seed); else ({ g, org: pre } = viaOrg(seed));
-    const r = JSON.parse(g.ev('JSON.stringify(__bot_rna(900))')), L = JSON.parse(g.ev('JSON.stringify(__R.lv.rna)'));
+    const r = JSON.parse(g.ev('JSON.stringify(__bot_rna(1500))')), L = JSON.parse(g.ev('JSON.stringify(__R.lv.rna)'));
     const n = novice(L, 2);
     out.push(`зерно ${seed}, ${how}${pre ? ` (${pre})` : ''}: ${JSON.stringify(r)}\n  учёт ${JSON.stringify(L)}\n  новичок (k=2): ${JSON.stringify(Object.fromEntries(Object.entries(n).map(([k, v]) => [k, Math.round(v)])))} · ${Math.round((Date.now() - t0) / 1000)} с счёта`);
     console.log(out[out.length - 1]);

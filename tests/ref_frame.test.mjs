@@ -1,6 +1,6 @@
 // Кадр-эталон снова решает (REVIEW_NEON_6 §4 п. 11, тема Д; урок 134): 
 // «Атомы» (счёт «рядом», приток ионов и электронов) — от эталона, torFeed — от refRadius(),
-// «Мир РНК» — камера в луже, стрелки к своим матрицам; #uni — над строками уровня по restH().
+// (тест камеры, стрелок и #uni уровня матриц «Мира РНК» убран с ним в уроке 312)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -22,16 +22,4 @@ test('«Атомы»: «сколько не хватает» не зависит
 
 test('torFeed — от кадра-эталона, не от зума', () => {
   assert.match(readFileSync(new URL('../js/core.js', import.meta.url), 'utf8'), /function torFeed\([^)]*\) \{\n  const far = refRadius\(\) \* \.6;/);
-});
-
-test('«Мир РНК»: поле — тор, камера ходит везде (урок 291); к своим матрицам за кадром — стрелки', () => {
-  const g = toStage('rna');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.ch = []; P.x = S.C.x + O_POOL * 3; P.y = S.C.y; S.update(1 / 60, true);
-    const d = Math.hypot(P.x - S.C.x, P.y - S.C.y);
-    P.x = S.C.x; P.y = S.C.y; cam.x = P.x; cam.y = P.y; const c = S.newChain(['A', 'G', 'C', 'U', 'G'], S.C.x + O_POOL * .7, S.C.y, 0, true, 0); c.age = 9;
-    let got = null; const f = edgeArrows; edgeArrows = (p, n, sc) => { if (p.length) got = p.length; return f(p, n, sc); };
-    S.overlay(1); edgeArrows = f; return JSON.stringify({ d, want: O_POOL * 3, got, restH: S.restH() }); })()`));
-  assert.ok(Math.abs(r.d - r.want) < 1, 'берега нет: камера там, куда увели ' + JSON.stringify(r));
-  assert.equal(r.got, 1, 'стрелка к своей матрице');
-  assert.ok(r.restH >= 40);
 });

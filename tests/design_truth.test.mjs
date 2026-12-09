@@ -18,9 +18,7 @@ export const LEVELS = [
   { key: 'atoms', doc: 'design/5_atoms.md', src: ['js/s2_atoms.js'], min: 40 },
   { key: 'molecules', doc: 'design/6_molecules.md', src: ['js/s3_table.js'], only: /^TB_/, min: 30 },
   { key: 'organics', doc: 'design/7_organics.md', src: ['js/s4_organics.js'], min: 20 },
-  { key: 'rna', doc: 'design/8_rna.md', src: ['js/s5_rna.js'], min: 15 },
-  // прототип «Путь буквы» (?rna=1, урок 292): концепция — черновик, пометки правды нет, а цифры и константы сверяются
-  { key: 'rna1', doc: 'design/8_rna_new.md', src: ['js/s5_rna1.js'], only: /^RV_/, min: 60, draft: true },
+  { key: 'rna', doc: 'design/8_rna.md', src: ['js/s5_rna.js'], min: 60 }, // «Путь буквы» (урок 312; был прототипом ?rna=1 с урока 292)
 ];
 
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
