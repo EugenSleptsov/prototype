@@ -673,8 +673,28 @@ function tick(dt) {
   const slow = G.slowT > 0 && !G.paused && !hold ? (G.slowT -= dt, .3) : 1;
   try { if (!G.paused && !hold) update(dt * slow); else Sfx.hum(0); } catch (err) { recover(err); }
 }
+// счётчик кадров на экране (урок 314): ?fps=1 в адресе включает и запоминает, ?fps=0 выключает. Кадров в секунду, худший
+// промежуток за секунду и работа игры за кадр (tick + render + hud): работа мала, а кадров мало — тормозит не игра, а браузер
+// (режим энергосбережения iPhone держит 30)
+const FPS_ON = (() => {
+  const m = /[?&]fps=([01])(&|$)/.exec(location.search || '');
+  try { if (m) { if (m[1] === '1') localStorage.setItem('proto.fps', '1'); else localStorage.removeItem('proto.fps'); } return localStorage.getItem('proto.fps') === '1'; } catch (e) { return !!m && m[1] === '1'; }
+})();
+const Fps = {
+  el: /** @type {HTMLElement | null} */ (null), n: 0, t: 0, worst: 0, work: 0,
+  /** @param {number} gap мс от прошлого кадра @param {number} work мс работы игры в этом кадре */
+  add(gap, work) {
+    if (!FPS_ON) return;
+    this.n++; this.t += gap; this.work += work; if (gap > this.worst) this.worst = gap;
+    if (this.t < 500) return;
+    if (!this.el) { this.el = document.createElement('div'); this.el.id = 'fps'; this.el.setAttribute('aria-hidden', 'true'); document.body.appendChild(this.el); }
+    this.el.textContent = `${Math.round(1000 * this.n / this.t)} fps · worst ${Math.round(this.worst)} ms · game ${(this.work / this.n).toFixed(1)} ms`;
+    this.n = this.t = this.worst = this.work = 0;
+  },
+};
 let last = performance.now();
 function frame(now) {
+  const gap = now - last, w0 = performance.now();
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); if (G.started && !G.paused && !G.ended) Tel.frame((now - last) / 1000); last = now;
   // ошибка в расчёте кадра не останавливает отрисовку — иначе игра выглядит зависшей
   // сцена открытия: время на миг замедляется (как в кино — «это с тем столкнулось, и появилось вот это»)
@@ -684,6 +704,7 @@ function frame(now) {
     if (!isFinite(P.x + P.y + cam.z)) recover();
     render(); hud();
   } catch (err) { recover(err); }
+  Fps.add(gap, performance.now() - w0);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
