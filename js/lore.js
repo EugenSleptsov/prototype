@@ -171,7 +171,7 @@ const Lore = {
     const s = this.q.shift(); if (!s) { this.run = null; this.dom(); return; }
     const fr = s.fr.filter(f => typeof f.p === 'string' && f.p).map(f => {
       // строки короткие, как в пустоте: длиннее LORE_LN знаков — по предложениям (после «.», «:», «?», «!»)
-      const ln = /** @type {string} */ (f.p).split('\n').flatMap(l => l.length > LORE_LN ? l.split(/(?<=[.:!?])\s+/) : [l]), at = []; let t = LORE_IN;
+      const ln = /** @type {string} */ (tr(f.p)).split('\n').flatMap(l => l.length > LORE_LN ? l.split(/(?<=[.:!?])\s+/) : [l]), at = []; let t = LORE_IN;
       for (const l of ln) { at.push(t); t += Math.max(LORE_MIN, Math.min(LORE_MAX, l.length / LORE_CPS)); }
       const all = at[at.length - 1], read = LORE_IN + ln.join('').length / LORE_READ; // кадр стоит, пока его можно дочитать
       return { k: f.k, t: f.t, ln, fx: f.fx || LORE_FX[f.t] || LORE_FX[f.k] || 'drift', at, all, end: Math.max(all + LORE_HOLD, read), np: f.np };

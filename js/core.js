@@ -726,7 +726,7 @@ const Capts = {
       ctx.font = `700 ${CAP_PX}px system-ui,sans-serif`;
       // узкий экран: длинная строка переносится по словам
       const mw = Math.min(560, G.W - 70), L = /** @type {string[]} */ ([]);
-      for (const ln of q.txt.split('\n')) {
+      for (const ln of tr(q.txt).split('\n')) {
         let cur = '';
         for (const wd of ln.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(t).width > mw) { L.push(cur); cur = wd; } else cur = t; }
         L.push(cur);
@@ -1073,20 +1073,24 @@ function edgeArrows(pts, n, sc = 1) {
 // Значок частицы рядом с её именем (игрок 03.12, урок 174: «показывать [μ] рядом с названием мюон»): первое упоминание имени
 // в тексте получает метку [μ]; на холсте её рисует labelR плашкой, в разметке — symHtml тем же значком, что в кодексе
 const SYM_N = /** @type {[string, string, string][]} */ ([['антимюон', 'μ⁺', 'lepton'], ['антитау', 'τ⁺', 'lepton'], ['мюон', 'μ', 'lepton'], ['тау(?:-лептон)?', 'τ', 'lepton'], ['электрон', 'e⁻', 'lepton'], ['позитрон', 'e⁺', 'lepton'],
-  ['фотон', 'γ', 'boson'], ['глюон', 'g', 'boson'], ['бозон[а-я]* Хиггса', 'H', 'boson']]).map(([n, s, c]) => /** @type {[RegExp, string, string]} */ ([new RegExp(`(^|[^а-яёА-ЯЁ])(${n}(?:ами|ами|ов|ом|ам|ах|ы|а|у|е)?)(?![а-яёА-ЯЁ-])( ${s.charAt(0)}[⁻⁺]?(?![a-zA-Zа-яё]))?`, 'i'), s, c]));
+  ['фотон', 'γ', 'boson'], ['глюон', 'g', 'boson'], ['бозон[а-я]* Хиггса', 'H', 'boson']]).map(([n, s, c]) => /** @type {[RegExp, string, string]} */ ([new RegExp(`(^|[^а-яёА-ЯЁ])(${n}(?:ами|ами|ов|ом|ам|ах|ы|а|у|е)?)(?![а-яёА-ЯЁ-])( ${s.charAt(0)}[⁻⁺]?(?![a-zA-Zа-яё]))?`, 'i'), s, c]))
+  // те же имена по-английски: строка переводится до меток (урок 313)
+  .concat(/** @type {[string, string, string][]} */ ([['antimuon', 'μ⁺', 'lepton'], ['antitau', 'τ⁺', 'lepton'], ['muon', 'μ', 'lepton'], ['tau(?: lepton)?', 'τ', 'lepton'], ['electron', 'e⁻', 'lepton'], ['positron', 'e⁺', 'lepton'],
+    ['photon', 'γ', 'boson'], ['gluon', 'g', 'boson'], ['Higgs boson', 'H', 'boson']]).map(([n, s, c]) => /** @type {[RegExp, string, string]} */ ([new RegExp(`(^|[^a-zA-Z])(${n}s?)(?![a-zA-Z-])( ${s.charAt(0)}[⁻⁺]?(?![a-zA-Zа-яё]))?`, 'i'), s, c])));
 // кварки и антикварки по символу: «[u]» в тексте — плашка кварка (автор 04.12: «пропущены иконки для кварков u и ū», урок 191)
 const SYM_Q = 'udscbt'.split('').flatMap(q => [q, q + '̄']).map(q => q.normalize('NFC'));
 const SYM_K = /** @type {Record<string, string>} */ (Object.fromEntries([...SYM_N.map(([, s, c]) => [s, c]), ...SYM_Q.map(q => [q, 'quark'])]));
 /** @param {string} t */
-function symText(t) { for (const [re, s] of SYM_N) t = t.replace(re, (_, a, w) => `${a}${w} [${s}]`); return t; }
+function symText(t) { t = tr(t); for (const [re, s] of SYM_N) t = t.replace(re, (_, a, w) => `${a}${w} [${s}]`); return t; }
 // цвет кварка назван словом — слово того же цвета (автор 03.12, урок 178)
-const COLW = /(?<![а-яё])((?:красн|зел[её]н|син)(?:ый|ий|ая|яя|ое|ее|ые|ие|ого|его|ому|ему|ую|юю|ой|ей|ых|их|ым|им))(?![а-яё])/i;
+const COLW = /(?<![а-яёa-z])((?:красн|зел[её]н|син)(?:ый|ий|ая|яя|ое|ее|ые|ие|ого|его|ому|ему|ую|юю|ой|ей|ых|их|ым|им)|red|green|blue)(?![а-яёa-z])/i;
 /** @param {string} s @returns {RGB} */
-const colOf = s => QCOL['кзс'.indexOf(s[0].toLowerCase())];
+const colOf = s => QCOL['кзсrgb'.indexOf(s[0].toLowerCase()) % 3];
 /** @param {string} t */
 const symHtml = t => symText(t).replace(new RegExp(COLW, 'gi'), s => `<b style="color:${rgb(colOf(s))}">${s}</b>`).replace(/ \[([^\]]+)\]/g, (m, s) => SYM_K[s] ? `&nbsp;<span class="cs ${SYM_K[s]}">${s}</span>` : m);
 /** строка с метками [μ]: метка — плашкой @param {string} t @param {number} x @param {number} y @param {number} px @param {RGB} c @param {number} a @param {number | string} w @param {'left' | 'center'} [al] */
 function labelR(t, x, y, px, c, a, w, al = 'center') {
+  t = tr(t); // перевод до разбивки на куски (урок 313)
   const P0 = t.split(/(\[[^\]\s]+\])/).flatMap(s => s.split(COLW)).flatMap(s => s.split(/(⚡)/)).filter(s => s); if (P0.length < 2 && !/^(\[[^\]\s]+\]|⚡)$/.test(t)) return al === 'left' ? labelL(t, x, y, px, c, a, Number(w)) : label(t, x, y, px, c, a, Number(w));
   ctx.font = `${w} ${px}px system-ui,sans-serif`;
   const tk = P0.map(s => { const z = s === '⚡', k = /^\[(.+)\]$/.exec(s), s1 = k && SYM_K[k[1]] ? k[1] : ''; return { s: s1 || s, k: s1 ? SYM_K[s1] : '', z, q: !s1 && COLW.test(s), w: z ? px * .8 : ctx.measureText(s1 || s).width + (s1 ? 10 : 0) }; });
@@ -1107,6 +1111,7 @@ function zapIcon(x, y, px, a) {
 }
 /** @param {string} t @param {number} px @param {number | string} weight @param {number} maxW @returns {string[]} */
 function wrapText(t, px, weight, maxW) {
+  t = tr(t); // перевод до переноса: куски строки в словаре не найти (урок 313)
   ctx.font = `${weight} ${px}px system-ui,sans-serif`;
   const out = []; let line = '';
   // метка частицы [g] держится за своё слово: одна на строке, она рисовалась текстом «[g]» (автор 05.12, урок 242)
@@ -1164,6 +1169,7 @@ function labelL(t, x, y, px, c, a = 1, weight = 600, align = 'left') {
 }
 /** @param {string} t @param {number} px @param {number} weight @param {number} maxW */
 function fitText(t, px, weight, maxW) {
+  t = tr(t);
   ctx.font = `${weight} ${px}px system-ui,sans-serif`;
   if (ctx.measureText(t).width <= maxW) return t;
   while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);

@@ -5295,6 +5295,7 @@ const Particles = {
     const sh = byId('shop'), top = sh.style.display === 'flex' ? sh.getBoundingClientRect().top : 0;
     if (top > 0 && ty > top - 16) ty = sy - r - (two ? 72 : 30); // налезает на лавку — над детектором
     ctx.font = '700 14px system-ui,sans-serif';
+    t = tr(t); // перевод до разбивки на две строки (урок 313)
     const la = .75 + .2 * Math.sin(G.T * 4), cut = ctx.measureText(t).width > G.W - 24 ? t.indexOf(' ', t.length >> 1) : -1; // не влезла в узкий экран — в две строки
     label(cut > 0 ? t.slice(0, cut) : t, sx, ty, 14, [255, 255, 255], la, 700);
     if (cut > 0) label(t.slice(cut + 1), sx, ty + 18, 14, [255, 255, 255], la, 700);
@@ -5481,7 +5482,7 @@ const Particles = {
     const gt = isTouch() ? 0 : 54; // под плиткой — значки мыши и какая кнопка (тестер: «а какой это клик?», автор 04.12, урок 185)
     const tw = Math.max(70, Math.min(170, (G.W - 40) / cols - gx, (G.H - 230) / rows - 46 - gt)), th = tw + 34 + gt, H0 = rows * th + (rows - 1) * gx, y0 = G.H / 2 - H0 / 2 + 24;
     // подзаголовок: на узком экране — в две строки по точке (на 375 px строка обрезалась, REVIEW_NEON_6 «Частицы» №11)
-    const sub = fin ? 'Теперь ты готов. Пора создавать Вселенную!' : 'четырём жестам игры. Осталась рогатка, которой раскачивают поле';
+    const sub = tr(fin ? 'Теперь ты готов. Пора создавать Вселенную!' : 'четырём жестам игры. Осталась рогатка, которой раскачивают поле');
     ctx.font = '700 15px system-ui, sans-serif';
     const two = ctx.measureText(sub).width > G.W - 24, cut = sub.indexOf('. ') + 1, L2 = two && cut > 0 ? [sub.slice(0, cut), sub.slice(cut + 1)] : [sub];
     label(fin ? 'Обучение пройдено' : 'Ты научился', G.W / 2, y0 - 64 - (two ? 20 : 0), 26, [255, 255, 255], a, 800);

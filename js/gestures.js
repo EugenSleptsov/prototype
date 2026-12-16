@@ -78,6 +78,14 @@ const GEST_WORDS = [
   ['click', /^(?:клик|кликни|кликнуть|кликните|щёлкни|щёлкнуть|щелкни|нажми|нажать|нажмите|сними|снять|снимай)(?![а-яё])/],
   ['move', /^(?:наведи|навести|веди|вести|проведи|провести|води|двигай)(?![а-яё])(?! пал)|^за мышью/],
   ['key', /^(?:клавиш[а-яё]*|или) ([A-Z]|[1-9](?:–[1-9])?|Shift|Esc|Q \/ E)(?![A-Za-zа-яё])/],
+  // английский текст (урок 313): те же жесты своими словами
+  ['rclick', /^right[- ]click[a-z]*|^(?:press |use )?(?:the )?right (?:mouse )?button/],
+  ['wheel', /^(?:scroll )?(?:the )?(?:mouse )?wheel/],
+  ['hold', /^(?:keep holding|don't let go|hold|holding|pull back|pull)(?![a-z])/],
+  ['release', /^(?:release|let go)(?![a-z])/],
+  ['click', /^(?:click|clicks|clicking|press)(?![a-z])(?! [a-z1-9](?![a-z]))(?! (?:shift|esc)\b)/],
+  ['move', /^(?:move the (?:cursor|mouse)|steer|guide)(?![a-z])/],
+  ['key', /^(?:key|or|press) ([A-Z]|[1-9](?:–[1-9])?|Shift|Esc|Q \/ E)(?![A-Za-zа-яё])/],
 ];
 /** @type {Map<string, string[]>} */
 const gestMemo = new Map();
@@ -89,7 +97,7 @@ function gestOf(t) {
   for (let i = 0; i < s.length && r.length < 3; i++) {
     if (i && /[а-яёa-z]/.test(s[i - 1])) continue; // только с начала слова
     for (const [k, re] of GEST_WORDS) {
-      const m = re.exec(k === 'key' ? S.slice(i).replace(/^(?:Клавиш|ИЛИ)/, w => w.toLowerCase()) : s.slice(i)); if (!m) continue;
+      const m = re.exec(k === 'key' ? S.slice(i).replace(/^(?:Клавиш|ИЛИ|Key|Or|OR|Press)/, w => w.toLowerCase()) : s.slice(i)); if (!m) continue;
       const g = k === 'key' ? 'key:' + m[1] : k;
       if (!r.includes(g)) r.push(g);
       i += m[0].length - 1; break;

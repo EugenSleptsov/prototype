@@ -433,7 +433,11 @@ const Menu = {
   else if (id === 'gm-mute') { Sfx.toggle(); Menu.draw(); }
   else if (id === 'gm-tel') { Tel.toggle(); Menu.draw(); }
   else if (id === 'gm-home') Menu.home();
+  else if (id === 'gm-lang' && !(/** @type {HTMLElement} */ (t).dataset.lang)) { I18N.set(I18N.lang === 'ru' ? 'en' : 'ru'); Tel.ev('lang', { l: I18N.lang }); }
 };
+// язык игры: плашка на заставке и строка меню (урок 313)
+langSwitch(/** @type {HTMLElement} */ (document.getElementById('lang')));
+langSwitch(/** @type {HTMLElement} */ (document.getElementById('gm-lsw')));
 // PWA: игра ставится как приложение и работает без сети (только с http/https, не из файла)
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* без офлайна */ }));
 addEventListener('keyup', e => keys.delete(e.code));
