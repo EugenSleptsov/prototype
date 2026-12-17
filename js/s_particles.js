@@ -213,6 +213,15 @@ const COACH_IDLE = 5, COACH_T = 2.8, COACH_AGAIN = 8;
 const SMASH_LEARN = 2, UNSNAP_HITS = 2;
 // кадр рогатки (урок 318: был в школе жестов, теперь — в начале пролога): зачем качать поле и как; «Зажми» — значок мыши сам
 const INF_WHY = /** @type {[string, string]} */ (['Рогатка', 'Поле спит, и разбудить его можно рогаткой:\nпока шарик качается, поле рождает свет.\nЗажми шарик, оттяни и отпусти,\nи он полетит обратно. Качание будет затихать,\nи его энергия станет светом.']);
+// карточка задания — надписью у карточки, висит TASK_NOTE_T с и уходит (автор 17.12, урок 319: «сделать подсказкой, которая висит
+// достаточно долго, а потом уходит»; было стоп-кадром TASK_SPOT)
+const TASK_NOTE_T = 20;
+// под карточкой задания, посередине её низа (G.taskY — низ карточки)
+const TASK_NOTE_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.taskCard ? G.taskCard[0] : G.W / 2, G.taskY || 120, 0] });
+const TASK_NOTE = () => 'Это задание: здесь всегда один шаг, который нужно сделать сейчас.\nМетки над ним показывают шаги главы,\nзолотая метка отмечает текущий шаг.\n' + (isTouch() ? 'Коснись карточки' : 'Кликни по карточке') + ', чтобы прочитать о шаге подробнее.';
+// кодекс — надпись у его кнопки (на телефоне — ⚛), пока игрок не откроет его (Known 'cx:open' ставит Codex.open)
+const CODEX_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => { for (const id of ['codex', 't-cx']) { const el = document.getElementById(id), r = el && el.getBoundingClientRect(); if (r && r.width) return [r.left + r.width / 2, r.top, 0]; } return [G.W / 2, G.H * .3, 0]; } });
+const CODEX_NOTE = () => 'Кодекс: здесь собрано всё, что ты открыл,\nи фотон уже тут. ' + (isTouch() ? 'Коснись его' : 'Кликни по нему') + ', чтобы посмотреть.';
 // кадр круга в начале главы 1 (урок 318: был первой сценой школы)
 const CIRCLE_SPOT = /** @param {boolean} tc @returns {[string, string]} */ tc => ['Круг: это ты', `Этот круг и есть ты. Он идёт за ${tc ? 'пальцем' : 'мышью'},\nи им ты ловишь всё, что появляется вокруг.\nНаведи круг на фотоны: кликать не нужно.`];
 // «Разогрев» (автор 04.12, урок 189: «когда создали свет об этом надо сообщить игроку… Очень важно при объяснении всегда
@@ -520,7 +529,7 @@ const Particles = {
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.capts = []; this.captAt = {}; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
     this.ep = 0; this.epDone = false; this.epGap = 0; this.gapFl = null; this.bannerFor = -1; this.banner = 99; this.epT = 0;
-    this.pairs = 0; this.handSp = new Set(); this.strongAt = null; this.tries = {}; this.decSeen = new Set(); this.udOwn = 0; this._pk = null; this.starsShown = false; this.cpOpen = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.annMem = null; this.exCh = 0; this.exT = 0; this.chPend = false; this.chapAt = undefined; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.eN = 0; this.forgedQ = []; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
+    this.pairs = 0; this.handSp = new Set(); this.strongAt = null; this.tries = {}; this.decSeen = new Set(); this.udOwn = 0; this._pk = null; this.starsShown = false; this.cpOpen = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.exCh = 0; this.exT = 0; this.chPend = false; this.chapAt = undefined; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.eN = 0; this.forgedQ = []; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
     Codex.run = new Set(); Codex.dirty = true;
     // цели этого забега: что открыть в эпохе 1 и чьи распады снять в эпохе 3
     this.need0 = [...NEED0];
@@ -1320,12 +1329,6 @@ const Particles = {
       for (const m of made) m.cd = .5;
     }
     fxFlash(x, y, .9, [255, 255, 255], spont ? .25 : .4); if (!spont || onScreen(...W2S(x, y), 0)) Sfx.play('annih');
-    // первая в кадре — объяснить (tickExplain), пока след виден; в стоп-кадре — повтор замедленно (annAnim): кто с кем встретился
-    if (this.ep < 3 && made[0].sp !== 'Z' && onScreen(...W2S(x, y), 0)) {
-      const who = (/** @type {Q} */ o) => ({ sp: o.sp, anti: !!o.anti, c: this.dcol(o), lab: this.lab(o) }), [p0, p1] = a.anti ? [b, a] : [a, b];
-      const A = { x, y, r: 1.7, t: .8, a: who(p0), b: who(p1), q: made[0].sp, anim: (/** @type {number} */ t, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ R) => this.annAnim(A, t, sx, sy, R) };
-      if (!this.annMem) this.annMem = A; // объяснит в спокойный момент повтором этой встречи (урок 192)
-    }
     this.event(made, x, y, undefined, this.rx([a, b], made, 0));
     return made;
   },
@@ -1738,7 +1741,6 @@ const Particles = {
       } });
     if (!Spot.had('Это фотон γ')) Spot.show(one, 'Фотон γ: частица света', 'Фотон летит волной. Из таких крупиц света\nпотом получится всё остальное.'); // школа уже сняла фотон (урок 226)
     // «Лови свет кругом» снят: лента «Свет» говорит то же (урок 227)
-    Spot.show({ x: 0, y: 0, sel: '#codex, #t-cx' }, 'Кодекс: всё, что открыто', 'Здесь собрано всё, что ты открыл,\nи фотон уже тут. Запись «поле → γ γ» значит,\nчто поле родило два фотона.');
     return true;
   },
   // стоп-кадр (очередь Spot) ждёт: не в школе жестов, не посреди зажатия поля и не после конца уровня
@@ -2801,8 +2803,12 @@ const Particles = {
     // глава 1: круг — это ты, потом карточка задания (урок 318: прежде — первые сцены школы жестов); explain ждёт ленту и SPOT_GAP
     if (this.ep === 0 && this.lit && this.litT > 2) {
       if (!Spot.had('Круг: это ты')) { const [t, sub] = CIRCLE_SPOT(isTouch()); this.explain(at(P, this.hr()), t, sub); }
-      else if (!this.learn.card) { this.learn.card = true; taskSpots(); }
+      else if (!this.learn.card) { this.learn.card = true; this.caption(TASK_NOTE_AT, TASK_NOTE(), CAP_C, 'task', TASK_NOTE_T); const q = this.capts.find(q => q.o === TASK_NOTE_AT); if (q) q.keep = () => true; } // надпись, не пауза (урок 319); keep — другие надписи её не вытесняют, уходит через TASK_NOTE_T с
     }
+    // кодекс — надпись у кнопки, висит, пока игрок его не откроет (автор 17.12, урок 319: «закроется только когда игрок нажмет на кодекс»)
+    // после надписи задания: надписей на экране две, висящая вытеснила бы её раньше TASK_NOTE_T
+    if (this.ep === 0 && Spot.had('Фотон γ: частица света') && !Known.has('cx:open') && !Spot.on && this.learn.card && !this.capts.some(q => q.o === TASK_NOTE_AT))
+      this.pin(CODEX_AT, CODEX_NOTE(), () => !Known.has('cx:open'));
     if (this.ep === 0 && this.outAt >= 0 && !this.rs.ph && this.chap >= 3) { // свет кончился — показать, где закон
       const ki = this.keyOf('ph'), b = ki ? document.querySelector(`#shop button[data-i="${ki - 1}"]`) : null, r = b && b.getBoundingClientRect();
       if (r && r.width > 0) {
@@ -2824,14 +2830,8 @@ const Particles = {
         this.explain({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(a.x - b.x, a.y - b.y) / 2 + .5 }, 'Соединение', `${isTouch() ? 'Держи ◉' : 'Зажми'} рядом с двумя фотонами,\nи поле их захватит. Когда отпустишь,\nфотоны столкнутся, и из удара\nродится вещество. Фотоны и глюоны вместе называют квантами.`);
       }
     }
-    // аннигиляция — не посреди дела главы, а в спокойный момент: повтор встречи в пятне посреди кадра (автор 04.12: «игрок играл,
-    // занимался своими делами и тут ему аннигиляцию пихают… показал, когда игрок не занят, например между главами», урок 192)
-    if (this.annMem && Spot.had('Аннигиляция')) this.annMem = null;
-    if (this.annMem && this.calm() && !Spot.on && !Spot.q.length && !Cine.on && !this.holding) {
-      const A = this.annMem, why = `Частица встретила свою античастицу,\nи обе снова превратились в ${A.q === 'g' ? 'глюоны' : 'свет'}.\nЧастица нарисована сплошной, а античастица\nполой и с другим значком: ${A.a.lab} и ${A.b.lab}.`;
-      this.annMem = null;
-      Spot.show({ x: 0, y: 0, ng: true, scr: () => [G.W / 2, G.H * .5, clamp(Math.min(G.W, G.H) * .2, 80, 130)], anim: A.anim }, 'Аннигиляция', why);
-    }
+    // аннигиляция стоп-кадра не имеет (автор 17.12, урок 319: «убрать… либо кратко показать, что нужно знать»): нужна она только
+    // в главе 5, и там надпись у первой волны говорит, что антикварк и кварк гаснут вместе
     if (this.hgLive() && this.hig >= 1 && this.hg.z.length) { // круг поля — новое понятие (урок 244)
       // цель — сам детектор, если он в круге, иначе ближайший к нему край круга: центр мог уйти за кадр
       const c = /** @type {{ x: number, y: number, r: number }} */ (this.hgNear()), d = Math.hypot(P.x - c.x, P.y - c.y) || 1, k = Math.min(1, (c.r - .8) / d);
@@ -3607,32 +3607,7 @@ const Particles = {
   // распадётся и даст новое: распад этого вида ещё не снят
   /** @param {Q} o */
   willTell(o) { return this.hig > .5 && o.life < Infinity && !this.decSeen.has(o.sp) && SM[o.sp].kind !== 'nu'; },
-  // Повтор аннигиляции в стоп-кадре (29.11: «виден только результат»): крупно и медленно, по кругу 3,6 с.
-  // Частица — сплошная, античастица — полая, у каждой подпись; сошлись — вспышка, разлетелись два кванта
-  /** @param {AnnAt} A @param {number} t @param {number} x @param {number} y @param {number} R */
-  annAnim(A, t, x, y, R) {
-    const T = t % 3.6, r = clamp(R * .2, 13, 22), d0 = R * .72;
-    ctx.fillStyle = 'rgba(4,6,13,.82)'; ctx.beginPath(); ctx.arc(x, y, R + 8, 0, TAU); ctx.fill(); // мир под сценкой не мешает
-    if (T < 2.3) {
-      const k = smooth(0, 2.3, T), d = d0 * (1 - k) + r * .9 * k;
-      for (const [P0, side] of /** @type {[AnnWho, number][]} */ ([[A.a, -1], [A.b, 1]])) {
-        const px = x + side * d;
-        if (SM[P0.sp].kind === 'quark') quark(px, y, r, P0.c, P0.sp, P0.anti, 1);
-        else if (P0.anti) { ring(px, y, r, P0.c, 1, 3); }
-        else { ball(px, y, r * 1.2, P0.c, .3); ball(px, y, r * .9, P0.c, 1); }
-        label(P0.lab, px, y + .5, r * .9, P0.anti ? P0.c : [6, 9, 19], 1, 800);
-        if (T < 1.6) label(P0.anti ? 'античастица' : 'частица', px, y + r + 16, 13, P0.c, 1 - smooth(1.2, 1.6, T), 800);
-      }
-    } else if (T < 2.6) {
-      const k = (T - 2.3) / .3; glow(x, y, r * (1 + 2.5 * k), [255, 255, 255], .9 * (1 - k));
-    } else {
-      const k = smooth(2.6, 3.4, T), d = R * .75 * k, c = A.q === 'g' ? [255, 170, 205] : PH_C;
-      for (const s of [-1, 1]) {
-        wavePacket(x, y + s * d, 0, s, 54, 10, 7, -T * 20, c, 1 - .3 * k, 3);
-        label(A.q === 'g' ? 'g глюон' : 'γ свет', x + 44, y + s * d, 15, c, 1 - .3 * k, 800);
-      }
-    }
-  },
+
   /** @param {Q} o @param {number} sx @param {number} sy @param {number} r @param {number} a @param {boolean} known @param {RGB} c */
   drawParticle(o, sx, sy, r, a, known, c) {
     const s = SM[o.sp], bg = this.isBg(o);

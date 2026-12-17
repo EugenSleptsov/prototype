@@ -78,6 +78,7 @@ const Codex = {
   open(tab) {
     if (this.isOpen) return;
     if (G.stage && G.stage.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок («Звёзды» №5)
+    Known.add('cx:open'); // открыл сам — надпись «Кодекс» у кнопки уходит (урок 319)
     this.isOpen = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false; Tel.ev('codex');
     this.tab = this.want ? 'sm' : tab || (G.stage && CX_TAB_OF[G.stage.key]) || 'sm'; this.sel = null;
     const m = document.getElementById('cxm');

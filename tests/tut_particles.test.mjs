@@ -130,16 +130,11 @@ test('электрон аннигилировал до снимка — шаг �
   assert.equal(first(g), 'Снять электрон', 'электрон есть — снимать');
 });
 
-test('аннигиляция в кадре — стоп-кадр с повтором: кто с кем (частица сплошная, античастица полая), имена со значком', () => {
+test('аннигиляция в кадре — без стоп-кадра: в главах 1–4 её знать не нужно, в главе 5 говорит надпись волны (урок 319)', () => {
   const g = toHz();
   g.ev(`(() => { const S = G.stage, a = S.mk('e', false, P.x + .1, P.y, 0, .01), b = S.mk('e', true, P.x - .1, P.y, 0, .01); a.born = b.born = 1; S.annihilate(a, b); })()`);
-  assert.equal(g.ev('G.stage.annMem.a.anti'), false); assert.equal(g.ev('G.stage.annMem.b.anti'), true);
-  assert.equal(g.ev('typeof G.stage.annMem.anim'), 'function');
-  g.step(30); assert.equal(g.ev('Spot.on'), false, 'посреди главы — ждёт спокойного момента (урок 192)'); 
-  for (let i = 0; i < 60 && g.ev(`Spot.txt`) !== 'Аннигиляция'; i++) { g.ev(`if (Spot.txt !== 'Аннигиляция') Spot.clear(); G.stage.chapAt = G.T`); g.step(1); }
-  assert.equal(g.ev('Spot.txt'), 'Аннигиляция');
-  assert.match(g.ev('Spot.sub'), /сплошной.*полой/s); assert.match(g.ev('Spot.sub'), /e⁻ и e⁺/);
-  g.ev('Spot.o.anim(1, 100, 100, 60); Spot.o.anim(2.4, 100, 100, 60); Spot.o.anim(3, 100, 100, 60)'); // сценка рисуется во всех фазах без ошибок
+  for (let i = 0; i < 60; i++) { g.ev('G.stage.chapAt = G.T'); g.step(1); assert.notEqual(g.ev('Spot.txt'), 'Аннигиляция'); }
+  assert.equal(g.ev('"annMem" in G.stage'), false);
 });
 
 test('стоп-кадр приглушает панели страницы (кроме цели): текст не уходит под «Законы Вселенной»', () => {

@@ -149,17 +149,15 @@ test('новое понятие — пауза и объяснение: перв
   assert.match(g.ev('Spot.sub'), /за 1 ⚡ родятся новые глюоны/);
 });
 
-test('новое понятие — пауза и объяснение: аннигиляция, масса, перекраска — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
+test('новое понятие — пауза и объяснение: масса, перекраска (аннигиляция — без паузы, урок 319) — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()');
   const ex = js => g.ev(`(() => { const S = G.stage; Spot.clear(); Cine.clear(); ${js}; S.tickExplain(1 / 60); return Spot.on ? Spot.txt : null; })()`);
-  // эпоха 1: частица и античастица встретились в кадре — посреди зажатия пауза ждёт
+  // аннигиляция стоп-кадра не имеет (урок 319): встреча в кадре — ни сразу, ни между главами
   g.ev(`(() => { const S = G.stage; S.chap = 3; const a = S.mk('e', false, P.x + .4, P.y, 0, 1), b = S.mk('e', true, P.x + .5, P.y, 0, 1); S.annihilate(a, b, true); })()`);
-  assert.equal(ex('S.holding = true'), null, 'посреди зажатия — без паузы (клик «дальше» отпустил бы удар)');
-  assert.equal(ex('S.holding = false; S.focus = null'), null, 'посреди главы — ждёт спокойного момента (урок 192)');
-  assert.equal(ex('S.chPend = true'), 'Аннигиляция', 'между главами — повтор встречи');
+  assert.equal(ex('S.holding = false; S.focus = null'), null);
+  assert.equal(ex('S.chPend = true'), null, 'между главами — тоже без паузы');
   g.ev('G.stage.chPend = false');
-  assert.match(g.ev('Spot.sub'), /античастиц/);
   // эпоха 2, после H: вещество с массой в кадре; до ленты главы 7 — ждёт (отложенный кадр Хиггса снят: Beat.clear, урок 96)
   const e2 = `S.ep = 1; S.hig = 1; S.epDone = false; Codex.see('H'); Beat.clear(); S.p.filter(o => !o.dead && !S.isQ(o)).forEach(o => o.dead = true); const o = S.mk('u', false, P.x + 1, P.y, 0, 1); o.born = 1`;
   assert.equal(ex(e2 + '; S.chap = 6'), null, 'не до ленты главы эпохи');

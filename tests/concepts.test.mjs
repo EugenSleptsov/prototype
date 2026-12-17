@@ -17,16 +17,22 @@ const until = (g, t, n = 60 * 8) => {
   return false;
 };
 
-test('первый свет: вместо ленты «Новое знание» — стоп-кадры: фотон, кодекс (как ловить — лента «Свет», урок 227)', () => {
+test('первый свет: вместо ленты «Новое знание» — стоп-кадр фотона, кодекс — надписью до открытия (уроки 227, 319)', () => {
   const g = lit();
   assert.ok(until(g, 'Фотон γ: частица света'), 'стоп-кадр на фотоне: ' + spots(g));
   assert.ok(g.ev('Codex.has("ph")'), 'фотон в кодексе');
   assert.doesNotMatch(g.ev(`document.getElementById('cinein').innerHTML`), /Новое знание/, 'ленты «Новое знание» нет');
   g.ev('render()');
-  assert.ok(spots(g).includes('Кодекс: всё, что открыто'));
+  assert.ok(!spots(g).includes('Кодекс: всё, что открыто'), 'кодекс — не пауза (урок 319)');
   assert.ok(!spots(g).includes('Лови свет кругом'), 'кадра «Лови свет кругом» нет (урок 227)');
-  const q = JSON.parse(g.ev('JSON.stringify(Spot.q.filter(s => /Кодекс/.test(s.txt)).map(s => s.sub))'));
-  assert.ok(q.some(s => /поле → γ γ/.test(s) && /два фотона/.test(s)), 'кодекс объясняет запись «поле → γ γ»');
+  // кодекс — надпись у кнопки, висит, пока игрок не откроет его (урок 319)
+  g.ev("Known.s.delete('cx:open'); if (Spot.on) { Spot.t = 1; Spot.skip(); }"); g.step(2); // PREP.start прячет надпись кодекса
+  const cx = () => g.ev(`(G.stage.capts.find(q => /Кодекс/.test(q.txt)) || {}).txt || ''`);
+  assert.match(cx(), /всё, что ты открыл/);
+  g.step(60 * 40); assert.match(cx(), /Кодекс/, 'висит, пока не открыл');
+  g.ev('Codex.open(); Codex.close()'); g.step(2);
+  assert.equal(cx(), '', 'открыл кодекс — надпись ушла');
+  const q = [cx()];
   for (const s of [g.ev('Spot.sub'), ...q]) { assert.doesNotMatch(s, /—/); assert.doesNotMatch(s, /справа|слева|внизу|сверху/); }
 });
 
