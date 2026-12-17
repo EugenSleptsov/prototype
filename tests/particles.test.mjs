@@ -14,15 +14,14 @@ function toField(opts = {}) {
   return g;
 }
 
-test('пустота: до нажатия нет поля; нажатие проявляет поле — у знающего жесты оно сразу первый толчок', () => {
-  const g = loadGame({ storage: { 'proto.known': JSON.stringify(['gest:school']) } });
+test('пустота: до нажатия нет поля; нажатие проявляет поле — и оно сразу первый толчок (школы жестов нет, урок 318)', () => {
+  const g = loadGame();
   g.ev(`document.getElementById('go').onclick()`);
   g.step(60 * 5, true);
   assert.equal(g.ev('G.stage.inVoid'), true);
   assert.equal(g.ev('G.stage.inf.go'), false);
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(1);
   assert.equal(g.ev('G.stage.inVoid'), false);
-  assert.equal(g.ev('G.stage.school'), null, 'жесты освоены — школы нет');
   assert.equal(g.ev('G.stage.inf.go'), true);
   assert.equal(g.ev('G.stage.inf.hold'), true);
 });
@@ -60,7 +59,7 @@ test('свет: сильная раскачка создаёт оба класс
 
 test('пролог: та же чаша, что в «Рогатке», — бросок раскачивает, трение — это разогрев, свет — на проходах дна; перетянул — шарик вывалился', () => {
   const g = loadGame();
-  g.ev(`Known.add('gest:school'); document.getElementById('go').onclick()`); g.step(110);
+  g.ev(`document.getElementById('go').onclick()`); g.step(110);
   g.ev('mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true'); g.step(1);
   assert.equal(g.ev('G.stage.inf.hold'), true, 'первое нажатие — шарик пойман');
   assert.equal(g.ev('G.stage.inf.u'), 0);
@@ -89,7 +88,7 @@ test('пролог: та же чаша, что в «Рогатке», — бро
 
 test('пролог: не трогаешь — шарик лежит на дне, Вселенная выходит холодной', () => {
   const g = loadGame();
-  g.ev(`Known.add('gest:school'); document.getElementById('go').onclick()`); g.step(110);
+  g.ev(`document.getElementById('go').onclick()`); g.step(110);
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1); // пойман и отпущен без резинки
   g.step(60 * 30);
   assert.equal(g.ev('G.stage.lit'), true);
@@ -286,180 +285,6 @@ test('Распады: цель t, которого игрок не создал,
   assert.ok(json(g, 'G.stage.reachNeed2()').includes('t'));
 });
 
-// круг — к точке мира: курсор туда (камера едет за кругом — целимся заново), детектор догоняет
-const goTo = (g, wx, wy, n = 70) => { for (let k = 0; k < n; k += 5) { g.ev(`(() => { const [sx, sy] = W2S(${wx}, ${wy}); mouse.x = sx; mouse.y = sy; mouse.has = true; mouse.idle = false; })()`); g.step(5, true); } };
-const sch = (g, e) => JSON.parse(g.ev(`JSON.stringify(${e})`));
-// школа, сцена «Рогатка»: зажать шарик, оттянуть на k резинки (знак — в какую сторону), отпустить
-const sling = (g, k) => { g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1); g.ev(`mouse.x = G.stage.school.bw.p0[0] + ${k} * slingFullPx()`); g.step(1); const aim = g.ev('G.stage.bowlAim(G.stage.school.bw)'); g.ev('mouse.down = false'); g.step(1); return aim; };
-// пройти «Рогатку» (урок 184): слегка, дважды почти до края, потом перетянуть — шарик вывалится; потом поиграть до SCH_PH фотонов (урок 187). Шарик лежит на дне или замер
-// на краю хода: поймать и оттянуть (слегка — на 0,15 резинки; до края — по прицелу до 0,93; перетянуть — на всю)
-const passSling = g => {
-  for (let t = 0; t < 60 * 40 && g.ev(`!!G.stage.school && G.stage.school.i === SCH_I('sling')`); t++) {
-    const B = sch(g, '(B => ({ u: B.u, v: B.v, A: B.A, out: B.out }))(G.stage.school.bw)'), sp = g.ev('G.stage.school.sp');
-    if (!g.ev('G.stage.school.done') && !B.out && (B.A < .02 || Math.abs(B.v) < .3 && Math.abs(B.u) > .5 || sp === 3 && B.A < .25 && Math.abs(B.v) < .3)) { // поиграть: качание стихло — новый бросок (урок 191)
-      if (sp === 0) sling(g, .15);
-      else if (sp === 3) sling(g, B.u < 0 ? .5 : -.5); // поиграть: качать, SCH_THR бросков со светом (уроки 187, 191)
-      else if (sp === 2) sling(g, 1);
-      else {
-        g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1);
-        const sg = B.u < 0 ? -1 : 1; let lo = .12, hi = 1;
-        for (let j = 0; j < 18; j++) { const k = (lo + hi) / 2; g.ev(`G.stage.school.bw.pull = ${sg} * ${k}`); if (g.ev('G.stage.bowlAim(G.stage.school.bw)') < .93) lo = k; else hi = k; }
-        g.ev(`mouse.x = G.stage.school.bw.p0[0] + ${sg * lo} * slingFullPx(); mouse.down = false`);
-      }
-    }
-    g.ev('Spot.q = []'); g.step(1, true);
-  }
-};
-// картинки школы («Ты научился», «Обучение пройдено»): клик — дальше, не раньше 0,8 с
-const card = g => { g.step(60); g.ev('mouse.clicked = true'); g.step(1); };
-// жест сцены сделан: стоп-кадры сцены сняты, SCH_DONE с — и следующая сцена
-const next = g => { g.ev('Spot.q = []'); g.step(Math.ceil(60 * g.ev('Math.max(SCH_DONE, G.stage.school.done || 0)')) + 10, true); }; // «Это фотон γ» — дольше (SCH_LOOK, урок 229)
-// зажать на n кадров и отпустить
-const press = (g, n) => { g.ev('mouse.clicked = true; mouse.down = true'); g.step(n, true); g.ev('mouse.down = false'); g.step(2, true); };
-const near = (g, f) => sch(g, `(() => { const S = G.stage.school, d = b => Math.hypot(b.x - P.x, b.y - P.y); return S.fl.filter(b => !b.dead && (${f})).sort((a, b) => d(a) - d(b)); })()`);
-const mid2 = L => ({ x: (L[0].x + L[1].x) / 2, y: (L[0].y + L[1].y) / 2 });
-test('школа жестов: впервые пролог учит жесты игры — вести, посмотреть, удар, разжать, рогатка, у каждого второй заход с уроком; без очков; потом раскачка, во второй раз — сразу она', () => {
-  const g = loadGame();
-  g.ev(`document.getElementById('go').onclick()`); g.step(110);
-  g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1, true);
-  assert.ok(g.ev('!!G.stage.school'), 'первое нажатие — школа жестов, а не толчок');
-  assert.equal(g.ev('G.stage.inf.go'), false);
-  assert.equal(g.ev('G.stage.finger'), false, 'на сенсоре — как в игре: палец ведёт круг, ◉ — действие');
-  assert.ok(g.ev(`document.body.classList.contains('tut')`), 'кнопка «пропустить» видна');
-  assert.deepEqual(sch(g, 'G.stage.steps().map(s => [s.t, !!s.np])'), [['Вести круг', true], ['Посмотреть', true], ['Удар: 1, 2, 3, 4 ⚡', true], ['Разжать без удара', true], ['Рогатка', true]]);
-  const score0 = g.ev('G.score');
-  assert.equal(g.ev('G.stage.p.length'), 0, 'до частиц: ни света, ни частиц — только сгустки поля');
-  // 1 — вести: круг сквозь три сгустка, похвала; потом девять, и девятый распадается прямо перед кругом
-  for (let t = 0; t < 60 && g.ev('G.stage.school.n') < 3; t++) { const b = sch(g, 'G.stage.school.fl.find(b => !b.dead)'); goTo(g, b.x, b.y, 5); } // сгусток дрейфует — круг гонится за ним
-  assert.equal(g.ev('G.stage.school.n'), 3);
-  next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'move9', 'три собраны — второй заход: девять');
-  for (let t = 0; t < 200 && !g.ev('G.stage.school.done'); t++) { const b = near(g, '!b.fly')[0]; goTo(g, b.x, b.y, 5); }
-  assert.equal(g.ev('G.stage.school.n'), 8, 'девятый не собран');
-  assert.match(g.ev('G.stage.capts.map(q => q.txt).join()'), /Всё поймать не успеть/, 'надпись: не всё успеешь (урок 227)');
-  next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'look');
-  // 2 — посмотреть: клик мимо — «пусто», клик с кругом на сгустке — снимок: это фотон; потом каскад распада
-  const far = sch(g, 'G.stage.school.fl[0]');
-  press(g, 2);
-  assert.equal(g.ev('G.stage.school.miss'), 1, 'мимо: сгусток далеко');
-  goTo(g, far.x, far.y); press(g, 2);
-  assert.ok(g.ev('G.stage.school.done') > 0, 'снимок сгустка');
-  assert.equal(g.ev('G.stage.school.fl[0].kd'), 'ph', 'сгусток оказался фотоном');
-  assert.ok(g.ev(`Spot.q.some(s => s.txt === 'Это фотон γ')`));
-  next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'casc'); g.ev('Spot.q = []'); // тяжёлый влетает, когда кадр сцены снят (урок 229)
-  for (let t = 0; t < 400 && !g.ev('G.stage.school.done'); t++) {
-    const b = near(g, `(CASC[b.kd] || b.kd === 'vtx') && !G.stage.school.got.includes(b.kd)`)[0];
-    if (b) { goTo(g, b.x, b.y, 5); press(g, 2); } else g.step(10, true);
-  }
-  assert.deepEqual(sch(g, 'G.stage.school.got').sort(), ['heavy', 'light', 'mid', 'vtx'], 'снято каждое из каскада и след распада (урок 187)');
-  next(g); assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'join');
-  // 3 — удар: 1, 2, 3, 4 ⚡ по порядку; на 4 — квадрат
-  for (let L = 1; L <= 4; L++) {
-    goTo(g, ...Object.values(mid2(near(g, '!b.fly'))));
-    press(g, Math.round(60 * (.25 + (L - 1) * g.ev('LV_T') + .7)));
-    assert.equal(g.ev('G.stage.school.n'), L, `удар в ${L} ⚡ засчитан`);
-    g.step(100, true);
-  }
-  assert.ok(g.ev(`G.stage.school.fl.some(b => b.kd === 'sq' && !b.dead)`), 'на 4 ⚡ вылетел квадрат');
-  assert.ok(g.ev(`G.stage.capts.some(q => /квадрат/.test(q.txt))`), 'о квадрате — надпись у него (урок 227)');
-  g.ev('Spot.q = []'); g.step(Math.ceil(60 * (g.ev('SCH_DONE') + g.ev('SCH_SQ'))) + 10, true); // квадрат можно рассмотреть: сцена ждёт дольше (урок 187)
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'drop');
-  // 4 — разжать: поле берёт два фотона; отпустил — удар, их исход, у квадрата двое новых (урок 188); правая кнопка — улетают;
-  // дважды — потом квадрат с фотоном
-  g.step(120, true);
-  press(g, 30);
-  assert.equal(g.ev('G.stage.school.miss'), 1, 'отпустил — это удар, а не отмена');
-  assert.equal(g.ev(`G.stage.school.fl.filter(b => !b.dead && b.kd === 'circ').length`), 6, 'у квадрата двое новых');
-  for (let i = 1; i <= 2; i++) {
-    g.step(90, true);
-    goTo(g, ...Object.values(mid2(near(g, `b.kd === 'circ' && !b.fly`))));
-    g.ev('mouse.clicked = true; mouse.down = true'); g.step(30, true);
-    assert.equal(g.ev(`G.stage.school.cap.every(b => b.kd === 'circ')`), true, 'поле взяло два круга');
-    assert.equal(g.ev('stCanDrop()'), true, '✕ на сенсоре видна: есть что разжать');
-    assert.equal(g.ev('stDrop()'), true); g.step(2, true);
-    assert.equal(g.ev('G.stage.school.n'), i);
-  }
-  g.step(90, true);
-  const sq = near(g, `b.kd === 'sq'`)[0]; goTo(g, sq.x, sq.y);
-  g.ev('mouse.clicked = true; mouse.down = true'); g.step(30, true);
-  assert.equal(g.ev(`G.stage.school.cap && G.stage.school.cap.some(b => b.kd === 'sq')`), true, 'теперь квадрат и круг');
-  g.ev('mouse.down = false'); g.step(2, true);
-  assert.ok(g.ev('G.stage.school.done') > 0, 'квадрат с кругом столкнулись');
-  next(g);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sum', 'разжать — освоено; дальше картинки: чему научился');
-  g.ev('mouse.clicked = true'); g.step(1);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sum', 'сразу клик не уводит: картинки видны хотя бы миг');
-  card(g);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sling', 'дальше рогатка');
-  passSling(g); g.ev('Spot.q = []'); g.step(Math.ceil(60 * g.ev('SCH_DONE')) + 10, true);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'fin', 'рогатка освоена: «Обучение пройдено»');
-  card(g);
-  assert.equal(g.ev('G.stage.school'), null, 'жесты освоены — дальше раскачка');
-  assert.equal(g.ev('G.score'), score0, 'школа очков не даёт: её проходят не все');
-  assert.ok(!g.ev(`document.body.classList.contains('tut')`));
-  assert.equal(g.ev('G.stage.inf.go'), false, 'раскачка ждёт первого толчка');
-  // во второй раз — школы нет
-  const g2 = loadGame({ storage: Object.fromEntries(g.store) });
-  g2.ev(`document.getElementById('go').onclick()`); g2.step(110);
-  g2.ev('mouse.clicked = true; mouse.down = true'); g2.step(1);
-  assert.equal(g2.ev('G.stage.school'), null);
-  assert.equal(g2.ev('G.stage.inf.go'), true, 'нажатие — сразу толчок поля');
-});
-
-test('школа жестов: Esc — пропустить; задание и подсказки школы без «обучения» в разметке', () => {
-  const g = loadGame();
-  g.ev(`document.getElementById('go').onclick()`); g.step(110);
-  g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false');
-  assert.ok(g.ev('!!G.stage.school'));
-  g.click('tutskip');
-  assert.equal(g.ev('G.stage.school'), null);
-  assert.equal(g.ev(`Known.has('gest:school')`), true);
-  g.step(60, true);
-  assert.equal(g.ev('G.stage.lit'), false, 'дальше — раскачка');
-});
-
-test('школа «Рогатка»: та же чаша, что в прологе — шарик сам не движется; бросок — колебание с трением; перетянул — вывалился; у края дважды — освоено', () => {
-  const g = loadGame();
-  g.ev(`document.getElementById('go').onclick()`); g.step(110);
-  g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1, true);
-  g.ev(`G.stage.school.i = SCH_I('sum'); G.stage.schoolNext()`);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'sling');
-  assert.equal(g.ev('G.stage.finger'), true, 'рогатка — пальцем, как в прологе');
-  const p0 = sch(g, '[P.x, P.y]');
-  g.step(120, true);
-  assert.deepEqual(sch(g, '[G.stage.school.bw.u, G.stage.school.bw.v]'), [0, 0], 'не трогаешь — шарик лежит на дне');
-  // слабый бросок: колеблется, теряя размах; не у края
-  assert.ok(sling(g, .3) < .85, 'прицел: слабо');
-  const tops = [];
-  g.ev(`globalThis.__t = []; const f = G.stage.bowlTick.bind(G.stage); G.stage.bowlTick = (B, dt, cb) => f(B, dt, { ...cb, top: a => { __t.push(a); cb.top && cb.top(a); } })`);
-  g.step(60 * 4, true); tops.push(...sch(g, '__t'));
-  assert.ok(tops.length >= 3, 'качается туда-сюда: ' + tops);
-  for (let i = 1; i < tops.length; i++) assert.ok(tops[i] < tops[i - 1], 'размах тает: ' + tops);
-  assert.equal(g.ev('G.stage.school.n'), 0);
-  assert.deepEqual(sch(g, '[P.x, P.y]'), p0, 'круг стоит: чаша неподвижна');
-  // тугая резинка (только в школе): с полной резинкой со дна шарик не вываливается — дальше доли kS она тянется туже
-  g.step(60 * 6, true);
-  g.ev(`mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true`); g.step(1); g.ev(`mouse.x = G.stage.school.bw.p0[0] + slingFullPx()`); g.step(1);
-  assert.equal(g.ev('G.stage.school.bw.tight'), true, 'туго');
-  assert.ok(g.ev('G.stage.bowlAim(G.stage.school.bw)') < 1, 'со дна не перетянуть');
-  assert.ok(g.ev('G.stage.bowlAim(G.stage.school.bw)') >= .85, 'туго — значит у края');
-  g.ev('G.stage.bowlCancel(G.stage.school.bw)'); g.step(1);
-  // перетянул (резинка обычная, как в игре): прицел красный, шарик вываливается, новый — на дне
-  g.ev('G.stage.school.bw.stiff = false; G.stage.school.bw.kS = undefined');
-  const aim = sling(g, 1);
-  assert.ok(aim > 1, 'прицел: за край — ' + aim);
-  g.step(60, true);
-  assert.equal(g.ev('G.stage.school.miss'), 1, 'вывалился');
-  assert.ok(g.ev('G.stage.school.bw.out') > 0);
-  g.step(60 * 1.5, true);
-  assert.equal(g.ev('G.stage.school.bw.out'), 0); assert.equal(g.ev('G.stage.school.bw.u'), 0, 'новый шарик — на дне');
-  // освоить: размах почти до края дважды
-  passSling(g);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'fin');
-  card(g);
-  assert.equal(g.ev('G.stage.school'), null, 'рогатка освоена — школа кончилась');
-  assert.equal(g.ev(`Known.has('gest:school')`), true);
-});
-
 test('рецепт в задании: поколение II — только пара, сила «?»; после двух промахов — целиком; открытое раньше — сразу целиком', () => {
   const setup = g => g.ev(`['e', 'u', 'd', 'g', 'H', 'W', 'Z'].forEach(k => Codex.see(k)); const S = G.stage; S.rs.coll = 1; S.ep = 2; S.hig = 1; S.T = 40; S.epT = 50; S.need2 = ['mu', 'c', 'ta']; S.epDone = false;`);
   const step = g => json(g, `(s => ({ h: s.h, k: s.rx && s.rx.k }))(G.stage.steps()[0])`);
@@ -511,15 +336,13 @@ test('«Разогрев» (урок 189): первый свет — стоп-к
 });
 
 // Урок 216 (автор 04.12 со снимком: «Тут какая то пустота»; «квадрат это условность для обучения»)
-test('урок 216: заголовок стоп-кадра с ⚡ — нарисованные молнии; квадрат в текстах — метка, а не частица', () => {
+test('урок 216: заголовок стоп-кадра с ⚡ — нарисованные молнии;', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev('Spot.clear()'); g.step(1);
   g.ev(`globalThis.__z = 0; const z0 = zapIcon; zapIcon = function (...a) { __z++; return z0(...a); };
     Spot.show({ x: P.x, y: P.y }, '⚡⚡⚡⚡: новое', 'строка без молний', 3); Spot.t = 1; render()`);
   assert.ok(g.ev('Spot.on && Spot.txt') === '⚡⚡⚡⚡: новое');
   assert.equal(g.ev('__z'), 4, 'четыре молнии заголовка нарисованы');
-  assert.doesNotMatch(g.ev('HIT_TXT[4]'), /квадрат/);
-  assert.match(g.ev('HIT_TXT[4]'), /незнаком/);
 });
 
 // Урок 218 (автор 04.12): «Мы всегда говорим лишь о том, что можно сделать в этом забеге!»

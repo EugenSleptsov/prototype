@@ -8,7 +8,7 @@ import { loadGame, PREP } from './harness.mjs';
 
 // ---------- «Частицы», эпоха 4 ----------
 function ep4(W, H) {
-  const g = loadGame({ seed: 3, storage: { 'proto.known': JSON.stringify(['gest:school', 'chap:9']) } });
+  const g = loadGame({ seed: 3, storage: { 'proto.known': JSON.stringify(['chap:9']) } });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`Cine.clear(); Spot.clear(); G.stage.startEpoch(3); Cine.clear(); Spot.clear(); G.stage.T = 3`);
   if (W) g.ev(`G.W = ${W}; G.H = ${H}; cam.z = zoomFor(G.stage)`);

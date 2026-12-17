@@ -7,7 +7,7 @@ import { loadGame, PREP } from './harness.mjs';
 
 const lit = () => { const g = loadGame({ seed: 3 }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()'); return g; };
 function ep4() {
-  const g = loadGame({ seed: 3, storage: { 'proto.known': JSON.stringify(['gest:school', 'chap:9']) } });
+  const g = loadGame({ seed: 3, storage: { 'proto.known': JSON.stringify(['chap:9']) } });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`Cine.clear(); Spot.clear(); G.stage.startEpoch(3); Cine.clear(); Spot.clear(); G.stage.T = 3`);
   g.ev(`(() => { const S = G.stage; S.wave.cd = 999; S.soupCd = 999; S.p.forEach(o => { if (SM[o.sp].kind === 'quark') o.dead = true; }); S.p = S.p.filter(o => !o.dead); })()`);

@@ -55,14 +55,6 @@ test('урок 226: игра не повторяет школу — прошёл
   assert.doesNotMatch(sch, /Лови свет кругом/, '«Круг: это ты» уже сказал, что круг ловит');
 });
 
-test('урок 226: школа — «девять» и «перетяни» без паузы, «зачем» — в кадре «Рогатка»', () => {
-  const g = started();
-  const T = JSON.parse(g.ev('JSON.stringify(schTxt(false))'));
-  assert.equal(T.move9, undefined, '«Ещё раз: девять» — надпись у круга, не кадр');
-  assert.equal(T.slingFall, undefined, '«Теперь перетяни» — надпись, карточка велит то же');
-  assert.match(T.sling[1], /Поле спит/, '«Рогатка» говорит, зачем качать');
-});
-
 test('урок 226: правило проверок «Хиггс», «Каскад» — в строке экрана', () => {
   const g = started();
   const L = JSON.parse(g.ev('JSON.stringify([CHAPTERS[7.5].line, CHAPTERS[8.5].line])'));

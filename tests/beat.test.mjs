@@ -1,6 +1,6 @@
 // Пауза после успеха (автор 01.12, урок 96): «собрал свет — и сразу пауза „ты всё собрал!“, а игрок ещё не осознал».
 // Сделал шаг — мир живёт ещё BEAT_T с (Beat в core.js), потом лента главы или стоп-кадр-реакция. Понятие в миг появления
-// не откладывается. Школа жестов: сделанный жест живёт SCH_DONE с до следующей сцены.
+// не откладывается.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -51,7 +51,7 @@ test('пауза после успеха: первый закон — кадр �
 
 test('пауза после успеха: под паузой мир стоит — и отсчёт тоже; сменился уровень — отложенное снимается', () => {
   const g = loadGame();
-  g.ev(PREP.start); g.ev('Spot.clear()'); // «Зачем качать поле» (урок 174) держит мир
+  g.ev(PREP.start); g.ev('Spot.clear()'); // «Рогатка» (урок 174) держит мир
   g.ev(`globalThis.__n = 0; Beat.after(() => __n++)`);
   g.ev('G.paused = true'); g.play(60 * 5); g.ev('G.paused = false');
   assert.equal(g.ev('__n'), 0, 'на паузе не сработало');
@@ -60,18 +60,6 @@ test('пауза после успеха: под паузой мир стоит 
   g.ev(`Beat.after(() => __n++); const s0 = G.stage; G.stage = STAGES[1]; G.T += 9; Beat.tick(); G.stage = s0`); g.step(60);
   assert.equal(g.ev('__n'), 1, 'другой уровень — не показано');
   assert.equal(g.ev('Beat.busy'), false);
-});
-
-test('школа жестов: сделанный жест живёт SCH_DONE с, потом следующая сцена со своим стоп-кадром', () => {
-  const g = loadGame();
-  g.ev(`document.getElementById('go').onclick()`); g.step(110);
-  g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1);
-  assert.ok(g.ev('SCH_DONE') >= 3);
-  g.ev('G.stage.schoolOk()');
-  g.step(60 * 2.5);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'move', 'через 2,5 с — ещё та же сцена');
-  g.step(60);
-  assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'move9');
 });
 
 test('пауза после успеха: сцена закона — стоп-кадры понятий ждут BEAT_T с (не гасят сцену)', () => {

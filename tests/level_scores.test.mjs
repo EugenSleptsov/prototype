@@ -48,7 +48,7 @@ test('без имени уровень ждёт; вписал имя — ушё�
   assert.equal(g.ev('__sent.length'), 0, 'отладочный уровень в рекорды не идёт');
 });
 
-test('заставка: доска выбранного уровня — сначала браузер, потом мир; «Жесты» — без доски', async () => {
+test('заставка: доска выбранного уровня — сначала браузер, потом мир', async () => {
   const g = loadGame({ seed: 1, storage: { 'proto.name': 'Аня' } });
   g.ev(NET);
   g.ev(`LB.add('run.nuclei', { n: 'Аня', s: 1200, t: 75, d: 1 })`);
@@ -59,6 +59,4 @@ test('заставка: доска выбранного уровня — сна�
   await tick(); await tick();
   assert.match(g.ev(el), /в мире[\s\S]*Боб[\s\S]*9 000/);
   assert.doesNotMatch(g.ev(el), /—/, 'без тире');
-  g.ev(`document.getElementById('path').onclick({ target: { closest: () => ({ dataset: { i: '-1' } }) } })`);
-  assert.equal(g.ev(el), '');
 });

@@ -48,24 +48,8 @@ test('урок 191: первое выключение закона — объя�
   assert.equal(q(), '', 'включил — без надписи');
 });
 
-test('урок 191: «Разжать» — после двух разжатий карточка говорит «Столкнуть квадрат с фотоном», значки — зажать и отпустить', () => {
-  const g = loadGame();
-  g.ev(`document.getElementById('go').onclick()`); g.step(110);
-  g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(2);
-  g.ev(`G.stage.school.i = SCH_I('drop') - 1; G.stage.schoolNext(); Spot.q = []`);
-  const st = () => JSON.parse(g.ev(`JSON.stringify(G.stage.steps()[3])`));
-  assert.equal(st().t, 'Разжать без удара');
-  g.ev('G.stage.school.n = SCH_DROP');
-  const s = st();
-  assert.equal(s.t, 'Столкнуть квадрат с фотоном');
-  assert.equal(s.g, 'hold release');
-  assert.equal(s.k, 'Разжать без удара', 'тот же шаг для памяти');
-  assert.deepEqual(s.p, [2, 3]);
-});
-
 test('урок 191: значки кварков — «[u]» и «[ū]» в тексте дают плашку кварка', () => {
   const g = loadGame();
   assert.equal(g.ev(`SYM_K['u']`), 'quark');
   assert.equal(g.ev(`SYM_K['ū']`), 'quark');
-  assert.match(g.ev(`Object.values(Particles).filter(f => typeof f === 'function').map(String).join()`), /\[u\], \[ū\] и квадрат/, 'надпись у квадрата (урок 227)');
 });

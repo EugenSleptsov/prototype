@@ -10,11 +10,10 @@ import { FRAME, novice } from './bots/common.mjs';
 import { BOT } from './bots/particles.mjs';
 
 for (const seed of [1, 2]) {
-  test(`«Частицы» новичком от «Начать» до «Адронов»: школа жестов, раскачка, пять глав с проверками (зерно ${seed})`, { timeout: 120000 }, () => {
+  test(`«Частицы» новичком от «Начать» до «Адронов»: раскачка, пять глав (школы жестов нет, урок 318) с проверками (зерно ${seed})`, { timeout: 120000 }, () => {
     const g = loadGame({ seed, lore: true });
     g.ev(FRAME); g.ev(BOT);
     g.ev(`document.getElementById('go').onclick()`);
-    assert.equal(g.ev('Known.has("gest:school")'), false, 'новое имя: школы жестов ещё не было');
     const r = JSON.parse(g.ev('JSON.stringify(__bot_particles(1800))'));
     const L = JSON.parse(g.ev('JSON.stringify(__R.lv.particles)'));
     const est = novice(L, 2);
@@ -24,7 +23,7 @@ for (const seed of [1, 2]) {
     assert.equal(r.ok, true, r.why);
     assert.equal(g.ev('G.stage.key'), 'quarks', 'вышел на «Адроны»');
     assert.equal(r.log.end.failed, false, 'эпоха 4 выполнена, а не «Остывание: цель не выполнена»');
-    assert.equal(g.ev('Known.has("gest:school")'), true, 'школа жестов пройдена');
+    assert.ok(g.ev('Known.has("spot:Круг: это ты") && Known.has("spot:Рогатка")'), 'жесты объяснены в главах: круг и рогатка');
     assert.deepEqual(r.chapters.filter(c => typeof c.ch === 'number').map(c => c.ch), [1, 2, 3, 4, 5], 'все пять глав');
     assert.ok(L.exams >= 5, `пять вызовов: экранов ${L.exams}`);
     assert.ok(r.secs < 1500, `уровень за ${Math.round(r.secs)} с`);

@@ -23,12 +23,12 @@ globalThis.__bot_particles = (maxSec = 3600) => {
   const keyX = () => { tr('X'); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX', key: 'x' })); };
   const aim = (x, y) => { __aimW(x, y); mouse.idle = false; };
   // учёт времени по главам — как шапка задания (chOf части); до глав — лор пролога, пустота, школа жестов, раскачка
-  const chT = {}, part = () => S.inVoid ? (Lore.run ? 'лор' : 'пустота') : S.school ? 'школа' : !S.lit && !S.ep ? 'раскачка' : chOf(S.ep ? S.chapOf() : S.chap || 1);
+  const chT = {}, part = () => S.inVoid ? (Lore.run ? 'лор' : 'пустота') : !S.lit && !S.ep ? 'раскачка' : chOf(S.ep ? S.chapOf() : S.chap || 1);
   // marks — [секунда, глава, шаг] при смене шага; slow — шаги дольше SLOW с (тупики и затыки); buys — законы
   const SLOW = 90, log = { buys: [], marks: [], slow: [] };
   // ---------- рогатка чаши: школа и пролог ----------
   // резинка по горизонтали: доля r мыши от точки захвата → pull (в школе тугая за kS); прицел aimAt — то, что игрок видит пунктиром
-  const pullOf = (B, raw) => { const r = Math.abs(raw), kS = B.kS ? B.kS[raw < 0 ? 0 : 1] : 1; return Math.sign(raw) * (r > kS ? kS + (r - kS) * STIFF_F : r); };
+  const pullOf = (B, raw) => raw;
   const aimOf = (B, raw) => { const p = pullOf(B, raw), k = Math.abs(p); return k < SLING_MIN ? 0 : S.aimAt(B.u, -Math.sign(p), k); };
   let slHold = 0;
   // качнуть шарик до размаха tgt: шарик у края хода (или на дне) и размах ниже 0,8·tgt — поймать, оттянуть, отпустить
@@ -43,38 +43,6 @@ globalThis.__bot_particles = (maxSec = 3600) => {
   };
   // ---------- школа жестов ----------
   let schI = -1, schT = 0;
-  const school = () => {
-    const C = S.school, k = SCHOOL[C.i], R = S.hr(), F = S.fr();
-    if (C.i !== schI) { schI = C.i; schT = 0; up(); } schT += dt;
-    if (k === 'sum' || k === 'fin') { if (C.st > 2.5 && !mouse.down && cd <= 0) { tap(); cd = 1; } return; }
-    if (k === 'sling') { if (C.done > 0) { up(); return; } return pump(C.bw, C.sp === 0 ? .45 : C.sp === 1 ? .93 : C.sp === 2 ? 1.3 : .7); }
-    if (C.done > 0) { up(); return; }
-    const live = C.fl.filter(b => !b.dead);
-    if (k === 'move' || k === 'move9') { const b = live.filter(b => !b.fly).sort((a, b) => D(a, P) - D(b, P))[0]; if (b) aim(b.x, b.y); return; }
-    if (k === 'look' || k === 'casc') {
-      const b = live.filter(b => (k === 'look' ? b.kd === 'look' : (CASC[b.kd || ''] || b.kd === 'vtx') && !C.got.includes(b.kd))).sort((a, b) => D(a, P) - D(b, P))[0];
-      if (!b) return; aim(b.x + (b.vx || 0) * .3, b.y + (b.vy || 0) * .3);
-      if (D(b, P) < R * .8 && cd <= 0 && !mouse.down) { tap(); cd = .4; }
-      return;
-    }
-    if (k === 'join' || k === 'drop') {
-      if (C.cap) {
-        if (k === 'drop' && C.n < SCH_DROP) { if (cd <= 0) { keyX(); cd = .5; } return; }
-        if (k === 'drop' || C.lv >= C.n + 1) up(); else hold();
-        return;
-      }
-      if (C.re > 0) { up(); return; }
-      const fr = live.filter(b => !b.fly && !b.cap), sq = fr.find(b => b.kd === 'sq');
-      let pr = null;
-      if (k === 'drop' && C.n >= SCH_DROP) { const c = fr.filter(b => b.kd !== 'sq').sort((a, b) => D(a, sq) - D(b, sq))[0]; if (sq && c) pr = [sq, c]; }
-      else { const L = fr.filter(b => b.kd !== 'sq').sort((a, b) => D(a, P) - D(b, P)); if (L.length >= 2) pr = L.slice(0, 2); }
-      if (!pr) { up(); return; }
-      aim((pr[0].x + pr[1].x) / 2, (pr[0].y + pr[1].y) / 2);
-      if (mouse.down || (pr.every(b => D(b, P) < F * .8) && cd <= 0)) hold();
-      return;
-    }
-  };
-  // ---------- главы: приёмы ----------
   const live = o => !o.dead && !o.cap && !(o.fade >= 0) && !(o.flung > 0) && o.born >= .5;
   const near = (L, c = P) => { let b = null, bd = Infinity; for (const o of L) { const d = D(o, c); if (d < bd) { bd = d; b = o; } } return b; };
   // скорость частицы (направление dx, dy и скорость вида) и прицел с упреждением на k с
@@ -324,7 +292,6 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     const pt = part(); chT[pt] = (chT[pt] || 0) + dt;
     if (!busy()) {
       if (S.inVoid) { if (S.voidT > VOID_MIN + VOID_TXT.length * VOID_STEP + 1 && cd <= 0) { mouse.x = G.W / 2; mouse.y = G.H / 2; mouse.has = true; tap(); cd = 1; } }
-      else if (S.school) school();
       else if (!S.lit && !S.ep) pump(S.inf, .92);
       else play();
     }

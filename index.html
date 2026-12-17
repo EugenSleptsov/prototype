@@ -157,7 +157,6 @@
   #path span.pick.on:hover{color:#012}
   #path span.from{flex-basis:100%;font-size:13px;opacity:.55;margin-top:6px;background:none;border:0;padding:0;border-radius:0}
   #path span.goal{border-color:#ffd27a;color:#ffd27a;opacity:1;font-weight:700}
-  #path span.school{border-style:dashed}
   #path i{font-style:normal;opacity:.35;margin:0 3px;animation:pathIn .5s both}
   /* доска уровня: рекорды выбранного уровня одной строкой фишек (js/online.js, lvBoard) */
   #lvtop{font-size:13px;margin-top:-6px;color:#dde3f0}
@@ -182,13 +181,6 @@
   .gi svg{height:1.7em;width:auto;flex:none}
   .cgi{margin-top:8px;text-align:center}
   .cgi .gi svg{height:44px}
-  /* обучение: пропустить можно в любой момент */
-  #tutskip{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(48px + env(safe-area-inset-bottom,0px));z-index:6;
-    font:inherit;font-size:15px;padding:7px 14px;border-radius:999px;border:1px solid #ffffff33;background:#0b0f1ccc;color:#dde3f0;cursor:pointer}
-  #tutskip:hover{border-color:#8fd0ff}
-  #tutskip kbd{background:#ffffff22;padding:0 5px;border-radius:4px;font-size:13px;margin-left:6px}
-  body.tut #tutskip{display:block}
-  body.touch #tutskip kbd{display:none}
   #end{display:none}
   #codex{position:fixed;right:16px;top:190px;font-size:14px;display:none;cursor:pointer;z-index:5;background:#0b0f1c99;border:1px solid #ffffff1a;border-radius:10px;padding:6px 7px}
   #codex:hover{border-color:#ffd27a88}
@@ -643,7 +635,6 @@
   <button id="t-dash" data-key="Space" aria-label="рывок">⇢</button>
 </div>
 
-<button id="tutskip">Уже умею: пропустить жесты</button>
 <!-- Заставка по шагам: имя (первый запуск) → по центру только «Начать», внизу уровни; управление — окном по кнопке -->
 <div id="intro" class="overlay st-name">
   <div id="chips"><button id="ctl" class="chip" title="Управление" aria-label="управление"><i>⌨</i><span>Управление</span></button><button id="rec" class="chip" title="Рекорды игры" aria-label="рекорды"><i>🏆</i><span>Рекорды</span></button><button id="lang" class="chip" title="язык игры" aria-label="язык игры: русский или английский"></button><button id="who" class="chip" title="сменить имя"><span id="whon"></span><i>✎</i></button></div>
@@ -687,28 +678,28 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/i18n.js?v=445"></script>
-<script src="js/util.js?v=445"></script>
-<script src="js/gestures.js?v=445"></script>
-<script src="js/audio.js?v=445"></script>
-<script src="js/core.js?v=445"></script>
-<script src="js/universe.js?v=445"></script>
-<script src="js/codex.js?v=445"></script>
-<script src="js/sling.js?v=445"></script>
-<script src="js/hadron.js?v=445"></script>
-<script src="js/s0_thread.js?v=445"></script>
-<script src="js/s_particles.js?v=445"></script>
-<script src="js/s1_nuclei.js?v=445"></script>
-<script src="js/s1_evo.js?v=445"></script>
-<script src="js/s_stars.js?v=445"></script>
-<script src="js/s2_atoms.js?v=445"></script>
-<script src="js/chem.js?v=445"></script>
-<script src="js/s3_table.js?v=445"></script>
-<script src="js/s4_organics.js?v=445"></script>
-<script src="js/s5_rna.js?v=445"></script>
-<script src="js/online.js?v=445"></script>
-<script src="js/telemetry.js?v=445"></script>
-<script src="js/lore.js?v=445"></script>
-<script src="js/main.js?v=445"></script>
+<script src="js/i18n.js?v=446"></script>
+<script src="js/util.js?v=446"></script>
+<script src="js/gestures.js?v=446"></script>
+<script src="js/audio.js?v=446"></script>
+<script src="js/core.js?v=446"></script>
+<script src="js/universe.js?v=446"></script>
+<script src="js/codex.js?v=446"></script>
+<script src="js/sling.js?v=446"></script>
+<script src="js/hadron.js?v=446"></script>
+<script src="js/s0_thread.js?v=446"></script>
+<script src="js/s_particles.js?v=446"></script>
+<script src="js/s1_nuclei.js?v=446"></script>
+<script src="js/s1_evo.js?v=446"></script>
+<script src="js/s_stars.js?v=446"></script>
+<script src="js/s2_atoms.js?v=446"></script>
+<script src="js/chem.js?v=446"></script>
+<script src="js/s3_table.js?v=446"></script>
+<script src="js/s4_organics.js?v=446"></script>
+<script src="js/s5_rna.js?v=446"></script>
+<script src="js/online.js?v=446"></script>
+<script src="js/telemetry.js?v=446"></script>
+<script src="js/lore.js?v=446"></script>
+<script src="js/main.js?v=446"></script>
 </body>
 </html>

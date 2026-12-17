@@ -8,14 +8,14 @@
    Нет сети или таблицы — события копятся до TEL_KEEP и теряются молча: игре это не мешает.
    События (ev) и их данные (d):
      open — страница открыта: устройство грубо (mob, touch, w, h, dpr), язык, хост, сколько раз открывали (visits)
-     run — «Начать»: с какого уровня (from), школа жестов (gest), имя новое (fresh)
+     run — «Начать»: с какого уровня (from), имя новое (fresh)
      level — уровень начался (how: start | next); level_end — итоги: won, why, secs, score, stars, steps [сделано, всего],
        throws, cancels, fps, slow (доля кадров дольше 1/30 с), zoom, auto (доля Вселенной), cheated
      step — шаг задания сделан: i, t, on (с игры на шаге), n (всего шагов), ch (глава); star — ★ взята: t
      help1 / help2 — лестница «как»: строка «как» раскрылась / кадр-пауза «Как выполнить» (stuck — сколько стоял)
      spot — стоп-кадр снят: k (заголовок), held (с держали); cine — кадр-пауза снята: k, held; task — задание крупно
      tip — подсказка или показ курсором впервые за забег: k; law — закон сформирован: k, name, lv; nofunds — cost, bal
-     school — жест школы освоен: i, k; school_end — done (пройдена) или пропущена на жесте k
+     school, school_end — школы жестов больше нет (урок 318): в старых строках базы
      menu — меню закрыто: held; codex, controls, help_again, home — кнопки; name — имя сменилось: fresh
      hide / show — страницу свернули / вернули; run_end — конец забега: score, secs; error — m, at */
 const TEL = { url: 'rpc/tel', batch: 40, every: 20, keep: 400, max: 200 };

@@ -13,7 +13,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   /** вся панель задания на экране [x, y, w, h], когда рисовалась (performance.now) и что в ней: курсор над ней карту не ведёт, клик — taskCard */
   taskRect: /** @type {[number, number, number, number] | null} */ (null), taskRectAt: 0, taskCur: /** @type {{ kicker: string, steps: Step[], stars: Star[], i: number, after?: string } | null} */ (null),
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
-  zoom: 1, runT0: 0, run: 0, ctlT: 0, /** в забеге был чит «]» (и до «Продолжить»): мимо таблиц */ cheat: false, /** «Жесты» на пути уровней: в этом забеге — школа жестов, хоть и пройдена */ gest: false,
+  zoom: 1, runT0: 0, run: 0, ctlT: 0, /** в забеге был чит «]» (и до «Продолжить»): мимо таблиц */ cheat: false,
   /** очки каждого уровня этого забега (индекс — уровень; матрица рекордов в конце) */ lv: /** @type {(number | null)[]} */ ([]),
   ladP: /** @type {number | null} */ (null), ladT: /** @type {number | undefined} */ (undefined), /** конец перехода: путь всей игры висит ещё LAD_HOLD с (урок 189) */ ladEnd: /** @type {number | undefined} */ (undefined),
   /** единицы уходящего этапа: x_prev = x·s + ox (на переходе со сменой масштаба, см. rescale) */

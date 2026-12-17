@@ -47,7 +47,7 @@ test('«Управление»: окно с заставки и из игры (�
 
 test('имя позже: пока его нет, общая таблица ждёт; вписал — свои строки переименованы, ждавшее ушло под именем', () => {
   const g = loadGame({ seed: 1 });
-  g.ev(`Online.on = () => true; globalThis.__sent = []; Online.req = (p, o) => { __sent.push(JSON.parse(o.body)); return Promise.resolve(null); }`);
+  g.ev(`Online.on = () => true; globalThis.__sent = []; Online.req = (p, o) => { if (o && o.body) __sent.push(JSON.parse(o.body)); return Promise.resolve(null); }`);
   g.ev(`Online.send('heat', 1234); LB.add('run.x', { n: LB.name(), s: 7, t: 10, d: 0 })`);
   assert.equal(g.ev('__sent.length'), 0, 'безымянное в общую таблицу не уходит');
   assert.equal(g.ev('Online.pending.length'), 1);

@@ -31,7 +31,7 @@ test('первый свет: вместо ленты «Новое знание»
 });
 
 test('первый свет: объяснение каждый забег, пока свет не собран хоть раз; потом — обычная карточка', () => {
-  const g = lit({ 'proto.known': JSON.stringify(['gest:school', 'done:light']) });
+  const g = lit({ 'proto.known': JSON.stringify(['done:light']) });
   g.ev(`globalThis.__s = []; const f = Spot.show.bind(Spot); Spot.show = (o, t, ...r) => { __s.push(t); return f(o, t, ...r); }; globalThis.__c = ''`);
   for (let i = 0; i < 60 * 8 && !g.ev('Codex.has("ph")'); i++) { g.play(1); if (g.ev('Spot.on')) g.ev('Spot.t = 1; Spot.skip()'); if (g.ev('Cine.on && Cine.stop')) g.ev('Cine.t = 1; Cine.skip()'); }
   assert.ok(!JSON.parse(g.ev('JSON.stringify(__s)')).includes('Фотон γ: частица света'), 'свет уже собирал: без стоп-кадров');

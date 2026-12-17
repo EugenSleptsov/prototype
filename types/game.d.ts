@@ -104,8 +104,6 @@ interface Stage {
   /** сколько px над лавкой занимают строки уровня (часы, остаток, счёт): сводка законов встаёт выше (урок 134) */
   restH?(): number;
   /** «Частицы»: школа жестов в прологе (пока идёт) и её конец (done — пройдена, иначе пропущена) */
-  school?: unknown;
-  endSchool?(done: boolean): void;
   dash?(): void;
   /** значок кнопки t-dash на сенсоре (по умолчанию ⇢) и правая кнопка мыши уровня (по умолчанию — отмена stDrop) */
   dashIc?: string;
@@ -195,7 +193,7 @@ type Heat = Omit<Prof, 'k'> & { i: number; k: number; heat: number };
  *  hold, p0, pull — рогатка; flash — вспышка дна; snapFx, snaps — вылеты за край; good — размахов у края;
  *  out — сколько ещё падает за краем, ox — за каким; top — докуда долетел в последний раз */
 interface Bowl { u: number; v: number; A: number; hold: boolean; p0: [number, number]; pull: number; flash: number; snapFx: number; snaps: number; good: number; out: number; ox: number; top: number; /** прошёл середину чаши с последней остановки */ sw: boolean; /** пойман, долетев от середины: докуда долетел */ cTop: number;
-  /** тугая резинка (школа): kS — докуда лёгкая [тянешь влево, вправо], tight — тянешь дальше */ stiff?: boolean; kS?: [number, number]; tight?: boolean }
+ }
 interface Inf extends Bowl {
   H: number; t: number; idle: number; go: boolean;
   pick: Heat | null; zone: number;
@@ -229,22 +227,12 @@ interface Wave { n: number; cd: number; dir: number | null; cur: { list: Q[]; /*
 interface Safe { a: number; r: number; w: number; t0: number; q: string[] }
 interface Stored { fl: string; col: number; res?: boolean }
 interface Handoff { x: number; y: number; vx: number; vy: number; fl: string; col: number }
-/** Сгусток поля в школе жестов: k — проявление 0…1, look — его надо «посмотреть», cap — держит поле */
-interface FieldBlob { x: number; y: number; vx: number; vy: number; ph: number; k: number; look: boolean; cap: boolean; dead: boolean;
-  /** вид (урок 184): '' обычный, look, heavy/mid/light — каскад, ph, sq, circ, bit */ kd?: string; /** сколько ещё живёт и сколько жил всего, с */ life?: number; L?: number; /** летит своим ходом */ fly?: boolean; /** снят в «Распаде» (и квадрат-глюон) */ snap?: boolean; /** вершина (vtx, урок 187): чей распад и лучи осколков */ of?: string; angs?: number[];
-  /** частица исхода удара (pt, урок 188): символ, цвет, античастица, струя */ nm?: string; c?: RGB; anti?: boolean; jet?: boolean }
-/** Школа жестов (пролог): сцена i (SCHOOL), n — сгустков пройдено, press/hold — нажатие, at — когда взята пара, cap — пара в поле,
- *  lv — ступень силы, done — пауза после жеста, re — новая пара через, miss — промахов */
-interface School { i: number; t: number; /** время сцены */ st: number; idle: number; n: number; fl: FieldBlob[]; press: boolean; hold: number; at: number; ang: number; cap: FieldBlob[] | null; lv: number; done: number; re: number; miss: number;
-  /** бросков рогатки в сцене */ thr: number; /** разжал: сколько ещё сгустки летят, пока не потянутся обратно */ back: number; /** время сцены, раньше которого стоп-кадр не встанет (надписи стихнут) */ qt: number; /** чаша «Рогатки» */ bw: Bowl | null;
-  /** снятые виды каскада */ got: string[]; /** часть «Рогатки»: 0 слегка, 1 до края, 2 перетянуть, 3 вывалился */ sp: number; /** первый разворот после броска */ top1: boolean; /** таймер: новый каскад, ожидание стоп-кадра */ cw: number; /** сцена ждёт свой стоп-кадр */ wait: boolean;
-  /** урок 187: квадрат снят (глюон), стоп-кадр следа показан, фотонов «Рогатки», стоп-кадр света показан; sp 3 — играет */ sqG?: boolean; vtx1?: boolean; ph?: number; ph1?: boolean; /** урок 191: бросков со светом в «Рогатке», этот бросок уже засчитан */ pt?: number; ptc?: boolean; /** урок 229: в «Распаде» первый тяжёлый уже влетел (после кадра) */ casc1?: boolean }
 interface CoachPick { kind: string; o?: Q; o2?: Q; el?: HTMLElement }
 interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2?: Q | null; el?: HTMLElement | null }
 /** Освоенные жесты (подсказки гаснут) */
 interface Learn {
   absorb?: boolean; pert?: boolean; snap?: boolean; snapNew?: boolean; hold?: boolean; smash?: boolean; lv?: boolean; throw?: boolean; drop?: boolean;
-  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean; vtx?: boolean; dh?: boolean;
+  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean; vtx?: boolean; dh?: boolean; /** кадр карточки задания поставлен (урок 318) */ card?: boolean;
   /** первая покупка в лавке показана сценой обучения */
   taught?: boolean;
 }
@@ -285,7 +273,6 @@ interface ParticlesState {
   epClock: number; epKn0: number; doneAt: number | null; lvlTotal: number;
   /** была отладка — без рекордов */
   cheated: boolean;
-  school: School | null;
   /** глава эпохи 1, чья лента уже показана */
   chap: number;
   inVoid: boolean; voidT: number;

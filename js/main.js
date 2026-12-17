@@ -51,21 +51,18 @@ recM.onclick = e => { const t = /** @type {HTMLElement} */ (e.target); if (t.id 
 // путь Вселенной в заставке; готовые уровни можно нажать — забег начнётся с него (проверить уровень, не проходя всё заново)
 G.fromI = 0;
 function drawPath() {
-  // «Жесты» — школа жестов перед «Частицами»: пройти её заново (игрок 29.11: «невозможно перепройти»)
-  document.getElementById('path').innerHTML = `<span data-i="-1" class="pick school${G.gest ? ' on' : ''}" title="пройти школу жестов заново">Жесты</span><i>→</i>` +
+  document.getElementById('path').innerHTML =
     LADDER.map((n, i) => (i ? `<i style="animation-delay:${i * .12}s">→</i>` : '') +
-    `<span data-i="${i}" class="${i === G.fromI && !G.gest ? 'on ' : ''}${i < STAGES.length ? 'pick' : i === LADDER.length - 1 ? 'goal' : 'soon'}" style="animation-delay:${i * .12}s"${i < STAGES.length ? ` title="начать с уровня «${n}»"` : ''}>${n}</span>`).join('') +
-    `<span class="from">${G.gest ? 'сначала школа жестов: пара минут, все движения по одному' : G.fromI ? `начать с «${LADDER[G.fromI]}»: очки в рекорды уровня, не в общую таблицу` : 'уровень можно выбрать: забег начнётся с него'}</span>`;
-  document.getElementById('go').textContent = G.gest ? 'Начать: Жесты' : G.fromI ? `Начать: ${LADDER[G.fromI]}` : 'Начать';
+    `<span data-i="${i}" class="${i === G.fromI ? 'on ' : ''}${i < STAGES.length ? 'pick' : i === LADDER.length - 1 ? 'goal' : 'soon'}" style="animation-delay:${i * .12}s"${i < STAGES.length ? ` title="начать с уровня «${n}»"` : ''}>${n}</span>`).join('') +
+    `<span class="from">${G.fromI ? `начать с «${LADDER[G.fromI]}»: очки в рекорды уровня, не в общую таблицу` : 'уровень можно выбрать: забег начнётся с него'}</span>`;
+  document.getElementById('go').textContent = G.fromI ? `Начать: ${LADDER[G.fromI]}` : 'Начать';
   const lt = /** @type {HTMLElement} */ (document.getElementById('lvtop'));
-  if (G.gest) lt.innerHTML = ''; else lvBoard(lt, G.fromI); // рекорды выбранного уровня
+  lvBoard(lt, G.fromI); // рекорды выбранного уровня
 }
-// новичок: «Жесты» уже выбраны (игрок 03.12, урок 174); школу прошёл или пропустил — обычный забег
-function preGest() { G.gest = !!savedName && !Known.has('gest:school') && !Save.get(); if (G.gest) G.fromI = 0; drawPath(); }
 drawPath();
 document.getElementById('path').onclick = e => {
   const el = /** @type {HTMLElement} */ (e.target).closest('span.pick'); if (!el) return;
-  const i = +(el.dataset.i || 0); G.gest = i < 0; G.fromI = Math.max(0, i); drawPath();
+  const i = +(el.dataset.i || 0); G.fromI = Math.max(0, i); drawPath();
   document.getElementById('path').querySelectorAll('span, i').forEach(s => { s.style.animation = 'none'; }); // без повторного въезда
 };
 // забег не с начала: сразу нужный уровень (каждый умеет начаться и без предыдущего)
@@ -110,7 +107,7 @@ const saveK = () => Who.key(SAVE_K);
 const lawSnap = i => (STAGES[i].uni || []).map(r => ({ k: r.k, ic: r.ic, name: r.name, lv: r.lv, kn: Math.floor(r.kn) }));
 const Save = {
   put() {
-    if (G.gest || G.ended || G.stageI < 1) return;
+    if (G.ended || G.stageI < 1) return;
     const from = G.cont ? G.cont.from : G.fromI;
     const sv = { v: 1, n: LB.name(), i: G.stageI, score: G.score, lv: G.lv, laws: G.laws || {}, secs: Math.floor((Date.now() - (G.runT0 || Date.now())) / 1000), from, d: Date.now(), heir: G.heir || null, carry: G.carry || 0, eRes: G.eRes || 0, ch: !!G.cheat };
     try { localStorage.setItem(saveK(), JSON.stringify(sv)); } catch (e) { /* без хранилища */ }
@@ -125,7 +122,7 @@ function drawCont() {
 }
 /** @type {HTMLElement} */ (document.getElementById('cont')).onclick = () => {
   const sv = Save.get(); if (!sv) return;
-  G.cont = sv; G.gest = false; G.fromI = sv.i; startRun();
+  G.cont = sv; G.fromI = sv.i; startRun();
 };
 
 // ---------- Законы Вселенной: схема забега слева направо (меню → «Законы Вселенной») ----------
@@ -324,7 +321,7 @@ function touchBar() {
   const s = G.stage, on = (id, v) => { const el = document.getElementById(id); if (el) el.style.display = v ? '' : 'none'; };
   const hold = s.key === 'particles' || s.key === 'atoms' || !!s.act;
   on('act', G.started && hold && !G.paused && !s.finger); // пролог — рогатка шарика пальцем, ◉ не нужна
-  actBtn.querySelector('small').textContent = s.act ? s.act : s.key === 'atoms' ? 'тап: горсть · держать: сеть' : s.key === 'particles' ? (s.school ? 'тап: посмотреть · держать: свести' : !s.lit && !s.ep ? 'держать' : s.ep === 3 ? 'держать: щит' : 'тап: снимок · держать: поле') : '';
+  actBtn.querySelector('small').textContent = s.act ? s.act : s.key === 'atoms' ? 'тап: горсть · держать: сеть' : s.key === 'particles' ? (!s.lit && !s.ep ? 'держать' : s.ep === 3 ? 'держать: щит' : 'тап: снимок · держать: поле') : '';
   on('t-ff', G.started && s.enterKey && !(G.started && !G.paused && stCanDrop())); on('t-dash', G.started && s.dash); { const d = document.getElementById('t-dash'); if (d) d.textContent = s.dashIc || '⇢'; }
   // «✕ разжать» — пока держишь взятое (частицы): раньше это было касание вторым пальцем поверх ◉ — третий палец
   const busy = G.started && !G.paused && stCanDrop(); // что-то в руке: ✕ — внизу у пальца, звук и ×4 прячутся (не задеть)
@@ -460,13 +457,12 @@ function nameDone() {
   const fresh = Who.use(v); if (v !== savedName) Tel.ev('name', { fresh }); // новое имя — новичок: обучение, кодекс и подсказки с чистого листа; старое — его память (урок 66)
   document.getElementById('whon').textContent = v;
   if (!savedName) { LB.rename('Игрок', v); Online.flush(); } // впервые: свои строки в таблице браузера — под именем
-  savedName = v; preGest(); drawCont(); introSt('ready'); // у нового имени своё сохранение
+  savedName = v; drawPath(); drawCont(); introSt('ready'); // у нового имени своё сохранение
   return true;
 }
 document.getElementById('nameform').onsubmit = e => { e.preventDefault(); nameDone(); };
 document.getElementById('who').onclick = () => introSt('name');
 document.getElementById('whon').textContent = savedName || 'Игрок';
-preGest();
 if (savedName) { intro.classList.add('quick'); introSt('ready'); } else introSt('name'); // вернулся — всё уже на местах, без полёта
 function startRun() {
   const v = pname.value.trim(); if (v && v !== savedName) nameDone(); // вписал и не нажал «Дальше» — тоже имя
@@ -475,7 +471,7 @@ function startRun() {
   G.eRes = 0;
   if (sv) { G.score = sv.score || 0; G.lv = sv.lv || []; G.laws = sv.laws || {}; G.runT0 = Date.now() - (sv.secs || 0) * 1000; G.eRes = sv.eRes || 0; } // наследство уровня — в jumpTo
   jumpTo(G.fromI, sv); if (!G.fromI && !sv) Lore.prolog(); // пролог — один раз, до пустоты и школы жестов
-  Tel.run(); Tel.ev('run', { from: G.fromI, gest: !!G.gest, touch: isTouch(), cont: !!sv }); Tel.level('start');
+  Tel.run(); Tel.ev('run', { from: G.fromI, touch: isTouch(), cont: !!sv }); Tel.level('start');
 }
 document.getElementById('go').onclick = startRun;
 drawCont();
@@ -487,8 +483,6 @@ document.getElementById('ver').textContent = 'v' + VERSION;
   const ua = navigator.userAgent || '';
   Tel.ev('open', { mob: /Mobi|Android|iPhone|iPad/.test(ua), touch: (navigator.maxTouchPoints || 0) > 0, w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1,
     lang: navigator.language || '', host: location.hostname, visits: n, named: !!savedName, pwa: typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches }); }
-// Школа жестов — пролог «Частиц» (до частиц, в поле инфляции): кнопка внизу — пропустить
-document.getElementById('tutskip').onclick = () => { const S = G.stage; if (S.endSchool) S.endSchool(false); };
 
 // ---------- цикл ----------
 function update(dt) {
