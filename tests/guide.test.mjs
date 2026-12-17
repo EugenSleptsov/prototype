@@ -55,29 +55,22 @@ test('кодекс: у частицы — рецепт; у поколения II
   assert.equal(g.ev(`CX.sm.items().find(it => it.k === 'c').rows.find(r => r[0] === 'создать')[1]`), 'γ + g · ⚡⚡');
 });
 
-test('«Распады»: после первой вершины — стоп-кадр на кодексе, выбрать c, рецепт «создай сам»; закон не сформирован — ✦ в подарок и лавка', () => {
+test('«Распады»: после первой вершины — стоп-кадр на кодексе, выбрать c, рецепт «создай сам»; законов вещества нет (урок 317)', () => {
   const g = lit(); els(g);
   g.ev(`['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'mu'].forEach(k => Codex.see(k)); Cine.clear(); Spot.clear();
-    const S = G.stage; ['e', 'u', 'd', 'mu'].forEach(k => S.handSp.add(k)); S.rs.coll = 1; S.ep = 2; S.chap = 8; S.hig = 1; S.T = 40; S.epT = 50; S.need2 = ['c', 'ta', 't']; S.epDone = false; Known.add('spot:Вершина распада')`);
+    const S = G.stage; ['e', 'u', 'd', 'mu'].forEach(k => S.handSp.add(k)); S.rs.coll = 1; S.ep = 2; S.chap = 8; S.hig = 1; S.T = 40; S.epT = 50; S.need2 = ['c', 'ta', 't']; S.epDone = false; S.learn.dh = true`); // первый распад пойман в поле (урок 316)
   g.play(2);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Кодекс');
   assert.equal(g.ev('Codex.want'), 'c');
   const T0 = g.ev('G.T'); g.play(60 * 30);
   assert.equal(g.ev('Spot.on && G.T'), T0, 'стоп-кадр ждёт игрока: время стоит');
   g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; Codex.open(); Codex.sel = "c"; Codex.draw()');
-  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /c-кварк[^<]*: как создать.*Столкни γ \+ g ударом в 2 ⚡, и родится c.*золотая вершина/s); // урок 283: рецепт и распад, а не «Ещё не открыто»
-  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /перед ним нужен закон «Кварки I»/);
+  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /c-кварк[^<]*: как создать.*Столкни γ \+ g ударом в 2 ⚡, и родится c.*поле удержит его, пока он не распадётся/s); // урок 317: рецепт и распад в руке, законов нет
+  assert.doesNotMatch(g.ev(`document.getElementById('cxi').innerHTML`), /закон/);
   assert.equal(g.ev(`Known.has('guide:cx')`), true);
-  g.ev('G.stage.kn = G.stage.spent; Codex.close()'); g.play(2);
+  g.ev('Codex.close()'); g.play(2);
   assert.equal(g.ev('Codex.want'), null);
-  assert.equal(g.ev('G.stage.cxg.law'), 'q1');
-  const it = g.ev(`(() => { const S = G.stage, it = S.shopItems().find(x => x.r.k === 'q1'); return [it.c, S.bal(), it.pri]; })()`);
-  assert.ok(it[1] >= it[0], `✦ хватает на закон: ${it[1]} ≥ ${it[0]}`);
-  assert.equal(it[2], true, 'закон — «для задания», первым в лавке');
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Закон «Кварки I»');
-  g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; G.stage.buy(0)'); g.ev('Cine.clear()'); g.play(2);
-  assert.equal(g.ev('G.stage.cxg.st'), 9, '«Кварки II» появится в лавке, только когда c создан руками — проводка закончена');
-  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /появится в лавке, когда ты создашь c своими руками/);
+  assert.equal(g.ev('G.stage.cxg.st'), 9, 'выбрал и закрыл — проводка закончена');
 });
 
 // Просьба 28.11: «Свет II» не куплен NUDGE_T с, хотя ✦ хватает, — стрелка к кнопке и просьба нажать, без паузы (урок 107: 4 с, было 10)
@@ -104,17 +97,6 @@ test('«Свет II»: через NUDGE_T с шага — стрелка к кн
 });
 
 // Просьба 28.11: «можно исследовать кварки I и II, хотя c ни разу не создал» — закон только из сделанного руками
-test('лавка: закон поколения — только когда его частица создана своим ударом; снятая в распаде — мало', () => {
-  const g = lit();
-  g.ev(`['e', 'u', 'd', 'g', 'c', 's', 'mu'].forEach(k => Codex.see(k)); Cine.clear(); const S = G.stage; S.rs.coll = 1; S.pairs = 1; S.rs.q1 = 1; S.rs.e = 1; S.kn += 999`);
-  const list = () => g.ev('G.stage.resList().map(r => r.k)');
-  assert.ok(!list().includes('q2') && !list().includes('mu'), 'c, s, μ только видел: ' + list().join());
-  g.ev(`G.stage.handSp.add('c'); G.stage.handSp.add('mu')`);
-  assert.ok(list().includes('q2') && list().includes('mu'), list().join());
-  // пометка — в collide у удара игрока (не spont)
-  assert.ok(g.ev('G.stage.collide.toString()').includes('if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; o.own = true; this.handSp.add(o.sp); }'));
-});
-
 // Просьбы 28.11: полоса сообщения — 6,5 с; цель — строкой у детектора; квантов на треть меньше
 test('полоса сообщения держится 6,5 с; строка цели у детектора рисуется; квантов меньше (N_QUANTA 7,5: «слишком пестро», урок 287)', () => {
   const g = lit();

@@ -82,44 +82,12 @@ for (const key of ['quarks', 'nuclei', 'atoms']) test(`чит ]: ${key} — ур
   assert.notEqual(g.ev('G.stage.doneAt'), null, g.ev('G.stage.steps().map(s => +s.d).join("")'));
 });
 
-test('частицы: «Генерация» лептонов — по лестнице (μ после e, τ после μ); кварки — законы поколений «Кварки I → II → III»; цвет кнопки — поколение', () => {
-  const g = toStage('particles');
-  g.ev(`(() => { const S = G.stage; S.ep = 1; S.rs.coll = 1; S.kn += 9999; for (const sp of ['e', 'u', 'd', 'mu', 'ta', 's', 'c']) { Codex.see(sp); Codex.run.add(sp); G.stage.handSp?.add(sp); } })()`);
-  const list = () => g.ev(`G.stage.resList().map(r => r.k)`);
-  assert.ok(list().includes('e') && !list().includes('mu') && !list().includes('ta') && list().includes('q1') && !list().includes('q2'), list().join());
-  assert.ok(!list().some(k => ['u', 'd', 'c', 's'].includes(k)), 'кварки — не по одному');
-  assert.equal(g.ev("G.stage.buyNext('s')"), 'q1'); assert.equal(g.ev("G.stage.ladder('s')"), '«Кварки I», потом «Кварки II»');
-  assert.equal(g.ev(`G.stage.buyNext('ta')`), 'e', 'к τ — сначала e');
-  assert.match(g.ev(`G.stage.ladder('ta')`), /«Лептоны I», потом «Лептоны II», потом «Лептоны III»/);
-  g.ev(`G.stage.rs.e = 1`);
-  assert.ok(list().includes('mu') && !list().includes('ta'));
-  g.ev(`G.stage.rs.q1 = 1; G.stage.rs.mu = 1`);
-  assert.ok(list().includes('q2') && !list().includes('q3') && list().includes('ta'), list().join());
-  const html = g.ev(`(() => { const el = document.getElementById('shop'); G.started = true; el._h = ''; G.stage._pk = null; G.stage.renderShop(el); return el.innerHTML; })()`);
-  assert.match(html, /class="res[^"]* g2"/, 'второе поколение — жёлтое');
-});
-
 // кузница: распад научённого тяжёлого — лёгкое в запас; асимметрия — только при трёх поколениях кварков
 function field(g) {
   g.ev(`(() => { ['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 'mu', 'ta'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); }); const S = G.stage; S.tut = null; S.rs.coll = 1; S.ep = 2; S.hig = 1; S.T = 40; S.udRes = []; S.eRes = 0; Cine.clear(); Cine.tick(99); })()`);
 }
 const teach = (g, ks) => g.ev(`(() => { const S = G.stage; for (const k of ${JSON.stringify(ks)}) { S.rs[k] = 1; Codex.auto.add(k); Uni.learn(S, k, k, k, 3); } })()`);
 const decay = (g, sp, anti = false) => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${anti}, P.x + 3, P.y, 0, .5); S.decay(o); return S.udRes.length + ',' + S.eRes; })()`);
-
-test('кузница: распад научённого тяжёлого кварка — лёгкий кварк в запас; антикварк и ненаученный — нет; потолок растёт с поколениями', () => {
-  const g = toStage('particles'); field(g);
-  assert.equal(decay(g, 'c'), '0,0', 'нет закона «Генерация c» — кузницы нет');
-  teach(g, ['u', 'd', 'c']);
-  assert.equal(decay(g, 'c'), '1,0');
-  assert.equal(decay(g, 'c', true), '1,0', 'антикварк — не вещество');
-  assert.equal(g.ev('G.stage.udCap()'), g.ev('UD_MAX + UD_STEP'));
-  g.ev('G.stage.udRes = Array(G.stage.udCap()).fill("u")');
-  assert.equal(decay(g, 'c'), g.ev('UD_MAX + UD_STEP') + ',0', 'потолок');
-  teach(g, ['s', 'b']);
-  assert.equal(g.ev('G.stage.udCap()'), g.ev('UD_MAX + 2 * UD_STEP'), 'третье поколение — потолок выше');
-  teach(g, ['e', 'mu']);
-  assert.match(decay(g, 'mu'), /,1$/, 'μ → e⁻ к атомам');
-});
 
 test('асимметрия: в эпохе 4 лестница «Генерация» до b не нужна — сразу «⚖ Асимметрия», задание без «научи»', () => {
   const g = toStage('particles'); field(g);

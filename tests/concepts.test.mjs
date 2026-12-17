@@ -43,46 +43,7 @@ test('первый свет: объяснение каждый забег, по�
   assert.ok(h.ev(`Known.has('done:light')`));
 });
 
-test('закон вещества впервые в лавке: сетка поколений, как в кодексе, потом стоп-кадр на кнопке закона', () => {
-  const g = lit();
-  g.ev('Spot.clear(); Cine.clear(); Cine.tick(99)');
-  g.ev(`G.stage.chPend = true; G.stage.teachLaw('q1', 'Кварки I')`); // сетка поколений — в спокойный момент, между главами (урок 192)
-  const s = spots(g).filter(Boolean);
-  assert.deepEqual(s.slice(0, 2), ['Три поколения вещества', 'Кварки I: что это']);
-  if (g.ev('Spot.on')) { g.ev('render()'); }
-  const sub = JSON.parse(g.ev('JSON.stringify([Spot.on ? Spot.sub : "", ...Spot.q.map(s => s.sub)])')).join('\n');
-  assert.match(sub, /три поколения:\s*I, II и III/); assert.match(sub, /u и d/);
-  // лептоны — тот же разбор, своя кнопка; сетка — один раз
-  g.ev(`G.stage.teachLaw('e', 'Лептоны I')`);
-  assert.equal(spots(g).filter(t => t === 'Три поколения вещества').length, 1);
-  assert.ok(spots(g).includes('Лептоны I: что это'));
-  // сформировал — больше не объясняем
-  g.ev(`Spot.clear(); G.stage.research({ k: 'e', ic: 'e', name: 'Лептоны I', cost: [1], about: () => '' })`);
-  assert.ok(g.ev(`Known.has('done:e') && Known.has('done:gen')`));
-  g.ev('Known.newRun()'); g.ev(`G.stage.teachLaw('e', 'Лептоны I')`);
-  assert.ok(!spots(g).includes('Лептоны I: что это'));
-  assert.ok(!spots(g).includes('Три поколения вещества'));
-});
-
 // автор 01.12 (урок 98): «Лептоны II, III и Кварки II, III — тот же жест, нового игрок не узнаёт»: стоп-кадр — только у I
-test('стоп-кадр «что это» — только у Кварков I и Лептонов I; ступени II и III — без паузы', () => {
-  const g = lit();
-  g.ev('G.stage.chap = 4; G.stage.pairs = 1');
-  const called = g.ev(`(() => { const S = G.stage, out = [], t = S.teachLaw, si = S.shopItems;
-    const mk = (k, name) => ({ r: { k, name, ic: k, about: () => '', cost: [1] }, c: 1, pri: false });
-    S.shopItems = () => ['q1', 'q2', 'q3', 'e', 'mu', 'ta'].map(k => mk(k, k)); S.teachLaw = k => out.push(k);
-    try { S.renderShop(document.getElementById('shop')); } finally { S.teachLaw = t; S.shopItems = si; } return out.join(); })()`);
-  assert.equal(called, 'q1,e');
-});
-
-test('сетка поколений рисуется без ошибок; кнопка лавки помечена законом (data-k)', () => {
-  const g = lit();
-  g.ev(`genGrid(1, 200, 200, 120, 'l', 2); genGrid(0, 200, 200, 120, 'q', 1)`);
-  g.ev('G.stage.chap = 4; G.stage.pairs = 1; G.stage.handSp.add("e"); Codex.run.add("e")');
-  g.ev(`G.stage.renderShop(document.getElementById('shop'))`);
-  assert.match(g.ev(`document.getElementById('shop').innerHTML`), /data-k="/);
-});
-
 test('новая частица от удара: стоп-кадр говорит, что это (глюон — клей кварков); «Соединение» объясняет слово «квант»', () => {
   const g = lit();
   g.ev('Spot.clear(); Cine.clear(); Cine.tick(99); globalThis.__o = G.stage.mk("g", false, P.x + 1, P.y, 0, G.stage.T); G.stage.spotNew([__o], 2)');

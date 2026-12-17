@@ -6,7 +6,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   /** текущий этап; prev — уходящий, пока идёт переход (trans 0…1) */
   stage: /** @type {Stage} */ (/** @type {unknown} */ (null)), prev: /** @type {Stage | null} */ (null), trans: 1,
   started: false, ended: false, paused: false, /** замедление времени (сцена открытия), с */ slowT: 0, fx: /** @type {Fx[]} */ ([]), score: 0,
-  /** электроны кузницы «Частиц» (распады μ, τ) — ждут «Атомов»; снимаются на выходе из «Частиц», лежат в сохранении */
+  /** электроны распадов в руке «Частиц» (урок 317) — ждут «Атомов»; снимаются на выходе из «Частиц», лежат в сохранении */
   eRes: 0,
   /** низ панели задания и когда она рисовалась (заголовки встают ниже) */
   taskY: 0, taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskBar: /** @type {[number, number, number] | null} */ (null), taskCard: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),

@@ -74,7 +74,7 @@ test('школа жестов: сделанный жест живёт SCH_DONE �
   assert.equal(g.ev('SCHOOL[G.stage.school.i]'), 'move9');
 });
 
-test('пауза после успеха: сцена закона и снимок нового — стоп-кадры понятий ждут BEAT_T с (не гасят сцену)', () => {
+test('пауза после успеха: сцена закона — стоп-кадры понятий ждут BEAT_T с (не гасят сцену)', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); g.ev('Cine.clear(); Spot.clear(); Beat.clear()');
   // «Свет II»: сцена закона, горячие источники — стоп-кадр «Горячий источник» после сцены, а не поверх неё
@@ -87,17 +87,4 @@ test('пауза после успеха: сцена закона и снимо�
   g.ev('Spot.clear(); Cine.clear()'); // стоп-кадр источника мог уже встать (step не держит мир)
   assert.equal(g.ev(`G.stage.explain({ x: P.x, y: P.y, r: 1 }, 'Проба', 'x')`), true, 'сцена прошла — можно');
   g.ev('Spot.clear()');
-  // снимок нового: кнопка закона в лавке объясняется после сцены открытия
-  g.ev(`(() => { const S = G.stage; S.en = 5; S.mk('e', false, P.x, P.y, 0, .1).born = 1; S.shotCd = 0; S.snapshot(); })()`);
-  assert.equal(g.ev(`Codex.has('e')`), true, 'снят');
-  assert.equal(g.ev('Beat.busy'), true);
-  // снимок сам ставит свои кадры (новая частица, кодекс) — ждёт только кадр закона (урок 277: тест считал все кадры)
-  const law = () => g.ev(`Spot.q.some(s => s.txt === 'Лептоны I: что это') || (Spot.on && Spot.txt === 'Лептоны I: что это')`);
-  g.ev(`G.stage.teachLaw('e', 'Лептоны I')`);
-  assert.equal(law(), false, 'объяснение закона ждёт');
-  // кадры снимка закрыты игроком (под ними отсчёт стоит); ждём, пока сцены и смена главы отыграют (Beat), не дольше 40 с
-  for (let i = 0; i < 160 && g.ev('Beat.busy'); i++) { g.ev('Spot.clear(); Cine.clear()'); g.step(15); }
-  assert.equal(g.ev('Beat.busy'), false);
-  g.ev(`G.stage.teachLaw('e', 'Лептоны I')`);
-  assert.equal(law(), true, 'после сцены — объясняет');
 });

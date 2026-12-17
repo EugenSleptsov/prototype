@@ -42,8 +42,6 @@ interface TallyData { name: string; rows: [string, string | number, string?][]; 
 /** Этап лестницы (STAGES в main.js) — то, что main.js и core.js вызывают у уровня. Необязательное — не у всех. */
 interface Stage {
   key: string; name: string;
-  /** частицы: ветка лептонов (I, II, III) завершена */
-  lepDone?: boolean;
   /** цвет фона */
   bg: RGB;
   /** подсказка по управлению (HTML) */
@@ -318,7 +316,6 @@ interface ParticlesState {
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */
   udRes: string[]; /** из них пойманы в распаде в руке (урок 316): в эпохе 4 — тройки «вручную» */ udOwn: number; eRes: number; eN: number; forgedQ: string[];
   /** таймер запаса u/d; когда t Вселенной последний раз зарядил ⚡ (время уровня) */
-  udT: number; tAt: number;
   handoff: Handoff[] | null; stockOut: boolean; finale: number;
   /** эпоха 4 остыла, а цели нет — уровень дальше без бонуса */
   failed: boolean;
@@ -330,7 +327,7 @@ interface ParticlesState {
   stars: Star[];
   wave?: Wave;
   /** исследование для текущего шага задания (кэш на кадр) */
-  _pk: string | null | undefined; cxg: { sp: string, st: number, law?: string } | null; starsShown: boolean; lepDone: boolean; /** «Асимметрия» уже была в лавке эпохи 4 */ cpOpen: boolean;
+  _pk: string | null | undefined; cxg: { sp: string, st: number } | null; starsShown: boolean; /** «Асимметрия» уже была в лавке эпохи 4 */ cpOpen: boolean;
 }
 
 /** Шаг задания эпохи (hudTask в core.js): t — заголовок, h — подсказка, d — выполнен, res — нужное исследование,

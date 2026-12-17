@@ -480,7 +480,7 @@
 **Холод.** `q.ice` — номер застывания; застывшего нет в `moves`, `exoPath`, `pickAt`, `feed` не добавляет за ним, `shift`/`knobs`
 стоят. `nextIce(j)`, `freeze(n)`, `thaw()`; `lastOn()` — «Последняя нить», без `feed`.
 
-**Перенос.** `enter(prev)`: `pool` из `prev.handoff` ×`CARRY_K.quarks` (`q.own`), `warmT`, `gk` из `prev.rs.q2/q3`. Сцена входа:
+**Перенос.** `enter(prev)`: `pool` из `prev.handoff` ×`CARRY_K.quarks` (`q.own`), `warmT`, `gk` из `prev.heirRs()` у живых «Частиц» или `prev.rs` из сохранения (`q2`, `q3` — пойман распад c или s, b или t, урок 317). Сцена входа:
 `fly` — кварки `handoff` с местом и скоростью (из сохранения тоже), `tickFly(dt)` в `update` до проверки `run` (идёт и в переходе),
 рисуются в `draw` без проявления уровня; `setBoard` первой доски зовёт `gather()`: `q.x/y` от такого же кварка, `q.gz` — таймер
 медленного подлёта в `update`, `lock` не меньше `TH_GATH`, остаток `fly` уходит в `away`. `crowd()` держит

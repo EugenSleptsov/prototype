@@ -117,18 +117,12 @@ const NUDGE_T = 4; // урок 107: глава 4 без паузы — стре�
 // строка цели над детектором: размер шрифта
 const GOAL_PX = 15;
 /** @type {RGB} мелкие стрелки к свету за кадром (глава «Собрать весь свет») */ const PH_ARROW_C = [255, 236, 170];
-/** «Кварки I–III» и «Лептоны I–III»: тяжелее поколение — чуть дороже (без роста за каждую покупку) @type {Record<string, number>} */
-const LAW_COST = { q1: 45, q2: 55, q3: 65, e: 45, mu: 55, ta: 65 }; // было 60/80/100, 50/70/90 (урок 287)
-// что закон делает сразу: ◉ в запас u/d (кварки), e⁻ к атомам (лептоны II–III), пар своего вида в кадре
-const NOW_UD = 3, NOW_E = 2, NOW_PAIRS = 3;
 // вещество по закону копится в мире (автор 02.12: «даже изученные лептоны дают по 2 каждого вида, никакого накопления нет», урок 150):
 // до MAT_CAP частиц вида (тяжёлое — реже, по weight), первая пара сразу, дальше пара в среднем раз в 1 / MAT_RATE с
 // вспышка e⁺e⁻ закона лептонов платит 1 ✦ и 1 ⚡ раз в E_FLASH_N вспышек: было каждая, ~11 ✦/мин против 2–5 у других законов
 // (автор 04.12: «законы очень много приносят, я имею в виду лептоны», урок 195)
 const E_FLASH_N = 3;
 const MAT_CAP = 6, MAT_RATE = .14, E_FULL = 5; // E_FULL — сколько e должно скопиться, чтобы пары закона «Электрон» начали сходиться и гаснуть
-// лептонный закон: каждый прибавляет шанс, что удар рукой родит вдвое больше частиц (автор 02.12, урок 143)
-const LEP_X2 = .15; // 15 / 30 / 45 % с одним, двумя, тремя законами; двоятся только лептоны (автор 04.12, урок 192)
 // Доход от научённого, ✦/мин (сводка «Законы Вселенной»): свет — по уровню, «Генерация X» — 2 + ценность X
 /** @type {Record<string, number>} */
 const UNI_RATE = { g: 3, coll: 4, cp: 4 }, UNI_PH = [0, 2, 5];
@@ -178,32 +172,10 @@ const EPOCHS = [
 ];
 const T_END4 = .4; // ГэВ: ниже аннигиляция догорает и уровень кончается
 const CHAINS = [['t', 'b', 'c'], ['ta', 'mu']]; // чьи распады нужно снять в эпохе 3
-// Роль семейства: зачем отдавать Вселенной рождение частицы (исследование «Генерация X»)
-//  e      — e⁻ и e⁺ притягиваются и гаснут в γγ: каждая вспышка +1 ✦, на виду — ещё и +1 ⚡
-//  u, d   — Вселенная откладывает по кварку раз в UD_EVERY с (до UD_MAX, поровну u и d);
-//           в эпохе 4 запас сразу ложится в детектор готовыми тройками — фора к барионам
-//  c s b μ τ — каждый снятый распад платит ✦ (вдвое против массы) и возвращает ⚡ снимка; такие частицы не уходят в фон
-//  t      — t, рожденный Вселенной, распадается в кадре: ⚡ до полного (не чаще раза в T_CD с; твой t — не в счёт)
-const E_PULL = 2.5, UD_MAX = 6, UD_EVERY = 8, T_CD = 20, DEC_PAY = ['c', 's', 'b', 'mu', 'ta'];
-// Кузница: тяжёлое распадается в лёгкое. Научил «Генерация X» тяжёлого — распад X вещества (эпохи 2–3) кладёт
-// лёгкий кварк в запас к эпохе 4 (каждое научённое тяжёлое поколение — потолок запаса выше на UD_STEP),
-// распады μ и τ куют электроны в «Атомы» (до E_FORGE). Асимметрия (нарушение CP) — только при трёх поколениях кварков.
-const FORGE_Q = ['s', 'c', 'b', 't'], FORGE_L = ['mu', 'ta'], UD_STEP = 6, E_FORGE = 12;
-// «Кварки I / II / III» — генерация кварков поколениями: один закон на поколение (ключи q1…q3 в rs), по лестнице.
-// Кварки поколения получают rs[sp] = 1 и Codex.auto, как только открыты (открыл s после закона — Вселенная рождает и его).
-// Зачем каждое: I — запас u/d к эпохе 4 и «Адронам»; II — кузница c, s и в «Адронах» странные ▲ / очарованные ■ кварки
-// (гипероны Λ, Σ, Ξ, Λc); III — t заряжает ⚡, кузница b, в «Адронах» прелестный ⬢ (Λb: каскад b → c → s → u).
-/** @type {Record<string, string[]>} */
-const QGEN = { q1: ['u', 'd'], q2: ['c', 's'], q3: ['t', 'b'] };
-/** @type {Record<string, string>} */
-const QLAW = { u: 'q1', d: 'q1', c: 'q2', s: 'q2', t: 'q3', b: 'q3' };
-/** @type {Record<string, string>} */
-const QROM = { q1: 'I', q2: 'II', q3: 'III' };
-// Лептоны — ветка, параллельная кваркам: «Лептоны I / II / III» (ключи законов — сами e, μ, τ, по лестнице e → μ → τ).
-// Все три сформированы — ветка завершена: «Лептонная универсальность» — распад μ и τ Вселенной даёт +1 ⚡, где бы ни случился.
-/** @type {Record<string, string>} */
-const LGEN = { e: 'I', mu: 'II', ta: 'III' };
-const LEP = ['e', 'mu', 'ta'];
+const E_PULL = 2.5, UD_MAX = 6;
+// Запас к главе 5 «Аннигиляция» и к «Атомам» — из распадов в руке (урок 316, законы вещества убраны в уроке 317): u и d — в udRes
+// (потолок UD_MAX, каждое пойманное тяжёлое поколение кварков — ещё UD_STEP; сверх UD_MAX — сразу в «Адроны»), e⁻ — в eRes (до E_FORGE).
+const UD_STEP = 6, E_FORGE = 12;
 const COL_N = ['красный', 'зелёный', 'синий']; // цвет кварка; у глюона — цвет и антицвет
 const STOCK_GOAL = 15, TRIO_GOAL = 5; // цель эпохи 4 — пять будущих барионов (по кварку каждого цвета)
 const TRIO_W = TRIO_GOAL < 5 ? 'тройки' : 'троек';
@@ -346,42 +318,6 @@ function schGest(kind, t, x, y, h, al) {
     const gy = y - 8 + (i - (L.length - 1) / 2) * (h + 42), a = al * (on ? 1 : .45); // сбоку: под сценкой кнопка «пропустить»
     gestDraw(g, x, gy, h * (on ? 1.08 : 1), a); label(s, x, gy + h / 2 + 14, 14, on ? SPOT_C : [215, 220, 235], a, 800);
   });
-}
-// Законы вещества впервые в лавке (29.11, игрок: «каждое новое понятие должно быть объяснено: Лептоны I, II, Кварки I.
-// Хотя бы первый уровень. Может прямо с кодексом»): сначала стоп-кадр с сеткой поколений, как в кодексе, потом — на кнопке
-// закона, что он даёт. Каждый забег, пока такой закон не сформирован хоть раз (Known 'done:gen', 'done:<закон>').
-// стоп-кадр «что это» — только у первой ступени закона: II и III тот же жест, нового игрок не узнаёт (автор 01.12, урок 98);
-// их текст — в подсказке кнопки
-const LAW_TEACH = new Set(['q1', 'e']);
-/** @type {Record<string, string>} */
-const LAW_TXT = { // урок 281: что это → что делает закон → что получишь; строки переносит Spot сам
-  q1: 'Кварки u и d легче всех остальных кварков. С этим законом Вселенная рождает их сама, и они копятся про запас. Этот запас понадобится тебе в последней главе.',
-  q2: 'Кварки c и s тяжелее, чем u и d. С этим законом Вселенная рождает их сама. Они быстро распадаются, и каждый снимок распада приносит тебе ✦.',
-  q3: 'Кварки t и b тяжелее всех остальных кварков. С этим законом Вселенная рождает их сама. Пока кварк t рядом с тобой, твоя ⚡ заполняется до конца.',
-  e: 'Электрон e⁻ и его античастица, позитрон e⁺. С этим законом Вселенная рождает их сама. Когда электрон встречает позитрон, пара превращается в свет, а свет приносит тебе ⚡ и ✦.',
-  mu: 'Мюон μ похож на электрон, но тяжелее его. С этим законом Вселенная рождает мюоны сама. Мюон быстро распадается, и каждый снимок распада приносит тебе ✦.',
-  ta: 'Тау τ тоже похож на электрон, но тяжелее мюона. С этим законом Вселенная рождает тау сама. Тау быстро распадается, и каждый снимок распада приносит тебе ✦.',
-};
-// Сетка поколений, как в кодексе: столбцы I, II, III, строки u c t · d s b · e μ τ. hl — 'q' (кварки) или 'l' (лептоны):
-// эта группа ярче, её клетка поколения gen пульсирует золотом
-/** @param {number} t @param {number} x @param {number} y @param {number} R @param {string} hl @param {number} gen */
-function genGrid(t, x, y, R, hl, gen) {
-  const W = 1.62 * R, H = 1.2 * R, x0 = x - W / 2, y0 = y - H / 2, lw = Math.max(.44 * R, 70), cw = (W - lw - 10) / 3, hh = .24 * R, rh = (H - hh - 30) / 3;
-  ctx.fillStyle = rgb([6, 8, 18], 1); ctx.beginPath(); ctx.roundRect(x0 - 8, y0 - 8, W + 16, H + 16, 14); ctx.fill();
-  const rows = [['u', 'c', 't'], ['d', 's', 'b'], ['e', 'mu', 'ta']], pu = .5 + .5 * Math.sin(t * 5);
-  for (let g = 0; g < 3; g++) label(GEN_N[g + 1], x0 + lw + cw * (g + .5), y0 + hh / 2, 15, g + 1 === gen ? GOLD : [200, 205, 225], 1, 800);
-  for (let r = 0; r < 3; r++) {
-    const grp = r < 2 ? 'q' : 'l', on = grp === hl, cy = y0 + hh + rh * r;
-    for (let g = 0; g < 3; g++) {
-      const sp = rows[r][g], cx = x0 + lw + cw * g;
-      ctx.fillStyle = rgb(KIND_C[SM[sp].kind], on ? .95 : .3); ctx.beginPath(); ctx.roundRect(cx + 3, cy + 3, cw - 6, rh - 6, 7); ctx.fill();
-      label(SM[sp].sym, cx + cw / 2, cy + rh / 2 + .5, 16, [255, 255, 255], on ? 1 : .4, 800);
-      if (on && g + 1 === gen) { ctx.strokeStyle = rgb(GOLD, .55 + .45 * pu); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(cx + 1, cy + 1, cw - 2, rh - 2, 8); ctx.stroke(); }
-    }
-  }
-  label('кварки', x0 + lw / 2, y0 + hh + rh, 13, hl === 'q' ? [225, 190, 255] : [150, 150, 170], 1, 800);
-  label('лептоны', x0 + lw / 2, y0 + hh + rh * 2.5, 13, hl === 'l' ? [170, 235, 190] : [150, 150, 170], 1, 800);
-  label('легче  →  тяжелее', x0 + lw + (W - lw) / 2, y0 + H - 12, 13, [210, 215, 235], .85, 700);
 }
 /** сценка «Золотая полоса»: пара в круге, шкала бежит, вошла в полосу — отпустил, родился Z @param {number} t @param {number} x @param {number} y @param {number} R */
 function bandDemo(t, x, y, R) {
@@ -806,7 +742,7 @@ const Particles = {
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.capts = []; this.captAt = {}; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
     this.ep = 0; this.epDone = false; this.epGap = 0; this.gapFl = null; this.bannerFor = -1; this.banner = 99; this.epT = 0;
-    this.pairs = 0; this.handSp = new Set(); this.strongAt = null; this.tries = {}; this.decSeen = new Set(); this.udOwn = 0; this._pk = null; this.starsShown = false; this.cpOpen = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.annMem = null; this.exCh = 0; this.exT = 0; this.chPend = false; this.chapAt = undefined; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.eN = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
+    this.pairs = 0; this.handSp = new Set(); this.strongAt = null; this.tries = {}; this.decSeen = new Set(); this.udOwn = 0; this._pk = null; this.starsShown = false; this.cpOpen = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.annMem = null; this.exCh = 0; this.exT = 0; this.chPend = false; this.chapAt = undefined; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.eN = 0; this.forgedQ = []; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
     Codex.run = new Set(); Codex.dirty = true;
     // цели этого забега: что открыть в эпохе 1 и чьи распады снять в эпохе 3
     this.need0 = [...NEED0];
@@ -2066,23 +2002,13 @@ const Particles = {
     // первая пара e⁻ e⁺ рукой: летят прямо и не аннигилируют, пока электрон не снят (просьба 29.11: про аннигиляцию — позже)
     if (!spont && !Codex.has('e')) for (const o of made) if (o.sp === 'e') o.calm = true;
     const n1 = made.length;
-    if (!spont && !r.glu && this.lepX2(c)) { // лептонный закон: удар рукой родил вдвое больше (урок 143)
-      const m = this.mThr(c), gl = [a, b].filter(o => o.sp === 'g');
-      made = [...made, ...this.pair(c, x, y, Math.sqrt(Math.max(.0001, (rs / 2) ** 2 - m * m)), gl.length ? gl[0].col : undefined, gl.length ? gl[gl.length - 1].col2 : undefined)];
-      fxRing(x, y, .1, GOLD, 1.3, .6); if (Known.has('note:x2')) this.float(x, y - .5, 'вдвое больше!', GOLD, 15);
-      this.caption({ x, y }, `Удар родил две пары вместо одной.\nКаждый закон лептонов даёт на это ${Math.round(LEP_X2 * 100)} %,\nа у тебя сейчас ${Math.round(this.lepX2P() * 100)} %.`, GOLD, 'x2'); // надпись (урок 227)
-    }
     fxFlash(x, y, .7, [255, 250, 220], .35);
     for (let i = 0; i < 8; i++) { const an = i * TAU / 8; fxRing(x + Math.cos(an) * .25, y + Math.sin(an) * .25, .02, [255, 240, 200], .06, .35); }
-    if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; o.own = true; this.handSp.add(o.sp); } this.tried(made); this.spotNew(made, r.k, veil); } // твоё — несколько секунд на виду
+    if (!spont) { this.pairs++; this.st.pairs++; for (const o of made) { o.mine = 5; o.own = true; this.handSp.add(o.sp); } this.tried(made); this.spotNew(made, r.k, veil); this.collSelf(x, y); } // твоё — несколько секунд на виду
     Sfx.play(spont ? 'pop' : 'collide');
     this.event(made, x, y, undefined, this.rx([a, b], made.slice(0, n1), r.k));
     return true;
   },
-  // шанс двойного рождения: по LEP_X2 за каждый работающий лептонный закон; двоится только пара вещества (кварк или лептон)
-  lepX2P() { return LEP_X2 * LEP.filter(sp => this.rs[sp] > 0 && Codex.auto.has(sp)).length; },
-  /** @param {string} c */
-  lepX2(c) { const p = SM[c] && SM[c].kind === 'lepton' ? this.lepX2P() : 0; return p > 0 && Math.random() < p; },
   // Аннигиляция частицы и своей античастицы → кванты (или Z на резонансе)
   // spont — встретились сами: Z — только если исследован «Z сам»
   /** @param {Q} a @param {Q} b @param {boolean} [spont] @returns {Q[]} */
@@ -2149,11 +2075,14 @@ const Particles = {
     if (!onScreen(...W2S(x, y), 0)) return;
     Fly.atW(x, y, 1); // без надписи: вспышка и искра к ✦ (⚡ — на батарее)
   },
-  // распад этого вида оплачивается («Генерация X» для c s b μ τ) и сколько он платит
-  /** @param {string} sp */
-  paidDec(sp) { return DEC_PAY.includes(sp) && Codex.auto.has(sp); },
-  /** @param {string} sp */
-  decPay(sp) { return 2 * this.value(sp); },
+  // Первое вещество твоим ударом — и кванты начинают сталкиваться сами (урок 317: прежде это приносил первый закон вещества,
+  // законы «Кварки», «Лептоны» убраны — «как-то само это должно»): надпись у места удара, строка «Столкновения» в законах
+  /** @param {number} x @param {number} y */
+  collSelf(x, y) {
+    if (this.rs.coll || this.ep === 3) return;
+    this.rs.coll = 1; Uni.learn(this, 'coll', '✸', 'Столкновения', UNI_RATE.coll);
+    this.caption({ x, y }, 'Ты создал вещество, и Вселенная это запомнила.\nТеперь кванты сталкиваются и без тебя,\nи из их ударов тоже рождается вещество.', GOLD, 'coll1');
+  },
   // Распады — только когда у частиц есть масса (после перехода Хиггса)
   /** @param {Q} o @returns {[string, boolean][] | null} */
   decayProducts(o) {
@@ -2181,10 +2110,7 @@ const Particles = {
   /** @param {Q} o */
   decay(o) {
     const pr = this.decayProducts(o); if (!pr) return;
-    o.dead = true; this.forge(o);
-    if (o.uni && (o.sp === 'mu' || o.sp === 'ta') && this.lepDone && this.lepAll() && this.enOn() && this.en < E_CAP) { // лептонная универсальность
-      this.en = Math.min(E_CAP, this.en + 1); if (onScreen(...W2S(o.x, o.y), 0)) fxRing(o.x, o.y, .1, GOLD, .7, .4); // без надписи: ⚡ видна на батарее
-    }
+    o.dead = true;
     const m = this.meff(o), E = Math.hypot(o.p, m), base = Math.atan2(o.dy, o.dx), n = pr.length;
     const fan = n === 2 ? [-.65, .65] : [0, -1.15, 1.15];
     const c0 = Math.random() * 3 | 0;
@@ -2197,11 +2123,6 @@ const Particles = {
     });
     fxRing(o.x, o.y, .1, this.dcol(o), .5, .5);
     if (onScreen(...W2S(o.x, o.y), 0)) Sfx.play('decay');
-    if (o.sp === 't' && o.uni && Codex.auto.has('t') && this.enOn() && this.t - this.tAt >= T_CD) { // 173 ГэВ — где бы ни распался
-      Uni.pay(this, 't', 0, E_CAP - this.en); this.en = E_CAP; this.full = true; this.tAt = this.t;
-      fxRing(P.x, P.y, this.hr(), PH_C, this.hr() * 1.8, .8);
-      this.float(P.x, P.y + this.hr() + .3, 't → ⚡ полный заряд', PH_C, 15, -.3);
-    }
     // «Каскад»: осколки цепочки, рождённой финалом, летят медленнее — за ними можно успеть кругом
     const hand = !!o.cap && this.ep === 2; // распад в руке (урок 316): осколки цепочки тоже медленнее
     if (o.csL || hand) for (const q of made) { q.csL = true; q.p = Math.min(q.p, this.meff(q) * .8 + .02); }
@@ -2232,6 +2153,11 @@ const Particles = {
       q.dead = true; this.udRes.push(f); this.udOwn++; fxRing(q.x, q.y, .1, [140, 235, 170], .5, .4);
       this.float(q.x, q.y - .4, `${f} → запас ${this.udRes.length}/${this.udCap()} ◉`, [140, 235, 170], 13, -.5);
     }
+    // e⁻ из распада в руке — электроны к «Атомам» (eRes, до E_FORGE; урок 317: прежде — кузница законов «Лептоны»)
+    for (const q of made) if (q.sp === 'e' && !q.anti && this.eRes < E_FORGE) {
+      q.dead = true; this.eRes++; fxRing(q.x, q.y, .1, [150, 205, 255], .5, .4);
+      this.float(q.x, q.y - .4, `e⁻ → атомам ${this.eRes}/${E_FORGE}`, [150, 205, 255], 13, -.5);
+    }
     if (k === 1 && made.some(q => !q.dead && this.dhOk(q))) this.caption(atP(), 'Распад засчитан. Лови тяжёлый осколок,\nпока он летит: цепочка пойдёт дальше.', CAP_C, 'dh1', CAP_LONG);
   },
   // дуга жизни тяжёлой частицы в поле (урок 316): сколько ей осталось до распада
@@ -2246,24 +2172,10 @@ const Particles = {
   // тяжёлое нестабильное, которое поле удержит до распада (кварк или лептон с массой, не нейтрино)
   /** @param {Q} o */
   dhOk(o) { return !this.isQ(o) && o.life < Infinity && SM[o.sp].kind !== 'nu' && this.grabbable(o); },
-  // Кузница: распад научённого тяжёлого — лёгкое в запас (кварк — к эпохе 4 и «Адронам», электрон — к «Атомам»)
-  /** @param {Q} o */
-  forge(o) {
-    if (o.anti || this.ep >= 3 || !Codex.auto.has(o.sp) || !this.uniOn(o.sp)) return;
-    const vis = onScreen(...W2S(o.x, o.y), 0), s = SM[o.sp].sym;
-    if (FORGE_Q.includes(o.sp)) {
-      const cap = this.udCap(); if (this.udRes.length >= cap) return;
-      const nu = this.udRes.filter(f => f === 'u').length, f = nu * 2 <= this.udRes.length ? 'u' : 'd';
-      this.udRes.push(f); Uni.pay(this, this.lawOf(o.sp), 0);
-      if (vis) this.float(o.x, o.y - .4, `${s} ⇒ ${f} · запас ${this.udRes.length}/${cap} ◉`, [140, 235, 170], 11);
-    } else if (FORGE_L.includes(o.sp) && this.eRes < E_FORGE) {
-      this.eRes++; Uni.pay(this, this.lawOf(o.sp), 0);
-      if (vis) this.float(o.x, o.y - .4, `${s} ⇒ e⁻ · в запас ${this.eRes}/${E_FORGE}`, [150, 205, 255], 11);
-    }
-  },
-  // потолок запаса u/d: каждое научённое тяжёлое поколение кварков — ещё UD_STEP
-  /** @param {string} [k] посчитать, будто научен и k (для подсказки лавки) */
-  udCap(k) { const has = (/** @type {string} */ s) => this.rs[s] > 0 || s === k; return UD_MAX + (has('c') || has('s') ? UD_STEP : 0) + (has('b') || has('t') ? UD_STEP : 0); },
+  // наследство «Адронам»: тяжёлые кварки на нити — от пойманного распада c или s (q2), b или t (q3) (урок 317; было — законы «Кварки II/III»)
+  heirRs() { const has = (/** @type {string[]} */ a) => +a.some(k => this.decSeen.has(k)); return { q2: has(['c', 's']), q3: has(['b', 't']) }; },
+  // потолок запаса u/d: каждое тяжёлое поколение кварков, чей распад пойман в поле, — ещё UD_STEP (урок 317)
+  udCap() { const has = (/** @type {string} */ s) => this.decSeen.has(s); return UD_MAX + (has('c') || has('s') ? UD_STEP : 0) + (has('b') || has('t') ? UD_STEP : 0); },
   // Событие оставляет СЛЕД: вершину с лучами осколков. Пока след не погас, его можно заснять.
   /** @param {Q[]} made @param {number} x @param {number} y @param {Q} [parent] @param {Rx} [rx] */
   event(made, x, y, parent, rx) {
@@ -2314,13 +2226,9 @@ const Particles = {
       this.float(P.x, P.y - R0, why ? 'снимать нечего: свет ловится кругом, ⚡ цела' : 'пусто', [200, 200, 210], why ? 13 : 14);
       return;
     }
-    // снимок вершины, что вернёт ⚡ (звено «Каскада», оплачиваемый распад), бесплатен и при 0 ⚡ (урок 126)
-    const free = this.tracks.some(tr => tr.parent && !tr.rec && this.t - tr.t < tr.life && Math.hypot(tr.x - P.x, tr.y - P.y) < R0
-      && this.decSeen.has(tr.parent) && this.paidDec(tr.parent));
-    if (paid && !free && this.en < E_SHOT) { this.noEnergy(); this.shotCd = .25; return; }
+    if (paid && this.en < E_SHOT) { this.noEnergy(); this.shotCd = .25; return; }
     this.shotCd = this.up('sh'); this.learn.snap = true; Sfx.play('snap');
     const got = new Map(); // вид → где его видно (частица или след)
-    let refund = false; // снят оплачиваемый распад — ⚡ снимка вернётся
     for (const o of this.p) if (!o.dead && !o.veil && this.inHand(o) && !got.has(o.sp)) got.set(o.sp, { x: o.x, y: o.y, rx: o.rx });
     this.shotFx = .35;
     for (const tr of this.tracks) {
@@ -2332,13 +2240,10 @@ const Particles = {
           this.decSeen.add(tr.parent); this.kn += 5; Sfx.play('goal');
           this.float(tr.x, tr.y + .4, `${SM[tr.parent].sym}→ ✓ +5`, [255, 215, 110], 15, -.3);
           fxRing(tr.x, tr.y, .2, GOLD, .9, .6);
-        } else if (this.paidDec(tr.parent)) {
-          const v = this.decPay(tr.parent); Uni.pay(this, this.lawOf(tr.parent), v); refund = true;
-          this.float(tr.x, tr.y + .4, `${SM[tr.parent].sym}→ +${v} ✦`, [140, 220, 255], 14, -.3);
         }
       }
     }
-    if (paid && !refund) this.en -= E_SHOT; // снят оплачиваемый распад — снимок бесплатно
+    if (paid) this.en -= E_SHOT;
     this.acted();
     // комбо: чем больше разных частиц (не квантов) в одном кадре, тем ценнее снимок
     // нейтрино не в счёт: иначе любой распад на три (μ → e ν ν) давал ★ «снимок с 4 видами» даром (REVIEW_DESIGN тема Е)
@@ -2381,91 +2286,16 @@ const Particles = {
     if (!this.rs.ph) L.push(ph);
     if (Codex.has('g')) L.push({ k: 'g', ic: 'g', name: 'Глюоны', cost: RES_COST.g, about: () => 'Глюоны начнут рождаться сами по всему миру' });
     // «Свет II» — не раньше главы 4 (просьба 29.11: покупали в главе 3 и проскакивали «Поймать 15 γ» и объяснение источников);
-    // остальные законы путь не режут: случайно сделанное руками можно и закрепить законом — его карточка объяснит, что он делает
     if (this.rs.ph && this.ep === 0 && this.chap >= 4) L.push(ph);
-    // законы вещества — после первого столкновения руками (столкновения квантов приходят вместе с первым из них)
-    const need = this.ep === 2 ? this.need2 : this.ep === 0 ? this.need0 : [], hand = this.pairs > 0 || this.rs.coll > 0;
-    // закон — из сделанного руками (просьба 28.11: «Кварки II» были в лавке, хотя c ни разу не создан — его лишь сняли в распаде):
-    // частица поколения создана своим ударом в этом забеге (handSp), увидеть в распаде или на снимке мало
-    const all = hand ? [...Codex.run].filter(sp => LGEN[sp] && this.handSp.has(sp) && this.genBuyOk(sp)) : []; // лептоны — по лестнице поколений
-    // кварки — по закону на поколение: хоть один кварк поколения создан руками и куплено предыдущее
-    const qs = hand ? Object.keys(QGEN).filter((k, i) => QGEN[k].some(sp => this.handSp.has(sp)) && (i === 0 || this.rs['q' + i] > 0)) : [];
-    const needQ = (/** @type {string} */ k) => QGEN[k].some(sp => need.includes(sp));
-    /** @type {Research[]} */
-    const items = [
-      ...qs.map(k => ({ k, ic: QROM[k], name: `Кварки ${QROM[k]}`, cost: [LAW_COST[k]], about: () => this.lawAbout(k), nd: needQ(k) })),
-      ...all.map(sp => ({ k: sp, ic: SM[sp].sym, name: `Лептоны ${LGEN[sp]}`, cost: [LAW_COST[sp]], about: () => this.lawAbout(sp), nd: need.includes(sp) })),
-    ];
-    for (const r of [...items.filter(r => r.nd), ...items.filter(r => !r.nd)]) L.push({ k: r.k, ic: r.ic, name: r.name, cost: r.cost, about: r.about });
     return L;
-  },
-  // что даёт «Генерация X»: у каждого семейства своя польза
-  /** @param {string} sp */
-  role(sp) {
-    if (sp === 'H') return 'всплески поля рождают бозоны H';
-    if (sp === 'e') return 'пара e⁺e⁻ гаснет в свет γγ и даёт +1 ✦ и +1 ⚡';
-    if (sp === 'u' || sp === 'd') { const o = sp === 'u' ? 'd' : 'u'; return `запас к «Аннигиляции»: ${this.udRes.length}/${this.udCap()} ◉` + (Codex.auto.has(o) ? '' : ` · тройке нужен и ${o}`); }
-    const fg = FORGE_Q.includes(sp) ? ` · кузница: распад → u/d в запас (потолок ${this.udCap(sp)})` : FORGE_L.includes(sp) ? ' · распад даёт e⁻ в запас' : '';
-    if (sp === 't') return `пока t рядом с тобой, ⚡ заполняется до конца (раз в ${T_CD} с)${fg}`;
-    if (DEC_PAY.includes(sp)) return `снятый распад +${this.decPay(sp)} ✦${fg}`;
-    return `столкновения сами рождают ${SM[sp].sym}`;
   },
   /** @param {string} k */
   rLvl(k) { return this.rs[k] || 0; },
-  // закон, которому принадлежит вид: кварк — закон своего поколения («Кварки II»), прочее — «Генерация X»
-  /** @param {string} sp */
-  lawOf(sp) { return QLAW[sp] || sp; },
-  /** @param {string} sp */
-  lawName(sp) { return QLAW[sp] ? `«Кварки ${QROM[QLAW[sp]]}»` : LGEN[sp] ? `«Лептоны ${LGEN[sp]}»` : `«Генерация ${SM[sp].sym}»`; },
-  // ветка лептонов завершена: сформированы «Лептоны I, II, III» и ни один не выключен
-  lepAll() { return LEP.every(sp => this.rs[sp] > 0 && Codex.auto.has(sp)); },
-  // ценность поколения кварков — по самому тяжёлому кварку (цена и ✦/мин)
-  /** @param {string} k */
-  qVal(k) { return Math.max(...QGEN[k].map(sp => this.value(sp))); },
-  // виды закона вещества: поколение кварков или лептон
-  /** @param {string} k @returns {string[]} */
   // спрайты того, что закон рождает, как в мире (урок 106): свет — созданные классы, глюон, кварки поколения, лептон
   /** @param {string} k */
   lawSpr(k) {
-    /** @type {SprLook[]} */ const L = k === 'ph' ? this.madeCls().map(pc => ({ sp: 'ph', pc })) : k === 'g' ? [{ sp: 'g', col: 0, col2: 1 }] : this.lawSps(k).map((sp, i) => ({ sp, anti: false, col: i }));
+    /** @type {SprLook[]} */ const L = k === 'ph' ? this.madeCls().map(pc => ({ sp: 'ph', pc })) : k === 'g' ? [{ sp: 'g', col: 0, col2: 1 }] : [];
     return L.map(lk => sprImg(lk)).join('');
-  },
-  /** @param {string} k */
-  lawSps(k) { return QGEN[k] || (LGEN[k] ? [k] : []); },
-  // вид задания эпохи 3, который закон k отдаст горячей точке сразу (распад ещё не снят, вид создан игроком)
-  /** @param {string} k */
-  lawHot(k) { return this.ep === 2 ? this.need2.find(sp => this.lawSps(k).includes(sp) && !this.decSeen.has(sp) && genOpen(sp) && Codex.has(sp)) : undefined; },
-  // строка лавки для закона вещества, коротко: кнопка узкая, на телефоне в 4 строки (30.11, игрок: «написаны очень технично… разговаривать попроще и обещать понятный
-  // экспириенс после покупки»): что увидишь сразу, потом что будет происходить дальше. Обращение к игроку, без значков-цепочек
-  /** @param {string} k */
-  lawAbout(k) {
-    const hot = this.lawHot(k), sym = (/** @type {string} */ s) => SM[s].sym, now = [];
-    if (hot) now.push(`горячая точка родит ${sym(hot)}`);
-    const seen = this.lawSps(k).filter(sp => Codex.has(sp) && sp !== hot).map(sym);
-    if (k === 'q3' && this.enOn()) now.push('энергия ⚡ заполнится до конца');
-    const room = QGEN[k] ? Math.min(NOW_UD, this.udCap(QGEN[k][0]) - this.udRes.length) : 0;
-    if (room > 0) now.push(`в запас ляжет ${room} ◉`);
-    if (FORGE_L.includes(k)) now.push(`${NOW_E} электрона лягут в запас`);
-    // «сразу появятся 3 пары» игроку ни о чем не говорит (автор 05.12, урок 230): что получишь — словами, без счёта пар
-    const nm = this.lawWho(k), born = `${nm.charAt(0).toUpperCase() + nm.slice(1)} ${seen.length ? 'начнут рождаться сами, и первые появятся рядом с тобой' : 'будут рождаться сами'}`;
-    const tail = k === 'q1' ? `${born}. Они копятся в мире, и этот запас сбережёт вещество в «Аннигиляции»`
-      : k === 'q3' ? `${born}. Пока кварк t рядом с тобой, твоя ⚡ заполняется до конца`
-      : k === 'e' ? `${born}. Когда электрон встречает позитрон, пара вспыхивает светом, и ты получаешь ✦ и ⚡`
-      : `${born}. Они быстро распадаются: сними распад, и получишь ✦`;
-    return (now.length ? `Сразу ${now[0]}. ` : '') + tail + (LGEN[k] ? `. Твой удар получит ещё ${Math.round(LEP_X2 * 100)} % шанса родить вдвое больше лептонов` : '');
-  },
-  // кого рождает закон вещества, словами: «кварки u и d», «электроны и позитроны», «мюоны μ»
-  /** @param {string} k */
-  lawWho(k) { return k === 'e' ? 'электроны и позитроны' : k === 'mu' ? 'мюоны μ' : k === 'ta' ? 'тау-лептоны τ' : 'кварки ' + QGEN[k].map(sp => SM[sp].sym).join(' и '); },
-  // что закон вещества делает дальше, всю игру: для лавки и для сцены «Закон сформирован»
-  /** @param {string} k */
-  lawNext(k) {
-    const born = `Дальше ${this.lawWho(k)} будут рождаться сами и копиться в мире`, x2 = `. Удар твоей рукой с шансом ${Math.round(this.lepX2P() * 100)} % родит вдвое больше частиц`;
-    if (k === 'q1') return `${born}, а часть ляжет в запас (${this.udRes.length}/${this.udCap()} ◉). Этот запас сбережёт вещество в «Аннигиляции»`;
-    if (k === 'q2') return `${born}. Они распадаются: за снимок распада ты получишь ✦, а осколки пойдут в запас ◉`;
-    if (k === 'q3') return `${born}. Пока кварк t рядом с тобой, ⚡ заполняется до конца (не чаще раза в ${T_CD} с), а распады b пополнят запас ◉`;
-    if (k === 'e') return `${born}. Когда электрон встречает позитрон, пара вспыхивает светом: +1 ✦ и +1 ⚡. Электроны ложатся в запас и пригодятся позже${x2}`;
-    return `${born}. Они распадаются: за снимок распада ты получишь +${this.decPay(k)} ✦ и электрон в запас${x2}`;
   },
   // Закон сформирован — действует в ту же секунду (а не когда-нибудь): возвращает, что произошло, для сцены
   /** @param {string} k @param {number} l */
@@ -2477,63 +2307,14 @@ const Particles = {
       this.hz.push({ x, y, r: HZ_R, t: HZ_IN, L: HZ_L * 1.5 }); this.hzCd = 0; this.hzSeen = true;
     }
     if (k === 'cp') L.push('первая тройка сбережена');
-    const sps = this.lawSps(k); if (!sps.length) return L.join(', ');
-    const hot = this.lawHot(k);
-    if (hot) { // задание эпохи 3: горячая точка — сейчас, без очереди
-      if (!this.hot.some(h => h.sp === hot)) { const a = Math.random() * TAU, d = rnd(this.hr() + 1.2, refRadius() * .5); this.hot.push({ x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, t: 0, sp: hot }); }
-      this.hotCd = 5; L.push(`горячая точка родит ${SM[hot].sym}`);
-    }
-    if (k === 'q3' && this.enOn()) { this.en = E_CAP; this.full = true; L.push('энергия ⚡ заполнилась до конца'); }
-    if (QGEN[k]) { // кузница сразу: ◉ в запас (поровну u и d — сложатся тройки)
-      let n = 0;
-      for (; n < NOW_UD && this.udRes.length < this.udCap(); n++) this.udRes.push(this.udRes.filter(f => f === 'u').length * 2 <= this.udRes.length ? 'u' : 'd');
-      if (n) { Uni.pay(this, k, 0); this.float(P.x, P.y + this.hr() + .3, `+${n} ◉ в запас · ${this.udRes.length}/${this.udCap()} ◉`, [140, 235, 170], 13); L.push(`в запас легло ${n} ◉, теперь ${this.udRes.length}/${this.udCap()}`); }
-    }
-    if (FORGE_L.includes(k)) {
-      const n = Math.min(NOW_E, E_FORGE - this.eRes); this.eRes += n;
-      if (n) { this.float(P.x, P.y + this.hr() + .3, `+${n} e⁻ в запас · ${this.eRes}/${E_FORGE}`, [150, 205, 255], 13); L.push(`${n} электрона легли в запас`); }
-    }
-    // пары своего вида — в кадре, рождённые Вселенной: видно, что теперь она это умеет (вид задания — у горячей точки)
-    const seen = sps.filter(sp => Codex.has(sp) && sp !== hot);
-    for (const sp of seen) for (let i = 0; i < NOW_PAIRS; i++) {
-      const [x, y] = this.inViewPos();
-      for (const q of this.pair(sp, x, y, this.thermalP(this.T))) q.uni = true;
-    }
-    if (seen.length) L.push(`первые ${this.lawWho(k)} уже рядом с тобой`); // без счёта пар (урок 230)
     return L.join(', ');
-  },
-  // законы поколений: кварк, открытый после закона, Вселенная тоже рождает (выключенный закон — нет)
-  qSync() {
-    for (const k in QGEN) {
-      if (!(this.rs[k] > 0) || Uni.off(this, k)) continue;
-      for (const sp of QGEN[k]) if (Codex.has(sp) && !(this.rs[sp] > 0 && Codex.auto.has(sp))) { this.rs[sp] = 1; Codex.auto.add(sp); Codex.dirty = true; }
-    }
-  },
-  // «Генерация» поколения — только после предыдущего: e → μ → τ, u и d → c, s → t, b (как и открытие, GEN_PREV)
-  /** @param {string} sp */
-  genBuyOk(sp) { return (GEN_PREV[sp] || []).every(k => this.rs[k] > 0); },
-  // что купить первым, чтобы дойти до «Генерации sp»
-  /** @param {string} sp @returns {string} */
-  buyNext(sp) {
-    if (QLAW[sp]) { const n = +QLAW[sp][1]; for (let i = 1; i <= n; i++) if (!(this.rs['q' + i] > 0)) return 'q' + i; return QLAW[sp]; } // кварки — законы поколений по порядку
-    const k = this.genBuyOk(sp) ? null : (GEN_PREV[sp] || []).find(k => !(this.rs[k] > 0)); return k ? this.buyNext(k) : sp;
-  },
-  // лестница словами: «Генерация e», потом «Генерация μ»
-  /** @param {string} sp */
-  ladder(sp) {
-    if (QLAW[sp]) { const n = +QLAW[sp][1], L = []; for (let i = 1; i <= n; i++) if (!(this.rs['q' + i] > 0) || i === n) L.push(`«Кварки ${QROM['q' + i]}»`); return L.join(', потом '); }
-    /** @type {Set<string>} */
-    const need = new Set();
-    const walk = (/** @type {string} */ s) => { for (const k of GEN_PREV[s] || []) if (!(this.rs[k] > 0)) { walk(k); need.add(k); } };
-    walk(sp);
-    return [...need, sp].map(k => this.lawName(k)).join(', потом ');
   },
   // сколько квантов света держит в мире закон «Свет» уровня l (как в qCap, когда разгорелся)
   /** @param {number} l */
   phN(l) { return Math.round(this.nQ() * PH_DENS[Math.min(l, PH_DENS.length - 1)]); },
   // ровный доход от научённого, ✦/мин, на уровне l
   /** @param {string} k @param {number} l */
-  uniRate(k, l) { return k === 'ph' ? UNI_PH[Math.min(l, UNI_PH.length - 1)] : UNI_RATE[k] ?? 2 + (QGEN[k] ? this.qVal(k) : this.value(k)); },
+  uniRate(k, l) { return k === 'ph' ? UNI_PH[Math.min(l, UNI_PH.length - 1)] : UNI_RATE[k] ?? 2; },
   // сколько ✦/мин прибавит следующий закон (для лавки)
   /** @param {string} k */
   uniGain(k) { const l = this.rLvl(k); return this.uniRate(k, l + 1) - (l ? this.uniRate(k, l) : 0); },
@@ -2544,21 +2325,21 @@ const Particles = {
   /** @param {string} k @param {boolean} on */
   uniSet(k, on) {
     if (k === 'coll' || k === 'cp') return;
-    for (const sp of QGEN[k] ? QGEN[k].filter(sp => this.rs[sp] > 0) : [k]) { if (on) Codex.auto.add(sp); else Codex.auto.delete(sp); } // закон поколения — все его кварки
+    if (on) Codex.auto.add(k); else Codex.auto.delete(k);
     Codex.dirty = true;
   },
   // доход капнул: «+1 ✦» над частицей Вселенной этого вида на виду (нет на виду — только в сводке)
   /** @param {string} k */
   uniPop(k) {
     if (k === 'coll' || k === 'cp') return false;
-    const o = this.p.find(o => (QGEN[k] ? QGEN[k].includes(o.sp) : o.sp === k) && !o.dead && !(o.fade >= 0) && (o.uni || this.isQ(o)) && onScreen(...W2S(o.x, o.y), -30));
+    const o = this.p.find(o => o.sp === k && !o.dead && !(o.fade >= 0) && (o.uni || this.isQ(o)) && onScreen(...W2S(o.x, o.y), -30));
     if (o) Fly.atW(o.x, o.y, 1); // без надписи «+1 ✦»: искра от частицы к счётчику
     return !!o;
   },
   // исследование, которое просит текущий шаг задания (крупно и первым в лавке)
   // (кэш раз в кадр в renderShop: шаги сами спрашивают у лавки номер клавиши)
   /** @returns {string | null | undefined} */
-  taskRes() { if (this.cxg && this.cxg.st === 3) return this.cxg.law; const c = this.steps().find(g => !g.d); return c && c.res; }, // ведём в лавку — этот закон «для задания»
+  taskRes() { const c = this.steps().find(g => !g.d); return c && c.res; }, // ведём в лавку — этот закон «для задания»
   /** @returns {ShopItem[]} */
   shopItems() {
     // ✦ — исследования мира (законы Вселенной)
@@ -2582,15 +2363,9 @@ const Particles = {
   /** @param {Research} r */
   research(r) {
     const k = r.k, gain = this.uniGain(k), l = this.rs[k] = this.rLvl(k) + 1; Sfx.play('upgrade');
-    if (LAW_TXT[k]) { Known.add('done:' + k); Known.add('done:gen'); } // закон вещества сформирован: объяснять его больше не нужно
     if (k === 'ph' && l === 1) { this.autoT = 0; Codex.auto.add('ph'); fxRing(P.x, P.y, .5, PH_C, this.wr(), 2.5); fxFlash(P.x, P.y, this.hr() * 2, [255, 240, 200], .5); }
     else if (k === 'g') { Codex.auto.add('g'); this.unlockGluons(); }
     else if (k === 'cp') this.saveCd = .8;
-    else if (QGEN[k]) this.qSync();
-    else if (k !== 'ph') Codex.auto.add(k);
-    // первый закон вещества приносит и столкновения квантов: без них Вселенной не из чего генерировать вещество
-    const coll = this.lawSps(k).length > 0 && !this.rs.coll;
-    if (coll) { this.rs.coll = 1; Uni.learn(this, 'coll', '✸', 'Столкновения', UNI_RATE.coll); }
     Codex.dirty = true;
     const pm = gain || this.uniRate(k, l); Uni.learn(this, k, r.ic, r.name, this.uniRate(k, l));
     const now = this.lawNow(k, l);
@@ -2599,12 +2374,11 @@ const Particles = {
     const what = k === 'ph' ? (l >= 2 ? (this.ep === 0 ? 'Во Вселенной загорелись горячие источники. Они выглядят как оранжевые пятна, и света в них рождается намного больше. Найди такое пятно' : `Горячих источников вдвое больше: ${HZ_N} → ${HZ_N * 2}`)
       : 'Теперь свет рождается сам по всей Вселенной, и он такой же, какой ты создал раскачкой. Лови его кругом, и каждый фотон принесёт тебе ⚡ и ✦')
       : k === 'g' ? 'Теперь глюоны рождаются сами по всему миру. Сталкивай их со светом и друг с другом, и из таких ударов родятся кварки'
-      : k === 'cp' ? `Теперь вещества чуть больше, чем антивещества, и первая тройка кварков уже сбережена. Отбей щитом волну антивещества, и Вселенная сбережёт ещё ${SAVE_WAVE}` : this.lawNext(k);
+      : k === 'cp' ? `Теперь вещества чуть больше, чем антивещества, и первая тройка кварков уже сбережена. Отбей щитом волну антивещества, и Вселенная сбережёт ещё ${SAVE_WAVE}` : '';
     const first = !this.learn.taught; this.learn.taught = true;
     const html = `${pmTag(pm)}<div class="ck">Закон сформирован</div><div class="rx">${this.lawSpr(k)}<span class="cs res">${r.ic}</span></div><div class="cn">${r.name}</div>` +
-      `<div class="cp">${symHtml(what)}${coll ? '. Теперь фотоны и глюоны сталкиваются и без тебя, и из их ударов рождается вещество' : ''}</div>` + (now ? `<div class="cg">Сразу: ${now}</div>` : '');
+      `<div class="cp">${symHtml(what)}</div>` + (now ? `<div class="cg">Сразу: ${now}</div>` : '');
     // первый закон — важное знание (так устроена вся игра): кадр-пауза; дальше — сцена над лавкой
-    if (LGEN[k] && !this.lepDone && this.lepAll()) { this.lepBranch(); return; } // третий лептонный закон — ветка завершена: своя сцена
     // первый закон: сначала мир живёт BEAT_T с — свет уже рождается сам, игрок видит это, потом пауза (урок 96)
     if (first && k === 'ph' && this.ep === 0) this.lawWait = LAW_WAIT; // задание на новый свет — после показа закона (урок 143)
     // первый закон — тоже карточка слева до крестика, игра идёт; о панели законов — надпись у неё (автор 05.12, урок 230: «закон
@@ -2613,14 +2387,6 @@ const Particles = {
       this.captionEl('#uni', 'Здесь собраны твои законы.\nЧисло «/мин» показывает, сколько ✦\nкаждый закон приносит тебе за минуту.\nКликни по строке, и закон выключится.', CAP_C, 'uni', CAP_LONG); });
     else LawPop.show(html + (k === 'g' && l === 1 && this.ep === 0 ? this.gluPairs() : '')); // стоит до крестика, игра идёт (урок 174)
     if (!first) Beat.after(() => {}, 3.4); // сцена закона видна целиком: стоп-кадр понятия (горячий источник после «Свет II») ждёт её (урок 96)
-  },
-  // Ветка лептонов завершена: золотая вспышка, кадр-пауза и бонус «Лептонная универсальность»
-  lepBranch() {
-    this.lepDone = true; Sfx.play('segment');
-    fxRing(P.x, P.y, this.hr(), GOLD, this.wr(), 2.4); fxFlash(P.x, P.y, this.hr() * 2.5, [255, 230, 170], .5);
-    const sym = LEP.map(sp => `<span class="cs res">${SM[sp].sym}</span>`).join('');
-    LawPop.show(`<div class="ck">Ветка завершена</div><div class="rx">${sym}</div><div class="cn">Лептоны I, II, III</div>` +
-      `<div class="cp">Ты получаешь бонус «Лептонная универсальность». Электрон, мюон и тау ведут себя одинаково и отличаются только массой, поэтому теперь каждый распад μ и τ даёт тебе +1 ⚡</div>`);
   },
   // Важное родилось у тебя впервые в жизни — стоп-кадр со стрелкой: что это и что сделать.
   // Важное: глюон третьей струи, H, W, Z и самая первая новая частица забега (дальше — без остановок)
@@ -2706,8 +2472,7 @@ const Particles = {
     // иерархия: «для задания» — крупно; прочие исследования — компактно (если есть главное или их много)
     const html = items.map((x, k) => {
       const { r, c } = x, sec = !x.pri && (anyPri || k > 0 && items.length > 2), ab = r.about(this.rLvl(r.k));
-      const gn = QGEN[r.k] ? ` g${r.k[1]}` : SM[r.k] && SM[r.k].kind !== 'boson' ? ` g${SM[r.k].gen}` : ''; // поколение: I — зелёный, II — жёлтый, III — красный
-      return `<button data-i="${k}" data-k="${r.k}" class="res ${b >= c ? 'ok' : 'no'}${x.pri ? ' pri' : sec ? ' sec' : ''}${gn}" title="${r.name}: ${ab}">${pmTag(this.uniGain(r.k))}${x.pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
+        return `<button data-i="${k}" data-k="${r.k}" class="res ${b >= c ? 'ok' : 'no'}${x.pri ? ' pri' : sec ? ' sec' : ''}" title="${r.name}: ${ab}">${pmTag(this.uniGain(r.k))}${x.pri ? '<u>для задания</u>' : ''}<span class="k">${k + 1}</span>` +
         `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${ab}</i><em>${x.pri ? 'Сформировать закон · ' : ''}${c} ✦</em></button>`;
     }).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
@@ -2715,24 +2480,10 @@ const Particles = {
     if (!el.onclick) el.onclick = e => { const bt = /** @type {HTMLElement} */ (e.target).closest('button'); const S = G.stage; if (bt && S && S.buy) S.buy(Number(bt.dataset.i)); };
     el.style.display = 'flex';
     for (const x of items) Shop.mark(x.r.k);
-    for (const x of items) if (LAW_TEACH.has(x.r.k)) this.teachLaw(x.r.k, x.r.name);
-  },
-  // закон вещества впервые в лавке: сетка поколений (раз), потом кнопка закона — что он даёт (см. LAW_TXT)
-  /** @param {string} k @param {string} name */
-  teachLaw(k, name) {
-    if (Known.has('done:' + k) || Known.has('spot:' + name + ': что это') || Beat.busy || Shop.late(k)) return; // кнопка закона появилась после снимка — сначала сцена открытия (урок 96)
-    if (this.finStep()) return; // идёт финал главы — урок лавки подождёт (урок 98)
-    const gen = QROM[k] ? +k[1] : SM[k].gen || 1, hl = QGEN[k] ? 'q' : 'l';
-    // сетка поколений — в спокойный момент и коротко (автор 04.12: «прерывание следует прям сразу и отвлекает игрока, очень много
-    // информации вываливается», урок 192)
-    if (!Known.has('done:gen')) Spot.show({ x: 0, y: 0, calm: true, scr: () => [G.W / 2, G.H * .5, clamp(Math.min(G.W * .42, G.H * .26), 95, 150)], anim: (t, x, y, R) => genGrid(t, x, y, R, hl, gen) },
-      'Три поколения вещества', 'Частицы вещества делятся на три поколения:\nI, II и III. Частицы каждого следующего\nпоколения похожи на прошлые, но тяжелее.');
-    Spot.show({ x: 0, y: 0, sel: `#shop button[data-k="${k}"]` }, name + ': что это', LAW_TXT[k], 0, () => !this.rs[k]);
   },
   // ---------- Вселенная сама рождает то, что уже открыто ----------
   /** @param {number} dt */
   populate(dt) {
-    this.qSync();
     /** @type {Record<string, number>} */
     const cnt = {};
     for (const o of this.p) if (!o.dead && !(o.fade >= 0)) cnt[o.sp] = (cnt[o.sp] || 0) + 1; // гаснущие уже ушли — иначе thin гасит лишнее каждый кадр; стая — не в счёт Вселенной (её законы рождают как прежде)
@@ -2749,21 +2500,10 @@ const Particles = {
         else for (const q of this.pair(sp, x, y, pp)) q.uni = true;
       } else if (have > Math.max(target * 1.5, cap) + 1) this.thin(o => o.sp === sp, have - Math.ceil(Math.max(target * 1.5, cap) + 1));
     }
-    this.reserve(dt);
     if (this.ep === 3 && (cnt.g || 0) > G_MAX4) this.thin(o => o.sp === 'g' && !o.cap, cnt.g - G_MAX4, true);
     const over = this.phOver(); if (over > 0) { this.thin(o => o.sp === 'ph' && !o.cap, over); cnt.ph = (cnt.ph || 0) - over; } // «Хиггс»: лишний свет гаснет, глюоны целы
     const nq = (cnt.ph || 0) + (cnt.g || 0), capQ = Math.ceil((this.ep === 3 ? this.qCap() : this.nQ() * this.qShare()) * 1.1);
     if (nq > capQ) this.thin(o => this.isQ(o) && !o.cap, nq - capQ);
-  },
-  // «Генерация u/d»: Вселенная откладывает кварк в запас к эпохе 4 — поровну u и d, чтобы сложились тройки
-  /** @param {number} dt */
-  reserve(dt) {
-    const fl = ['u', 'd'].filter(f => Codex.auto.has(f));
-    if (this.ep >= 3 || !this.rs.coll || Uni.off(this, 'coll') || !fl.length || this.udRes.length >= this.udCap() || (this.udT += dt) < UD_EVERY) return;
-    this.udT = 0;
-    const nu = this.udRes.filter(f => f === 'u').length, f = fl.length === 1 ? fl[0] : nu * 2 <= this.udRes.length ? 'u' : 'd';
-    this.udRes.push(f); Uni.pay(this, this.lawOf(f), 0); // в сводке — вспышка строки: Вселенная сделала своё
-    this.float(P.x, P.y + this.hr() + .3, `+${f} в запас · ${this.udRes.length}/${this.udCap()} ◉`, [140, 235, 170], 11);
   },
   // точка в кадре, не у самого детектора
   /** @returns {[number, number]} */
@@ -3307,72 +3047,37 @@ const Particles = {
     return bd >= HZ_R * 3 ? best : null;
   },
   // ---------- проводка через кодекс (просьба 28.11) ----------
-  // Глава «Распады»: распады видны, но откуда берётся тяжёлое — нет. После первой вершины — стоп-кадр на кодексе:
-  // открыть и выбрать частицу задания (c, если она есть); её карточка — рецепт «создай сам». Закон на неё не сформирован —
-  // недостающие ✦ в подарок и стоп-кадр на кнопке лавки; закон в два шага («Кварки I», потом «II») — по шагу.
-  // Один раз за жизнь (Known 'guide:cx'). st: 1 — ждём выбора в кодексе, 2 — выбрал, ждём, пока закроет, 3 — ждём покупки, 9 — всё
+  // Глава «Распады»: тяжёлые частицы видны, но откуда они берутся — нет. После первого распада — стоп-кадр на кодексе:
+  // открыть и выбрать частицу задания (c, если она есть); её карточка — рецепт «создай сам» (законов вещества нет, урок 317).
+  // Один раз за жизнь (Known 'guide:cx'). st: 1 — ждём выбора в кодексе, 2 — выбрал, ждём, пока закроет, 9 — всё
   cxPickSp() {
     const ok = (/** @type {string} */ sp) => (SM[sp].kind === 'quark' || SM[sp].kind === 'lepton') && genOpen(sp) && !!this.cellOf(sp) && !this.decSeen.has(sp);
     return this.need2.includes('c') && ok('c') ? 'c' : this.need2.find(ok) || null;
   },
-  // следующий закон, без которого горячая точка не родит sp (ключ лавки), или null
-  /** @param {string} sp */
-  cxLaw(sp) {
-    /** @type {string[]} */
-    let chain = [];
-    if (QLAW[sp]) for (let i = 1; i <= +QLAW[sp][1]; i++) chain.push('q' + i);
-    else { const walk = (/** @type {string} */ s) => { for (const k of GEN_PREV[s] || []) { walk(k); chain.push(k); } }; walk(sp); chain.push(sp); }
-    chain = chain.filter((k, i) => chain.indexOf(k) === i);
-    const k = chain.find(k => !(this.rs[k] > 0));
-    return k && this.shopItems().some(x => x.r.k === k) ? k : null;
-  },
-  /** @param {string} k */
-  lawOfKey(k) { return QROM[k] ? `«Кварки ${QROM[k]}»` : this.lawName(k); },
-  // карточка частицы в кодексе, к которой вели: как создать самому и какой закон родит её в мире
+  // карточка частицы в кодексе, к которой вели: как создать самому и поймать её распад
   /** @param {string} sp */
   cxNote(sp) {
-    const c = this.cellOf(sp), law = this.cxLaw(sp), sym = SM[sp].sym;
-    const self = c ? `Столкни ${PAIR_N[c[0]]} ударом в ${c[1]} ⚡, и родится ${sym}. Он живёт недолго и распадается на более лёгкие частицы. Там, где он распался, загорится золотая вершина: кликни по ней, чтобы зарегистрировать распад и получить ✦.` : '';
-    const fin = QLAW[sp] || sp, pre = law && law !== fin;
-    return self + (!law ? '<br><br>Закрой кодекс и попробуй.' : pre ? `<br><br>Позже можно будет купить закон ${this.lawOfKey(fin)}, и тогда ${sym} будет рождаться сам. Он появится в лавке, когда ты создашь ${sym} своими руками, а перед ним нужен закон ${this.lawOfKey(law)}. Закрой кодекс: ✦ на этот закон уже добавлены.`
-      : `<br><br>Ещё можно купить закон ${this.lawOfKey(law)}: тогда горячая точка сама будет рождать ${sym}. Закрой кодекс: ✦ на этот закон уже добавлены.`);
+    const c = this.cellOf(sp), sym = SM[sp].sym, hold = isTouch() ? 'держи ◉ у него' : 'зажми у него кнопку мыши';
+    return (c ? `Столкни ${PAIR_N[c[0]]} ударом в ${c[1]} ⚡, и родится ${sym}. Он живёт недолго и распадается на более лёгкие частицы: ${hold}, и поле удержит его, пока он не распадётся.` : '') + '<br><br>Закрой кодекс и попробуй.';
   },
   /** кодекс: игрок выбрал то, к чему вели @param {string} sp */
   onCxPick(sp) { if (this.cxg && this.cxg.st === 1 && this.cxg.sp === sp) { this.cxg.st = 2; Known.add('guide:cx'); } },
-  // закон к покупке: недостающие ✦ — подарок, стоп-кадр на кнопке «для задания»
-  /** @param {string} law */
-  cxShop(law) {
-    const g = /** @type {{ sp: string, st: number, law?: string }} */ (this.cxg); g.law = law; g.st = 3; this._pk = law;
-    const it = this.shopItems().find(x => x.r.k === law); if (!it) { g.st = 9; return; }
-    const gift = Math.max(0, it.c - this.bal()); if (gift) { this.kn += gift; this.float(P.x, P.y - this.hr() - .3, `+${gift} ✦ на закон ${this.lawOfKey(law)}`, [255, 215, 110], 14); }
-    // что даёт закон (кадр «…: что это» на той же кнопке) — в этом же кадре, второго не будет (урок 227)
-    const wk = 'spot:' + it.r.name + ': что это', what = LAW_TXT[law] && !Known.has(wk) ? LAW_TXT[law].replace(/\n/g, ' ') + '\n' : '';
-    if (what) { Known.add(wk); Spot.q = Spot.q.filter(q => q.k !== wk); }
-    Spot.show({ x: 0, y: 0, sel: '#shop button.pri' }, `Закон ${this.lawOfKey(law)}`, `${what}${gift ? `Тебе в подарок +${gift} ✦, теперь на закон хватает.
-` : ''}${law !== (QLAW[g.sp] || g.sp) ? `Купи его: это первый шаг к закону на ${SM[g.sp].sym}.
-Закон ${this.lawOfKey(QLAW[g.sp] || g.sp)} появится, когда ты создашь ${SM[g.sp].sym} сам` : `Купи его, и горячая точка начнёт рождать ${SM[g.sp].sym}`}.
-Как создать ${SM[g.sp].sym} самому, написано в кодексе.`);
-  },
   tickCx() {
     const g = this.cxg;
     if (this.ep !== 2) { if (Codex.want) { Codex.want = null; Codex.dirty = true; } return; }
     if (!g) {
-      if (Known.has('guide:cx') || !(Known.has('spot:Вершина распада') || Spot.had('Распад') || this.learn.vtx) || Spot.on || Cine.on || this.epDone || this.advanced) return;
+      if (Known.has('guide:cx') || !(this.learn.dh || this.learn.vtx) || Spot.on || Cine.on || this.epDone || this.advanced) return;
       const sp = this.cxPickSp(); if (!sp) return;
       this.cxg = { sp, st: 1 }; Codex.want = sp; Codex.dirty = true;
-      Spot.show({ x: 0, y: 0, sel: '#codex, #t-cx' }, 'Кодекс', `Каждый снятый распад приносит ✦, но тяжёлые частицы
-появляются редко. Их можно создавать самому.
+      Spot.show({ x: 0, y: 0, sel: '#codex, #t-cx' }, 'Кодекс', `Тяжёлые частицы появляются редко,
+но их можно создавать самому.
 Открой кодекс и выбери ${SM[sp].sym}: его клетка подсвечена золотом,
-в ней написано, как создать ${SM[sp].sym} и где искать его распад.`);
+в ней написано, как создать ${SM[sp].sym}.`);
       return;
     }
-    if (g.st === 2 && !Codex.isOpen) { // выбрал и закрыл — теперь лавка, если закон ещё не сформирован
-      Codex.want = null; Codex.dirty = true;
-      const law = this.cxLaw(g.sp); if (law) this.cxShop(law); else g.st = 9;
-    } else if (g.st === 3 && g.law && this.rs[g.law] > 0) {
-      const law = this.cxLaw(g.sp); if (law) this.cxShop(law); else { g.st = 9; this._pk = this.taskRes(); }
-    }
+    if (g.st === 2 && !Codex.isOpen) { Codex.want = null; Codex.dirty = true; g.st = 9; } // выбрал и закрыл
   },
+
   // Новое понятие впервые на поле — пауза: стоп-кадр с пятном на нём и объяснением (раз за всю игру — Known в Spot).
   // Не поверх ленты или другого стоп-кадра, не в итогах, не до ленты главы эпохи и не посреди зажатия
   // (клик «дальше» отпустил бы удар) — подождёт следующего кадра. true — показано
@@ -4564,7 +4269,6 @@ const Particles = {
     if (this.hgLive() && (SM[o.sp].kind === 'quark' || SM[o.sp].kind === 'lepton')) return !!o.fzF;
     if (o.mine > 0 || this.wanted(o.sp, o)) return false;
     if (this.willTell(o)) return false;
-    if (this.hig > .5 && o.life < Infinity && this.paidDec(o.sp)) return false; // его распад оплачивается
     const f = this.focus, f0 = f && f.cap.length === 1 && f.cap[0];
     if (f0 && !this.isQ(f0) && this.antiPair(f0, o)) return false; // держишь частицу — её античастица нужна
     if (this.hig >= .5 && this.grabbable(o) && Math.hypot(o.x - P.x, o.y - P.y) < this.fr()) return false; // в зоне поля — можно взять
@@ -4717,7 +4421,6 @@ const Particles = {
     label(tr.rec ? sym : known || want ? sym + '→' : '?→', x, y - rr - 10, want ? 15 : 12, col, aa, 800);
     if (want && Math.hypot(tr.x - P.x, tr.y - P.y) < this.hr() && this.canShot())
       labelIn(isTouch() ? '◉!' : 'клик!', x, y + rr + 12, 13, GOLD, aa * (.7 + .3 * Math.sin(G.T * 10)), 800);
-    else if (!tr.rec && !want && this.paidDec(tr.parent) && this.decSeen.has(tr.parent)) label(`+${this.decPay(tr.parent)} ✦`, x, y + rr + 11, 11, [140, 220, 255], aa, 700);
   },
   /** @param {number} alpha */
   drawPlayer(alpha) {
@@ -5122,7 +4825,6 @@ const Particles = {
       [t, g] = [isTouch() ? 'проведи палец с ◉ на ✕, чтобы разжать без удара' : 'нажми правую кнопку или X, чтобы разжать без удара', ''];
     else if (THROW && this.focus && this.focus.cap.length && this.learn.smash && !this.learn.throw && this.epT > 6) [t, g] = this.thrownReady() ? ['отпусти на ходу: так выйдут два удара за один заряд', 'release'] : ['разгонись вместе с квантами', 'move'];
     else if (!this.learn.hold && this.ep === 0 && this.fieldOn()) [t, g] = ['зажми, чтобы притянуть кванты', 'holdrel'];
-    else if (this.ep === 0 && this.pairs > 0 && !this.rs.coll && this.canBuy()) [t, g] = ['то, что ты создал сам, можно закрепить законом', 'shop'];
     else if (!this.learn.buy && this.canBuy()) [t, g] = ['тебе хватает знаний ✦ на закон', 'shop'];
     if (t && !this.school && !must && !Tips.ok(t)) t = null; // строка живёт TIP_T секунд за всю игру (в школе жестов — пока сцена)
     if (!t) { pointAt(this.nudgeEl()); return; }

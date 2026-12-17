@@ -60,22 +60,6 @@ test('комбо «Ливня»: зазор не больше секунды —
   catchPh(g, 60); assert.equal(g.ev('G.stage.fcMul()'), g.ev('FC_MUL'), 'потолок множителя');
 });
 
-test('лептонный закон: удар рукой родит вдвое больше с шансом LEP_X2 за закон; без закона — никогда', () => {
-  const born = laws => {
-    const g = start(7); g.ev(PREP.light); g.ev(PREP.hit);
-    g.ev(`(() => { const S = G.stage; S.joinOk = true; S.wall.st = 2; S.en = 5; Codex.see('e'); ${laws}; Cine.clear(); Spot.clear(); })()`);
-    return g.ev(`(() => { const S = G.stage, R = Math.random, m = S.lepX2, pr = S.pair; let n = 0;
-      S.lepX2 = function (c) { const r = Math.random; Math.random = () => 0; const v = m.call(this, c); Math.random = r; return v; };
-      S.pair = function (...r) { n++; return pr.apply(this, r); }; __hit('ph', 'ph', 1, 5); S.pair = pr; S.lepX2 = m; return n; })()`);
-  };
-  const L = `for (const k of ['e', 'mu', 'ta']) { S.rs[k] = 1; Codex.auto.add(k); }`;
-  assert.equal(born(''), 1); assert.equal(born(L), 2, 'шанс выпал: две пары');
-  const g = start(); assert.equal(g.ev('G.stage.lepX2P()'), 0);
-  g.ev(`G.stage.rs.e = 1; Codex.auto.add('e')`); assert.equal(g.ev('G.stage.lepX2P()'), g.ev('LEP_X2'));
-  g.ev(`Codex.auto.delete('e')`); assert.equal(g.ev('G.stage.lepX2P()'), 0, 'выключенный закон не усиливает');
-  g.ev(L.replace(/S\./g, 'G.stage.')); assert.ok(Math.abs(g.ev('G.stage.lepX2P()') - 3 * g.ev('LEP_X2')) < 1e-9);
-});
-
 test('«Ложный вакуум» (бывший «Барьер»): сперва отсчёт и экран «Вызов» через EX_FREE, потом вздувается пузырь; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
   const g = start(7); g.ev(PREP.light); g.ev(PREP.hit);
   g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; G.stage.exCh = 5.5; G.stage.exT = 99; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
@@ -92,10 +76,10 @@ test('«Ложный вакуум» (бывший «Барьер»): сперв�
   assert.equal(spot, false, 'стоп-кадра с тем же текстом нет');
 });
 
-test('цены после «Ливня» выше «Света»; вся лавка не покупается с одного «Ливня»', () => {
+test('цены после «Ливня» выше «Света»: «Глюоны» дороже «Света II» (законы вещества убраны, урок 317)', () => {
   const g = loadGame();
-  assert.ok(g.ev('Math.min(...Object.values(LAW_COST), RES_COST.g[0]) > RES_COST.ph[1]'));
-  assert.ok(g.ev('Object.values(LAW_COST).reduce((s, c) => s + c, 0)') > 250);
+  assert.ok(g.ev('RES_COST.g[0] > RES_COST.ph[1]'));
+  assert.equal(g.ev('typeof LAW_COST'), 'undefined');
 });
 
 test('лавка: покупка появляется через 3–5 с после условий и проступает; клавиша скрытую не берёт; ушла и вернулась — ждёт снова', () => {
@@ -148,16 +132,5 @@ test('«Атомы»: волна сбивает одетый атом из сч�
   assert.deepEqual(r, [1, false, 5]);
   assert.equal(g.ev('ionE(2, 2)'), Infinity, 'гелий');
   assert.ok(g.ev('UVW_T0') <= 60 && g.ev('UVW_N[0]') >= 16 && g.ev('UVW_GAP[1]') <= 40); // волны по главам (REVIEW_LEVELS_4_8 А2): глава 2 — UVW_N[0]
-});
-
-test('«Частицы»: изученные кварки и лептоны копятся в мире, а не стоят по паре (урок 150)', () => {
-  const g = loadGame({ seed: 5 }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  g.ev(`(() => { const S = G.stage; S.school = false; for (const k of ['g','e','u','d','mu','c','s']) Codex.run.add(k);
-    for (const k of ['q1','q2','e','mu']) S.rs[k] = 1; S.rs.coll = 1; for (const k of ['e','mu']) Codex.auto.add(k); S.qSync(); })()`);
-  const n = sp => g.ev(`G.stage.p.filter(o => !o.dead && o.sp === '${sp}').length`);
-  g.step(60 * 90);
-  const cap = g.ev('MAT_CAP'); // 6 (урок 287: частиц вдвое меньше)
-  for (const sp of ['u', 'd', 's', 'c', 'mu']) { assert.ok(n(sp) >= cap * 2 / 3, `${sp}: накопилось ${n(sp)}`); assert.ok(n(sp) <= cap * 4 / 3, `${sp}: не без меры ${n(sp)}`); }
-  assert.ok(n('e') >= 3, `электроны копятся, прежде чем гаснуть: ${n('e')}`);
 });
 

@@ -126,7 +126,7 @@ const Thread = {
       chap: 0, inf: false, bag: [], fin: null, fins: {}, idle: 0, tip: null, mk: null, wasFin: false, deadT: 0,
       made: { p: 0, n: 0, delta: 0 }, st: { turns: 0, swaps: 0, shifts: 0, clean: 0, torn: 0, lost: 0, cross: 0, bad: 0, pure: 0, big: 0, glu: 0, am: 0, r2: 0, r3: 0, e3: 0, hb: 0, sw3: 0, sh3: 0, brn: 0 } });
     // из «Частиц»: спасённые кварки, законы поколений, тепло
-    const src = prev && prev.handoff || [], pr = prev && prev.rs || {};
+    const src = prev && prev.handoff || [], pr = prev && (typeof prev.heirRs === 'function' ? prev.heirRs() : prev.rs) || {}; // «Частицы» живьём — heirRs, из сохранения — rs
     this.nSaved = src.length; this.pool = this.shuf(src.slice(0, Math.floor(TH_OWN / CARRY_K.quarks)).flatMap(h => Array.from({ length: CARRY_K.quarks }, () => ({ col: h.col, fl: h.fl === 't' ? 'b' : h.fl }))));
     this.nOwn = this.pool.length; this.warmT = Math.min(TH_WARM, Math.floor(this.nSaved / TH_HEAT)); this.gk = { s: pr.q2 ? 1.4 : 1, c: pr.q2 ? 1.4 : 1, b: pr.q3 ? 1.5 : 1 };
     this.hr = prev && prev.hr ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;

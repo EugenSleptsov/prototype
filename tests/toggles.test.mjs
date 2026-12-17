@@ -41,18 +41,18 @@ test('тумблер закона: «Туннель» выключен — ба�
   assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), false, 'на финише не выключить');
 });
 
-test('тумблер закона: частицы — «Генерация e» выключена, Вселенная e не рождает; включил — снова', () => {
+test('тумблер закона: частицы — «Глюоны» выключены, Вселенная g не рождает; «Столкновения» (с первым веществом, урок 317) — тоже тумблер', () => {
   const g = lit();
-  buy(g, 'coll'); buy(g, 'e');
-  assert.equal(g.ev(`Codex.auto.has('e')`), true);
-  g.ev(`Uni.toggle(G.stage, 'e')`);
-  assert.equal(g.ev(`Codex.auto.has('e')`), false);
-  assert.equal(g.ev(`G.stage.rs.e`), 1, 'научено остаётся — лавка не предложит заново');
-  assert.ok(!g.ev(`G.stage.shopItems().some(x => x.r && x.r.k === 'e')`));
+  g.ev(`Codex.see('g'); G.stage.collSelf(P.x, P.y)`); buy(g, 'g');
+  assert.equal(g.ev(`Codex.auto.has('g')`), true);
+  g.ev(`Uni.toggle(G.stage, 'g')`);
+  assert.equal(g.ev(`Codex.auto.has('g')`), false);
+  assert.equal(g.ev(`G.stage.rs.g`), 1, 'научено остаётся — лавка не предложит заново');
+  assert.ok(!g.ev(`G.stage.shopItems().some(x => x.r && x.r.k === 'g')`));
   g.ev(`Uni.toggle(G.stage, 'coll')`);
   assert.equal(g.ev(`(() => { const S = G.stage; S.spCd = 0; S.hz = []; const a = S.mk('ph', false, P.x + 3, P.y, 0, 1), b = S.mk('ph', false, P.x + 3.1, P.y, 0, 1); a.born = b.born = 1; const n = S.p.length; S.spontaneous(1 / 60); return S.p.length === n && !a.dead; })()`), true, '«Столкновения» выключены — кванты не сталкиваются сами');
-  g.ev(`Uni.toggle(G.stage, 'e'); Uni.toggle(G.stage, 'coll')`);
-  assert.equal(g.ev(`Codex.auto.has('e') && !Uni.off(G.stage, 'coll')`), true);
+  g.ev(`Uni.toggle(G.stage, 'g'); Uni.toggle(G.stage, 'coll')`);
+  assert.equal(g.ev(`Codex.auto.has('g') && !Uni.off(G.stage, 'coll')`), true);
 });
 
 // поле с одним пойманным фотоном у детектора; рядом — глюон (ближе) и второй фотон (дальше)

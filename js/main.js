@@ -88,7 +88,7 @@ const heirOf = st => {
   const x0 = P.x, y0 = P.y, r2 = v => Math.round((v || 0) * 100) / 100;
   const at = o => ({ x: r2(o.x - x0), y: r2(o.y - y0), vx: r2(o.vx), vy: r2(o.vy) });
   const h = { key: st.key, hr: r2(typeof st.hr === 'function' ? st.hr() : st.hr) };
-  if (st.key === 'particles') { h.rs = { q2: st.rs.q2 || 0, q3: st.rs.q3 || 0 }; h.handoff = (st.handoff || []).map(q => ({ ...at(q), col: q.col, fl: q.fl })); }
+  if (st.key === 'particles') { h.rs = st.heirRs(); h.handoff = (st.handoff || []).map(q => ({ ...at(q), col: q.col, fl: q.fl })); }
   if (st.key === 'quarks') h.groups = [...st.groups.values()].filter(g => g.kind === 'p' || g.kind === 'n').map(g => ({ kind: g.kind, m: g.m.map(at) }));
   if (st.key === 'nuclei') { h.y = st.Y(); h.o = st.o.filter(o => !o.dead).map(o => ({ ...at(o), Z: o.Z, N: o.N, mine: !!o.mine })); }
   if (st.key === 'stars') h.o = st.o.filter(o => !o.dead && o.Z >= 1).map(o => ({ ...at(o), Z: o.Z, mine: !!o.mine }));
@@ -160,7 +160,7 @@ function advance() {
   Tally.show(G.stage); Lore.end(G.stage); // серия итога: что случилось, что сделал, что дальше (lore.js, урок 201)
   const carry = carryOf(G.stage); mouse.clicked = false; // нажатие прошлого уровня — не в новый
   G.heir = heirOf(G.stage); G.carry = carry; // наследство — в сохранение (до enter: новый уровень может сдвинуть мир)
-  if (G.stage.key === 'particles') G.eRes = G.stage.eRes || 0; // электроны кузницы ждут «Атомов»
+  if (G.stage.key === 'particles') G.eRes = G.stage.eRes || 0; // электроны распадов в руке ждут «Атомов»
   G.zoom = 1; // свой зум у каждого уровня: приближение прошлого не делает следующий невыполнимым
   (G.laws || (G.laws = {}))[G.stageI] = lawSnap(G.stageI); // законы пройденного уровня — в схему и в сохранение
   G.prev = G.stage; G.stageI++; G.stage = STAGES[G.stageI]; G.trans = 0; G.prevU = { s: 1, ox: 0, oy: 0 }; Sfx.hum(0); Sfx.play('segment');

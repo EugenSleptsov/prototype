@@ -18,42 +18,6 @@ const buy = (g, k) => g.ev(`(() => { const S = G.stage, it = S.shopItems(), i = 
   const c = it[i].c; S.buy(i); Cine.clear(); Cine.tick(99); return c; })()`);
 const inView = `(o => !o.dead && onScreen(...W2S(o.x, o.y), 0))`;
 
-test('лавка: «Кварки I» — запас u/d растёт в ту же секунду, пары u и d — в кадре', () => {
-  const g = lit();
-  assert.equal(g.ev('G.stage.udRes.length'), 0);
-  const n0 = g.ev(`G.stage.p.filter(o => (o.sp === 'u' || o.sp === 'd') && o.uni && ${inView}(o)).length`);
-  assert.match(g.ev(`G.stage.resList().find(r => r.k === 'q1').about(0)`), /^Сразу в запас ляжет 3 ◉/);
-  buy(g, 'q1');
-  assert.equal(g.ev('G.stage.udRes.length'), g.ev('NOW_UD'), 'запас — сразу, не по таймеру');
-  assert.equal(g.ev('G.stage.udRes.slice().sort().join()'), 'd,u,u', 'поровну: сложится тройка');
-  assert.ok(g.ev(`G.stage.p.filter(o => (o.sp === 'u' || o.sp === 'd') && o.uni && ${inView}(o)).length`) >= n0 + 4, 'пары u и d Вселенной — в кадре');
-  assert.equal(g.ev('G.stage.rs.coll'), 1, 'первый закон вещества приносит и «Столкновения»');
-  assert.ok(g.ev(`G.stage.uni.some(r => r.k === 'coll')`), '…строкой-тумблером в сводке');
-});
-
-test('лавка: «Лептоны I» — пары e⁺e⁻ в кадре гаснут в γγ за несколько секунд: +✦ и +⚡', () => {
-  const g = lit();
-  buy(g, 'e');
-  g.step(60 * 4);
-  assert.ok(g.ev('G.stage.eFl') >= 1, 'e⁺e⁻ → γγ уже случилось');
-  for (let k = 0; k < 60 * 20 && !g.ev(`G.stage.uni.find(r => r.k === 'e').kn`); k++) g.step(1);
-  assert.ok(g.ev(`G.stage.uni.find(r => r.k === 'e').kn`) >= 1, 'каждая E_FLASH_N-я вспышка платит (урок 195)');
-  assert.ok(g.ev(`G.stage.uni.find(r => r.k === 'e').kn`) <= g.ev('Math.ceil(G.stage.eFl / E_FLASH_N)'));
-});
-
-test('лавка: «Лептоны II» — +2 e⁻ к атомам сразу; «Кварки III» — ⚡ полный сразу', () => {
-  const g = lit();
-  g.ev(`['mu', 'c', 's', 'b'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); })`);
-  buy(g, 'e'); buy(g, 'q1'); buy(g, 'q2');
-  assert.equal(g.ev('G.stage.eRes'), 0);
-  buy(g, 'mu');
-  assert.equal(g.ev('G.stage.eRes'), g.ev('NOW_E'));
-  g.ev('G.stage.en = 1');
-  buy(g, 'q3');
-  assert.equal(g.ev('G.stage.en'), g.ev('E_CAP'));
-  assert.equal(g.ev('G.stage.udRes.length'), 3 * g.ev('NOW_UD'), 'кузница каждого поколения — сразу +3 ◉');
-});
-
 test('лавка: «Свет» — два уровня; II в эпохе 1 впервые зажигает горячие источники — разогретыми, в кадре', () => {
   const g = lit();
   assert.equal(g.ev('RES_COST.ph.length'), 2);
@@ -65,23 +29,6 @@ test('лавка: «Свет» — два уровня; II в эпохе 1 вп�
   assert.equal(g.ev(`G.stage.hz.filter(z => G.stage.hzK(z) > .5 && onScreen(...W2S(z.x, z.y), 0)).length`), 1, 'один кипит в кадре, второй вспыхнет во Вселенной');
   assert.ok(g.ev(`G.stage.hz.every(z => Math.hypot(z.x - P.x, z.y - P.y) > G.stage.hr() + HZ_R)`), 'не у круга');
   assert.equal(g.ev(`G.stage.shopItems().some(it => it.r && it.r.k === 'ph')`), false, '«Свет» III нет');
-});
-
-test('лавка: эпоха 3 — закон для задания: горячая точка рождает его вид через ~2 с, а не через 45', () => {
-  const g = lit();
-  g.ev(`(() => { ['H', 'W', 'Z', 'c', 's', 'b', 'mu'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); }); const S = G.stage; S.rs.coll = 1; S.rs.q1 = 1; S.qSync();
-    S.startEpoch(2); S.hig = 1; S.T = 40; S.need2 = ['c', 'mu', 'b']; S.hot = []; Cine.clear(); Cine.tick(99); })()`);
-  g.step(60 * 6);
-  assert.ok(!g.ev(`G.stage.hot.some(h => h.sp === 'c')`), 'без закона c у горячей точки пока не рождается');
-  // покупка в эпохе 3 не обязательна (второе ревью №7c): золотой плашки «для задания» нет, но закон в лавке и говорит, что сделает
-  assert.equal(g.ev('G.stage.taskRes()'), null, 'закон не «для задания»: руками распад достижим');
-  g.ev('G.stage._pk = G.stage.taskRes()'); // как в renderShop
-  assert.ok(g.ev(`G.stage.shopItems().some(it => it.r && it.r.k === 'q2')`), '«Кварки II» в лавке');
-  assert.match(g.ev(`G.stage.resList().find(r => r.k === 'q2').about(0)`), /^Сразу горячая точка родит c/);
-  buy(g, 'q2');
-  g.step(60 * 2);
-  assert.ok(g.ev(`G.stage.hot.some(h => h.sp === 'c' && h.done) || G.stage.p.some(o => o.sp === 'c' && !o.dead)`), 'c родился у горячей точки за 2 с');
-  assert.ok(g.ev('G.stage.epT') < 45);
 });
 
 // замер дохода: бот ловит свет полвремени (цель — раз в 1,5 с), раз в 10 с сталкивает пару и снимает
@@ -116,9 +63,7 @@ test('лавка: необязательный закон стоит 15–240 с
     return (g.ev('G.stage.kn') - k0) / (g.ev('G.stage.t') - t0); // ✦ в секунду
   }).reduce((s, r) => s + r, 0) / 6;
   const g = loadGame();
-  const opt = g.ev(`[...RES_COST.ph.slice(1), ...Object.values(LAW_COST)]`);
-  const total = opt.reduce((s, c) => s + c, 0);
-  assert.ok(total <= 500 && total >= 300, `необязательная лавка ${total} ✦`);
+  const opt = g.ev(`[...RES_COST.ph.slice(1), ...RES_COST.g]`); // законов вещества нет (урок 317): «Свет II» и «Глюоны»
   for (const c of opt) assert.ok(c <= rate * 240 && c >= rate * 15, `закон за ${c} ✦ при доходе ${rate.toFixed(2)} ✦/с — ${Math.round(c / rate)} с игры`);
   assert.ok(rate > .2 && rate < 2.5, `доход ${rate.toFixed(2)} ✦/с`); // света вдвое меньше — ✦ медленнее, законы дешевле (урок 287)
 });

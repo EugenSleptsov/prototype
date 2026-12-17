@@ -24,8 +24,8 @@ test('сохранение: снимок наследства лежит в prot
   assert.ok(sv.carry > 0, '✦ с собой тоже в сохранении');
 });
 
-test('«Частицы» → «Адроны»: сбережённые кварки ×2 и поколения — и после «Продолжить»', () => {
-  const prep = `G.stage.rs.q2 = 1; G.stage.handoff = [0, 1, 2, 0, 1].map((col, i) => ({ x: i * .3, y: .5, vx: .1, vy: 0, col, fl: i % 2 ? 'd' : 'u' }))`;
+test('«Частицы» → «Адроны»: сбережённые кварки ×2 и поколения (пойман распад s, урок 317) — и после «Продолжить»', () => {
+  const prep = `G.stage.decSeen.add('s'); G.stage.handoff = [0, 1, 2, 0, 1].map((col, i) => ({ x: i * .3, y: .5, vx: .1, vy: 0, col, fl: i % 2 ? 'd' : 'u' }))`;
   const { seen, got } = pass(0, prep, `[Thread.nSaved, Thread.nOwn, Thread.gk.s, Thread.warmT]`);
   assert.deepEqual(seen, [5, 10, 1.4, 0]); assert.deepEqual(got, seen);
 });
