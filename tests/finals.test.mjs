@@ -170,109 +170,20 @@ test('«Ложный вакуум»: одними электронами лоп�
   assert.equal(n, g.ev('WALL_HP'));
 });
 
-test('шесть глав: части эпохи 1 на экране — главы 1–3', () => {
+test('пять глав: части эпохи 1 на экране — главы 1–3, «Предел» — начало «Массы» (урок 315)', () => {
   const g = loadGame();
-  assert.equal(g.ev('[2, 3, 4, 4.5, 5, 5.5, 5.7, 6, 6.5, 7, 7.5, 8, 8.5, 9].map(chOf).join()'), '1,1,1,1,2,2,2,3,3,4,4,5,5,6');
-  assert.equal(g.ev('CH_N'), 6);
+  assert.equal(g.ev('[2, 3, 4, 4.5, 5, 5.5, 5.7, 6, 7, 7.5, 8, 8.5, 9, 9.5].map(chOf).join()'), '1,1,1,1,2,2,2,3,3,3,4,4,5,5');
+  assert.equal(g.ev('CH_N'), 5);
 });
 
-// до «Белого»: пузырь лопнул, глюон, закон глюонов и первое поколение есть (урок 98)
-const toWhite = () => {
-  const g = toWall();
-  g.ev(`(() => { const S = G.stage; Codex.see('ta'); Codex.see('g'); Codex.see('u'); Codex.see('d'); S.wall.st = 2; S.rs.g = 1; S.need0 = ['u', 'd', 'e']; Cine.clear(); Spot.clear(); })()`);
-  return g;
-};
-const startWhite = g => { g.ev('G.stage.chap = 6.5; G.stage.exCh = 6.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1); g.ev('Spot.clear()'); };
-const quarkIn = (g, sp, col, anti = false) => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${anti}, P.x, P.y, 0, .5); o.col = ${col}; o.born = 1; update(1 / 60); return JSON.stringify(S.wh.q.map(q => q.col)); })()`);
 
-test('«Белое»: всё, кроме кварков для ячеек, — фон WH_DIM; после вызова снова ярко (автор 07.12, урок 282)', () => {
-  const g = toWhite(); startWhite(g);
-  const dim = sp => g.ev(`(() => { const S = G.stage, o = S.mk('${sp}', ${sp === 'ubar'}, P.x + 3, P.y + 3, 0, .5); o.born = 1; return S.finDim(o); })()`.replace("'ubar'", "'u'"));
-  assert.equal(g.ev('G.stage.wh.st'), 1);
-  assert.equal(dim('ph'), g.ev('WH_DIM'), 'свет — фон');
-  assert.equal(dim('g'), g.ev('WH_DIM'), 'глюон — фон');
-  assert.equal(dim('e'), g.ev('WH_DIM'), 'лептон — фон');
-  assert.equal(dim('u'), 1, 'кварк — ярко');
-  assert.equal(dim('ubar'), g.ev('WH_DIM'), 'антикварк — фон');
-  g.ev('G.stage.endWh()');
-  assert.equal(dim('ph'), 1, 'вызов кончился — свет снова ярок');
-});
 
-test('«Белое»: шаг после первого поколения; идёт после ленты, правило на экране; часы WH_T с', () => {
-  const g = toWhite();
-  assert.equal(cur(g), 'Задание выполнено');
-  assert.equal(g.ev('G.stage.chapOf()'), 6.5);
-  g.step(2); assert.equal(g.ev('G.stage.wh.st'), 0, 'лента ещё не прошла');
-  g.ev('G.stage.chap = 6.5; G.stage.exCh = 6.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1);
-  assert.equal(g.ev('G.stage.wh.st'), 1);
-  assert.notEqual(g.ev('Spot.on && Spot.txt'), 'Белое', 'правило — на экране «Проверка», второго кадра нет (урок 226)');
-  assert.match(g.ev('CHAPTERS[6.5].line'), /три ячейки/);
-  g.ev('Spot.clear()'); g.step(60 * 2);
-  assert.match(cur(g), /^Белое$/); // имя вызова (урок 280)
-  assert.match(hud(g), /^5[78] с · троек 0$/);
-});
 
-test('«Белое»: кварк — в ячейку своего цвета, антикварк — нет; второй такой же отскакивает (тупика нет); три цвета — белое (урок 151)', () => {
-  const g = toWhite(); startWhite(g); g.ev('G.stage.wh.cd = 1e9');
-  assert.equal(quarkIn(g, 'u', 0, true), '[]', 'антикварк не встаёт');
-  assert.equal(quarkIn(g, 'u', 0), '[0]');
-  assert.equal(quarkIn(g, 'd', 0), '[0]', 'красный уже есть');
-  assert.ok(g.ev(`G.stage.p.some(o => !o.dead && o.sp === 'd' && !o.anti && Math.hypot(o.x - P.x, o.y - P.y) > G.stage.hr() * 1.2)`), 'отскочил, а не пропал');
-  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'красный уже есть: второй повтор разобьёт тройку')`), 'первый повтор — предупреждение');
-  assert.equal(quarkIn(g, 'u', 1), '[0,1]');
-  const kn = g.ev('G.stage.kn');
-  assert.equal(quarkIn(g, 'u', 2), '[]', 'R·G·B ушли белой тройкой');
-  assert.equal(g.ev('G.stage.wh.n'), 1);
-  assert.ok(g.ev('G.stage.kn') - kn >= g.ev('WH_PAY'));
-});
 
-test('«Белое»: материал приносит Вселенная — в кадре все три цвета, бот ловит тройки одним движением круга (урок 151)', () => {
-  const g = toWhite(); startWhite(g); g.ev('for (const o of G.stage.p) if (!G.stage.isQ(o)) o.dead = true'); g.step(60 * 4);
-  const cols = JSON.parse(g.ev(`JSON.stringify([...new Set(G.stage.p.filter(o => o.whQ && !o.dead).map(o => o.col))].sort())`));
-  assert.deepEqual(cols, [0, 1, 2]);
-  assert.ok(g.ev(`G.stage.p.filter(o => o.whQ && !o.dead).every(o => o.calm)`), 'поле их не берёт');
-  const n = g.ev(`(() => { const S = G.stage; mouse.has = true; mouse.idle = false; for (let i = 0; i < 60 * 40 && S.wh.st === 1; i++) { if (Spot.on) Spot.skip(); if (Cine.on) Cine.clear();
-    let b = null, bd = 1e9; for (const o of S.p) if (o.whQ && !o.dead && !S.wh.q.some(q => q.col === o.col)) { const d = Math.hypot(o.x - P.x, o.y - P.y); if (d < bd) { bd = d; b = o; } }
-    if (b) [mouse.x, mouse.y] = W2S(b.x, b.y); tick(1 / 60); } return S.wh.n; })()`);
-  assert.ok(n >= 4, `бот собрал троек: ${n}`);
-});
 
-test('«Белое»: время вышло — итог, рекорд white, эпоха 1 сделана; без единой тройки — ждёт первую без часов', () => {
-  const g = toWhite(); startWhite(g);
-  g.ev('G.stage.wh.cd = 1e9; G.stage.wh.t = WH_T'); g.step(2);
-  assert.equal(g.ev('G.stage.wh.st'), 1, 'троек нет — финал не кончается');
-  assert.equal(cur(g), 'Белое: собрать хотя бы одну белую тройку');
-  quarkIn(g, 'u', 0); quarkIn(g, 'd', 1);
-  g.ev(`(() => { const S = G.stage, o = S.mk('u', false, P.x, P.y, 0, .5); o.col = 2; o.born = 1; update(1 / 60); update(1 / 60); })()`);
-  assert.equal(g.ev('G.stage.wh.st'), 2);
-  assert.equal(g.ev(`LB.best('white').s`), 1);
-  assert.ok(g.ev('G.stage.steps().every(s => s.d)'), 'все шаги эпохи 1 сделаны');
-});
 
 // ---------- эпохи 2–3: «Хиггс» (урок 244) и «Каскад» (урок 99) ----------
 // эпоха ep, все шаги до финала сделаны
-test('«Белое»: второй повтор в одной тройке — кварки из ячеек разлетаются и летят по кадру; после тройки счёт повторов с нуля (автор 07.12, урок 287)', () => {
-  const g = toWhite(); startWhite(g); g.ev('G.stage.wh.cd = 1e9');
-  assert.equal(quarkIn(g, 'u', 0), '[0]'); assert.equal(quarkIn(g, 'u', 1), '[0,1]');
-  assert.equal(quarkIn(g, 'd', 0), '[0,1]', 'первый повтор — отскок, тройка цела');
-  assert.equal(g.ev('G.stage.wh.rep'), 1);
-  const n0 = g.ev('G.stage.p.filter(o => o.whQ && !o.dead).length');
-  assert.equal(quarkIn(g, 'u', 1), '[]', 'второй повтор — ячейки пусты');
-  assert.equal(g.ev('G.stage.wh.burst'), 1); assert.equal(g.ev('G.stage.wh.rep'), 0); assert.equal(g.ev('G.stage.wh.n'), 0);
-  const fl = JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => o.whQ && !o.dead && o.v === WH_BURST).map(o => ({ col: o.col, d: Math.hypot(o.x - P.x, o.y - P.y) })))`));
-  assert.deepEqual(fl.map(o => o.col).sort(), [0, 1], 'красный и зелёный снова летят');
-  assert.ok(fl.every(o => o.d > g.ev('G.stage.hr()')), 'вылетели из круга');
-  assert.ok(g.ev('G.stage.p.filter(o => o.whQ && !o.dead).length') >= n0 + 1);
-  assert.ok(g.ev(`G.stage.floats.some(f => f.txt === 'второй повтор: тройка разлетелась')`));
-  // повтор в прошлой тройке не тянется в следующую
-  g.ev('G.stage.t += 2'); assert.equal(quarkIn(g, 'u', 0), '[0]'); assert.equal(quarkIn(g, 'd', 0), '[0]'); assert.equal(g.ev('G.stage.wh.rep'), 1);
-  g.ev('G.stage.t += 2'); quarkIn(g, 'u', 1); quarkIn(g, 'u', 2); assert.equal(g.ev('G.stage.wh.n'), 1); assert.equal(g.ev('G.stage.wh.rep'), 0, 'тройка сложилась — повторы с нуля');
-  // тот же отскочивший кварк снова у круга — не второй повтор
-  g.ev('G.stage.t += 2'); quarkIn(g, 'u', 0);
-  g.ev(`(() => { const S = G.stage, o = S.mk('d', false, P.x, P.y, 0, .5); o.col = 0; o.born = 1; S.whCatch(o); S.whCatch(o); })()`);
-  assert.equal(g.ev('G.stage.wh.rep'), 1); assert.equal(g.ev('G.stage.wh.q.length'), 1);
-  assert.match(g.ev('CHAPTERS[6.5].line'), /дважды заденешь такой повтор, кварки из ячеек разлетятся/);
-});
 
 const toEp = ep => {
   const g = loadGame({ seed: 3 });

@@ -524,8 +524,8 @@ function schDemo(kind, t, x, y, s, al) {
 // Шесть глав (урок 97, автор 01.12: «удлинить, чтобы игрок успел осознать»): у каждой — обучение, закон и финал, где
 // понятым играют. Внутри главы — части со своей лентой: ключ части (this.chap, шаг .ch) — число, и дробные части — финалы
 // и новые куски между старыми номерами (старые 1–9 остались: на них опираются лавка, стоп-кадры и память 'chap:N').
-// Глава на экране — chOf(часть): 1 «Свет» (1–4.5), 2 «Лептоны» (5–5.7), 3 «Предел» (6–6.5), 4 «Масса» (7–7.5), 5 «Распады» (8–8.5),
-// 6 «Аннигиляция» (9–9.5)
+// Глава на экране — chOf(часть): 1 «Свет» (1–4.5), 2 «Лептоны» (5–5.7), 3 «Масса» (6–7.5: «Предел» — путь к бозону Хиггса), 4 «Распады» (8–8.5),
+// 5 «Аннигиляция» (9–9.5)
 /** @type {Record<number, { n: string, line: string, stop?: boolean, exam?: string, hint?: boolean }>} exam — финал-проверка: ключ рекорда ('' — без рекорда), экран «Проверка» (урок 111) */
 const CHAPTERS = {
   2: { n: 'Свет', line: 'Вспышка родила первый свет, и фотоны разлетаются во все стороны. Лови их кругом: достаточно навести круг на фотон, кликать не нужно. Каждый пойманный фотон приносит тебе ⚡ и ✦.' },
@@ -538,7 +538,6 @@ const CHAPTERS = {
   5.5: { n: 'Зарядка', hint: true, line: 'Чем дольше держишь, тем сильнее удар. Каждая ступень зарядки стоит 1 ⚡.\nНа второй и третьей ступени из двух фотонов рождаются новые частицы:\nкликни по ним, чтобы сделать снимок.' },
   5.7: { n: 'Ложный вакуум', line: 'Вакуум вокруг тебя нестабилен. В нём появилась область с меньшей энергией: пузырь истинного вакуума. Он растёт в твою сторону, и свет внутри него гаснет.\n\nНе касайся пузыря: он отнимает ⚡ и отталкивает тебя. Сталкивай частицы у его границы, и рождённые лептоны полетят внутрь. Каждый удар уменьшает пузырь, а чем тяжелее частица, тем удар сильнее. Когда пузырь лопнет, ты получишь ✦ и откроешь самую высокую ступень зарядки.', exam: '' },
   6: { n: 'Предел', line: 'Пузырь лопнул, и зарядка удара выросла: раньше ступеней было три, теперь их четыре. Самый сильный удар рождает частицу, которую ты ещё не видел.\n\nЗажми у двух фотонов и держи, пока не наберутся все четыре ступени, потом отпусти. Кликни по новой частице: снимок покажет, что это.' },
-  6.5: { n: 'Белое', line: 'У каждого кварка есть цвет: красный, зелёный или синий. Три кварка разных цветов вместе дают белое. 60 секунд кварки будут лететь мимо тебя.\n\nУ круга три ячейки, по одной на каждый цвет. Наводи круг на кварк того цвета, которого в ячейках ещё нет. Когда заполнятся все три, сложится белая тройка, и ты получишь 3 ✦.\n\nКварк цвета, который уже есть, отскочит. Если в одной тройке ты дважды заденешь такой повтор, кварки из ячеек разлетятся, и тройку придётся собирать заново.', exam: 'white' }, // 60 — WH_T
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Стало холоднее, и теперь самый сильный удар двух глюонов рождает новую частицу.\n\nНайди два глюона, зажми у них и держи, пока не наберутся все четыре ступени, потом отпусти. Кликни по новой частице: снимок покажет, что это.' },
   7.5: { n: 'Хиггс', line: 'Поле Хиггса растекается по Вселенной само, но медленно. Помоги ему: там, где поля нет, столкни два глюона самым сильным ударом. Родится бозон Хиггса [H], и вокруг него начнёт расти новый круг поля. Пока идёт вызов, света во Вселенной втрое меньше: лови глюоны, а свет бери понемногу на ⚡.\n\nЧасы вызова идут, пока поле не займёт всю Вселенную. Чем быстрее это случится, тем лучше твой рекорд.', exam: 'higgs.t' }, // без числа секунд (автор 07.12: «убрать про 75 секунд», урок 281)
@@ -547,8 +546,8 @@ const CHAPTERS = {
   9: { n: 'Аннигиляция', line: 'Вселенная остывает, и кварки встречаются с антикварками. При встрече они уничтожают друг друга. Зажми кнопку мыши, чтобы поднять щит: он притягивает кварки и отталкивает антикварки. Сбереги кварки, чтобы уцелела тройка трёх цветов: красный, зелёный и синий.' },
   9.5: { n: 'Волны', line: 'Антикварки идут на тебя волнами, одна за другой, почти без передышки. Вызов длится 30 секунд.\n\nВстречай их щитом: зажми кнопку мыши, а когда антикварки подойдут, отпусти, и щит ударит волной. Каждый отброшенный антикварк идёт в счёт. Береги кварки в центре круга.', exam: 'anti' }, // 30 — AW_T
 };
-// лента главы: впервые — дольше, в повторном забеге — коротко (главу уже знаешь)
-const CH_T = 6.5, CH_T_KNOWN = 3;
+// лента главы: длина показа, с (chapCine в codex.js даёт CH_T + 2)
+const CH_T = 6.5;
 // понятие «по случаю» (поколения, аннигиляция, двойное рождение) ждёт спокойного момента: между главами или CALM_T с после ленты
 // новой главы, пока игрок ещё не занят её делом (урок 192)
 const CALM_T = 4;
@@ -562,20 +561,11 @@ const atP = (r = 0) => ({ get x() { return P.x; }, get y() { return P.y; }, r })
 // когда понятие explain() звали в последний раз (G.T): в очереди оно живёт, пока его зовут
 /** @type {Record<string, number>} */
 const EX_AT = {};
-// Зоопарк (автор 04.12: «одинаковые частицы которые мы создаем должны собираться в один пул на карте, чтобы визуально было
-// видно весь "зоопарк" который мы собираем»): твоя частица (own), вид уже снят, не нужна шагу и проверка не идёт, — через
-// ZOO_WAIT с после рождения уходит в стаю своего вида. Стаи стоят по бокам кадра (ZOO_ROWS: лептоны и бозоны с одной
-// стороны, кварки с другой), частица и её античастица — две стаи рядом (ZOO_GAP px), у каждой плашка вида и число.
-// В стае не больше ZOO_N, лишнее летит как раньше. Стая тянет к себе со скоростью ZOO_K × расстояние (не быстрее ZOO_V ед/с),
-// внутри кружит (ZOO_SPIN рад/с). Первая стая — надпись ZOO_SPOT у неё (урок 227)
-const ZOO_WAIT = 1.5, ZOO_N = 8, ZOO_K = 3, ZOO_V = 6, ZOO_SPIN = .7, ZOO_GAP = 46;
-const ZOO_ROWS = [['e', 'mu', 'ta', 'W', 'Z', 'H'], ['u', 'd', 'c', 's', 't', 'b']];
-const ZOO_SPOT = /** @type {[string, string]} */ (['Зоопарк частиц', 'Созданные тобой частицы собираются в стаи,\nи у каждого вида своё место. Частицы, нужные\nдля текущего шага, никуда не улетают.']);
 // словарь игрока (урок 65): уровень → глава → шаг; «эпоха» — только в коде (физический период), на экране её нет.
 // Глава 1 «Свет» — с пролога «Разогрев» (плашка); главы 1–3 — эпоха 1, 4–6 — эпохи 2–4
-const CH_N = 6, CH_NAME = ['', 'Свет', 'Лептоны', 'Предел', 'Масса', 'Распады', 'Аннигиляция'];
+const CH_N = 5, CH_NAME = ['', 'Свет', 'Лептоны', 'Масса', 'Распады', 'Аннигиляция'];
 /** глава на экране по части @param {number} p */
-const chOf = p => p < 5 ? 1 : p < 6 ? 2 : p < 7 ? 3 : p < 8 ? 4 : p < 9 ? 5 : 6;
+const chOf = p => p < 5 ? 1 : p < 6 ? 2 : p < 8 ? 3 : p < 9 ? 4 : 5;
 // финалы глав (урок 97): «Ливень» — FC_T с лови свет вспышек, вспышка раз в FC_CD с кольцом из FC_N фотонов, бонус ✦ за
 // каждые FC_PAY пойманных; «Ложный вакуум» — лопнуть пузырь лептонами: урон по массе (WALL_DMG за лептон, пара — два удара)
 // Поток проверки (урок 193) — общий нижний слой Exam в core.js: глава сделана — EX_FREE с свободной игры (Exam.wait, Exam.free),
@@ -585,15 +575,7 @@ const FC_T = 30, FC_CD = .7, FC_N = 6, FC_PAY = 5, FC_LIFE = 4; // FC_LIFE — �
 // комбо «Ливня» (автор 02.12, урок 143): свет с зазором не больше FC_GAP с — цепочка; каждые FC_STEP пойманных подряд множитель +1
 // (до FC_MUL). Счёт — с множителем: рекорд и ✦ по нему
 const FC_GAP = 1, FC_STEP = 5, FC_MUL = 5;
-// «Белое» (финал главы 3, уроки 98 и 151): длительность, ✦ за белую тройку, бездействие до подсказки; кварки рождает сама
-// Вселенная: раз в WH_CD с, живых до WH_MAX, летят через кадр со скоростью WH_V
-const WH_T = 60, WH_PAY = 3, WH_IDLE = 15, WH_CD = .7, WH_MAX = 12, WH_V = 1.3;
-const WH_DIM = .25; // «Белое»: всё, кроме кварков (свет, глюоны, лептоны, античастицы), в этой доле яркости — вызов только о тройках (автор 07.12, урок 282)
-// повтор цвета: первый отскакивает с предупреждением, WH_REP-й в той же тройке — ячейки разлетаются (автор 07.12: «если собрать
-// случайно больше одного повтора, то кварки разлетаются, так хотя бы будет какой-то навык», урок 287); разлёт — скорость WH_BURST
-const WH_REP = 2, WH_BURST = 4;
-const WH_FX = 1.3; // белая тройка: три кварка сходятся в белую частицу, она растворяется, с (автор 05.12, урок 242)
-const FIN_CH = [4.5, 5.7, 6.5]; // части-финалы эпохи 1
+const FIN_CH = [4.5, 5.7]; // части-финалы эпохи 1
 // «Ложный вакуум» (финал главы 2, автор 05.12, урок 247): сперва экран «Вызов», потом пузырь вздувается в кадре WALL_UP с
 // (урок 162). Встаёт на FV_D от детектора радиусом FV_R0 и растёт на FV_V ед./с до FV_RMAX. Свет в нём гаснет; накрыл детектор —
 // раз в FV_CD с забирает FV_DRAIN ⚡ и толкает его на WALL_KICK. Твои лептоны ближе WALL_PULL к краю летят в пузырь: урон
@@ -813,7 +795,7 @@ const Particles = {
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.epClock = 0; this.epKn0 = 0; this.doneAt = null; this.lvlTotal = 0; this.cheated = false;
     this.school = null; this.chap = 1; this.inVoid = true; this.voidT = 0;
     this.cxg = null; Codex.want = null; // проводка через кодекс в главе «Распады»
-    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { k: 'shower', ch: 4.5, st: 0, t: 0, n: 0, cd: 0, s: 0, c: 0, best: 0, at: -9, m: 0 }; this.lawWait = 0; this.wh = { st: 0, t: 0, n: 0, q: [], idle: 0 }; this.wall = { st: 0, x: 0, y: 0, r: FV_R0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.hg = { st: 0, t: 0, n: 0, idle: 0, cd: 0, cov: 0, z: [] }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.aw = { st: 0, t: 0, n: 0, w: 0, lost: 0, go: false }; this.spendFx = []; // обучение эпохи 1
+    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.fc = { k: 'shower', ch: 4.5, st: 0, t: 0, n: 0, cd: 0, s: 0, c: 0, best: 0, at: -9, m: 0 }; this.lawWait = 0; this.wall = { st: 0, x: 0, y: 0, r: FV_R0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0 }; this.hg = { st: 0, t: 0, n: 0, idle: 0, cd: 0, cov: 0, z: [] }; this.cs = { st: 0, t: 0, n: 0, k: 0, v: 0, cd: 0, idle: 0 }; this.aw = { st: 0, t: 0, n: 0, w: 0, lost: 0, go: false }; this.spendFx = []; // обучение эпохи 1
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.capts = []; this.captAt = {}; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
@@ -1578,84 +1560,6 @@ const Particles = {
   },
   // спокойный момент для понятий «по случаю» (Spot с calm): глава сделана и ждёт ленту следующей, или CALM_T с после ленты (урок 192)
   calm() { return !!this.chPend || G.T - (this.chapAt ?? -99) < SPOT_GAP + CALM_T; }, // первые SPOT_GAP с после ленты — игра (урок 226)
-  // ---------- зоопарк: стаи твоих частиц (автор 04.12) ----------
-  // стаи живут с первого света до эпохи 4; в «Массе» — после Z: шаг Z берёт полем частицу и античастицу, стая их не уводит
-  // Выключен (автор 05.12, урок 230: «этот зоопарк тут не нужен вообще, он только отвлекает и непонятно зачем он»): частицы живут
-  // в мире сами, как до зоопарка; код стай остаётся до решения автора, убрать совсем — вместе с ZOO_SPOT и drawZoo
-  zooOn() { return false; },
-  // по бокам от детектора, не ближе 300 px к краю (панели законов и кодекса шириной 230 px) и не дальше 480 px от середины;
-  // ряды — посреди высоты: карточка задания сверху и лавка снизу их не накрывают
-  /** место стаи на экране, px (null — у вида стаи нет) @param {string} sp @param {boolean} anti @returns {[number, number] | null} */
-  zooAt(sp, anti) {
-    const s = ZOO_ROWS.findIndex(r => r.includes(sp)); if (s < 0) return null;
-    const i = ZOO_ROWS[s].indexOf(sp), side = s ? 1 : -1, ax = clamp(G.W / 2 - 300, Math.min(150, G.W / 2 - 50), 480), rh = clamp((G.H - 300) / 6, 34, 70);
-    const y0 = Math.max(G.H / 2 - 2.5 * rh, (G.taskY || 0) + 40); // верхняя стая с плашкой — ниже карточки задания
-    return [G.W / 2 + side * (ax + (anti ? ZOO_GAP : -ZOO_GAP) / 2), y0 + i * rh];
-  },
-  /** @param {Q} o */
-  zooKey(o) { return o.sp + (o.anti ? '-' : '+'); },
-  /** радиус стаи из n, px @param {number} n */
-  zooR(n) { return 9 + 3.2 * Math.sqrt(Math.max(1, n)); },
-  // свободна для стаи: твоя, вид снят, не в деле (поле, бросок, пузырь, «Каскад», «Белое», первая пара), не нужна шагу
-  /** @param {Q} o */
-  zooFree(o) {
-    return !!o.own && !o.dead && !(o.fade >= 0) && !this.isQ(o) && SM[o.sp].kind !== 'nu' && Codex.has(o.sp) && o.born >= 1 && (o.mine || 0) <= 5 - ZOO_WAIT &&
-      !o.cap && !(o.flung > 0) && !o.thrown && !o.mate && !o.calm && !o.wallC && !o.csL && !o.fzF && !o.whQ && !o.veil && !o.ej && !(o.rep > 0) && !(o.pull > 0) &&
-      !this.wanted(o.sp, o) && !!this.zooAt(o.sp, o.anti);
-  },
-  // отпустить из стаи: снова обычная частица (calm стаи снят, скорость — своя)
-  /** @param {Q} o */
-  zooOut(o) { o.zoo = false; o.calm = false; o.v = undefined; o.cd = Math.max(o.cd, .5); },
-  /** @param {number} dt */
-  tickZoo(dt) {
-    const on = this.zooOn(), exam = on && !!this.exHud(), L = torL(this);
-    /** @type {Record<string, number>} */
-    const n = {};
-    for (const o of this.p) {
-      if (!o.zoo || o.dead) continue;
-      if (!on || o.fade >= 0 || o.cap || this.wanted(o.sp, o)) { this.zooOut(o); continue; } // понадобилась шагу — уходит из стаи
-      const k = this.zooKey(o); n[k] = (n[k] || 0) + 1;
-    }
-    if (!on) return;
-    if (!exam) for (const o of this.p) { // в проверке новых не берём: всё твоё — для её дела
-      if (o.zoo || !this.zooFree(o)) continue;
-      const k = this.zooKey(o); if ((n[k] || 0) >= ZOO_N) continue;
-      o.zoo = true; o.calm = true; o.v = 0; n[k] = (n[k] || 0) + 1; // calm: не в аннигиляцию, не в поле, магнит не крутит
-    }
-    let big = '', bn = 0;
-    for (const o of this.p) {
-      if (!o.zoo || o.dead) continue;
-      const at = /** @type {[number, number]} */ (this.zooAt(o.sp, o.anti)), k = this.zooKey(o), [cx, cy] = S2W(at[0], at[1]);
-      if (n[k] > bn) { bn = n[k]; big = k; }
-      const an = o.ph + this.t * ZOO_SPIN * (o.anti ? -1 : 1), r = this.zooR(n[k]) * (.3 + .6 * ((o.ph * 7) % 1)) / cam.z;
-      const ex = torD(cx + Math.cos(an) * r - o.x, L), ey = torD(cy + Math.sin(an) * r - o.y, L), d = Math.hypot(ex, ey);
-      o.v = 0; if (o.trail) o.trail.length = 0; // движет стая, а не импульс; хвоста нет: иначе от стаи тянется линия к месту рождения
-      if (d < 1e-6) continue;
-      const st = Math.min(d, Math.min(d * ZOO_K, ZOO_V) * dt);
-      o.x += ex / d * st; o.y += ey / d * st; o.dx = ex / d; o.dy = ey / d;
-    }
-    if (big && !Known.has('note:zoo') && !Spot.on) { // надпись у стаи (урок 227; был кадр)
-      const sp = big.slice(0, -1), anti = big.endsWith('-');
-      this.caption({ x: 0, y: 0, scr: () => { const a = this.zooAt(sp, anti) || [G.W / 2, G.H / 2]; return [a[0], a[1], this.zooR(ZOO_N) + 10]; } }, ZOO_SPOT[1], CAP_C, 'zoo');
-    }
-  },
-  // стаи: пунктирный круг цвета вида, над ним плашка вида (как [e⁻] в тексте), под ним число
-  /** @param {number} alpha */
-  drawZoo(alpha) {
-    if (!this.zooOn()) return;
-    /** @type {Map<string, { o: Q, n: number }>} */
-    const g = new Map();
-    for (const o of this.p) if (o.zoo && !o.dead) { const k = this.zooKey(o), e = g.get(k); if (e) e.n++; else g.set(k, { o, n: 1 }); }
-    for (const { o, n } of g.values()) {
-      const at = this.zooAt(o.sp, o.anti); if (!at) continue;
-      const [x, y] = at, r = this.zooR(n) + 4, kind = SM[o.sp].kind, c = kind === 'quark' ? mixc(KIND_C.quark, [255, 255, 255], .55) : this.color(o), t = this.lab(o), px = 12;
-      ring(x, y, r, c, .3 * alpha, 1.2, [3, 4]);
-      ctx.font = `800 ${px}px system-ui,sans-serif`; const w = ctx.measureText(t).width + 10, ty = y - r - 11;
-      ctx.globalAlpha = 1; ctx.fillStyle = rgb(KIND_C[/** @type {keyof typeof KIND_C} */ (kind)], .9 * alpha); ctx.beginPath(); ctx.roundRect(x - w / 2, ty - px * .62, w, px * 1.24, 5); ctx.fill();
-      label(t, x, ty, px * .95, [255, 255, 255], alpha, 800);
-      label(`×${n}`, x, y + r + 10, 11, c, .8 * alpha, 800);
-    }
-  },
   // волна антивещества идёт или предупреждена: игрок держит щит, лавка тускнеет и не тянет взгляд (автор 04.12: «игрок сейчас
   // очень занят защитой и не смотрит на магазин», урок 193). Между волнами — как обычно
   shopBusy() { const W = this.wave; return this.ep === 3 && !!W && (!!W.cur || !!this.waveWarn()); },
@@ -2783,7 +2687,7 @@ const Particles = {
     this.qSync();
     /** @type {Record<string, number>} */
     const cnt = {};
-    for (const o of this.p) if (!o.dead && !(o.fade >= 0) && !o.zoo) cnt[o.sp] = (cnt[o.sp] || 0) + 1; // гаснущие уже ушли — иначе thin гасит лишнее каждый кадр; стая — не в счёт Вселенной (её законы рождают как прежде)
+    for (const o of this.p) if (!o.dead && !(o.fade >= 0)) cnt[o.sp] = (cnt[o.sp] || 0) + 1; // гаснущие уже ушли — иначе thin гасит лишнее каждый кадр; стая — не в счёт Вселенной (её законы рождают как прежде)
     this.eN = cnt.e || 0;
     if ((cnt.ph || 0) + (cnt.g || 0) < this.qCap() && Math.random() < dt * 40) this.spawnQuantum(false, null, false, null, true); // пополнение — из областей: свет из горячих, глюоны из цветных вихрей
     // Вселенная рождает сама только исследованное; остальное — из столкновений (твоих или случайных)
@@ -2823,7 +2727,7 @@ const Particles = {
   // force — и на экране плавно гаснут, дальние от детектора первыми (только лимит глюонов эпохи 4 — это баланс битвы)
   /** @param {(o: Q) => boolean} pred @param {number} extra @param {boolean} [force] */
   thin(pred, extra, force = false) {
-    const c = this.p.filter(o => pred(o) && !o.dead && !(o.fade >= 0) && !o.cap && !o.zoo); // стая — твоё собранное, не лишнее
+    const c = this.p.filter(o => pred(o) && !o.dead && !(o.fade >= 0) && !o.cap); // стая — твоё собранное, не лишнее
     for (const o of c) {
       if (extra <= 0) return;
       if (!onScreen(...W2S(o.x, o.y), 30)) { o.dead = true; extra--; }
@@ -2917,7 +2821,6 @@ const Particles = {
       if (ep4 && !this.advanced && (o.sp === 'u' || o.sp === 'd') && d < this.coreR() * (o.anti ? .55 : .75)) this.store(o);
       if (o.sp === 'ph' && this.ep !== 3 && G.started && this.enOn() && !this.focus && d < this.hr() && !o.cap && !(o.flung > 0) && o.born > .5 && o.cd <= 0) this.absorb(o);
       if (ep4 && o.sp === 'g' && !this.advanced && d < this.coreR() * .9 && o.born > .5) this.recolor(o);
-      if (this.wh.st === 1 && !o.dead && !o.cap && !o.zoo && !o.anti && SM[o.sp].kind === 'quark' && d < this.hr() * 1.2) this.whCatch(o); // «Белое»: кварк в круге — в ячейку своего цвета
     }
     if (act) {
       // сталкивает только поле: квант встречает своего напарника — или, брошенный рогаткой, любой встречный квант
@@ -2941,11 +2844,10 @@ const Particles = {
       if (this.ep === 0 && this.lit && this.litT > 3 && this.outAt < 0 && !this.rs.ph && !this.phLeft()) { this.outAt = this.t; Known.add('done:light'); } // свет вспышки собран (или ушёл): кончился; объяснять свет больше не нужно
       this.spontaneous(dt);
       this.attractE(dt);
-      this.tickZoo(dt); // после притяжения e: стая правит своими сама
       if (this.ep === 3 && !this.advanced) this.annihilateAll(); else if (this.ep < 3) this.annihilateMet();
       if (!this.advanced) this.populate(dt);
       if (this.lawWait > 0 && !Cine.on && !Spot.on && !Beat.q.some(b => b.of === this)) this.lawWait -= dt; // закон показан — счёт нового света
-      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.chapHint(); Exam.tickGo(this, dt); this.tickFc(dt); this.tickWall(dt); this.tickWh(dt); this.tickHg(dt); this.tickCs(dt); this.tickAw(dt); this.tickExplain(dt); this.tickCx();
+      this.checkGoals(); if (!this.epDone || this.ep === 3) this.tickStars(false); this.reveal(); this.tickChapter(); this.chapHint(); Exam.tickGo(this, dt); this.tickFc(dt); this.tickWall(dt); this.tickHg(dt); this.tickCs(dt); this.tickAw(dt); this.tickExplain(dt); this.tickCx();
       if (!this.advanced && this.ep === 3 && this.T < T_END4) {
         // аннигиляция догорает: антивещество вспыхивает, неспасённое гаснет; в детекторе — только твои кварки.
         // Цель не выполнена (Вселенная остыла раньше) — сбережённое всё равно уходит дальше, но без бонуса уровня
@@ -2964,7 +2866,7 @@ const Particles = {
     // предел частиц: гасим старейшие свободные — взятое полем, летящее в паре и брошенное не трогаем
     if (this.p.length > 260) {
       let extra = this.p.length - 260;
-      for (const o of this.p) { if (extra <= 0) break; if (!o.cap && !o.mate && !(o.flung > 0) && !(o.mine > 0) && !o.zoo) { o.dead = true; extra--; } }
+      for (const o of this.p) { if (extra <= 0) break; if (!o.cap && !o.mate && !(o.flung > 0) && !(o.mine > 0)) { o.dead = true; extra--; } }
       this.p = this.p.filter(o => !o.dead);
     }
   },
@@ -3446,10 +3348,9 @@ const Particles = {
   // проверка идёт: время и счёт для плашки над детектором (строка задания не меняется, урок 193); null — не идёт
   /** @returns {ExamHud | null} */
   exHud() {
-    const F = this.fc, W = this.wall, H = this.wh, R = this.hg, C = this.cs;
+    const F = this.fc, W = this.wall, R = this.hg, C = this.cs;
     if (this.ep === 0 && F.st === 1) return { left: FC_T - F.t, items: [`γ ${F.n}`, `счёт ${F.s}`] };
     if (this.ep === 0 && W.st > 0 && W.st < 2) return { left: null, items: [`пузырь ${Math.ceil(Math.max(0, W.hp))}`, `удары: e ${W.hits.e} · μ ${W.hits.mu} · τ ${W.hits.ta}`] };
-    if (this.ep === 0 && H.st === 1) return { left: H.t < WH_T ? WH_T - H.t : null, items: [`троек ${H.n}`] };
     if (this.ep === 1 && R.st === 1) return { left: null, up: R.t, items: [`поле ${Math.floor(R.cov * 100)} %`, `бозонов ${R.n}`] }; // часы с нуля (урок 248)
     if (this.ep === 2 && C.st === 1) return { left: C.t < CS_T ? CS_T - C.t : null, items: [`звеньев ${C.v}`, `+${C.n} ✦`] };
     const A = this.aw;
@@ -3526,7 +3427,7 @@ const Particles = {
     for (const o of this.p) if (this.isQ(o) && !o.dead && !o.cap && !(o.fade >= 0) && Math.hypot(o.x - W.x, o.y - W.y) < W.r) o.fade = .5;
     this.fvTouch(dt);
     for (const o of this.p) {
-      if (o.dead || o.cap || o.born < .5 || o.fade >= 0 || !(o.sp in WALL_DMG) || !o.own || o.zoo) continue; // бьют только твои (урок 194); стая не летит
+      if (o.dead || o.cap || o.born < .5 || o.fade >= 0 || !(o.sp in WALL_DMG) || !o.own) continue; // бьют только твои (урок 194); стая не летит
       const dx = W.x - o.x, dy = W.y - o.y, d = Math.hypot(dx, dy) || 1, e = d - W.r; // до края
       if (e > WALL_PULL) continue;
       if (e < 0) { W.hitT = G.T; this.wallHit(o); if (W.st === 2) return; continue; }
@@ -3577,127 +3478,11 @@ const Particles = {
     const h = W.hits; Exam.done(this, 'Ложный вакуум', `пузырь лопнул: +${WALL_PAY} ✦`, `удары: e ×${h.e} · μ ×${h.mu} · τ ×${h.ta}`);
     Tel.ev('fin', { k: 'wall', st: 'end', ...h });
   },
-  // «Белое», финал главы 3: WH_T с мимо летят кварки трёх цветов, круг ловит их. Ячеек три, по одной на цвет:
-  // кварк, чей цвет уже есть, отскакивает — двух одинаковых не взять, тупика нет (автор 02.12: «нет ни материала, а ещё можно
-  // взять два одного цвета и навсегда софтлокнуться», урок 151). Три цвета — белая тройка: ✦ + WH_PAY, ячейки пустеют.
-  // Глюон здесь ничего не перекрашивает: это учит «Аннигиляция». Рекорд — 'white'.
-  // Время вышло без единой тройки — финал ждёт первую, без часов
-  whTitle() {
-    const W = this.wh;
-    if (W.st === 1 && W.t >= WH_T) return 'Белое: собрать хотя бы одну белую тройку';
-    return 'Белое'; // только имя вызова: правила — на экране «Вызов», счёт и время — плашкой (уроки 193, 280)
-  },
-  /** @param {number} dt */
-  tickWh(dt) {
-    const W = this.wh;
-    if (W.fx && !W.fx.b && G.T - W.fx.t >= WH_FX * .45) { // кварки сошлись: белая частица
-      W.fx.b = true; fxFlash(P.x, P.y, this.hr() * .8, [255, 255, 255], .6); fxRing(P.x, P.y, this.hr() * .5, [255, 255, 255], this.hr() * 2.4, .8); Sfx.play('goal');
-      this.float(P.x, P.y - this.hr() - .3, `белое! +${WH_PAY} ✦`, [255, 255, 255], 16);
-    }
-    if (this.ep !== 0 || this.school || W.st === 2) return;
-    if (W.st === 0) {
-      if (!this.finOn(6.5)) return;
-      W.st = 1; W.t = 0; W.n = 0; W.q = []; W.idle = 0; W.cd = 0; Tel.ev('fin', { k: 'white', st: 'go' });
-      return;
-    }
-    W.t += dt; W.idle += dt;
-    if (W.t >= WH_T && W.n > 0) { this.endWh(); return; }
-    if ((W.cd = (W.cd || 0) - dt) <= 0) { W.cd = WH_CD; this.whSpawn(); }
-    for (const o of this.p) if (o.whQ && !o.dead && Math.hypot(o.x - P.x, o.y - P.y) > refRadius() * 2.2) o.dead = true; // улетел за кадр
-    if (W.idle > WH_IDLE && this.caption(atP(), 'Пустая ячейка у круга показывает, какой\nцвет тебе нужен. Кварк этого цвета\nобведён кольцом, наведи на него круг.')) W.idle = 0;
-  },
-  // фон вызова — доля яркости частицы: в «Каскаде» свет и глюоны (CS_QDIM, урок 242), в «Белом» всё, кроме кварков, которые
-  // можно поймать в ячейку (WH_DIM, автор 07.12: «в вызове нам важно просто собирать тройки», урок 282). Взятое полем — ярко
+  // фон вызова — доля яркости частицы: в «Каскаде» свет и глюоны (CS_QDIM, урок 242). Взятое полем — ярко
   /** @param {Q} o */
   finDim(o) {
     if (o.cap) return 1;
-    if (this.wh.st === 1) return SM[o.sp] && SM[o.sp].kind === 'quark' && !o.anti && !o.zoo ? 1 : WH_DIM;
     return this.isQ(o) && this.cs.st === 1 ? CS_QDIM : 1;
-  },
-  // кварк «Белого»: у края кадра, летит через кадр мимо детектора; цвет — тот, которого в кадре меньше всего
-  whSpawn() {
-    const L = this.p.filter(o => o.whQ && !o.dead), c = [0, 0, 0]; if (L.length >= WH_MAX) return;
-    for (const o of L) c[o.col]++;
-    const m = Math.min(...c), [hw, hh] = halfView(refZ()), a = Math.random() * TAU, k = .92 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
-    const x = cam.x + Math.cos(a) * k * hw, y = cam.y + Math.sin(a) * k * hh, tx = cam.x + rnd(-.5, .5) * hw, ty = cam.y + rnd(-.5, .5) * hh;
-    const o = this.mk(Math.random() < .5 && Codex.has('d') ? 'd' : 'u', false, x, y, Math.atan2(ty - y, tx - x), .05);
-    o.col = pick([0, 1, 2].filter(i => c[i] === m)); o.whQ = true; o.calm = true; o.v = WH_V * rnd(.8, 1.3);
-  },
-  /** @param {Q} o */
-  whCatch(o) {
-    const W = this.wh;
-    if (W.q.some(q => q.col === o.col)) { // этот цвет уже есть — отскок; WH_REP-й повтор в этой тройке — ячейки разлетаются
-      const a = Math.atan2(o.y - P.y, o.x - P.x), r = this.hr() * 1.25;
-      o.x = P.x + Math.cos(a) * r; o.y = P.y + Math.sin(a) * r; o.dx = Math.cos(a); o.dy = Math.sin(a);
-      if (this.t - (o.whNo ?? -9) < 1) return; // тот же кварк, отскочив, снова у круга — это всё тот же повтор
-      o.whNo = W.no = this.t; W.rep = (W.rep || 0) + 1;
-      if (W.rep >= WH_REP) { this.whBurst(); return; }
-      this.float(o.x, o.y - .3, `${COL_N[o.col]} уже есть: второй повтор разобьёт тройку`, QCOL[o.col], 13); Sfx.play('pop');
-      return;
-    }
-    o.dead = true; W.idle = 0; W.q.push({ fl: o.sp, col: o.col });
-    fxRing(P.x, P.y, this.hr() * .4, QCOL[o.col], this.hr(), .4); Sfx.play('grab');
-    this.whTrio();
-  },
-  // три разных цвета в ячейках — белая тройка
-  whTrio() {
-    const W = this.wh; if (W.q.length < 3) return;
-    W.fx = { t: G.T, q: W.q.slice(), b: false }; // вспышка и звук — когда кварки сойдутся (tickWh)
-    W.q = []; W.n++; W.rep = 0; this.kn += WH_PAY;
-  },
-  // второй повтор: кварки из ячеек вылетают из круга врассыпную и снова летят по кадру — их можно поймать заново
-  whBurst() {
-    const W = this.wh, n = W.q.length, a0 = Math.random() * TAU; W.rep = 0;
-    W.q.forEach((q, i) => { const a = a0 + i * TAU / Math.max(1, n), o = this.mk(q.fl, false, P.x + Math.cos(a) * this.hr() * 1.4, P.y + Math.sin(a) * this.hr() * 1.4, a, .05); o.col = q.col; o.whQ = true; o.calm = true; o.v = WH_BURST; o.born = 1; });
-    W.q = []; W.burst = (W.burst || 0) + 1; fxRing(P.x, P.y, this.hr() * .5, [255, 150, 130], this.hr() * 2.2, .6); Sfx.play('fizzle');
-    this.float(P.x, P.y + this.hr() + 1.2, n ? 'второй повтор: тройка разлетелась' : 'второй повтор', [255, 170, 150], 15); // под кругом и шкалой ⚡: над ним плашка часов
-  },
-  endWh() {
-    const W = this.wh;
-    W.st = 2; W.q = [];
-    for (const o of this.p) if (o.whQ && !o.dead) { o.whQ = false; o.fade = 1; }
-    const rec = this.exEnd('Белое', `белых троек ${W.n}: +${W.n * WH_PAY} ✦`, 'white', W.n, 'белого');
-    Tel.ev('fin', { k: 'white', st: 'end', n: W.n, rec });
-  },
-  /** @param {number} alpha */
-  drawWh(alpha) {
-    const W = this.wh; if (W.st === 0) return;
-    const [sx, sy] = W2S(P.x, P.y), r = this.hr() * cam.z, rr = Math.max(9, r * .42), qr = Math.max(5, r * .17);
-    if (W.fx && G.T - W.fx.t < WH_FX) this.drawWhFx(W.fx, sx, sy, rr, qr, alpha);
-    if (W.st !== 1) return;
-    // у каждой ячейки свой цвет: пустая дышит, чтобы было видно, чего не хватает
-    const need = [0, 1, 2].filter(k => !W.q.some(q => q.col === k)), pu = .6 + .4 * Math.sin(G.T * 5);
-    for (let i = 0; i < 3; i++) {
-      const a = -Math.PI / 2 + i * TAU / 3, x = sx + Math.cos(a) * rr, y = sy + Math.sin(a) * rr, q = W.q.find(q => q.col === i);
-      if (q) { glow(x, y, qr * 2, QCOL[i], .35 * alpha); quark(x, y, qr, QCOL[i], q.fl, false, alpha); }
-      else { glow(x, y, qr * 2, QCOL[i], .22 * pu * alpha); ring(x, y, qr, QCOL[i], (.5 + .4 * pu) * alpha, 1.8, [3, 3]); }
-    }
-    // кварки нужного цвета — в кольце
-    for (const o of this.p) if (!o.dead && !o.anti && SM[o.sp].kind === 'quark' && o.born > .4 && need.includes(o.col)) {
-      const [x, y] = W2S(o.x, o.y); if (onScreen(x, y, 10)) ring(x, y, this.rad(o) * cam.z + 7 + 2 * pu, QCOL[o.col], .9 * alpha, 2);
-    }
-    if (W.t < WH_T) arc(sx, sy, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - W.t / WH_T), WH_T - W.t < 5 ? [255, 170, 140] : [255, 255, 255], .7 * alpha, 3);
-  },
-  // белая тройка (урок 242): кварки из своих ячеек сходятся по спирали в центр, сливаются в белую частицу, она растёт и растворяется
-  /** @param {{ t: number, q: { fl: string, col: number }[], b: boolean }} fx @param {number} sx @param {number} sy @param {number} rr @param {number} qr @param {number} alpha */
-  drawWhFx(fx, sx, sy, rr, qr, alpha) {
-    const k = (G.T - fx.t) / WH_FX, m = .45; // m — доля пути до слияния
-    if (k < m) {
-      const e = smooth(0, 1, k / m), sp = e * e * 2.2; // сближаются всё быстрее и закручиваются
-      for (const q of fx.q) {
-        const a = -Math.PI / 2 + q.col * TAU / 3 + sp, d = rr * (1 - e), x = sx + Math.cos(a) * d, y = sy + Math.sin(a) * d;
-        glow(x, y, qr * 2.2, QCOL[q.col], .4 * alpha); quark(x, y, qr * (1 - .3 * e), QCOL[q.col], q.fl, false, alpha);
-      }
-      if (e > .6) glow(sx, sy, qr * 3 * e, [255, 255, 255], (e - .6) * 1.5 * alpha); // белое проступает, пока цвета сходятся
-      return;
-    }
-    const u = (k - m) / (1 - m), a = alpha * (1 - smooth(.25, 1, u)), R = qr * (1.3 + 1.6 * u); // белая частица: вспыхнула, растёт, тает
-    glow(sx, sy, R * 3, [255, 255, 255], .55 * a);
-    ctx.globalAlpha = a; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx, sy, R, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-    for (let i = 0; i < 9; i++) { // искры расходятся и гаснут
-      const b = i * TAU / 9 + fx.t, d = R + rr * 1.6 * u, c = QCOL[i % 3].map(v => v + (255 - v) * u);
-      glow(sx + Math.cos(b) * d, sy + Math.sin(b) * d, 3 + 3 * (1 - u), /** @type {RGB} */ (c), .8 * a);
-    }
   },
   // ---------- финалы глав эпох 2–3 (урок 99) ----------
   // ---------- поле Хиггса кругами и вызов «Хиггс» (автор 05.12, урок 244) ----------
@@ -3948,7 +3733,6 @@ const Particles = {
         }
       }
     }
-    this.drawWh(alpha);
     if (F.st === 1) {
       const [sx, sy] = W2S(P.x, P.y), r = this.hr() * cam.z, left = Math.max(0, FC_T - F.t);
       // счёт и секунды — в строке шага над детектором; здесь — время дугой вокруг круга
@@ -4202,9 +3986,6 @@ const Particles = {
         // и это — исследование (автор 05.12, урок 242): чем бить, подсказано, что родится — узнать самому
         { t: 'Исследовать удары глюонов', k: 'Удары глюонов', h: `столкни фотон с глюоном или два глюона, и родятся новые частицы. Если глюонов нет, ударь по двум фотонам в ${zap(LV_N)}, и родится глюон. ${tapI[0].toUpperCase() + tapI.slice(1)} по каждой новой частице, чтобы её узнать`,
           items: this.need0.map(sp => [has(sp) ? sym(sp) : '?', has(sp)]), s: 'частицы открыты', d: this.need0.every(has), rx: rx0 && next0 ? { ...rx0, r: [['?', SM[next0].kind]] } : undefined, ch: 6 },
-        // финал главы 3 «Белое» (урок 98): кварки в круге по цвету, три разных — белая тройка
-        { k: 'Белое', wait: this.wh.st === 1 && this.wh.t < WH_T, t: this.whTitle(), h: 'кварки летят мимо тебя. Наводи круг на кварк того цвета, чья ячейка у круга ещё пуста. Когда соберутся все три цвета, получится белая тройка. Обходи кварки тех цветов, что уже есть: второй такой повтор разобьёт тройку, и кварки разлетятся',
-          s: this.wh.st === 2 ? `белое: троек ${this.wh.n}, +${this.wh.n * WH_PAY} ✦` : 'белое собрано', d: this.wh.st === 2, ch: 6.5 },
       ];
       case 1: return [
         // бозон Хиггса — исследованием (автор 05.12, урок 242): массы нет, пока его не открыл; снимок H — и поле застывает (higgsOn)
@@ -4658,7 +4439,7 @@ const Particles = {
     this.drawGrid(alpha);
     this.drawVacuum(alpha);
     if (this.school) this.drawSchool(alpha);
-    this.drawHz(alpha); this.drawPert(alpha); this.drawFin(alpha); this.drawZoo(alpha);
+    this.drawHz(alpha); this.drawPert(alpha); this.drawFin(alpha);
     this.drawHiggs(alpha);
     for (const o of this.p) {
       const [sx, sy] = W2S(o.x, o.y); if (!onScreen(sx, sy, 80)) continue;
@@ -4672,7 +4453,7 @@ const Particles = {
     for (const o of this.p) {
       const [sx, sy] = W2S(o.x, o.y); if (!onScreen(sx, sy, 40)) continue;
       const k = appear(o.vis ?? APPEAR_T), known = Codex.has(o.sp), c = this.dcol(o);
-      const a = alpha * Math.min(o.born, k) * this.finDim(o); // фон вызова: «Каскад» (урок 242), «Белое» (урок 282)
+      const a = alpha * Math.min(o.born, k) * this.finDim(o); // фон вызова: «Каскад» (урок 242)
       if (this.isQ(o)) {
         // Фотон — волновой пакет: чем выше энергия, тем короче период (λ ~ 1/E). Глюон — пружинка одной формы для всех.
         const hot = clamp(o.p / (this.T * 6), 0, 1), L = 1.2 * z;
@@ -5263,7 +5044,7 @@ const Particles = {
       must = true; // новое не снято — строка не выгорает (просьба 28.11: «повторяет удары, но никто не показывает»)
     }
     else if (this.ep === 1 && this.hg.st === 1) { t = isTouch() ? 'там, где поля нет, держи ◉ у двух глюонов до 4 ⚡' : 'там, где поля нет, зажми у двух глюонов до 4 ⚡ и отпусти'; g = 'holdrel'; }
-    else if (this.smashN < SMASH_LEARN && this.wh.st !== 1 && this.fieldOn() && (this.t - this.missT < 5 || this.twoNear())) { t = isTouch() ? 'чтобы столкнуть, держи ◉ у двух квантов, а потом отпусти' : 'чтобы столкнуть, зажми у двух квантов и отпусти'; g = 'holdrel'; must = true; }
+    else if (this.smashN < SMASH_LEARN && this.fieldOn() && (this.t - this.missT < 5 || this.twoNear())) { t = isTouch() ? 'чтобы столкнуть, держи ◉ у двух квантов, а потом отпусти' : 'чтобы столкнуть, зажми у двух квантов и отпусти'; g = 'holdrel'; must = true; }
     else if (this.ep === 0 && !Codex.has('g') && this.p.some(o => !o.dead && o.sp === 'g' && onScreen(...W2S(o.x, o.y), 0)))
       [t, g] = this.canShot() ? [`наведи круг на глюон и ${isTouch() ? 'нажми ◉' : 'кликни'}, чтобы его снять`, 'click'] : ['для снимка глюона нужна ⚡: лови фотоны', 'move'];
     else if (this.ep === 0 && Codex.has('g') && !this.gOn) [t, g] = this.bal() < RES_COST.g[0] ? [`глюон открыт · ✦ на закон глюонов: ${this.bal()}/${RES_COST.g[0]}`, 'move']

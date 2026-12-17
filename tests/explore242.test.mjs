@@ -27,23 +27,6 @@ test('эпоха Хиггса: массы нет, пока не снят боз�
   assert.equal(cur(g), 'Удержать вещество');
 });
 
-test('«Белое»: белая тройка — кварки сходятся WH_FX с, вспышка и «белое!» — в миг слияния, ✦ сразу', () => {
-  const g = loadGame({ seed: 7 });
-  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); g.ev(PREP.hit);
-  g.ev(`(() => { const S = G.stage; S.pairs = 1; ['e', 'mu', 'ta', 'g', 'u', 'd'].forEach(k => Codex.see(k)); S.handSp.add('e'); S.wall.st = 2; S.need0 = ['u', 'd', 'e'];
-    Known.add('done:light'); S.chap = 6.5; S.exCh = 6.5; S.exT = 99; Cine.clear(); Spot.clear(); })()`);
-  g.step(1); g.ev('Spot.clear(); G.stage.wh.cd = 1e9');
-  assert.equal(g.ev('G.stage.wh.st'), 1);
-  const kn = g.ev('G.stage.kn');
-  g.ev(`(() => { const S = G.stage; S.wh.q = [{ fl: 'u', col: 0 }, { fl: 'd', col: 1 }, { fl: 'u', col: 2 }]; S.whTrio(); })()`);
-  assert.ok(g.ev('G.stage.kn') - kn >= g.ev('WH_PAY'), '✦ сразу');
-  assert.equal(g.ev('G.stage.wh.fx.q.length'), 3, 'три кварка летят к центру');
-  assert.equal(g.ev(`G.stage.floats.some(f => /белое!/.test(f.txt))`), false, '«белое!» — когда сойдутся');
-  g.step(Math.ceil(60 * g.ev('WH_FX') * .5));
-  assert.equal(g.ev('G.stage.wh.fx.b'), true, 'сошлись: вспышка');
-  assert.equal(g.ev(`G.stage.floats.some(f => /белое!/.test(f.txt))`), true);
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.wh.q)')), [], 'ячейки пусты: можно собирать следующую, пока тает');
-});
 
 test('эпоха 3: «Снять разные распады тяжёлых частиц» — любые DEC_GOAL разных, не по списку', () => {
   const g = loadGame({ seed: 3 });

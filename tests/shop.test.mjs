@@ -128,7 +128,7 @@ test('лавка: обязательные законы по-прежнему з
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`Cine.clear(); Cine.tick(99); G.stage.pairs = 1; G.stage.full = true; G.stage.kn += 60; Codex.see('e'); Codex.see('g'); Codex.see('mu'); Codex.see('ta'); G.stage.wall.st = 2`); // электрон, глюон, мюон и тау сняты, барьер пробит (урок 97); свет скуп до закона — ✦ на глюоны доложим
   assert.notEqual(g.ev('G.stage.taskRes()'), 'g', 'закон глюонов не обязателен: глюоны создаёшь ударом (урок 242)');
-  g.ev(`['u', 'd', 'e'].forEach(k => Codex.see(k)); G.stage.wh.st = 2; G.stage.checkGoals()`); // финал «Белое» сыгран (урок 98)
+  g.ev(`['u', 'd', 'e'].forEach(k => Codex.see(k)); G.stage.checkGoals()`); // «Белого» нет (урок 315): эпоха 1 кончается первым поколением
   assert.equal(g.ev('G.stage.rs.g'), 0);
   assert.equal(g.ev('G.stage.epDone'), true, 'эпоха 1 выполнена без закона глюонов: свет — закон, первое поколение открыто');
   // эпоха 4: тройки руками → «Асимметрия» → Вселенная сберегает тройки сама

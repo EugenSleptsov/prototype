@@ -229,7 +229,6 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       if (/^Исследовать удары посильнее/.test(t)) return !(S.handSp.has('mu') || Codex.has('mu')) ? makeAndSnap('mu') : !(S.handSp.has('ta') || Codex.has('ta')) ? makeAndSnap('ta') : catchLight();
       if (st.k === 'Ложный вакуум') return barrier();
       if (/^Исследовать максимальный удар/.test(t)) return makeAndSnap('g');
-            if (st.k === 'Белое') return S.wh.st === 1 ? white() : catchLight();
       if (st.items && st.rx !== undefined || /Генерация|первое поколение|^Исследовать удары глюонов/.test(t)) { const sp = S.need0.find(sp => !Codex.has(sp)); return sp ? makeAndSnap(sp) : catchLight(); }
     }
     if (S.ep === 1) {
@@ -300,8 +299,6 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     }
     if (best) lead(best, .15); else catchLight();
   };
-  // «Белое»: веди круг на кварк того цвета, чьей ячейки нет
-  const white = () => { const have = S.wh.q.map(q => q.col), o = near(S.p.filter(o => o.whQ && !o.dead && !have.includes(o.col))); if (o) lead(o, .25); else catchLight(); };
   // ---------- цикл ----------
   let f = 0, lastSt = '', stT = 0, stAt = 0;
   for (; f < maxSec * 60 && G.stage === S && !G.ended; f++) {
