@@ -294,29 +294,51 @@ test('«Каскад»: шаг после распадов; правило на 
   assert.ok(g.ev(`G.stage.p.some(o => o.csL && ['t', 'b', 'ta'].includes(o.sp) || o.csL && o.trk)`), 'начало цепочки родилось');
 });
 
-test('«Каскад»: снимок вершины — звено, бесплатно; осколок снятой вершины медленнее, его распад — ×2; итог и рекорд', () => {
+test('распад в руке (урок 316): тяжёлая в поле распалась — засчитано без снимка, u в запас, осколок летит DH_NOG с', () => {
+  const g = toEp(2);
+  const o = JSON.parse(g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = []; S.decSeen.clear(); S.udRes = [];
+    const s = S.mk('s', false, P.x, P.y, 0, 1); s.cap = true; s.dk = 1; S.focus = { cap: [s], q: 0, E: 0, lv: 0, ang: 0, t: 0 };
+    const kn = S.kn; S.decay(s); const tr = S.tracks[S.tracks.length - 1];
+    return JSON.stringify({ dec: [...S.decSeen], rec: tr.rec, dep: tr.dep, ud: S.udRes, dkn: S.kn - kn, kids: S.p.filter(q => !q.dead).map(q => [q.sp, q.dk0, q.nog > S.t]) }); })()`));
+  assert.deepEqual(o.dec, ['s'], 'распад засчитан сам');
+  assert.equal(o.rec, true); assert.equal(o.dep, 1);
+  assert.deepEqual(o.ud, ['u'], 's → u: лёгкий кварк лёг в запас к «Аннигиляции»');
+  assert.ok(o.dkn >= 5, 'первый распад вида +5 ✦');
+  assert.ok(o.kids.length && o.kids.every(([, k, nog]) => k === 2 && nog), 'осколки — звено 2, пока летят, полю не даются');
+});
+
+test('распад в руке: поле берёт тяжёлую, а не свет; держит одну; осколок пойман за DH_CHAIN с — следующее звено', () => {
+  const g = toEp(2);
+  const o = JSON.parse(g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = [];
+    const ph = S.mk('ph', false, P.x + .1, P.y, 0, 1); ph.born = 1; const t = S.mk('t', false, P.x + .8, P.y, 0, 1); t.born = 1;
+    const f = { cap: [], q: 0, E: 0, lv: 0, ang: 0, t: 0 }; const first = S.pickNext(f).sp;
+    t.cap = true; t.dk = 1; f.cap = [t]; const one = S.pickNext(f); const b0 = S.mk('b', false, P.x, P.y, 0, 1); b0.born = 1; const one2 = S.pickNext(f);
+    b0.dead = true; ph.dead = true; S.focus = f; S.decay(t); f.cap = f.cap.filter(q => !q.dead);
+    const b = S.p.find(q => q.sp === 'b' && !q.dead); b.x = P.x; b.y = P.y; const early = S.pickNext(f);
+    S.t = b.nog + .01; S.tickFocus(1 / 60);
+    return JSON.stringify({ first, one: one && one.sp, one2: one2 && one2.sp, early: early && early.sp, got: f.cap.map(q => q.sp), dk: b.dk }); })()`));
+  assert.equal(o.first, 't', 'тяжёлая в круге важнее фотона');
+  assert.equal(o.one, null); assert.equal(o.one2, null, 'тяжёлая в поле — вторую не берёт: ждём распада');
+  assert.equal(o.early, null, 'осколок ещё летит');
+  assert.deepEqual(o.got, ['b']); assert.equal(o.dk, 2, 'пойман вовремя — звено 2');
+});
+
+test('«Каскад» на распаде в руке: звено ×k, снимок вершины не в счёт; итог и рекорд', () => {
   const g = toEp(2); startFin(g, 8.5); g.ev('Spot.clear()');
-  const r = g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = []; S.cs.cd = 99; S.en = E_CAP;
-    const t = S.mk('t', false, P.x, P.y, 0, 10); t.csL = true; S.decay(t);
-    const b = S.p.find(o => o.sp === 'b'); S.shotCd = 0; S.snapshot();
-    const n1 = S.cs.n, en = S.en, slow = b.p <= S.meff(b) * .8 + .02;
-    b.x = P.x; b.y = P.y; S.decay(b); S.shotCd = 0; S.snapshot();
-    return JSON.stringify({ n1, en, slow, n2: S.cs.n, k: S.cs.k, v: S.cs.v, en2: S.en }); })()`);
-  const o = JSON.parse(r);
+  const o = JSON.parse(g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = []; S.cs.cd = 99; S.en = E_CAP;
+    const t = S.mk('t', false, P.x, P.y, 0, 10); t.cap = true; t.dk = 1; S.focus = { cap: [t], q: 0, E: 0, lv: 0, ang: 0, t: 0 }; S.decay(t);
+    const n1 = S.cs.n; const b = S.p.find(q => q.sp === 'b'); const slow = b.p <= S.meff(b) * .8 + .02;
+    b.cap = true; b.dk = 2; S.focus.cap = [b]; S.decay(b);
+    const n2 = S.cs.n, k = S.cs.k, v = S.cs.v;
+    const c = S.p.find(q => q.sp === 'c' && !q.dead); c.x = P.x; c.y = P.y; S.decay(c); S.shotCd = 0; S.snapshot();
+    return JSON.stringify({ n1, slow, n2, k, v, v3: S.cs.v }); })()`));
   assert.equal(o.n1, 1, 'первое звено: +1 ✦');
-  assert.equal(o.en, g.ev('E_CAP'), 'снимок вершины в финале бесплатный');
   assert.ok(o.slow, 'осколок цепочки медленнее');
-  assert.equal(o.n2, 3, 'второе звено после снятого: ×2');
-  assert.equal(o.k, 2); assert.equal(o.v, 2);
-  // при 0 ⚡ снимок вершины тоже бесплатный; звено цепочки и вершина — нужное: золото, не фон (урок 126)
-  const z = JSON.parse(g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = []; S.en = 0;
-    const t = S.mk('t', false, P.x, P.y, 0, 10); t.csL = true; const want = S.wanted('t', t) && !S.isBg(t); S.decay(t);
-    const b = S.p.find(o => o.sp === 'b'), wb = S.wanted('b', b) && !S.isBg(b), wv = S.wanted('t'); const v0 = S.cs.v; S.shotCd = 0; S.snapshot();
-    return JSON.stringify({ want, wb, wv, dv: S.cs.v - v0, en: S.en }); })()`));
-  assert.deepEqual(z, { want: true, wb: true, wv: true, dv: 1, en: 0 });
+  assert.equal(o.n2, 3, 'второе звено: ×2'); assert.equal(o.k, 2); assert.equal(o.v, 2);
+  assert.equal(o.v3, 2, 'распад вне поля и снимок его вершины в «Каскад» не идут');
   g.ev('G.stage.cs.t = CS_T'); g.step(2);
   assert.equal(g.ev('G.stage.cs.st'), 2);
-  assert.equal(g.ev(`LB.best('cascade').s`), 4, 'три звена выше и одно при 0 ⚡');
+  assert.equal(g.ev(`LB.best('cascade').s`), 3);
   assert.ok(g.ev('G.stage.epDone'), 'эпоха 3 сделана');
 });
 

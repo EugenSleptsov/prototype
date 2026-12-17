@@ -541,8 +541,8 @@ const CHAPTERS = {
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Стало холоднее, и теперь самый сильный удар двух глюонов рождает новую частицу.\n\nНайди два глюона, зажми у них и держи, пока не наберутся все четыре ступени, потом отпусти. Кликни по новой частице: снимок покажет, что это.' },
   7.5: { n: 'Хиггс', line: 'Поле Хиггса растекается по Вселенной само, но медленно. Помоги ему: там, где поля нет, столкни два глюона самым сильным ударом. Родится бозон Хиггса [H], и вокруг него начнёт расти новый круг поля. Пока идёт вызов, света во Вселенной втрое меньше: лови глюоны, а свет бери понемногу на ⚡.\n\nЧасы вызова идут, пока поле не займёт всю Вселенную. Чем быстрее это случится, тем лучше твой рекорд.', exam: 'higgs.t' }, // без числа секунд (автор 07.12: «убрать про 75 секунд», урок 281)
-  8: { n: 'Распады', line: 'Тяжёлые нестабильные частицы со временем распадаются на более лёгкие: [t] превращается в [b], [b] в [c], а тау в мюон. Места распада подсвечиваются золотым цветом. Кликай по ним, чтобы зарегистрировать распады.' }, // символы — плашками (автор 04.12: «тут отсутствуют картинки у частиц», урок 195)
-  8.5: { n: 'Каскад', line: 'Тяжёлые частицы распадаются цепочкой: [t] → [b] → [c] → [s] и [τ] → [μ] → [e⁻]. У тебя 45 секунд.\n\nСнимай распады одной цепочки подряд: веди круг за осколком и кликай по каждому новому золотому следу. Каждое следующее звено стоит дороже: ×2, ×3, ×4.', exam: 'cascade' }, // 45 — CS_T
+  8: { n: 'Распады', line: 'Тяжёлые частицы живут недолго и распадаются на лёгкие: [t] на [b], [b] на [c], [c] на [s], тау на мюон. Поле детектора удержит одну тяжёлую частицу, и её распад в поле засчитается сам.\n\nЗажми у тяжёлой частицы и держи. Когда она распадётся, лови кругом тяжёлый осколок: цепочка пойдёт дальше. Лёгкие кварки [u] и [d] в конце цепочки лягут в запас, он сбережёт вещество в последней главе.' }, // символы — плашками (урок 195)
+  8.5: { n: 'Каскад', line: 'Вселенная рождает тяжёлые частицы рядом с тобой. У тебя 45 секунд.\n\nВозьми тяжёлую частицу полем и держи, пока она не распадётся. Потом лови тяжёлый осколок, и цепочка пойдёт дальше. Каждое следующее звено стоит дороже: ×2, ×3, ×4.', exam: 'cascade' }, // 45 — CS_T
   9: { n: 'Аннигиляция', line: 'Вселенная остывает, и кварки встречаются с антикварками. При встрече они уничтожают друг друга. Зажми кнопку мыши, чтобы поднять щит: он притягивает кварки и отталкивает антикварки. Сбереги кварки, чтобы уцелела тройка трёх цветов: красный, зелёный и синий.' },
   9.5: { n: 'Волны', line: 'Антикварки идут на тебя волнами, одна за другой, почти без передышки. Вызов длится 30 секунд.\n\nВстречай их щитом: зажми кнопку мыши, а когда антикварки подойдут, отпусти, и щит ударит волной. Каждый отброшенный антикварк идёт в счёт. Береги кварки в центре круга.', exam: 'anti' }, // 30 — AW_T
 };
@@ -615,7 +615,13 @@ const LV_N = 4, LV_T = 1.8;
 const LAW_WAIT = .6;
 const LAW_CATCH = 15, HZ_CATCH = 20, HZ_HELP = 15; // HZ_CATCH: было 5 — свет у источника теперь рождаешь сам, возмущением (урок 108)
 const CS_QDIM = .25; // «Каскад»: фотоны и глюоны в этой доле яркости — к вызову они не нужны (автор 05.12, урок 242)
-const DEC_GOAL = 4; // шаг «Снять разные распады тяжёлых частиц»: сколько разных (урок 242)
+const DEC_GOAL = 4; // шаг «Поймать в поле разные распады»: сколько разных (урок 242)
+// Распад в руке (урок 316, автор 17.12: «распады надо бы переделать, сейчас неюзабельная механика»): в эпохе 3 поле держит одну
+// тяжёлую частицу, она распадается в детекторе — распад засчитан сам, без снимка. Осколки DH_NOG с летят прочь и полю не
+// даются, потом ближайший берётся тем же зажатием; пойман за DH_CHAIN с — следующее звено цепочки (×k в «Каскаде»).
+// Повторный распад вида — DH_PAY ✦. Лёгкие кварки u, d из распада в руке ложатся в запас к «Аннигиляции» (udRes)
+const DH_NOG = .45, DH_CHAIN = 3, DH_PAY = 1;
+const DH_SPOT = /** @type {[string, string]} */ (['Распад в руке', 'Тяжёлая частица живёт недолго,\nа потом распадается на лёгкие.\nЗажми у неё кнопку мыши: поле удержит её,\nи её распад засчитается сам.']);
 const STRONG_T = 35; // «Исследовать удары посильнее»: нашёл одно из двух — столько секунд поискать второе, потом дальше (урок 242)
 // Возмущение (урок 108, автор: «клик внутри должен создавать возмущение (тратит 1 энергию), возмущение растекается внутри
 // круга, после возмущения откликом рождается несколько квантов»): цена ⚡, сколько растекается (с), сколько квантов в ответ
@@ -800,7 +806,7 @@ const Particles = {
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.capts = []; this.captAt = {}; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
     this.ep = 0; this.epDone = false; this.epGap = 0; this.gapFl = null; this.bannerFor = -1; this.banner = 99; this.epT = 0;
-    this.pairs = 0; this.handSp = new Set(); this.strongAt = null; this.tries = {}; this.decSeen = new Set(); this._pk = null; this.starsShown = false; this.cpOpen = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.annMem = null; this.exCh = 0; this.exT = 0; this.chPend = false; this.chapAt = undefined; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.eN = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
+    this.pairs = 0; this.handSp = new Set(); this.strongAt = null; this.tries = {}; this.decSeen = new Set(); this.udOwn = 0; this._pk = null; this.starsShown = false; this.cpOpen = false; this.lepDone = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.annAt = null; this.annMem = null; this.exCh = 0; this.exT = 0; this.chPend = false; this.chapAt = undefined; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.eN = 0; this.forgedQ = []; this.udT = 0; this.tAt = -99; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
     Codex.run = new Set(); Codex.dirty = true;
     // цели этого забега: что открыть в эпохе 1 и чьи распады снять в эпохе 3
     this.need0 = [...NEED0];
@@ -1839,11 +1845,14 @@ const Particles = {
   /** @param {Focus | null} f @returns {Q | null} */
   pickNext(f) {
     const f0 = f && f.cap[0], R = this.fr(), cand = f && f.cand;
+    if (f0 && this.ep === 2 && this.dhOk(f0)) return null; // эпоха 3: поле держит одну тяжёлую нестабильную — ждём её распада (урок 316)
+    const heavy = !f0 && this.ep === 2 && this.p.some(o => !o.dead && !o.cap && this.dhOk(o) && o.born >= .5 && !o.calm && !(o.flung > 0) && !((o.nog ?? 0) > this.t) && Math.hypot(o.x - P.x, o.y - P.y) < R);
     /** @type {Q | null} */
     let best = null, bd = R, cd = Infinity;
     for (const o of this.p) {
       // первая пара e⁻ e⁺ (calm) полю не даётся: иначе следующее нажатие рядом сталкивало их в аннигиляцию (живая игра 29.11)
-      if (o.dead || o.cap || o.calm || !this.grabbable(o) || o.born < .5 || o.fade >= 0 || o.flung > 0) continue;
+      if (o.dead || o.cap || o.calm || !this.grabbable(o) || o.born < .5 || o.fade >= 0 || o.flung > 0 || (o.nog ?? 0) > this.t) continue; // nog — осколок распада в руке ещё летит
+      if (heavy && !this.dhOk(o)) continue; // эпоха 3: рядом тяжёлая — поле берёт её, а не свет (урок 316)
       // к кванту — только квант; к частице — только её античастица
       if (f0 && (this.isQ(f0) ? !this.isQ(o) : !this.antiPair(f0, o))) continue;
       const d = Math.hypot(o.x - P.x, o.y - P.y), sc = d;
@@ -1863,7 +1872,7 @@ const Particles = {
       // первый — сразу (нажатие уже было выбором: подсвечен до нажатия), второй — после короткой подсветки
       // к частице — только её античастица: выбирать там не из чего, подсветка не нужна
       if (best && (!f.cap.length || !this.isQ(f.cap[0]) || f.candT >= PICK_T)) {
-        best.cap = true; best.v = undefined; best.p0 = best.p; f.cap.push(best); f.cand = null; Sfx.play('grab'); if (!this.isQ(best)) { this.learn.heavy = true; if (best.trail) best.trail = []; }
+        best.cap = true; best.v = undefined; best.p0 = best.p; best.dk = best.dk0 && this.t - (best.dkT ?? -99) < DH_CHAIN ? best.dk0 : 1; f.cap.push(best); f.cand = null; Sfx.play('grab'); if (!this.isQ(best)) { this.learn.heavy = true; if (best.trail) best.trail = []; }
       }
     }
     // вне поля Хиггса: поле тянется к тому, у чего нет массы, — сказать, почему не берёт
@@ -2194,9 +2203,49 @@ const Particles = {
       this.float(P.x, P.y + this.hr() + .3, 't → ⚡ полный заряд', PH_C, 15, -.3);
     }
     // «Каскад»: осколки цепочки, рождённой финалом, летят медленнее — за ними можно успеть кругом
-    if (o.csL) for (const q of made) { q.csL = true; q.p = Math.min(q.p, this.meff(q) * .8 + .02); }
+    const hand = !!o.cap && this.ep === 2; // распад в руке (урок 316): осколки цепочки тоже медленнее
+    if (o.csL || hand) for (const q of made) { q.csL = true; q.p = Math.min(q.p, this.meff(q) * .8 + .02); }
     this.event(made, o.x, o.y, o, this.rx([o], made, 0));
+    if (hand) this.handDecay(o, made, this.tracks[this.tracks.length - 1]);
   },
+  // Распад в руке (урок 316): тяжёлая частица распалась в поле детектора — засчитано без снимка. Новые осколки открыты сразу,
+  // первый распад вида +5 ✦, повтор — DH_PAY; осколки DH_NOG с полю не даются (летят прочь), пойманный за DH_CHAIN с — звено
+  // k + 1. u и d из распада — в запас к «Аннигиляции» (udRes, до udCap), это то, что раньше давали законы «Кварки»
+  /** @param {Q} o @param {Q[]} made @param {Track} tr */
+  handDecay(o, made, tr) {
+    const k = o.dk || 1, sy = SM[o.sp].sym, rx = this.rx([o], made, 0);
+    tr.rec = true; tr.dep = k; this.learn.dh = true; this.learn.vtx = true; this.acted();
+    let fresh = 0;
+    if (!Codex.has(o.sp)) { Codex.see(o.sp, o.rx || this.rxOf(o.sp)); this.kn += 10; this.float(o.x, o.y - .4, 'НОВОЕ ' + sy, [255, 215, 110], 15); fresh++; } // не снятая до распада — открыта им
+    for (const q of made) {
+      q.nog = this.t + DH_NOG; q.dk0 = k + 1; q.dkT = this.t;
+      if (!Codex.has(q.sp)) { Codex.see(q.sp, rx); this.kn += 10; this.float(q.x, q.y, 'НОВОЕ ' + SM[q.sp].sym, [255, 215, 110], 15, -.15 * fresh++); }
+    }
+    if (!this.decSeen.has(o.sp)) {
+      this.decSeen.add(o.sp); this.kn += 5; Sfx.play('goal');
+      this.float(o.x, o.y + .4, `${sy}→ ✓ +5`, [255, 215, 110], 15, -.3); fxRing(o.x, o.y, .2, GOLD, .9, .6);
+    } else if (this.cs.st !== 1) { this.kn += DH_PAY; this.float(o.x, o.y + .4, `${sy}→ +${DH_PAY} ✦`, [140, 220, 255], 13, -.3); }
+    if (this.cs.st === 1) this.csLink(tr);
+    for (const q of made) if ((q.sp === 'u' || q.sp === 'd') && !q.anti && this.udRes.length < this.udCap()) {
+      // в запас — u или d поровну, как у прежней кузницы: из одних u тройки не сложить (s → u даёт только u)
+      const nu = this.udRes.filter(f => f === 'u').length, f = nu * 2 <= this.udRes.length ? 'u' : 'd';
+      q.dead = true; this.udRes.push(f); this.udOwn++; fxRing(q.x, q.y, .1, [140, 235, 170], .5, .4);
+      this.float(q.x, q.y - .4, `${f} → запас ${this.udRes.length}/${this.udCap()} ◉`, [140, 235, 170], 13, -.5);
+    }
+    if (k === 1 && made.some(q => !q.dead && this.dhOk(q))) this.caption(atP(), 'Распад засчитан. Лови тяжёлый осколок,\nпока он летит: цепочка пойдёт дальше.', CAP_C, 'dh1', CAP_LONG);
+  },
+  // дуга жизни тяжёлой частицы в поле (урок 316): сколько ей осталось до распада
+  drawHandLife() {
+    const f = this.focus; if (!f || this.ep !== 2) return;
+    for (const o of f.cap) {
+      if (o.dead || !this.dhOk(o)) continue;
+      const [x, y] = W2S(o.x, o.y), rr = Math.max(9, this.rad(o) * cam.z + 7), k = clamp(1 - o.age / o.life, 0, 1);
+      arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + TAU * k, k < .3 ? [255, 170, 140] : GOLD, .9, 2.5);
+    }
+  },
+  // тяжёлое нестабильное, которое поле удержит до распада (кварк или лептон с массой, не нейтрино)
+  /** @param {Q} o */
+  dhOk(o) { return !this.isQ(o) && o.life < Infinity && SM[o.sp].kind !== 'nu' && this.grabbable(o); },
   // Кузница: распад научённого тяжёлого — лёгкое в запас (кварк — к эпохе 4 и «Адронам», электрон — к «Атомам»)
   /** @param {Q} o */
   forge(o) {
@@ -2267,7 +2316,7 @@ const Particles = {
     }
     // снимок вершины, что вернёт ⚡ (звено «Каскада», оплачиваемый распад), бесплатен и при 0 ⚡ (урок 126)
     const free = this.tracks.some(tr => tr.parent && !tr.rec && this.t - tr.t < tr.life && Math.hypot(tr.x - P.x, tr.y - P.y) < R0
-      && (this.cs.st === 1 || (this.decSeen.has(tr.parent) && this.paidDec(tr.parent))));
+      && this.decSeen.has(tr.parent) && this.paidDec(tr.parent));
     if (paid && !free && this.en < E_SHOT) { this.noEnergy(); this.shotCd = .25; return; }
     this.shotCd = this.up('sh'); this.learn.snap = true; Sfx.play('snap');
     const got = new Map(); // вид → где его видно (частица или след)
@@ -2279,7 +2328,6 @@ const Particles = {
       for (const sp of tr.sps) if (!got.has(sp) || !got.get(sp).rx) got.set(sp, { x: tr.x, y: tr.y, rx: tr.rx });
       if (tr.parent && !tr.rec) {
         tr.rec = true; this.learn.vtx = true; tr.dep = tr.src && tr.src.rec ? (tr.src.dep || 1) + 1 : 1; // звено: родитель распался в снятой вершине
-        if (this.cs.st === 1) { this.csLink(tr); refund = true; } // «Каскад»: снимок вершины бесплатный
         if (!this.decSeen.has(tr.parent)) {
           this.decSeen.add(tr.parent); this.kn += 5; Sfx.play('goal');
           this.float(tr.x, tr.y + .4, `${SM[tr.parent].sym}→ ✓ +5`, [255, 215, 110], 15, -.3);
@@ -2984,7 +3032,9 @@ const Particles = {
         const order = [];
         while (u >= 1 && d >= 1 && u + d >= 3) { if (u >= d) { order.push('u', 'u', 'd'); u -= 2; d--; } else { order.push('u', 'd', 'd'); u--; d -= 2; } }
         order.push(...Array(u).fill('u'), ...Array(d).fill('d'));
-        order.forEach((fl, i) => { this.stockQ.push({ fl, col: i % 3, res: true }); this.stock++; }); // res — запас «Кварки I»: не «вручную»
+        // res — запас «Кварки I»: не «вручную»; пойманное в распаде в руке (udOwn, урок 316) — твоё, тройки из него идут в счёт
+        let own = Math.min(this.udOwn, order.length);
+        order.forEach((fl, i) => { this.stockQ.push({ fl, col: i % 3, res: own-- <= 0 }); this.stock++; });
         fxRing(P.x, P.y, this.hr() * .3, [140, 235, 170], this.hr() * 1.6, .8);
         this.float(P.x, P.y - this.hr() - .3, `запас Вселенной: +${this.udRes.length} ◉`, [140, 235, 170], 16);
         this.udRes = [];
@@ -3013,9 +3063,9 @@ const Particles = {
     while (keep.length < this.need2.length && spare.length) keep.push(/** @type {string} */ (spare.shift()));
     return keep.sort((a, b) => (SM[a].gen ?? 0) - (SM[b].gen ?? 0));
   },
-  // совет шага «разные распады»: сперва need2, потом любое тяжёлое из цепочек, чей распад ещё не снят
+  // совет шага «разные распады»: сперва need2, потом любое тяжёлое из цепочек — кварк или лептон, его держит поле (урок 316)
   /** @returns {string | null} */
-  decNext() { return [...this.need2, ...CHAINS.flat(), 's', 'Z', 'H', 'W'].find(sp => !this.decSeen.has(sp) && genOpen(sp) && (Codex.has(sp) || SM[sp].m <= EPOCHS[2].floor * this.up('pow'))) || null; }, // достижимое: создано или ещё родится ударом (как reachNeed2)
+  decNext() { return [...this.need2, ...CHAINS.flat(), 's'].find(sp => !this.decSeen.has(sp) && genOpen(sp) && (Codex.has(sp) || SM[sp].m <= EPOCHS[2].floor * this.up('pow'))) || null; }, // достижимое: создано или ещё родится ударом (как reachNeed2)
   // Горячая точка: мерцающее кольцо, через 1,6 с там рождается нужная тяжёлая частица
   hotTarget() {
     // эпоха 3: тяжёлое у горячей точки рождает Вселенная — только то, что игрок уже создал сам (есть в кодексе):
@@ -3598,7 +3648,7 @@ const Particles = {
   // Рекорд — 'cascade'; время вышло без единого снимка — финал ждёт первый
   csTitle() {
     const C = this.cs;
-    if (C.st === 1 && C.t >= CS_T) return 'Каскад: снять хотя бы одну вершину распада';
+    if (C.st === 1 && C.t >= CS_T) return 'Каскад: поймать в поле хотя бы один распад';
     return 'Каскад'; // только имя вызова (уроки 193, 280)
   },
   csSpawn() {
@@ -3618,7 +3668,7 @@ const Particles = {
     C.t += dt; C.idle += dt;
     if ((C.cd -= dt) <= 0) { C.cd = CS_CD; if (this.p.filter(o => o.csL && !o.dead && o.life < Infinity && SM[o.sp].kind !== 'nu').length < 3) this.csSpawn(); }
     if (C.t >= CS_T && C.v > 0) { this.endCs(); return; }
-    if (C.idle > CS_IDLE && this.caption(atP(), `Там, где тяжёлая частица распалась, горит\nзолотая вершина. Наведи на неё круг и ${isTouch() ? 'нажми ◉' : 'кликни'}.\nСнимок вершины не тратит ⚡.`)) C.idle = 0;
+    if (C.idle > CS_IDLE && this.caption(atP(), `${isTouch() ? 'Держи ◉' : 'Зажми'} у тяжёлой частицы, пока она не распадётся.\nПотом лови тяжёлый осколок: следующее звено дороже.`)) C.idle = 0;
   },
   // снята вершина распада: звено цепочки
   /** @param {Track} tr */
@@ -3786,6 +3836,10 @@ const Particles = {
     if (this.ep === 1 && Codex.has('H') && this.hig >= 1 && (Spot.had('Поле Хиггса') || !this.hgLive())) { // круги живы — сперва «Поле Хиггса»
       const o = this.p.find(o => !o.dead && !o.cap && !this.isQ(o) && this.grabbable(o) && o.born > .5 && seen(o));
       if (o) this.explain(at(o), 'Масса', 'Теперь у частиц есть масса, поэтому\nони летят медленнее света, и ты можешь\nих удержать. Зажми у частицы\nи веди её за собой.');
+    }
+    if (this.ep === 2 && !this.learn.dh && !this.exHud()) { // распад в руке — новое понятие (урок 316)
+      const o = this.p.find(o => !o.dead && !o.cap && this.dhOk(o) && o.born > .5 && seen(o));
+      if (o) this.explain(at(o), DH_SPOT[0], DH_SPOT[1]);
     }
     if (this.ep === 1 && this.hig >= 1 && Codex.has('H') && this.learn.pair2 && !Codex.has('Z')) // золотая полоса впервые — сценкой, до первого удержания пары (урок 174)
       this.explain({ x: 0, y: 0, r: 0, scr: () => [G.W / 2, G.H * .58, clamp(Math.min(G.W, G.H) * .23, 85, 140)], anim: (t, x, y, R) => bandDemo(t, x, y, R) }, 'Золотая полоса',
@@ -4009,12 +4063,13 @@ const Particles = {
       // need2 — только совет, с чего начать (и что родит горячая точка)
       case 2: {
         const n = this.decSeen.size, sp = this.decNext(), pre = sp && !genOpen(sp) ? genNeed(sp)[0] : null, mk = sp ? pre || (Codex.auto.has(sp) ? null : sp) : null;
-        return [{ t: 'Снять разные распады тяжёлых частиц', p: [Math.min(n, DEC_GOAL), DEC_GOAL], items: [...this.decSeen].map(k => [sym(k), true]),
-          h: !sp ? `тяжёлая частица живёт совсем недолго. Там, где она распалась, горит золотая вершина: ${tapI} по ней`
+        const holdW = touch ? 'держи ◉' : 'зажми кнопку мыши', holdC = touch ? 'Держи ◉' : 'Зажми кнопку мыши';
+        return [{ t: 'Поймать в поле разные распады', g: 'hold', p: [Math.min(n, DEC_GOAL), DEC_GOAL], items: [...this.decSeen].map(k => [sym(k), true]),
+          h: !sp ? `найди тяжёлую частицу, ${holdW} у неё и держи: поле удержит её, и распад засчитается сам`
             : pre ? `например, ${sym(sp)}: чтобы его родить, сначала ${this.howTo(pre).toLowerCase()}, потому что поколения открываются по порядку`
-            : Codex.auto.has(sp) ? `например, ${sym(sp)}: его родит горячая точка. Когда он распадётся, ${tapI} по золотой вершине распада`
-            : `например, ${sym(sp)}: ${this.howTo(sp).toLowerCase()}, а затем ${tapI} по вершине распада. Или ${this.rs[sp] ? `включи закон ${this.lawName(sp)}` : `сформируй закон ${this.ladder(sp)}, и горячая точка сразу родит его`}`,
-          hx: `тяжёлая частица живёт совсем недолго, и там, где она распалась, горит золотая вершина. Роди тяжёлую частицу ударом (рецепт в карточке, а силу удара «?» подбери сам), потом наведи круг на вершину и ${tapI}, чтобы снять распад. Годится любой распад, лишь бы они были разными. Рецепты открытых частиц есть в кодексе`,
+            : Codex.auto.has(sp) || this.hotTarget() === sp ? `например, ${sym(sp)}: его родит горячая точка. ${holdC} у него и держи, пока он не распадётся`
+            : `например, ${sym(sp)}: ${this.howTo(sp).toLowerCase()}, потом ${holdW} у него и держи, пока он не распадётся`,
+          hx: `тяжёлая частица живёт недолго. ${holdC} у неё: поле удержит её, дуга вокруг покажет, сколько ей осталось, и её распад засчитается сам. Тяжёлый осколок лови кругом, пока он летит: цепочка пойдёт дальше`,
           s: `распадов ${n}`, d: n >= DEC_GOAL, res: null, rx: mk ? this.taskRx(mk) : undefined },
         // финал главы 5 «Каскад» (урок 99): снимки вершин цепочки, следующее звено после снятого стоит больше
         { k: 'Каскад', wait: this.cs.st === 1 && this.cs.t < CS_T, t: this.csTitle(), h: `Вселенная рождает тяжёлые частицы рядом с тобой. Там, где частица распалась, горит вершина: ${tapI} по ней. Потом веди круг за осколком в кольце, потому что следующее звено цепочки стоит ×2, ×3, ×4`,
@@ -4723,6 +4778,7 @@ const Particles = {
     }
     for (const tr of this.tracks) if (Math.hypot(tr.x - P.x, tr.y - P.y) < this.hr() && tr.sps.some(sp => !Codex.has(sp))) unk++;
     this.drawField(sx, sy, r);
+    this.drawHandLife();
     this.drawPick();
     this.drawInflaton(sx, sy);
     // вспышка затвора

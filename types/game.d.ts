@@ -154,6 +154,8 @@ interface Q {
   /** летит в пузырь «Ложного вакуума» (calm поставил пузырь) */ wallC?: boolean;
   /** рождён твоим ударом: только такие бьют барьер (урок 194) */ own?: boolean;
   /** вне круга поля Хиггса: без массы, летит со скоростью света (calm поставило поле, урок 244) */ fzF?: boolean;
+  /** осколок распада в руке: поле не берёт его до этого времени (урок 316) */ nog?: number;
+  /** звено цепочки в руке: k — у взятой, dk0 и dkT — у осколка (звено и когда родился) */ dk?: number; dk0?: number; dkT?: number;
   /** «Каскад»: звено цепочки, рождённой финалом (осколки медленнее) */ csL?: boolean;
   /** след, в котором родился (звено цепочки распадов) */ trk?: Track;
   /** струя первого глюона, которую не исследовать: гаснет */
@@ -244,7 +246,7 @@ interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2
 /** Освоенные жесты (подсказки гаснут) */
 interface Learn {
   absorb?: boolean; pert?: boolean; snap?: boolean; snapNew?: boolean; hold?: boolean; smash?: boolean; lv?: boolean; throw?: boolean; drop?: boolean;
-  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean; vtx?: boolean;
+  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean; vtx?: boolean; dh?: boolean;
   /** первая покупка в лавке показана сценой обучения */
   taught?: boolean;
 }
@@ -314,7 +316,7 @@ interface ParticlesState {
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */
-  udRes: string[]; eRes: number; eN: number; forgedQ: string[];
+  udRes: string[]; /** из них пойманы в распаде в руке (урок 316): в эпохе 4 — тройки «вручную» */ udOwn: number; eRes: number; eN: number; forgedQ: string[];
   /** таймер запаса u/d; когда t Вселенной последний раз зарядил ⚡ (время уровня) */
   udT: number; tAt: number;
   handoff: Handoff[] | null; stockOut: boolean; finale: number;
