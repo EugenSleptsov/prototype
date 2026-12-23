@@ -47,7 +47,7 @@ function atoms() {
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.step(240);
-  g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9; G.stage.tide = () => {}; G.stage.leak = () => 0`);
+  g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9; G.stage.tide = () => {}; G.stage.bk.lk = -1e9`);
   return g;
 }
 const ionAt = (name, Z, dx = 0, ne = 0) => `globalThis.${name} = G.stage.ion(${Z}, P.x + ${dx}, P.y, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;

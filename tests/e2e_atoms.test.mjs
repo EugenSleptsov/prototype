@@ -1,7 +1,7 @@
 // Сквозной прогон «Атомов» (продолжение `e2e_bots`): бот-игрок с мышью проходит уровень кадрами игры (`tick` — стоп-кадры
 // держат мир, бот «кликает дальше», как человек). Лукошко идёт за курсором; мало электронов — к гуще свободных, зажать
 // и подержать (рядом с одетыми ионами — не дольше 1,5 с, пока сеть не шире безопасной), отпустить; хватает горсти на
-// нужный голый ион целиком — подвести лукошко вплотную и кликнуть. Улучшения лукошка — за лишние ✦.
+// нужный голый ион целиком — подвести лукошко вплотную и кликнуть.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -29,11 +29,8 @@ const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {
     ${PAUSES}
     if (!Cine.stop && !Spot.on && (think -= dt) <= 0) {
       think = react;
-      const it = S.shopItems(), law = it.findIndex(x => x.k === 'rec'), cold = it.findIndex(x => x.k === 'cold'), cap = it.findIndex(x => x.k === 'cap');
-      const spare = S.rs.rec || (lawLast && S.bal() >= 60);
+      const it = S.shopItems(), law = it.findIndex(x => x.k === 'rec');
       if (law >= 0 && S.bal() >= it[law].c && (!lawLast || heavyDone())) { S.buy(law); log.buys.push('rec@' + Math.round(S.clock)); }
-      else if (spare && cold >= 0 && S.bal() >= it[cold].c + 10) { S.buy(cold); log.buys.push('cold@' + Math.round(S.clock)); }
-      else if (spare && cap >= 0 && S.bal() >= it[cap].c + 10) { S.buy(cap); log.buys.push('cap@' + Math.round(S.clock)); }
       if (mode === 'go') {
         const W = want().sort((u, v) => d(u) - d(v));
         tgt = W.find(io => io.Z - io.ne - (io.pend || 0) <= S.bk.n) || null;
@@ -49,7 +46,7 @@ const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {
       hold += dt;
       const E = free(7).sort((u, v) => d(u) - d(v)); if (E[0]) aim(E[0].x, E[0].y);
       const risky = S.ions.some(io => !io.dead && io.ne > 0 && io.Z !== 2 && d(io) < 4.5);
-      if (hold > (risky ? 1.5 : 2.6) || S.bk.n + S.el.filter(e => e.net).length >= S.cap()) { mouse.down = false; mode = 'go'; think = .5; }
+      if (hold > (risky ? 1.5 : 2.6) || S.bk.n + S.el.filter(e => e.net).length >= BK_CAP) { mouse.down = false; mode = 'go'; think = .5; }
     } else if (mode === 'go' && tgt && !tgt.dead) {
       aim(tgt.x, tgt.y);
       if (d(tgt) < .9 && !mouse.down) { mouse.down = true; mode = 'tap'; hold = 0; }

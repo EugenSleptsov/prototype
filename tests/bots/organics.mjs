@@ -78,7 +78,7 @@ globalThis.__gestOR = (S, log) => {
 
 // «Органика» (design/7_organics.md): шаги задания по порядку. Буква — в остов, пока пунктир не скажет «нуклеотид» (ровный); буква —
 // та, что ещё не собрана рукой ровно, иначе которой ровных меньше; на «Парах» — буква пары в плашке. Лавка — что просит шаг
-// («Самосборка», улучшение: первое из трёх); в главе 3 — закон, если хватает ✦. «Повернуть остов» — клик по остову в кадре.
+// («Самосборка»); в главе 3 — закон, если хватает ✦. «Повернуть остов» — клик по остову в кадре.
 // «В тень камня» — ровный нуклеотид броском в тень (пунктир «в тень камня»). Засуха — вмёрзшее броском к середине (пока шаг
 // не сделан — любое, потом — нуклеотиды). Застыл — клик дальше. Нечего делать в кадре — тянет карту к ближайшему делу.
 export const BOT = GEST + `
@@ -113,7 +113,6 @@ globalThis.__bot_organics = (maxSec = 900) => {
     // лавка: то, что просит шаг; в главе 3 — закон, если хватает (бульон полнее)
     let bi = -1;
     if (/^Сформировать закон/.test(st)) bi = it.findIndex(x => x.k === 'self');
-    else if (/^Взять одно улучшение/.test(st)) bi = it.findIndex(x => x.up);
     else if (S.chap >= 3) bi = it.findIndex(x => x.law);
     if (bi >= 0 && S.bal() >= it[bi].c && !S.exRun) { log.buys.push(it[bi].k + '@' + Math.round(S.clock)); S.buy(bi); return; }
     // поворот остова: клик
@@ -183,6 +182,6 @@ globalThis.__bot_organics = (maxSec = 900) => {
   const fz = S.frozen;
   return { ok, why, secs: Math.round(f / 60), clock: Math.round(S.doneAt ?? S.clock),
     chapters: chs.map(e => ({ ch: e.ch, secs: Math.round(e.f / 6) / 10, play: Math.round(e.p / 6) / 10 })),
-    soup: fz && { done: fz.done, crn: fz.crn, lost: fz.lost, left: fz.left }, ex: S.exRes, up: S.up, st: { hand: S.st.ntHand, crook: S.st.crook, turn: S.st.turn, shaded: S.st.shaded, faded: S.st.faded, saved: S.st.saved, iced: S.st.iced }, ...log };
+    soup: fz && { done: fz.done, crn: fz.crn, lost: fz.lost, left: fz.left }, ex: S.exRes, st: { hand: S.st.ntHand, crook: S.st.crook, turn: S.st.turn, shaded: S.st.shaded, faded: S.st.faded, saved: S.st.saved, iced: S.st.iced }, ...log };
 };
 `;

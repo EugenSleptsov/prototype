@@ -48,7 +48,7 @@ const FLOW_V = .9, FLOW_K = 1.2, FLOW_A = 1500, VORT_R = [6, 9], ION_JIT = .25, 
 // Электронные облака (автор 02.12: «в этих зонах больше электронов, но их надо искать по карте»): до CLOUD_N пятен
 // холодных медленных (CLOUD_V) электронов радиуса CLOUD_R; в облаке запас CLOUD_RES, на виду живут до CLOUD_LIVE разом.
 // Облако плывёт с течением; истощилось — гаснет, новое — через CLOUD_GAP с на CLOUD_D от тебя (за кадром).
-// «Чутьё облаков» (улучшение «одно из трёх», A_SHOP) — стрелки у края к облакам; без него облако ищут глазами
+// Стрелок к облакам нет: облако ищут глазами
 const CLOUD_N = 3, CLOUD_RES = [30, 40], CLOUD_LIVE = 14, CLOUD_R = 3.5, CLOUD_V = 1.2, CLOUD_GAP = [30, 45], CLOUD_D = [25, 55], CLOUD_REF = .35; // CLOUD_REF — раз в столько секунд облако на виду доливает электрон
 const CLOUD_C = [150, 225, 255];
 // Волна УФ (урок 116): УФ туманности гаснет к ~88-й секунде, и поздний уровень был без угрозы. Вспыхивает соседняя звезда:
@@ -99,30 +99,15 @@ const A_LATE = 240, A_COOL = 90, A_COOL_MAX = 90, A_EARLY = 120;
 const DUST_T = 25, DUST_K = .3, DUST_GAP = 15;
 const A_VIEW = 14.5, A_DENS = .025, A_CAP = 40, A_ECAP = 45, A_COST = 30;
 // сеть (зарядка, как поле детектора в «Частицах»; просьба автора 30.11): зажал мимо лукошка — под пальцем сеть, радиус растёт
-// до NET_R[уровень]; пойманные электроны кружат в ней, отпустил — летят в лукошко. Сеть рассеивает УФ
-// радиус растёт плавно (NET_R0 + NET_GROW·t) до NET_R[уровень]; шире NET_SAFE сеть срывает электроны с одетых ионов внутри
+// до последней ступени NET_R; пойманные электроны кружат в ней, отпустил — летят в лукошко. Сеть рассеивает УФ
+// радиус растёт плавно (NET_R0 + NET_GROW·t) до последней ступени NET_R; шире NET_SAFE сеть срывает электроны с одетых ионов внутри
 // (NET_KNOCK·(r − NET_SAFE) в секунду на ион; гелий и закрытую K-оболочку не трогает): широкая сеть ловит больше, но опасна
 const NET_R0 = 1, NET_GROW = 1.3, NET_SAFE = 3.2, NET_KNOCK = .5;
-const NET_R = [2, 3, 4, 5], NET_LV0 = 3, TAP_T = .25, BK_SPD = 12; // TAP_T — короче этого нажатие — клик (горсть); BK_SPD — скорость лукошка за курсором
-// Улучшения лукошка (REVIEW_LEVELS_4_8 А4; автор 03.12 про очередь лавки, урок 167: «глаза разбегаются»): не очередь, а «одно из
-// трёх» между главами, в главах 2 и 3 раз в главу (общий core.js Shop3), цена A_SHOP[глава][0] ✦, взятое снова не предлагается.
-// «Сеть шире» — ступень сети +1 (радиус NET_R[NET_LV0] вместо NET_R[NET_LV0 − 1]), «Лукошко холоднее» — утечка ×LEAK_UP, «Чутьё
-// облаков» — стрелки у края к облакам; в главе 3 к невзятым — «Лукошко больше» (+UP_CAP e⁻). Помогают руке, правил Вселенной не меняют
-const A_SHOP = /** @type {Record<number, [number, string[]]>} */ ({ 2: [15, ['net', 'cold', 'sense']], 3: [25, ['net', 'cold', 'sense', 'cap']] });
-const UP_CAP = 10;
-const A_SH3 = /** @type {Shop3Spec} */ ({ ch: A_SHOP, at: S => S.bk, dy: 1.5,
-  up: S => ({
-    net: { ic: '◎', name: 'Сеть шире', about: `радиус ${NET_R[Math.min(NET_R.length - 1, S.netLv())]} вместо ${NET_R[S.netLv() - 1]}; шире красного круга сеть срывает e⁻ с атомов`, spot: 'Сеть может вырасти шире и поймать больше электронов. Но если она станет шире красного круга, то сорвёт электроны с атомов, которые в неё попадут.' },
-    cold: { ic: '❄', name: 'Лукошко холоднее', about: `запас утекает на ${Math.round((1 - LEAK_UP) * 100)} % медленнее`, spot: 'Электроны утекают из лукошка медленнее, поэтому копить большую горсть для тяжёлого иона теперь выгоднее.' },
-    sense: { ic: '☁', name: 'Чутьё облаков', about: 'стрелки у края ведут к электронным облакам', spot: 'Стрелки у края экрана показывают дорогу к электронным облакам, где много холодных электронов.' },
-    cap: { ic: '◡', name: 'Лукошко больше', about: `вмещает ${S.cap() + UP_CAP} e⁻ вместо ${S.cap()}`, spot: `Теперь в лукошко помещается ${BK_CAP + UP_CAP} электронов.` },
-  }),
-  took: (S, k) => { S.up[k]++; S.st.ups++; },
-  sub: 'Раз в главу можно купить за ✦ одно улучшение из трёх, и тогда два других пропадут. Улучшение помогает тебе действовать, но не меняет законы Вселенной.' });
+const NET_R = [2, 3, 4], TAP_T = .25, BK_SPD = 12; // TAP_T — короче этого нажатие — клик (горсть); BK_SPD — скорость лукошка за курсором
 // стратегия лукошка (автор 30.11: «собрал/отдал, никакой стратегии»): недоодетый C, N, O теряет внешний e⁻ раз в PART_T с
 // (и жёсткий свет бьёт только по недоодетым), одетый целиком держит; запас лукошка утекает — BK_LEAK от запаса в секунду
-// (полнее — быстрее), «Лукошко холоднее» — утечка ×LEAK_UP за ступень. Копить горсть на целый O — или нести сразу
-const PART_T = 7, BK_LEAK = .02, LEAK_UP = .6;
+// (полнее — быстрее). Копить горсть на целый O — или нести сразу
+const PART_T = 7, BK_LEAK = .02;
 const AT_EL = { 1: ['H', [235, 235, 240]], 2: ['He', [200, 250, 255]], 3: ['Li', [200, 120, 255]], 6: ['C', [150, 150, 165]], 7: ['N', [110, 145, 255]], 8: ['O', [250, 95, 80]], 15: ['P', [255, 160, 60]], 16: ['S', [250, 230, 70]] };
 const atSym = Z => (AT_EL[Z] || [elemOf(Z)[0]])[0];
 const atCol = Z => (AT_EL[Z] || [0, [220, 220, 230]])[1];
@@ -157,7 +142,7 @@ const Atoms = {
   controls: 'Лукошко идёт за мышью · зажать: сеть ловит электроны и гасит УФ · отпустить: улов в лукошко · клик: горсть на голые ионы',
   gest() { return { obj: 'клик: отдать электроны голым ядрам в круге', empty: 'зажать: сеть ловит электроны, отпустить: улов в лукошко', map: isTouch() ? 'палец ведёт лукошко' : 'лукошко идёт за мышью' }; },
   alien: /** @type {number[]} */ ([]), // C, N, O не из твоей звезды (enter)
-  pourR() { return NET_R[this.netLv() - 1]; }, // круг горсти: голые ионы в нём одевает клик (шире сеть — шире и он)
+  pourR() { return NET_R[NET_R.length - 1]; }, // круг горсти: голые ионы в нём одевает клик; до него же растёт сеть
   // что сядет, если кликнуть сейчас: подпись у лукошка «C⁴⁺ +4 → C · …»
   pourPlan() {
     const P1 = this.plan(this.bk.x, this.bk.y, this.bk.n, this.pourR());
@@ -200,10 +185,10 @@ const Atoms = {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
-    this.picks = new Set(); this.ups = new Set(); this.gone3 = null; this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null; this.up = { cap: 0, net: 0, cold: 0, sense: 0 };
+    this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null;
     this.fe = []; this.recT = 0; // электроны горсти, что летят к своему иону; накопитель закона
     // scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
-    this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, ups: 0, knocked: 0, kHand: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set(); // kHand — ближних слоёв тяжёлым закрыто рукой
+    this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, knocked: 0, kHand: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set(); // kHand — ближних слоёв тяжёлым закрыто рукой
     // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; отсчёт, идущая проверка, итоги;
     // frz — секунды, когда часы остывания стоят (свободная игра перед проверкой, её экран, отсчёт и сама проверка);
     // shut — закрытые счётчики глав (A_GRP); front — фронт ударной волны на финале; exW — волн «Волны»
@@ -268,7 +253,7 @@ const Atoms = {
     // электроны из распадов, пойманных полем в «Частицах» (урок 317) — они уже в лукошке, холодные
     // (G.eRes — снят на выходе из «Частиц» и сохранён: «Продолжить» с «Звёзд» или «Атомов» их не теряет)
     this.eForge = Math.min(E_FORGE, G.eRes || 0);
-    this.bk.n = Math.min(this.cap(), BK_START + this.eForge);
+    this.bk.n = Math.min(BK_CAP, BK_START + this.eForge);
     this.stars = pickStars(this.starPool());
     // течения: вихри по всему тору (один — у места сверхновой: движение видно сразу), чередуя направление
     const nv = Math.max(4, Math.round(L * L / FLOW_A));
@@ -322,7 +307,7 @@ const Atoms = {
         this.el.push({ x: c.x + Math.cos(a) * rr, y: c.y + Math.sin(a) * rr, vx: Math.cos(h) * CLOUD_V, vy: Math.sin(h) * CLOUD_V, k: 1, slow: 0, brk: 0, by: null, age: 0, cl: c });
       }
       if (live) c.full = true;
-      if (c.res <= 0 && !k) { c.gone = 0; if (live && inView(c.x, c.y, 0)) { this.float(c.x, c.y, 'облако истощилось', CLOUD_C, 12); this.once('cloudGone', `Электроны в этом облаке кончились. Новое облако ищи по карте${Shop3.items(this, A_SH3).some(r => r.k === 'sense') ? '. Улучшение «Чутьё облаков» из лавки покажет к нему дорогу' : ''}.`); } }
+      if (c.res <= 0 && !k) { c.gone = 0; if (live && inView(c.x, c.y, 0)) { this.float(c.x, c.y, 'облако истощилось', CLOUD_C, 12); this.once('cloudGone', 'Электроны в этом облаке кончились. Новое облако ищи по карте.'); } }
       // впервые на виду — новое понятие (после первой горсти: раньше идёт обучение сети и горсти, одно понятие за раз)
       if (live && this.caps.hand > 0 && inView(c.x, c.y, -1)) { this.cl.seen = 1; this.spot(c, 'Электронное облако', 'Здесь много холодных медленных электронов, и сеть ловит их сразу пачкой. Когда облако истощится, ищи новое по карте.', c.r, () => c.gone < 0); }
     }
@@ -464,8 +449,6 @@ const Atoms = {
   },
 
   // ---------- сеть ----------
-  cap() { return BK_CAP + UP_CAP * this.up.cap; }, // вместимость лукошка
-  netLv() { return Math.min(NET_R.length, NET_LV0 + this.up.net); }, // до какой ступени растёт сеть
   // зажал — сеть вокруг лукошка, радиус растёт ступенями (как поле детектора в «Частицах»); отпустил — улов в лукошко.
   // Короткое нажатие (клик, тап по ◉) — горсть на голые ионы в круге
   tickNet(live, dt) {
@@ -478,7 +461,7 @@ const Atoms = {
     const N = this.net; if (!N) return;
     if (!down) { const tap = N.t < TAP_T; this.release(); if (tap && live && this.doneAt === null) this.pour(); return; }
     N.x = this.bk.x; N.y = this.bk.y; N.t += dt;
-    N.r = Math.min(NET_R[this.netLv() - 1], NET_R0 + NET_GROW * N.t);
+    N.r = Math.min(this.pourR(), NET_R0 + NET_GROW * N.t);
     const lv = NET_R.filter(r => r <= N.r + 1e-6).length;
     if (lv > N.lv) { N.lv = lv; N.fl = G.T; }
     // слишком широкая сеть срывает электроны с одетых ионов внутри
@@ -503,13 +486,12 @@ const Atoms = {
     // срыв — понятие: стоп-кадр на ионе, а не пузырь (REVIEW_NEON_6 «Атомы» №11, урок 127)
     this.spot(io, 'Сеть срывает', 'Слишком широкая сеть срывает электроны с атомов, которые в неё попали, и ион снова становится голым. Рядом с атомами отпускай сеть раньше, пока она не выросла за красный круг.');
   },
-  leak() { return BK_LEAK * LEAK_UP ** this.up.cold; }, // доля запаса лукошка, что утекает в секунду
   // электрон вырвался из лукошка: летит прочь, его можно поймать снова
   leakOne() {
     const b = this.bk; b.n--; const a = Math.random() * TAU;
     this.el.push({ x: b.x, y: b.y, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, k: 1, slow: 0, brk: .6, by: null, age: 1 });
     if (G.T - (b.lkT || -9) > 2) { b.lkT = G.T; this.float(b.x, b.y + 1.6, 'e⁻ утёк из лукошка', [255, 190, 150], 11); }
-    if (b.n >= this.cap() / 2) this.spot(Object.assign(this.bk, { calm: true }), 'Электроны утекают', 'Чем полнее лукошко, тем быстрее из него утекают электроны. Поэтому копи большую горсть только для тяжёлого иона, которому нужно много электронов.', 1.4);
+    if (b.n >= BK_CAP / 2) this.spot(Object.assign(this.bk, { calm: true }), 'Электроны утекают', 'Чем полнее лукошко, тем быстрее из него утекают электроны. Поэтому копи большую горсть только для тяжёлого иона, которому нужно много электронов.', 1.4);
   },
   // недоодетый ион потерял внешний электрон: с него уходит и твоя работа
   /** @param {any} io */
@@ -524,7 +506,7 @@ const Atoms = {
   /** @param {any} e */
   netCatch(e) {
     const busy = this.el.filter(o => !o.dead && (o.fly !== undefined || o.net)).length;
-    if (this.bk.n + busy >= this.cap() && !this.exOn('ul')) { // на «Улове» сеть ловит и при полном лукошке: лишнее в нём не удержится
+    if (this.bk.n + busy >= BK_CAP && !this.exOn('ul')) { // на «Улове» сеть ловит и при полном лукошке: лишнее в нём не удержится
       if (G.T - (this.fullT || -9) > 1.5) { this.fullT = G.T; this.float(e.x, e.y - .5, 'лукошко полно: рассыпь горсть', [255, 190, 150], 12); }
       return;
     }
@@ -535,7 +517,7 @@ const Atoms = {
   // отпустил: всё, что в сети, летит в лукошко
   release() {
     const N = this.net; let k = 0;
-    const room = Math.max(0, this.cap() - this.bk.n - this.el.filter(o => !o.dead && !o.net && o.fly !== undefined).length); // место в лукошке за летящими
+    const room = Math.max(0, BK_CAP - this.bk.n - this.el.filter(o => !o.dead && !o.net && o.fly !== undefined).length); // место в лукошке за летящими
     for (const e of this.el) if (e.net && !e.dead) { e.net = false; this.scoop(e); k++; }
     this.net = null;
     // «Улов»: очки — только за то, что ляжет в лукошко; полное лукошко — сеть пустая (REVIEW_NEON_9 б5, урок 276)
@@ -559,7 +541,7 @@ const Atoms = {
   /** @param {any} e */
   inBasket(e) {
     e.dead = true;
-    if (this.bk.n >= this.cap()) { // полное лукошко лишнее не держит (на «Улове» сеть ловит и сверх места)
+    if (this.bk.n >= BK_CAP) { // полное лукошко лишнее не держит (на «Улове» сеть ловит и сверх места)
       if (G.T - (this.fullT || -9) > 1.5) { this.fullT = G.T; this.float(this.bk.x, this.bk.y - 1.5, 'лукошко полно: лишние e⁻ улетели, рассыпь горсть', [255, 190, 150], 12); }
       return;
     }
@@ -661,7 +643,7 @@ const Atoms = {
     }
     // запас лукошка утекает: полнее — быстрее
     if (live && this.doneAt === null && this.bk.n > 0) {
-      this.bk.lk = (this.bk.lk || 0) + dt * this.bk.n * this.leak();
+      this.bk.lk = (this.bk.lk || 0) + dt * this.bk.n * BK_LEAK;
       while (this.bk.lk >= 1 && this.bk.n > 0) { this.bk.lk--; this.leakOne(); }
     }
     if (run && this.recOn() && this.doneAt === null && this.neutral() < REC_TOP) {
@@ -828,13 +810,13 @@ const Atoms = {
 
   // ---------- исследование ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  // в лавке: до «Рекомбинации» только она (урок 167), потом «Разлёт» и в главах 2 и 3 «одно из трёх» (А4, core.js Shop3)
-  shopItems() { const L = this.shopAll(); return this.rs.rec ? L.concat(Shop3.items(this, A_SH3)) : L.filter(it => it.k === 'rec'); },
+  // в лавке: до «Рекомбинации» только она (урок 167), потом «Разлёт»
+  shopItems() { const L = this.shopAll(); return this.rs.rec ? L : L.filter(it => it.k === 'rec'); },
   // законы, что по ходу игры открылись
   shopAll() {
     if (this.doneAt !== null) return [];
     const L = [];
-    // с первой горсти: шаг 3 зовёт «клавиша 1», а до второго элемента первым в лавке стояло «Лукошко больше» (урок 141)
+    // с первой горсти: шаг 3 зовёт «клавиша 1» (урок 141)
     if ((this.seenN.size >= 2 || this.caps.hand > 0) && !this.rs.rec) L.push({ k: 'rec', ic: '◎', name: 'Рекомбинация', about: 'водород и гелий сами ловят электроны', c: A_COST, pm: UNI_LVL });
     // ответ на волны (А2): с первого перечёркнутого луча или первой волны
     if ((this.st.cut >= 1 || this.waves >= 1) && !this.rs.red) L.push({ k: 'red', ic: '∿', name: 'Разлёт туманности', about: 'туманность становится реже, и больше половины лучей УФ и волн уходит мимо атомов', c: A_RED, opt: true, pm: UNI_LVL });
@@ -845,13 +827,12 @@ const Atoms = {
     const it = this.shopItems()[i];
     if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 1, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds(it.c, this.bal()); return; }
-    if (it.up) { Shop3.pick(this, A_SH3, it); return; } // улучшение, не закон: одно из трёх
     this.spent += it.c; this.rs[it.k] = 1; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1, `${it.ic} ${it.name}`, GOLD, 16);
     if (it.k === 'red') msg('Туманность становится реже, и часть жёсткого света теперь уходит мимо атомов.');
     if (it.k === 'rec') msg('Теперь атомы водорода и гелия собираются сами, а тяжёлые атомы собираешь ты.');
   },
-  renderShop(el) { Shop3.render(this, el, A_SH3); }, // кнопки как у «Ядер» и «одно из трёх» (core.js Shop3)
+  renderShop(el) { Shop.render(this, el); },
 
   // ---------- задание ----------
   // глава сделана, впереди проверка, а её экран ещё не показан: шаг «Задание выполнено» (core.js Exam.free, урок 228)
@@ -1039,12 +1020,12 @@ const Atoms = {
     }
     // сеть: круг под пальцем, ступени радиуса — засечками по кругу (как шкала поля в «Частицах»)
     if (this.net && this.net.r && this.net.t > TAP_T * .5) { // клик сетью не мигает: она видна, когда держишь (урок 141)
-      const N = this.net, [sx, sy] = W2S(N.x, N.y), R = N.r * z, fl = clamp(1 - (G.T - (N.fl || -9)) / .25, 0, 1), M = this.netLv();
+      const N = this.net, [sx, sy] = W2S(N.x, N.y), R = N.r * z, fl = clamp(1 - (G.T - (N.fl || -9)) / .25, 0, 1), Rt = this.pourR(), Rm = Rt * z;
       const hot = N.r > NET_SAFE, c = hot ? [255, 140, 120] : [170, 255, 210];
       glow(sx, sy, R * 1.1, c, (.08 + .15 * fl) * al);
       ring(sx, sy, R, c, (.55 + .4 * fl) * al, 2 + 2 * fl);
-      const Rm = NET_R[M - 1] * z; if (R < Rm - 1) ring(sx, sy, Rm, [255, 255, 255], .12 * al, 1, [4, 6]); // до куда дорастёт
-      if (NET_SAFE < NET_R[M - 1]) ring(sx, sy, NET_SAFE * z, [255, 140, 120], (hot ? .45 : .2) * al, 1, [2, 5]); // шире — опасно
+      if (R < Rm - 1) ring(sx, sy, Rm, [255, 255, 255], .12 * al, 1, [4, 6]); // до куда дорастёт
+      if (NET_SAFE < Rt) ring(sx, sy, NET_SAFE * z, [255, 140, 120], (hot ? .45 : .2) * al, 1, [2, 5]); // шире — опасно
       ctx.save(); ctx.strokeStyle = rgb([170, 255, 210], .18 * al); ctx.lineWidth = 1; ctx.beginPath();
       for (let k = 0; k < 6; k++) { const an = k / 6 * Math.PI + G.T * .4; ctx.moveTo(sx + Math.cos(an) * R, sy + Math.sin(an) * R); ctx.lineTo(sx - Math.cos(an) * R, sy - Math.sin(an) * R); }
       ctx.stroke(); ctx.restore();
@@ -1094,7 +1075,7 @@ const Atoms = {
     glow(x, y, R * 2.2, [170, 255, 210], (.12 + .25 * pulse + (held ? .2 : 0)) * a);
     // электроны внутри — по спирали, чуть дрожат
     for (let i = 0; i < n; i++) {
-      const an = i * 2.4 + G.T * .7, rr = R * .78 * Math.sqrt((i + .5) / this.cap());
+      const an = i * 2.4 + G.T * .7, rr = R * .78 * Math.sqrt((i + .5) / BK_CAP);
       ball(x + Math.cos(an) * rr, y - 2 + Math.sin(an) * rr * .55, 2.2, [220, 255, 235], a);
     }
     // чаша: дно — дуга, край — эллипс; плетение — косые штрихи
@@ -1105,7 +1086,7 @@ const Atoms = {
     ctx.lineWidth = 1; ctx.strokeStyle = rgb([235, 200, 140], .4 * a);
     for (let k = -3; k <= 3; k++) { const x0 = x + k * R * .27; ctx.beginPath(); ctx.moveTo(x0 - 4, y + 2); ctx.lineTo(x0 + 4, y + R * .85 * Math.sqrt(1 - (k / 3.6) ** 2)); ctx.stroke(); }
     ctx.restore();
-    label(n ? `e⁻ ${n}/${this.cap()}` : 'пусто', x, y + R + 14, 13, n >= this.cap() ? [255, 190, 150] : [220, 255, 235], .9 * al, 700);
+    label(n ? `e⁻ ${n}/${BK_CAP}` : 'пусто', x, y + R + 14, 13, n >= BK_CAP ? [255, 190, 150] : [220, 255, 235], .9 * al, 700);
   },
   drawPlayer(al) {
     ctx.globalAlpha = al;
@@ -1130,7 +1111,7 @@ const Atoms = {
       ring(bx, by, this.pourR() * cam.z, pp ? pp.c : [255, 255, 255], (pp ? .45 : .12) * al, 1.5, [6, 6]);
       if (pp) label(pp.label, bx, by - this.pourR() * cam.z - 12, 13, pp.c, .9 * al, 700);
     }
-    if (!G.prev) { this.drawHunt(al); this.drawWave(al); if (this.up.sense && this.doneAt === null) edgeArrows(this.clouds.filter(c => c.gone < 0).map(c => [c.x, c.y, `e⁻ ${c.res + this.cloudLive(c)}`, CLOUD_C]), CLOUD_N); }
+    if (!G.prev) { this.drawHunt(al); this.drawWave(al); }
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.6 - fl.t, 0, 1), 700); }
     ctx.globalAlpha = 1;
   },

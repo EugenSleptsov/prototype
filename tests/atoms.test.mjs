@@ -9,7 +9,7 @@ function atoms() {
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.step(240);
   // пустой кадр: свои ионы и электроны — только из теста; свет не летит
-  g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9; G.stage.tide = () => {}; G.stage.leak = () => 0`); // утечка лукошка — в своём тесте
+  g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9; G.stage.tide = () => {}; G.stage.bk.lk = -1e9`); // утечка лукошка — в своём тесте
   return g;
 }
 const ionAt = (name, Z, dx = 0, ne = 0) => `globalThis.${name} = G.stage.ion(${Z}, P.x + ${dx}, P.y, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
@@ -129,25 +129,13 @@ test('лукошко: слишком широкая сеть срывает эл
   g.ev('mouse.down = false');
 });
 
-test('лукошко: улучшения «одно из трёх» в главах 2 и 3 (А4) — сеть и круг горсти шире; в главе 3 к невзятым «Лукошко больше»', () => {
+test('лукошко: сеть растёт до последней ступени NET_R, до неё же достаёт горсть; в лавке до «Рекомбинации» только она, потом «Разлёт»', () => {
   const g = atoms();
+  assert.equal(g.ev('G.stage.pourR()'), g.ev('NET_R[NET_R.length - 1]'));
   g.ev('G.stage.st.scoop = 1; G.stage.st.throws = 1; G.stage.seenN.add(1); G.stage.seenN.add(2); G.stage.kn += 200');
-  const shop = () => g.ev('G.stage.shopItems().map(it => it.k).join()'), ups = () => g.ev('G.stage.shopItems().filter(it => it.up).map(it => it.k).join()');
+  const shop = () => g.ev('G.stage.shopItems().map(it => it.k).join()');
   g.ev('G.stage.chap = 2'); assert.equal(shop(), 'rec', 'до «Рекомбинации» — только она (урок 167)');
-  g.ev('G.stage.chap = 1; G.stage.rs.rec = 1'); assert.equal(ups(), '', 'в главе 1 выбора нет');
-  g.ev('G.stage.chap = 2'); assert.equal(ups(), 'net,cold,sense');
-  assert.equal(g.ev('G.stage.shopItems().find(it => it.up).c'), g.ev('A_SHOP[2][0]'));
-  const lv = g.ev('G.stage.netLv()'), r = g.ev('G.stage.pourR()');
-  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'net'))`);
-  assert.equal(g.ev('G.stage.netLv()'), lv + 1);
-  assert.ok(g.ev('G.stage.pourR()') > r);
-  assert.equal(ups(), '', 'взял одно — остальные ушли');
-  g.ev('G.stage.chap = 2.5'); assert.equal(ups(), '', 'и на проверке главы выбора больше нет');
-  g.ev('G.stage.chap = 3'); assert.equal(ups(), 'cold,sense,cap', 'в главе 3 — без взятого, с «Лукошком больше»');
-  const cap = g.ev('G.stage.cap()');
-  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'cap'))`);
-  assert.equal(g.ev('G.stage.cap()'), cap + 10);
-  assert.equal(g.ev('G.stage.spent'), g.ev('A_SHOP[2][0] + A_SHOP[3][0]'));
+  g.ev('G.stage.rs.rec = 1'); assert.ok(['', 'red'].includes(shop()), shop());
 });
 
 test('лукошко: «Рекомбинация» сажает электроны сама, без горстей, — только на H и He (урок 94)', () => {
@@ -176,17 +164,16 @@ test('абуз закрыт: сорвал сетью с нейтрального
   assert.equal(g.ev('G.stage.dressed[6] || 0'), d0 + 1);
 });
 
-test('стратегия: недоодетый C теряет внешний e⁻, одетый целиком держит; лукошко утекает, «холоднее» — медленнее', () => {
+test('стратегия: недоодетый C теряет внешний e⁻, одетый целиком держит; полное лукошко утекает быстрее', () => {
   const g = atoms();
   g.ev('Known.add("spot:Недоодетый ион"); Known.add("spot:Электроны утекают")'); // стоп-кадры не останавливают время теста
   g.ev(ionCam('__p', 6, 2.5, 4)); g.ev(ionCam('__f', 8, -2.5, 8));
   g.step(Math.ceil(60 * (g.ev('PART_T') + .5)));
   assert.equal(g.ev('__p.ne'), 3, 'недоодетый потерял внешний');
   assert.equal(g.ev('__f.ne'), 8, 'одетый целиком держит');
-  g.ev('G.stage.leak = function () { return BK_LEAK * LEAK_UP ** this.up.cold; }; G.stage.bk.n = 30; G.stage.bk.lk = 0');
-  g.step(240);
+  g.ev('G.stage.bk.n = 30; G.stage.bk.lk = 0'); g.step(240);
   const lost = 30 - g.ev('G.stage.bk.n');
   assert.ok(lost >= 1, 'полное лукошко утекает');
-  g.ev('G.stage.up.cold = 3; G.stage.bk.n = 30; G.stage.bk.lk = 0'); g.step(240);
-  assert.ok(30 - g.ev('G.stage.bk.n') < lost, 'холоднее — медленнее');
+  g.ev('G.stage.bk.n = 8; G.stage.bk.lk = 0'); g.step(240);
+  assert.ok(8 - g.ev('G.stage.bk.n') < lost, 'полупустое — медленнее');
 });

@@ -58,8 +58,8 @@ test('«Звёзды»: цель одними словами — C, N, O, P', ()
 // ---------- «Атомы» (урок 141) ----------
 test('«Атомы»: после первой горсти «Рекомбинация» — первая в лавке: «клавиша 1» шага 3 покупает её', () => {
   const g = toStage('atoms');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.seenN = new Set(); S.st.throws = 1; S.st.scoop = 1; S.caps.hand = 1; S.kn = S.spent + 40; const k = S.shopItems()[0].k; S.buy(0); return JSON.stringify([k, S.rs.rec, S.up.cap]); })()`));
-  assert.deepEqual(r, ['rec', 1, 0]);
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.seenN = new Set(); S.st.throws = 1; S.st.scoop = 1; S.caps.hand = 1; S.kn = S.spent + 40; const k = S.shopItems()[0].k; S.buy(0); return JSON.stringify([k, S.rs.rec]); })()`));
+  assert.deepEqual(r, ['rec', 1]);
 });
 
 test('«Атомы»: облако на виду доливает по электрону раз в CLOUD_REF с, а не всё разом', () => {

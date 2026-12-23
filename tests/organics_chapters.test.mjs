@@ -60,7 +60,7 @@ test('органика: глава 1 «Буквы» — шапка главы, �
   assert.equal(g.ev('G.stage.dryAt'), null, 'засухи ещё нет');
 });
 
-test('органика: глава 2 «Законы» — «Самосборка», клик по остову поворачивает дугу за 1 ✦, улучшение одно из трёх, «Пары» за двойной счёт', () => {
+test('органика: глава 2 «Законы» — «Самосборка», клик по остову поворачивает дугу за 1 ✦, «Пары» за двойной счёт', () => {
   const g = toOrg();
   run(g, 5);
   g.ev('for (const l of NT_L) G.stage.made.add(l); G.stage.st.ntHand = 4; G.stage.exRes.even = 0; Spot.gap = 99'); run(g, 14);
@@ -83,14 +83,6 @@ test('органика: глава 2 «Законы» — «Самосборка
   assert.equal(g.ev('__s.a'), g.ev('__a1'), 'отмена не поворачивает');
   assert.equal(g.ev('G.stage.bal()'), g.ev('__b1'), 'отмена не стоит ✦');
   g.ev('G.stage.res.add("self")');
-  // улучшение: три на выбор, взял одно — остальные ушли
-  const ups = JSON.parse(g.ev('JSON.stringify(G.stage.shopItems().filter(i => i.up).map(i => i.k))'));
-  assert.deepEqual(ups, ['wide', 'clay', 'tide']);
-  g.ev('G.stage.buy(G.stage.shopItems().findIndex(i => i.k === "clay"))');
-  assert.equal(g.ev('G.stage.up'), 'clay');
-  assert.equal(g.ev('G.stage.shopItems().some(i => i.up)'), false, 'остальные два ушли');
-  assert.ok(g.ev('G.stage.n.filter(o => o.k === "s").every(o => o.w === 0)'), '«Глина»: остовы не крутятся');
-  assert.equal(g.ev('G.stage.addPart("s", "", 0, 0).w'), 0, 'и новые тоже');
   // последний шаг главы — УФ (О4, свой тест organics_uv): звезда взошла, три ровных в тень камня
   g.ev(SKIP); g.play(2); assert.match(cur(g), /^В тень камня/); assert.notEqual(g.ev('G.stage.sunAt'), null);
   g.ev('G.stage.st.shaded = S_SHADE');

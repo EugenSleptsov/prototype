@@ -4,12 +4,11 @@
 // ионами не дольше 1,5 с; горсти хватает на нужный голый ион целиком — подвести вплотную и кликнуть), плюс главы и проверки:
 // «Улов» — сеть за сетью у облака, не дольше A_UL_GAP с между ними; лучи волн (глав 2–3 и «Волны») — встать на их путь
 // и держать сеть; «Ударная волна» — одевать ионы перед фронтом. Лавка — как кнопка (S.buy): «Рекомбинация», как велит шаг;
-// «одно из трёх» — первое по пользе (холоднее, больше, шире, чутьё); «Разлёт туманности» — когда волны с двух сторон и ✦ есть.
+// «Разлёт туманности» — когда волны с двух сторон и ✦ есть.
 // Правила игры бот не трогает; состояние только читает.
 export const BOT = `globalThis.__bot_atoms = (maxSec = 900, react = .25) => {
   const S = G.stage, dt = 1 / 60, log = { nets: 0, pours: 0, ulNets: 0, rayNets: 0, buys: [] }, chapters = [];
   let mode = 'go', hold = 0, think = 0, tgt = null, f = 0, chap = S.chap, chT = 0, hMax = 0;
-  const PREF = ['cold', 'cap', 'net', 'sense'];
   mouse.has = true; mouse.idle = false; mouse.down = false;
   const d = o => Math.hypot(torD(o.x - P.x), torD(o.y - P.y));
   const aim = (x, y) => { const [sx, sy] = W2S(P.x + torD(x - P.x), P.y + torD(y - P.y)); mouse.x = clamp(sx, 10, G.W - 10); mouse.y = clamp(sy, 10, G.H - 10); };
@@ -22,8 +21,6 @@ export const BOT = `globalThis.__bot_atoms = (maxSec = 900, react = .25) => {
   const shop = () => {
     const it = S.shopItems(), b = S.bal(), I = k => it.findIndex(x => x.k === k);
     const rec = I('rec'); if (rec >= 0) { if (b >= it[rec].c) { S.buy(rec); log.buys.push('rec@' + Math.round(S.clock)); } return; }
-    const ups = it.map((x, i) => [x, i]).filter(([x]) => x.up).sort((u, w) => PREF.indexOf(u[0].k) - PREF.indexOf(w[0].k));
-    if (ups.length && b >= ups[0][0].c) { S.buy(ups[0][1]); log.buys.push(ups[0][0].k + '@' + Math.round(S.clock)); return; }
     const red = I('red'); if (red >= 0 && S.chap >= 3 && b >= it[red].c + 10) { S.buy(red); log.buys.push('red@' + Math.round(S.clock)); }
   };
   for (; f < maxSec * 60; f++) {
@@ -59,7 +56,7 @@ export const BOT = `globalThis.__bot_atoms = (maxSec = 900, react = .25) => {
     if (mode === 'net') { // держит сеть и ведёт её к ближнему электрону
       hold += dt;
       const E = free(7).sort((u, w) => d(u) - d(w)); if (E[0]) aim(E[0].x, E[0].y);
-      if (hold > (risky() ? 1.5 : 2.6) || S.bk.n + S.el.filter(e => e.net).length >= S.cap()) { mouse.down = false; mode = 'go'; think = .4; }
+      if (hold > (risky() ? 1.5 : 2.6) || S.bk.n + S.el.filter(e => e.net).length >= BK_CAP) { mouse.down = false; mode = 'go'; think = .4; }
     } else if (mode === 'ul') { // сеть у облака — коротко, чтобы следующая успела в комбо
       hold += dt;
       if (hold > hMax) { mouse.down = false; mode = 'go'; think = .3; }

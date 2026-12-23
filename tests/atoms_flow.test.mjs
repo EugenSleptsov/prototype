@@ -10,7 +10,7 @@ function atoms(clean = true) {
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.step(240); g.ev('Cine.clear()'); // лента главы 1 — не про это
   if (clean) g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9;
-    G.stage.tide = () => {}; G.stage.leak = () => 0; G.stage.clouds = []; G.stage.cloudT = 1e9; G.stage.waveAt = 1e9`);
+    G.stage.tide = () => {}; G.stage.bk.lk = -1e9; G.stage.clouds = []; G.stage.cloudT = 1e9; G.stage.waveAt = 1e9`);
   return g;
 }
 const ionAt = (name, Z, dx, dy, ne) => `globalThis.${name} = G.stage.ion(${Z}, P.x + ${dx}, P.y + ${dy}, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
@@ -68,23 +68,17 @@ test('облака: первое — рядом со стартом, на вид
   assert.ok(g.ev('__c.res') < 20, 'запас облака тает');
 });
 
-test('облака: истощилось — гаснет, новое появляется за кадром; стоп-кадр и «Чутьё облаков» после первой горсти', () => {
+test('облака: истощилось — гаснет, новое появляется за кадром; стоп-кадр после первой горсти', () => {
   const g = atoms(false);
   g.ev(`G.stage.ions = []; G.stage.el = []; G.stage.waveAt = 1e9; const c = globalThis.__c = G.stage.clouds[0]; G.stage.clouds = [c];
     c.x = P.x + 3; c.y = P.y; c.res = 3; G.stage.st.scoop = 1; G.stage.caps.hand = 1; G.stage.vort = []; G.stage.cloudT = 1`);
   g.step(1);
   assert.equal(g.ev('Spot.q.some(s => s.txt === "Электронное облако") || Spot.txt === "Электронное облако"'), true, 'новое понятие — стоп-кадр');
-  assert.ok(g.ev('A_SHOP[2][1].includes("sense")'), '«Чутьё облаков» — в «одном из трёх» главы 2');
   g.ev('Spot.clear(); for (const e of G.stage.el) if (e.cl) e.dead = true; __c.res = 0');
   g.step(200);
   assert.equal(g.ev('G.stage.clouds.includes(__c)'), false, 'истощённое погасло');
   assert.ok(g.ev('G.stage.clouds.length') >= 1, 'новое появилось');
   assert.equal(g.ev('G.stage.clouds.some(c => inView(c.x, c.y, 0))'), false, 'новое — за кадром: искать по карте');
-  g.ev('G.stage.kn += 100; G.stage.rs.rec = 1; G.stage.chap = 2');
-  g.ev('G.stage.buy(G.stage.shopItems().findIndex(it => it.k === "sense"))');
-  assert.equal(g.ev('G.stage.up.sense'), 1);
-  assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sense")'), false, 'куплено один раз');
-  g.ev('G.stage.chap = 3'); assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sense")'), false, 'и в главе 3 не предлагается');
 });
 
 test('облака сверх обычного притока: электроны облака не отнимают места у электронов из-за края', () => {

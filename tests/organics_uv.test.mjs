@@ -27,7 +27,7 @@ function toSun(g) {
   g.ev('for (const l of NT_L) G.stage.made.add(l); G.stage.st.ntHand = 4; G.stage.exRes.even = 0'); run(g, 8);
   assert.equal(g.ev('G.stage.chap'), 2);
   assert.equal(g.ev('G.stage.sunAt'), null, 'до шага «В тень» звезды нет');
-  g.ev('G.stage.res.add("self"); G.stage.st.turn = 1; G.stage.up = "wide"');
+  g.ev('G.stage.res.add("self"); G.stage.st.turn = 1');
   g.play(2);
   assert.match(cur(g), /^В тень камня: 3 нуклеотида/);
   assert.notEqual(g.ev('G.stage.sunAt'), null, 'шаг «В тень» — звезда взошла');

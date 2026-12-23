@@ -79,7 +79,7 @@ test('вид: клик по нити от RV_TPL букв — вид; гнёзд
   assert.equal(g.ev('G.stage.st.pair'), 1, 'пара собрана');
   assert.equal(g.ev('G.stage.layer(G.stage.me)'), 3, 'теперь гнёзда копии');
   // тепло, пока копии нет: готовая пара держится
-  g.ev(`(() => { const S = G.stage; S.warm = true; S.cyc = S.coolT() + .1; for (let i = 0; i < 60; i++) S.heat(1 / 60); })()`);
+  g.ev(`(() => { const S = G.stage; S.warm = true; S.cyc = RV_COOL + .1; for (let i = 0; i < 60; i++) S.heat(1 / 60); })()`);
   assert.equal(g.ev('G.stage.dbl(G.stage.me)'), true, 'пара пережила тепло');
   // к паре её пары: G A C A U поверх пары
   g.ev(`(() => { const S = G.stage, m = S.me; S.warm = false; S.cyc = 0;
@@ -87,7 +87,7 @@ test('вид: клик по нити от RV_TPL букв — вид; гнёзд
   assert.equal(g.ev('G.stage.full(G.stage.me)'), true, 'копия готова');
   // тепло: копия отделяется через mt, пара растворяется в пищу
   const food0 = g.ev('G.stage.items.filter(i => i.k === "food" && !i.dead).length');
-  g.ev(`(() => { const S = G.stage; S.warm = true; S.cyc = S.coolT() + .1; for (let i = 0; i < 300; i++) S.heat(1 / 60); })()`);
+  g.ev(`(() => { const S = G.stage; S.warm = true; S.cyc = RV_COOL + .1; for (let i = 0; i < 300; i++) S.heat(1 / 60); })()`);
   assert.equal(g.ev('G.stage.st.split'), 1);
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").map(c => c.s.join("")).join()'), 'GACAU', 'копия такая же, как ты');
   assert.equal(g.ev('G.stage.items.filter(i => i.k === "food" && !i.dead).length') - food0, 3, 'пара — пища, шарик на две буквы');

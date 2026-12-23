@@ -81,7 +81,7 @@ const SBOT = `globalThis.__sbot = (gap = .5) => {
     }
     tick(dt);
   }
-  return { key: G.stage.key, frozen: S.frozen, failed: S.failed, steps: S.steps().map(s => +!!s.d).join(''), hand: S.st.ntHand, crook: S.st.crook, ex: S.exRes, up: S.up, t: Math.round(S.doneAt ?? S.clock), ...log };
+  return { key: G.stage.key, frozen: S.frozen, failed: S.failed, steps: S.steps().map(s => +!!s.d).join(''), hand: S.st.ntHand, crook: S.st.crook, ex: S.exRes, t: Math.round(S.doneAt ?? S.clock), ...log };
 };`;
 
 test('«Органика» насквозь: бот проходит три главы с проверками и засуху; застывший бульон целиком ложится буквами в тор «Мира РНК» (урок 312)', () => {
@@ -91,7 +91,7 @@ test('«Органика» насквозь: бот проходит три гл
     const g = toOrg(seed, soup, ph);
     g.ev(SBOT);
     const s = g.ev('__sbot()'), f = s.frozen;
-    won.push(`зерно ${seed}, фосфатов ${ph}: бульон ${JSON.stringify({ key: s.key, done: f && f.done, crn: f && f.crn, lost: f && f.lost, rest: f && f.rest, steps: s.steps, hand: s.hand, ex: s.ex, up: s.up, t: s.t, turn: s.turn, ice: s.ice, shade: s.shade, buys: s.buys })}`);
+    won.push(`зерно ${seed}, фосфатов ${ph}: бульон ${JSON.stringify({ key: s.key, done: f && f.done, crn: f && f.crn, lost: f && f.lost, rest: f && f.rest, steps: s.steps, hand: s.hand, ex: s.ex, t: s.t, turn: s.turn, ice: s.ice, shade: s.shade, buys: s.buys })}`);
     assert.equal(s.key, 'rna', won.join('\n'));
     assert.ok(!s.failed && f.done >= g.ev('S_POOL_N') && /^1+$/.test(s.steps), won.join('\n'));
     g.ev('G.trans = 99');

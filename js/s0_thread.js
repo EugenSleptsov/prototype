@@ -30,7 +30,7 @@ const TH_GLF = .35; // глюон летит, с: из распавшегося 
 // пион с глюоном распадается через TH_PIG с, прочие пионы живут TH_PIL (автор 07.12: «глюоны очень долго собираются, пока пион не
 // долетит», урок 289: было 1,2 с у всех — глюон приходил через 2,2 с после хода, стало ≈ 1,3 с)
 const TH_PIG = .4, TH_PIL = 1.2;
-const TH_GL0 = 1, TH_RP = 6; // глюон на старте проверки (когда обмен уже есть); белых на одну замену нити. Запасы глюонов, сдвигов и замен: по одному, магазин даёт 2 и 3 (автор 03.12, урок 180)
+const TH_GL0 = 1, TH_RP = 6; // глюон на старте проверки (когда обмен уже есть); белых на одну замену нити. Запасы глюонов, сдвигов, сжиганий и замен: по одному (автор 03.12, урок 180); запас глюонов расширяют в лавке
 const TH_AQ = .17, TH_AQM = 3, TH_LIVES = 3; // антикварк на своей нити: доля новых и сколько на нить (автор 05.12: больше пионов, урок 249); сколько нитей на «Белую нить»
 const TH_PAY = 3, TH_PAYD = 1, TH_CLEAN = 5, TH_DT = 2, TH_HAND = 18; // ✦ за нуклон, за Δ, за чистую доску; ходов живёт Δ; нуклонов в «Ядра» не больше
 const TH_LEAD = 14, TH_NEXT = .9, TH_IN = .9, TH_MRG = .55, TH_SH = 3; // подсказка хода через с; пауза между досками; въезд; слияние; сдвиг не дальше
@@ -77,19 +77,7 @@ const TH_CHORD = /** @type {Record<string, number[]>} */ ({ p: [0, 4, 7, 11], n:
 const TH_AN = 6, TH_EX =/** @type {Record<string, [string, number, number]>} */ ({ meson: ['π пион', 2, 1], tetra: ['тетракварк', 8, 3], penta: ['пентакварк', 10, 4], hexa: ['гексакварк', 6, 2] }); // имя, ✦, очки «Экзотики»
 // что приходит само по шагу главы
 const TH_NEW = /** @type {Record<string, string>} */ ({ row2: '≡ Вторая нить', delta: 'Δ Одинаковые формы', row3: '☰ Третья нить', link: '╳ Связь нитей', gen2: '▲ ■ Второе поколение', shift: '⇄ Сдвиг нити', gen3: '⬢ Третье поколение', anti: '○ Антинить', exo: '✺ Экзотика', warm: '♨ Тепло пионов' });
-// магазин: раз в главу одно из трёх (урок 181); g, s, r — запас на один больше
-const TH_UP = /** @type {Record<string, { ic: string, name: string, about: string }>} */ ({
-  g: { ic: 'g', name: 'Запас глюонов', about: 'удержишь на один глюон больше' },
-  see: { ic: '👁', name: 'Взгляд за край', about: 'видно по два кварка за каждым концом нити' },
-  r: { ic: '✂', name: 'Запас замен', about: 'удержишь на одну замену нити больше' },
-  weak: { ic: 'W', name: 'Слабая сила', about: 'нажми на кварк два раза, и за глюон ● станет ◆, а ◆ станет ●' },
-  far: { ic: '↔', name: 'Дальний обмен', about: 'в линии из трёх кварков крайние меняются цветами за глюон' },
-  s: { ic: '⇄', name: 'Запас сдвигов', about: 'удержишь на один сдвиг и на одно сжигание больше' },
-  life: { ic: '⌛', name: 'Долгая жизнь', about: 'тяжёлые [c] и [b] живут на нити на три хода дольше' },
-  inert: { ic: '⇶', name: 'Инерция', about: 'за один сдвиг нить можно двинуть дважды' },
-});
-const TH_SHOP = /** @type {Record<number, [number, string[]]>} */ ({ 2: [60, ['g', 'see', 'r']], 4: [100, ['s', 'life', 'inert']] }); // глава: цена и что на выбор
-// запас глюонов в магазине всегда, помимо выбора главы: до TH_GMAX, цена TH_GUP + TH_GUPS за каждый глюон сверх одного (автор 07.12:
+// запас глюонов в лавке, единственная покупка уровня: до TH_GMAX, цена TH_GUP + TH_GUPS за каждый глюон сверх одного (автор 07.12:
 // «магазин должен позволять покупать улучшение по глюонам хотя бы до 5», урок 289)
 const TH_GMAX = 5, TH_GUP = 30, TH_GUPS = 15;
 const TH_CH = /** @type {Record<number, { n: string, line: string, fin?: string }>} */ ({
@@ -122,7 +110,7 @@ const Thread = {
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(), failed: false, banner: -1.5, advanced: false, cheated: false, iceI: 0, warmT: 0, pool: [], nOwn: 0, far: { p: 0, n: 0 },
-      floats: [], tk: {}, bd: null, nextT: 0, lock: 0, mrg: [], pend: false, allD: false, pi: [], gf: [], gp: { x: 0, y: 0 }, glNo: 0, glPop: 0, pPop: {}, pLast: {}, poolBot: 0, an: [], anT: 0, away: [], white: [], id: 1, path: [], hov: null, gl: 0, buys: new Set(['delta']), straight: true, sh: 0, bn: 0, bnFl: 'c', burnNo: 0, tipB: -1, oa: null, oShake: 0, oPos: null, pw: [], pwFx: [], rp: 0, rpN: 0, cap: { g: 1, s: 1, r: 1, bn: 1 }, picks: new Set(), wk: null, freeSh: false, shOld: null, tipK: null, swapOn: false,
+      floats: [], tk: {}, bd: null, nextT: 0, lock: 0, mrg: [], pend: false, allD: false, pi: [], gf: [], gp: { x: 0, y: 0 }, glNo: 0, glPop: 0, pPop: {}, pLast: {}, poolBot: 0, an: [], anT: 0, away: [], white: [], id: 1, path: [], hov: null, gl: 0, buys: new Set(['delta']), straight: true, sh: 0, bn: 0, bnFl: 'c', burnNo: 0, tipB: -1, oa: null, oShake: 0, oPos: null, pw: [], pwFx: [], rp: 0, rpN: 0, cap: { g: 1, s: 1, r: 1, bn: 1 }, shOld: null, tipK: null, swapOn: false,
       chap: 0, inf: false, bag: [], fin: null, fins: {}, idle: 0, tip: null, mk: null, wasFin: false, deadT: 0,
       made: { p: 0, n: 0, delta: 0 }, st: { turns: 0, swaps: 0, shifts: 0, clean: 0, torn: 0, lost: 0, cross: 0, bad: 0, pure: 0, big: 0, glu: 0, am: 0, r2: 0, r3: 0, e3: 0, hb: 0, sw3: 0, sh3: 0, brn: 0 } });
     // из «Частиц»: спасённые кварки, законы поколений, тепло
@@ -157,7 +145,7 @@ const Thread = {
   },
   float(x, y, txt, c, sz = 14) { this.floats.push({ x, y, txt, c, sz, t: 0 }); },
   has(k) { return this.buys.has(k); },
-  lifeOf(fl) { const l = TH_HV[fl] ? TH_HV[fl].life : 0; return l && this.has('life') ? l + 3 : l; },
+  lifeOf(fl) { const l = TH_HV[fl] ? TH_HV[fl].life : 0; return l; },
   // тройка поперёк, которой до сдвига не было (shOld — тройки до него)
   bestKnob() {
     const R = this.bd.rows, was = this.shOld, old = this.moves(R).filter(m => m.length === 3).map(m => m.map(c => c.q)); let best = null, v = 0; this.shOld = old;
@@ -213,7 +201,7 @@ const Thread = {
   /** окно нити k: лишнее — за край (помнится), недостающее — из-за края @param {number} k */
   feed(k) {
     const r = this.bd.rows[k], a = -TH_LEN / 2, b = TH_LEN / 2, add =(q, x) => { q.nw = false; q.t = 0; [q.gx, q.gy] = this.at(k, x); [q.x, q.y] = this.at(k, x + (x < 0 ? -2 : 2)); return q; };
-    r.q = [...r.q]; if (this.has('see')) for (const E of [r.L, r.R]) while (E.length < 2 + Math.max(0, r.off - a, b - r.off - r.q.length)) E.unshift(this.fresh(r.anti, r));
+    r.q = [...r.q];
     while (r.off < a) { r.L.push(r.q.shift()); r.off++; }
     while (r.off + r.q.length > b) r.R.push(r.q.pop());
     while (r.off > a && !(r.q[0] && r.q[0].ice)) { r.off--; r.q.unshift(add(r.L.pop() || this.fresh(r.anti, r), r.off)); }
@@ -251,7 +239,7 @@ const Thread = {
   // где кварки стоят: u — клетка в мире (на экране 26–54 px), C — середина свободного места
   /** @param {number} [k] доля пути середины к новому месту (панель задания меняет высоту — доска не прыгает) */
   lay(k = 1) {
-    const B = this.bd, z = refZ(), tall = this.tall(), px = B ? clamp((tall ? G.H - 340 : G.W - (isTouch() ? 150 : 90)) / (B.n + (this.has('gen2') ? 4 : 1) + (this.has('see') ? 4 : 0)), 26, 54) : 50;
+    const B = this.bd, z = refZ(), tall = this.tall(), px = B ? clamp((tall ? G.H - 340 : G.W - (isTouch() ? 150 : 90)) / (B.n + (this.has('gen2') ? 4 : 1)), 26, 54) : 50;
     this.u = px / z;
     const top = G.T - (G.taskAt ?? -9) < .5 ? G.taskY : 150, bot = aboveShop() - 20, [cx, cy] = S2W((G.W - (isTouch() && !tall ? 60 : 0)) / 2, (Math.min(top, G.H * .45) + bot) / 2);
     this.C.x += (cx - this.C.x) * k; this.C.y += (cy - this.C.y) * k;
@@ -427,7 +415,7 @@ const Thread = {
     const F = this.fin; if (F && F.k === 'white' && F.lives === TH_LIVES) this.st.pure = F.n;
     if (F && (F.k === 'last' || F.k === 'white' && --F.lives <= 0)) this.endFin(); // «Последняя нить» — до разрыва, «Белая» — до третьего
   },
-  startFin(k) { this.inf = true; if (this.swapOn) this.gl = Math.max(this.gl, TH_GL0); this.wk = null; this.fin = { k, n: 0, left: TH_TURNS, lives: TH_LIVES, want: pick(['p', 'n']) }; this.nextT = .4; this.path = []; this.tip = null;
+  startFin(k) { this.inf = true; if (this.swapOn) this.gl = Math.max(this.gl, TH_GL0); this.fin = { k, n: 0, left: TH_TURNS, lives: TH_LIVES, want: pick(['p', 'n']) }; this.nextT = .4; this.path = []; this.tip = null;
     if (k === 'last' && this.bd) { // чужие нити отошли, стол — последние 48
       for (const r of this.bd.rows) for (const q of r.q) { const a = Math.random() * TAU; this.away.push({ ...q, vx: Math.cos(a) * 7, vy: Math.sin(a) * 7, t: 0 }); }
       this.bd = null; this.iceI = 0; this.nextT = 1;
@@ -471,13 +459,12 @@ const Thread = {
       if (!this.swapOn) return { ok: false, k: 'go', txt: 'веди дальше: нужен третий цвет' };
       return this.gl > 0 ? { ok: true, k: 'swap', txt: 'отпусти: обмен цветом за 1 глюон' } : { ok: false, k: 'go', txt: 'запас глюонов пуст: веди к третьему цвету', nogl: true };
     }
-    if (m.length === 3 && this.has('far') && !m[0].anti === !m[2].anti && m[0].col !== m[2].col) return this.gl > 0 ? { ok: true, k: 'far', txt: 'отпусти: крайние поменяются цветами за 1 глюон' } : { ok: false, k: 'go', txt: 'запас глюонов пуст', nogl: true };
     if (this.has('exo')) return { ok: false, k: 'go', txt: 'веди дальше: нужны 2 кварка и 2 антикварка, 4 кварка и антикварк или 6 кварков' };
     return { ok: false, k: '', txt: m.some(x => x.anti) && m.some(x => !x.anti) ? 'кварки и антикварки тройкой не складываются' : new Set(m.map(q => q.col)).size < 3 ? 'нужны три разных цвета' : 'три одинаковые формы пока не складываются' };
   },
   /** имя гиперона по кваркам @param {any[]} m */
   hypSym(m) { const k = m.map(x => x.fl || x).sort((a, b) => QORD.indexOf(a) - QORD.indexOf(b)).join(''); return HYP_SYM[k] ? HYP_SYM[k][0] : k; },
-  turn() { this.st.turns++; this.freeSh = false; this.wk = null; this.idle = 0; this.tip = null; this.decay(); this.age(); },
+  turn() { this.st.turns++; this.idle = 0; this.tip = null; this.decay(); this.age(); },
   // ход прошёл: c и b на нити распадаются по счёту; ход антинити (anTurn)
   age() {
     if (!this.bd) return;
@@ -533,15 +520,9 @@ const Thread = {
   },
   act() {
     const J = this.judge(), m = this.path; this.path = [];
-    if (!J) { // одно нажатие: «Слабая сила»
-      const q = m[0] && m[0].q; if (!q || !this.has('weak') || !['u', 'd'].includes(q.fl)) return;
-      if (this.gl < 1) { this.float(q.x, q.y - this.u * .8, 'запас глюонов пуст', [255, 150, 130], 14); this.noGlu(); return; }
-      if (this.wk !== q) { this.wk = q; Sfx.play('pop'); return; }
-      q.was = q.was || { fl: q.fl }; q.fl = q.fl === 'u' ? 'd' : 'u'; this.gl--; this.glUse([q]); this.st.weak = (this.st.weak || 0) + 1; this.shOld = null; this.finTurn('swap', false); this.turn(); return;
-    }
-    this.wk = null;
+    if (!J) return; // одно нажатие
     if (!J.ok) { if (J.nogl) this.noGlu(); if (J.k !== 'go') this.st.bad++; const [x, y] = [m[m.length - 1].q.x, m[m.length - 1].q.y]; this.float(x, y - this.u * .8, J.txt, [255, 150, 130], 14); Sfx.play('fizzle'); return; }
-    if (J.k === 'swap' || J.k === 'far') {
+    if (J.k === 'swap') {
       const a = m[0].q, b = m[m.length - 1].q; a.was = a.was || { col: a.col }; b.was = b.was || { col: b.col }; [a.col, b.col] = [b.col, a.col]; a.sw = b.sw = true; this.shOld = null;
       this.gl--; this.glUse([a, b]); this.st.swaps++; this.finTurn('swap', false); // цвета на экране сменятся, когда глюон долетит
       this.turn(); return;
@@ -573,14 +554,14 @@ const Thread = {
   },
   /** сдвинуть нить k на шаг @param {number} k @param {number} d */
   shift(k, d) {
-    const r = this.bd && this.bd.rows[k]; if (!r || this.sh < 1 && !this.freeSh || !this.inf && Math.abs(r.sh + d) > TH_SH || r.q.some(q => q.ice)) return false;
+    const r = this.bd && this.bd.rows[k]; if (!r || this.sh < 1 || !this.inf && Math.abs(r.sh + d) > TH_SH || r.q.some(q => q.ice)) return false;
     const old = this.moves(this.bd.rows).filter(m => m.length === 3).map(m => m.map(c => c.q)); this.shOld = this.shOld || old;
-    r.off += d; r.sh += d; if (this.inf && !this.lastOn()) this.feed(k); if (this.freeSh) this.freeSh = false; else { this.sh--; this.freeSh = this.has('inert'); } this.tipK = null; this.st.shifts++; this.tip = null; this.idle = 0; Sfx.play('grab'); this.lay(0); return true;
+    r.off += d; r.sh += d; if (this.inf && !this.lastOn()) this.feed(k); this.sh--; this.tipK = null; this.st.shifts++; this.tip = null; this.idle = 0; Sfx.play('grab'); this.lay(0); return true;
   },
   /** ручки сдвига на концах нитей: [нить, направление, x, y] */
   knobs() {
-    if (!this.bd || this.sh < 1 && !this.freeSh || !Spot.had('Сдвиг') || this.doneAt !== null) return [];
-    return this.bd.rows.flatMap((r, k) => r.q.length && !r.anti && !r.q.some(q => q.ice) ?[-1, 1].filter(d => this.inf || Math.abs(r.sh + d) <= TH_SH).map(d => [k, d, ...this.at(k, d < 0 ? r.off - 1 - (this.has('see') ? 2 : 0) : r.off + r.q.length + (this.has('see') ? 2 : 0))]) : []);
+    if (!this.bd || this.sh < 1 || !Spot.had('Сдвиг') || this.doneAt !== null) return [];
+    return this.bd.rows.flatMap((r, k) => r.q.length && !r.anti && !r.q.some(q => q.ice) ?[-1, 1].filter(d => this.inf || Math.abs(r.sh + d) <= TH_SH).map(d => [k, d, ...this.at(k, d < 0 ? r.off - 1 : r.off + r.q.length)]) : []);
   },
   /** белое к замене нити (после первой тройки из обмена каждые TH_RP) @param {string} k */
   rpAdd(k) { if (['p', 'n', 'hyp'].includes(k) && this.st.sw3 > 0 && this.rp < this.cap.r && ++this.rpN >= TH_RP) { this.rpN = 0; this.rp++; this.float(this.C.x, this.C.y - 1.6, '+1 замена нити', [160, 235, 190], 16); } },
@@ -655,7 +636,7 @@ const Thread = {
     this.lay(0); return true;
   },
   /** место значка сжигания нити k: за стрелкой сдвига у её начала @param {number} k @returns {[number, number]} */
-  burnAt(k) { const r = this.bd.rows[k]; return this.at(k, r.off - 2 - (this.has('see') ? 2 : 0)); },
+  burnAt(k) { const r = this.bd.rows[k]; return this.at(k, r.off - 2); },
   /** значки сжигания: [нить, x, y, пар] — у своих непустых нитей, когда есть запас и понятие объяснено */
   burnIcons() {
     if (!this.bd || this.bn < 1 || !Spot.had('Сжигание') || this.doneAt !== null) return [];
@@ -830,12 +811,10 @@ const Thread = {
       { t: 'Собрать белое на третьей нити', h: 'собери белые частицы на новой нити', hx: 'третья нить легла рядом, и тройку по-прежнему собирай из соседей на одной нити. С тремя нитями ходов становится больше, но следить приходится за всеми сразу, поэтому сначала собери несколько белых частиц на новой нити', p: [Math.min(st.r3, TH_R3), TH_R3], s: 'третья нить', d: st.r3 >= TH_R3, ch: 2, give: 'row3', want: 'r3' },
       { t: 'Собрать белое на каждой нити', h: 'собери по белой частице на каждой из трёх нитей, в любом порядке', hx: 'скоро струна свяжет нити между собой, и тройки можно будет собирать поперёк них. Чтобы к этому времени держать в голове все три нити, собери по белой частице на каждой из них. Засчитываются тройки, собранные с начала этого шага', items: [['первая нить', !!(st.e3 & 1)], ['вторая нить', !!(st.e3 & 2)], ['третья нить', !!(st.e3 & 4)]], s: 'три нити', d: st.e3 === 7, ch: 2, want: 'e3' },
       { t: 'Три в ряд через нити', h: 'проведи прямую линию через три нити, поперёк или наискосок', hx: 'теперь струна связывает и соседние нити. Зажми кварк на крайней нити и проведи прямую линию через среднюю нить на третью, поперёк или наискосок. Цвета трёх кварков должны быть разными', s: 'связь', d: st.cross >= 1, ch: 2, give: 'link', want: 'x' },
-      { t: 'Взять улучшение: одно из трёх', h: `${isTouch() ? 'нажми на улучшение' : 'кликни по улучшению или нажми клавишу 1–3'}. Цена ${TH_SHOP[2][0]} ✦, а два других улучшения исчезнут`, hx: 'купленное улучшение действует до конца уровня. Если ✦ не хватает, собирай белые частицы: за каждую ты получаешь ✦', s: 'улучшение', d: this.picks.has(2), ch: 2 },
       { k: 'Заказ', wait: run('order'), t: run('order') ? `Заказ: ${F.want === 'p' ? 'протон ● ● ◆' : 'нейтрон ● ◆ ◆'} · ходов ${F.left} · есть ${F.n}` : 'Заказ', h: 'собирай ту частицу, которая заказана сейчас. Любая другая тройка тратит ход впустую', hx: 'заказ написан в названии шага и на плашке «ЗАКАЗ». Если нужной тройки нет, обменяй цвета соседей, чтобы она сложилась, но помни, что обмен тоже тратит ход', s: 'заказ', d: f.order !== undefined, ch: 2.5 },
       { t: 'Собрать две тройки с тяжёлым кварком', h: 'возьми в тройку ▲ [s] или ■ [c]. Форма остальных кварков не важна, важно, чтобы цвета были разными', hx: 'тяжёлый кварк складывается с любыми двумя кварками других цветов. За такую тройку ты получаешь больше ✦. Странный ▲ [s] в ней даёт сдвиг нити, а очарованный ■ [c] даёт сжигание: оно гасит антикварки на одной нити. Кроме того, тяжёлый кварк сам собирает на нити ещё одну тройку, и она тоже приносит ✦. ■ [c] живёт на нити пять ходов, и цифра над ним показывает, сколько ходов осталось', p: [Math.min(m.hyp || 0, 2), 2], s: 'гипероны', d: (m.hyp || 0) >= 2, ch: 4, give: 'gen2', want: 'hv' },
       { t: 'Сдвигом сложить тройку', h: this.sh || this.shOld ? 'кликни по стрелке у конца нити, а потом собери поперёк нитей тройку, которой до сдвига не было' : 'собери тройку со странным кварком ▲ [s], и он даст сдвиг', hx: 'сдвиг даёт только странный кварк ▲ [s]: каждый такой кварк в белой тройке приносит один сдвиг, а ■ [c] и ⬢ [b] вместо сдвига дают сжигание. Стрелки стоят у концов каждой нити, и сдвиг не тратит ход. Когда нить сдвигается, у её кварков появляются новые соседи на других нитях, и из них можно собрать тройку поперёк или наискосок', s: 'сдвиг', d: st.sh3 > 0, ch: 4, want: 'sh' },
       { t: 'Собрать тройку с ⬢ [b]', h: '⬢ [b] тяжелее всех кварков на нити и живёт на ней четыре хода', hx: 'кварк [b] тоже подходит к любым двум кваркам других цветов. Кварк [t] ещё тяжелее, но распадается раньше, чем найдёт пару, поэтому на нити его нет', s: 'тройка с b', d: st.hb > 0, ch: 4, give: 'gen3', want: 'b' },
-      { t: 'Взять улучшение: одно из трёх', h: `${isTouch() ? 'нажми на улучшение' : 'кликни по улучшению или нажми клавишу 1–3'}. Цена ${TH_SHOP[4][0]} ✦, а два других улучшения исчезнут`, hx: 'купленное улучшение действует до конца уровня. Если ✦ не хватает, собирай белые частицы: за каждую ты получаешь ✦', s: 'улучшение', d: this.picks.has(4), ch: 4 },
       { k: 'Редкие', wait: run('rare'), t: run('rare') ? `Редкие · ходов ${F.left} · очков ${F.n}` : 'Редкие', h: 'кварк [s] даёт 1 очко, [c] 2 очка, [b] 3 очка. Бери их в тройки, пока они не распались', hx: 'в одну тройку можно взять даже три тяжёлых кварка. Если рядом с тяжёлым кварком нет нужного цвета, обменяй цвета соседей или сдвинь нить', s: 'редкие', d: f.rare !== undefined, ch: 4.5 },
       { t: 'Погасить три антикварка с антинити', h: 'проведи линию от своего кварка к антикварку того же цвета и отпусти, и оба погаснут', hx: 'антинить лежит рядом с твоими нитями. Проведи линию от кварка своей нити к антикварку того же цвета: рядом, наискосок или прямо поперёк через другие нити. После каждого хода антинить сдвигается, и три соседних антикварка разных цветов складываются в антинуклон, который сожжёт твой нуклон. Такая тройка начинает светиться за ход до этого, и если погасить в ней любой антикварк, она не сложится', p: [Math.min(st.am, 3), 3], s: 'антинить', d: st.am >= 3, ch: 5, give: 'anti', want: 'am' },
       { t: 'Собрать экзотику', h: 'веди линию дальше трёх кварков: возьми 6 кварков, по два каждого цвета, или 2 кварка и 2 антикварка тех же цветов', hx: 'после третьего кварка линию можно вести дальше и поворачивать. Что получится, написано у линии: отпусти, когда там появится название частицы. Проще всего собрать гексакварк из шести кварков, по два красных, зелёных и синих', s: 'экзотика', d: (st.tetra || 0) + (st.penta || 0) + (st.hexa || 0) > 0, ch: 5, give: 'exo', want: 'exo' },
@@ -892,15 +871,12 @@ const Thread = {
   /** испытание «Последней нити» в этом забеге */
   lastStar() { return !!this.stars && this.stars.some(s => s.t.startsWith('«Последняя нить»')); },
   bal() { return Math.floor(this.kn - this.spent); },
-  // магазин: улучшения главы, одно из трёх; и замена нити (заработана белым)
-  upCh() { const n = this.chap; return TH_SHOP[n] && !this.picks.has(n) && !this.fin ? n : 0; },
-  upStep() { const s = this.steps().find(s => !s.d); return !!s && s.s === 'улучшение'; },
   /** цена следующего глюона в запас (урок 289) */
   gxCost() { return TH_GUP + TH_GUPS * (this.cap.g - 1); },
   shopItems() {
     if (this.doneAt !== null || !this.bd || this.lock > 0) return [];
-    const n = this.upCh(), it = /** @type {any[]} */ (n && this.upStep() ? TH_SHOP[n][1].map(k => ({ k, ...TH_UP[k], c: TH_SHOP[n][0] })) : []);
-    if (this.swapOn && !this.fin && this.cap.g < TH_GMAX) it.push({ k: 'gx', ic: 'g', name: 'Запас глюонов', about: `мест в запасе станет ${this.cap.g + 1} из ${TH_GMAX}`, c: this.gxCost(), free: true }); // не «одно из трёх»: выбор главы не тратит
+    const it = /** @type {any[]} */ ([]);
+    if (this.swapOn && !this.fin && this.cap.g < TH_GMAX) it.push({ k: 'gx', ic: 'g', name: 'Запас глюонов', about: `мест в запасе станет ${this.cap.g + 1} из ${TH_GMAX}`, c: this.gxCost() });
     if (this.lastOn()) it.push({ k: 'tear', ic: '✂', name: 'Закончить', about: 'закончить вызов сейчас', c: 0, opt: true });
     else if (this.rp > 0 && !this.needSwap()) it.push({ k: 'tear', ic: '✂', name: 'Заменить нить', about: `есть замен: ${this.rp}`, c: 0, opt: true });
     return it;
@@ -909,15 +885,7 @@ const Thread = {
     const it = this.shopItems()[i]; if (!it || !G.started || G.paused || G.prev || !this.bd) return;
     if (it.k === 'tear') { if (this.mrg.length) return; if (!this.lastOn()) this.rp--; this.endBoard(false); return; }
     if (this.bal() < it.c) { this.float(this.C.x, this.C.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 14); Sfx.play('fizzle'); noFunds(it.c, this.bal()); return; }
-    if (it.k === 'gx') { this.spent += it.c; this.cap.g++; Sfx.play('upgrade'); this.glPop = .6; this.float(this.gp.x, this.gp.y - this.u, `запас глюонов ${this.cap.g} из ${TH_GMAX}`, [255, 222, 120], 16); return; } // выбор главы не тратит
-    this.spent += it.c; this.picks.add(this.chap); this.buys.add(it.k); Sfx.play('upgrade'); this.tip = null; this.idle = 0; this.path = [];
-    if (this.cap[it.k] && !(it.k === 'g' && this.cap.g >= TH_GMAX)) this.cap[it.k]++; // выбор главы не поднимает запас глюонов выше TH_GMAX
-    if (it.k === 's') this.cap.bn++; // запас сдвигов растёт вместе с запасом сжиганий: оба от тяжёлых кварков
-    if (it.k === 'see' && this.inf) this.bd.rows.forEach((r, k) => this.feed(k));
-    if (it.k === 'life') for (const r of this.bd.rows) for (const q of r.q) if (q.life > 0) q.life += 3;
-    this.float(this.C.x, this.C.y - 1.5, `${it.ic} ${it.name}`, GOLD, 18); fxRing(this.C.x, this.C.y, .5, GOLD, viewRadius() * .6, 1.2);
-    const at = { x: this.C.x, y: this.C.y }, q = this.bd.rows[0].q.find(q => ['u', 'd'].includes(q.fl) && !q.anti) || at;
-    Note.show(it.k === 'weak' ? q : at, it.name, { weak: 'Нажми на кварк ● или ◆ два раза подряд, и за один глюон он сменит форму: ● станет ◆, а ◆ станет ●. Так нейтронную тройку можно превратить в протонную.', far: 'Проведи линию через три кварка подряд и отпусти. За один глюон крайние кварки поменяются цветами, а средний останется прежним.', see: 'Теперь за каждым концом нити видно два кварка, которые придут следующими.', inert: 'Теперь после сдвига нити можно сразу сдвинуть её ещё раз, и второй сдвиг ничего не стоит.', g: `Теперь в запасе у нити помещается больше глюонов: до ${this.cap.g}.`, s: `Теперь можно держать про запас больше сдвигов и сжиганий: до ${this.cap.s} сдвигов и до ${this.cap.bn} сжиганий.`, r: `Теперь можно держать про запас больше замен нити: до ${this.cap.r}.`, life: 'Тяжёлые кварки [c] и [b] теперь живут на нити на три хода дольше, и цифра рядом с каждым из них выросла на три.' }[it.k], 2.4);
+    this.spent += it.c; this.cap.g++; Sfx.play('upgrade'); this.glPop = .6; this.float(this.gp.x, this.gp.y - this.u, `запас глюонов ${this.cap.g} из ${TH_GMAX}`, [255, 222, 120], 16);
   },
   /** новое пришло: поставить и объяснить @param {string} k */
   grant(k) {
@@ -947,11 +915,10 @@ const Thread = {
   },
   renderShop(el) {
     const items = this.shopItems(); if (!G.started || this.advanced || G.prev || !items.length) { el.style.display = 'none'; return; }
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : 'pri'} ${this.bal() >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about.replace(/[[\]]/g, '')}">${r.opt || r.free ? '' : '<u>одно из трёх</u>'}<span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${symHtml(r.about)}</i>${r.c ? `<em>${r.c} ✦</em>` : ''}</button>`).join('');
+    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : 'pri'} ${this.bal() >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about.replace(/[[\]]/g, '')}"><span class="k">${k + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${symHtml(r.about)}</i>${r.c ? `<em>${r.c} ✦</em>` : ''}</button>`).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
     el.style.display = 'flex';
-    for (const r of items) if (r.c && (Shop.of !== G.stage || !(r.k in Shop.at))) { Shop.mark(r.k); Shop.at[r.k] -= Shop.LATE - 1; } // шаг требует покупку: кнопки через секунду
   },
 
   // ---------- шаг ----------
@@ -1030,7 +997,6 @@ const Thread = {
     if (this.st.glu > 0) Note.show(this.gp, 'Глюон', `По правилам этого уровня пион, распадаясь, оставляет глюон. Глюоны копятся здесь, в запасе у нити, а число рядом показывает, сколько их. Каждый глюон позволяет один раз поменять местами цвета двух соседних кварков. Пока в запасе помещается ${this.cap.g < 2 ? 'только один глюон' : `не больше ${this.cap.g} глюонов`}.`, 1);
     if (this.st.glu > 0 && Spot.had('Глюон')) { const s = this.swapBest(); if (s) Note.show(s[0].q, 'Обмен цветом', 'Если на нити нет тройки разных цветов, её можно сложить самому. Проведи линию от кварка к соседу другого цвета и отпусти: глюон из запаса поменяет их цвета местами. Выбирай пару так, чтобы после обмена рядом оказались красный, зелёный и синий.', 1.1, this.after('swaps')); }
     if (this.rp > 0 && 'tear' in Shop.at && !Shop.late('tear')) Note.show({ x: 0, y: 0, sel: '#shop [data-k="tear"]' }, 'Замена нити', `За ${TH_RP} белых частиц ты заработал замену нити. Если нажать на неё, все кварки на нитях улетят и придут новые. Замена не тратит ход, поэтому береги её для трудного места.`, 0, this.keep(() => this.rp));
-    if (this.upCh() && this.upStep() && this.shopItems().some(r => r.c && r.k in Shop.at && !Shop.late(r.k))) Note.show({ x: 0, y: 0, sel: '#shop button' }, 'Магазин', 'За ✦ можно купить одно улучшение из трёх, и только один раз за главу. Два других после покупки исчезнут, поэтому выбирай то, что подходит твоей игре.', 0, () => !!this.upCh());
     if (this.sh > 0) { const [x, y] = this.at(0, R[0].off - 1); Note.show({ x, y }, 'Сдвиг', 'Странный кварк ▲ [s] в белой тройке принёс тебе сдвиг. Кликни по стрелке у конца нити, и нить сдвинется на один кварк, а у её кварков появятся новые соседи на других нитях. Сдвиг не тратит ход, а каждый ▲ [s] в белой тройке приносит ещё один.', .8, this.after('shifts')); }
     if (this.bn > 0 && !Spot.had('Сжигание')) { // сжигание (автор 07.12): значок у нити с парами, иначе у первой своей
       const L = R.map((r, k) => [k, r.q.length && !r.anti ? this.burnPairs(k).length : -1]).filter(o => o[1] >= 0).sort((a, b) => b[1] - a[1]), k = L.length ? L[0][0] : 0, [x, y] = this.burnAt(k);
@@ -1134,7 +1100,7 @@ const Thread = {
   // чит: все законы, доска узла; ещё раз — конец уровня
   cheat() {
     this.cheated = true;
-    const open = (K, f) => { for (const k of K) this.buys.add(k); for (const k of f) this.fins[k] = this.fins[k] ?? 0; this.swapOn = this.inf = true; for (const n of [2, 4]) this.picks.add(n); this.fin = null; this.bd = null; this.nextT = .2; this.gl = TH_GL0;
+    const open = (K, f) => { for (const k of K) this.buys.add(k); for (const k of f) this.fins[k] = this.fins[k] ?? 0; this.swapOn = this.inf = true; this.fin = null; this.bd = null; this.nextT = .2; this.gl = TH_GL0;
       this.mk = { p: -1, n: -1 }; this.made.p ||= 1; this.made.n ||= 1; this.made.delta ||= 1; Object.assign(this.st, { clean: 1, big: 1, meson: 1, glu: 1, swaps: 1, r2: TH_R2, r3: TH_R3, e3: 7, cross: 2, sw3: 1 }); };
     if (this.chap < 2.5) { open(['delta', 'row2', 'row3', 'link'], ['white']); this.chap = 2.5; return; }
     if (this.chap < 5) { open(['delta', 'row2', 'row3', 'link', 'gen2', 'gen3'], ['white', 'order', 'rare']); this.made.hyp = 2; this.st.shifts = this.st.sh3 = this.st.hb = 1; this.sh = 1; this.chap = 4.5; return; }
@@ -1182,7 +1148,6 @@ const Thread = {
       if (this.has('link')) B.rows.forEach((row, k) => row.q.forEach((q, i) => { for (let dx = -1; dx <= 1; dx++) { const o = this.cell(B.rows, k + 1, row.off + i + dx); if (!o || this.straight && B.rows.length < 3) continue; const [x1, y1] = W2S(q.x, q.y), [x2, y2] = W2S(o.q.x, o.q.y); line(x1, y1, x2, y2, [255, 255, 255], (dx ? .07 : .13) * al, 1); } }));
       B.rows.forEach((row, k) => this.drawStr(row.q, k, al));
       for (const row of B.rows) for (const q of row.q) this.drawQ(q.was ? { ...q, ...q.was } : q, r, al * (this.inf ? smooth(0, .5, q.t) : 1)); // was — прежний цвет или форма, пока глюон летит из запаса
-      if (this.has('see') && this.inf && !this.lastOn()) B.rows.forEach((row, k) => { for (let j = 0; j < 2; j++) for (const [E, x, end] of /** @type {[any[], number, any][]} */ ([[row.L, row.off - 1 - j, row.q[0]], [row.R, row.off + row.q.length + j, row.q[row.q.length - 1]]])) { const q = E[E.length - 1 - j]; if (q && !(end && end.ice)) { const [X, Y] = this.at(k, x); this.drawQ({ ...q, x: X, y: Y, own: false, life: 0 }, r * .72, (j ? .28 : .42) * al); } } });
       const ni = this.lastOn() && this.warmT < 1 ? TH_ICE2 : this.chap >= 6 && this.has('warm') && !this.lastOn() && this.st.thaw === undefined ? 1 : 0;
       for (let j = 0; j < ni; j++) { const t = this.nextIce(j); if (t) { const [x, y] = W2S(t.q.x, t.q.y); ring(x, y, r * (1.35 + .08 * Math.sin(G.T * 3)), [150, 215, 255], .7 * al, 2); } }
       for (const t of this.anLive()) { // тройка антинити, что сложится после хода
@@ -1336,7 +1301,6 @@ const Thread = {
     if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 2 · '}ГЛАВА ${thN(this.chap)} ИЗ ${TH_CHN}`, this.steps(), this.stars, `К ядрам: ${p} p⁺ · ${n} n⁰`);
     if (!G.prev && !end && this.chap >= 1) {
       const y = Math.min(Math.max(Math.min(aboveShop() - 2, G.H - (isTouch() ? 114 : 84)), (this.poolBot || 0) + 18), G.H - (isTouch() ? 60 : 30)); // сдвиги, сжигания и замены — плашки у нити (drawGlu, урок 289); строка — под ними
-      if (this.wk && this.bd) { const [wx, wy] = W2S(this.wk.x, this.wk.y); ring(wx, wy, this.u * cam.z * .5, GOLD, al, 2.5); tag(`ещё раз: станет ${this.wk.fl === 'u' ? '◆' : '●'}, 1 глюон`, clamp(wx, 110, G.W - 110), wy - this.u * cam.z * .9, 15, GOLD, al, 800); }
       const tx = [G.W < 520 && this.has('anti') ? '' : `в поле ${p} p⁺ ${n} n⁰`, this.has('anti') ? this.anTxt() : ''].filter(Boolean).join(' · ');
       if (p + n) label(tx, G.W / 2, y, G.W < 520 ? 13 : 15, [225, 220, 240], .9 * al, 700);
       const F = this.fin; if (F && this.bd) label(F.k === 'last' ? `в белом ${thQN(F.n)}${this.lastStar() ? ` · ★ за ${TH_LAST_STAR}` : ''}${this.warmT ? ` · тепла на ${this.warmT}` : ''}` : F.k === 'white' ? `белых ${F.n} из ${TH_RUN} · нитей ${F.lives}` : F.k === 'order' ? `заказ: ${F.want === 'p' ? 'протон' : 'нейтрон'} · ходов ${F.left}` : `очков ${F.n} · ходов ${F.left}`, G.W / 2, y - 26, 16, F.k === 'order' ? NP_C[F.want] : GOLD, .95 * al, 800);

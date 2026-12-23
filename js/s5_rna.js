@@ -23,7 +23,7 @@
    - обычные сборщики (три невыбранные буквы, дикие нити, отпущенные поколения) пришивают всё, что коснулось, и копируют себя;
    - копия в три слоя (автор 08.12): к нити — пара, к паре — копия, такая же, как ты; в тепле копия отделяется, пара растворяется
      в пищу; шатание даёт мутанта, он не твоя семья;
-   - тепло отделяет готовые копии (глава 2), с главы 3 жжёт; прохладные поры глины; паразиты; законы и магазин;
+   - тепло отделяет готовые копии (глава 2), с главы 3 жжёт; прохладные поры глины; паразиты; законы;
    - глава 4: перепись семей; финал «Жиры» — пузырьки смыкаются, фиксируются пять самых частых семей внутри и все выше порога. */
 
 // поле зрения (радиус) — нить длинная, кадр чуть шире, чем у «Органики»
@@ -180,17 +180,6 @@ const RV_CH = {
 };
 const RV_CHN = 4;
 Object.assign(EXAM_U, { 'r1.hunt': 'очков', 'r1.mir': 'очков', 'r1.hot': 'нитей' });
-// магазин «одно из трёх» в главах 2 и 3 (общий core.js Shop3)
-const RV_ICE = 1.5, RV_PORE_K = .5, RV_HPK = 1.3;
-const RV_UP = /** @type {Record<string, { ic: string, name: string, about: string }>} */ ({
-  ice: { ic: '❄', name: 'Лёд', about: `прохлада дольше: ${RV_COOL * RV_ICE} с вместо ${RV_COOL}` },
-  pore: { ic: '◫', name: 'Жаростойкость', about: 'в тепле твои нити тают вдвое медленнее' }, // было «Глина», как и закон: два товара с одним именем (автор 08.12, урок 308)
-  hp: { ic: '♥', name: 'Крепкое звено', about: `прочность звеньев ×${String(RV_HPK).replace('.', ',')}` },
-  rich: { ic: '⚖', name: 'Сито', about: 'редкие буквы приплывают наравне с частыми' },
-});
-const RV_SH3 = /** @type {Shop3Spec} */ ({ ch: { 2: [15, ['ice', 'pore', 'hp']], 3: [25, ['ice', 'pore', 'hp', 'rich']] }, up: RV_UP, at: () => P, dy: 4,
-  took: (S, k) => { if (k === 'hp') for (const c of S.c) if (!c.dead && c.k !== 'frag') { const was = c.pr.hp; c.pr = S.props(c); if (was > 0) c.hp *= c.pr.hp / was; } } });
-
 // семья: нить, её копия (пара на месте) и нить, прочитанная с другого конца, — одно и то же
 /** @param {string[]} s */
 const rvKey = s => { const a = s.join(''), r = [...s].reverse().join(''), c = s.map(l => PAIR[l]).join(''), rc = [...c].reverse().join(''); return [a, r, c, rc].sort()[0]; };
@@ -210,7 +199,7 @@ const Rna = {
       kn: 0, uni: [], uniOff: new Set(), spent: 0, res: new Set(), tk: {}, banner: -1.5, capts: [], captAt: {},
       me: null, choice: null, idle0: true, press: null, was: false, held0: false, ch: null, dcd: 0, dcd0: RV_DCD, bit: false, hd: [1, 0],
       species: [], spCur: -1, myKeys: new Set(), warm: false, cyc: 0, heatPh: null, pores: [], flowT: RV_FLOW, dripT: RV_DRIP, wildT: 4, pzT: 4, clayT: 2, helpT: 0,
-      chap: 0, chapAt: -99, praised: 0, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, got: {}, picks: new Set(), ups: new Set(), selT: 0,
+      chap: 0, chapAt: -99, praised: 0, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, got: {}, selT: 0,
       fat: null, fatDone: false, fixed: null, shown: false, sawT: -9, items: [], foodT: RV_FOOD_FLOW, elT: 2, hungrySaid: 0, want: [], mem: null, noCopy: false, melts: [], wantSaid: -9, proven: new Set(),
       st: { grow: 0, links: 0, long: 1, crookL: 0, cut: 0, dash: 0, nip: 0, dup: 0, split: 0, hand: 0, bad: 0, cleanDup: 0, pop: 0, mePop: 0, decay: 0, heatOk: 0, pz: 0, pzKill: 0, sw: 0, best: 0, cleanSp: 0, wildGrow: 0, wildSplit: 0, eat: 0, el: 0, bite: 0, eaten: 0, death: 0, inh: 0, bitten: 0, buy: 0, pair: 0, mut: 0 } });
     P.vx = P.vy = 0; P.dashT = 0; if (!prev) P.x = P.y = 0;
@@ -258,8 +247,8 @@ const Rna = {
   mkWild(x, y, n) { const s = Array.from({ length: n }, () => this.letter()), c = this.mkC('wild', s, s.map(() => Math.random() < this.crFrac * .5), x, y, rnd(0, TAU)); c.gcd = rnd(RV_WGCD * .5, RV_WGCD); return c; },
   // длиннее не растёт обычная нить в этой главе
   wmax() { return RV_WMAX[clamp(Math.floor(this.chap) - 1, 0, RV_WMAX.length - 1)]; },
-  // буква притока: частые чаще («Сито» — наравне)
-  letter() { return Math.random() < (this.ups.has('rich') ? .5 : 2 * O_RICH) ? this.rich[Math.random() * 2 | 0] : this.poor[Math.random() * 2 | 0]; },
+  // буква притока: частые чаще
+  letter() { return Math.random() < 2 * O_RICH ? this.rich[Math.random() * 2 | 0] : this.poor[Math.random() * 2 | 0]; },
   // свойства по звеньям (LINK): прочность, скорость, плавление, особые
   /** @param {any} c */
   // и по буквам (RV_NT: прочность, скорость, броня) и развитию букв: сера крепит звенья своей буквы, метил — броня, магний — ремонт, фермент
@@ -269,7 +258,7 @@ const Rna = {
     const md = (/** @type {number} */ i, /** @type {string} */ e) => !!c.md && !!c.md[i] && c.md[i].k === e, n = (/** @type {string} */ e) => c.md ? c.md.filter((/** @type {any} */ q) => q && q.k === e).length : 0;
     const T = c.s.map((/** @type {string} */ l) => RV_NT[l] || RV_NT.A), sum = (/** @type {'hp' | 'sp' | 'arm' | 'dr' | 'cd'} */ k) => T.reduce((/** @type {number} */ t, /** @type {any} */ q) => t + q[k], 0);
     const hp = Math.max(.3, (L.length ? L.reduce((/** @type {number} */ s, /** @type {any} */ k, /** @type {number} */ i) => s + k.hp * this.crK(c, i + 1) * (md(i, 's') || md(i + 1, 's') ? RV_S_HP : 1), 0) : (md(0, 's') ? RV_S_HP : 1)) + sum('hp'));
-    return { hp: hp * (this.ups && this.ups.has('hp') ? RV_HPK : 1), sp: (L.length ? L.reduce((/** @type {number} */ s, /** @type {any} */ k) => s + k.sp, 0) / L.length : 1) + sum('sp') / (T.length || 1), mt: L.reduce((/** @type {number} */ s, /** @type {any} */ k) => s + k.mt, 0), fx,
+    return { hp, sp: (L.length ? L.reduce((/** @type {number} */ s, /** @type {any} */ k) => s + k.sp, 0) / L.length : 1) + sum('sp') / (T.length || 1), mt: L.reduce((/** @type {number} */ s, /** @type {any} */ k) => s + k.mt, 0), fx,
       arm: Math.min(RV_ARM_MAX, RV_ARM * n('me') + sum('arm')), mg: n('mg'), en: n('en'),
       // рывок: дальность и перезарядка от букв; длинная тяжелее: бросок слабее (dashV), а перезарядка дольше
       dr: sum('dr') / (T.length || 1), dcd: RV_DCD * sum('cd') / (T.length || 1) * (1 + RV_HEAVY * (T.length - 1)) };
@@ -1146,7 +1135,7 @@ const Rna = {
     this.tickMelt(dt);
     const was = this.warm, hot = !!this.exRun && this.exRun.k === 'hot';
     if (this.chap < 2 || this.fat) { this.cyc = 0; this.warm = false; }
-    else { if (!hot && !(this.frozen() && !this.warm)) this.cyc += dt; this.warm = hot || this.cyc % (this.coolT() + RV_WARM) >= this.coolT(); }
+    else { if (!hot && !(this.frozen() && !this.warm)) this.cyc += dt; this.warm = hot || this.cyc % (RV_COOL + RV_WARM) >= RV_COOL; }
     if (this.warm && !was) {
       Sfx.play('segment');
       if (this.chap >= 3) for (const c of this.c) if (!c.dead && c.k !== 'pz' && c.k !== 'kin' && this.partial(c) && !c.pr.fx.grip && !this.inPore(c)) this.scatter(c, true); // в главе 2 тепло только делит; копии вида держат собранное
@@ -1160,12 +1149,11 @@ const Rna = {
       if (this.warm && !pore) {
         if (this.full(c) && (c.heat += dt) >= Math.max(.5, c.pr.mt)) { this.splitOne(c); continue; }
         if (this.chap < 3) continue; // с главы 3 тепло жжёт
-        if ((c.hp -= RV_HYD * dt * (dup ? .5 : 1) * (1 - c.pr.arm) * (this.mineC(c) || c.k === 'me' ? (this.ups.has('pore') ? RV_PORE_K : 1) : 1)) <= 0 && c.s.length > 1) { this.pop(c); continue; }
+        if ((c.hp -= RV_HYD * dt * (dup ? .5 : 1) * (1 - c.pr.arm)) <= 0 && c.s.length > 1) { this.pop(c); continue; }
         const i = c.kr.findIndex((/** @type {boolean} */ k) => k && Math.random() < RV_CROOK_DECAY * dt); if (i >= 0) this.decay(c, i);
       } else if (!this.warm && c.pr.fx.fix) c.hp = Math.min(c.pr.hp, c.hp + RV_REPAIR * c.pr.fx.fix * dt);
     }
   },
-  coolT() { return RV_COOL * (this.ups.has('ice') ? RV_ICE : 1); },
   // паразиты: приплывают с главы 3; копия готова — расходятся сразу
   /** @param {number} dt */
   tickPz(dt) {
@@ -1323,7 +1311,6 @@ const Rna = {
 
   // ---------- лавка ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  upCh() { return Shop3.ch(this, RV_SH3); },
   /** места под буквы: после первой пищи, одно за раз, нить от RV_TPL букв — когда дала потомка */
   slotItems() {
     const m = this.me; if (!m || this.doneAt !== null) return [];
@@ -1335,17 +1322,16 @@ const Rna = {
     return NT_L.map(l => ({ k: 'sl:' + l, ic: `<span style="color:${rgb(NT[l])}">${l}</span>`, name: `Место под ${l}`, about: `${RV_NT[l].d}; ${Math.round(this.growCost([l]) * 100)} % сытости`, c, pri: false, now: true })).concat(T); // места — клавиши 1–4, «Бросить копию» за ними
   },
   shopItems() {
-    if (this.doneAt !== null || this.chap < 3) return this.slotItems().concat(Shop3.items(this, RV_SH3));
+    if (this.doneAt !== null || this.chap < 3) return this.slotItems();
     /** @type {any[]} */ const L = [];
     if (!this.res.has('pair')) L.push({ k: 'pair', ic: '⇄', name: 'Спаривание', about: 'копии сами тянут нужные буквы', c: RV_COST[0] });
     if (!this.res.has('clay')) L.push({ k: 'clay', ic: '⬡', name: 'Глина', about: 'одиночные буквы сами сцепляются в осколки', c: RV_COST[1], opt: true });
-    return this.slotItems().concat(L, Shop3.items(this, RV_SH3));
+    return this.slotItems().concat(L);
   },
   /** @param {number} i */
   buy(i) {
     const it = this.shopItems()[i]; if (!it || !G.started || G.paused) return;
     if (this.bal() < it.c) { this.float(P.x, P.y - 4, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds(it.c, this.bal()); return; }
-    if (it.up) { Shop3.pick(this, RV_SH3, it); return; }
     if (it.k === 'forget') { this.forget(); return; }
     if (it.k === 'stop') { this.stopCopy(); return; }
     if (it.k === 'go') { this.goCopy(); return; }
@@ -1358,7 +1344,7 @@ const Rna = {
   },
   restH() { return this.chap >= 3 ? 130 : 44; },
   renderShop(el) {
-    Shop3.render(this, el, RV_SH3);
+    Shop.render(this, el);
     if (this.gate() && this.proven.size && !this.exRun) this.captionEl('#shop button[data-k="stop"]', 'пока строится копия, нить не растёт. Расти: «Бросить копию»', CAP_C, 'rna1:stop', CAP_LONG);
   },
 
@@ -1634,11 +1620,11 @@ const Rna = {
     const EC = RV_CH[this.exRun ? this.exRun.ch : this.exCh];
     if (EC && EC.k && !G.prev && !Spot.on && !Cine.stop) Exam.draw(this, Exam.hud(this, this.exSpec(EC.k)), EC.n, G.W / 2, G.H / 2, 70, Math.max(G.H * .2, (G.taskY || 150) + 28));
     if (!end && !G.prev && this.me) {
-      const y = aboveShop() - 6 - (this.upCh() ? 8 : 0), per = this.coolT() + RV_WARM, ph = this.cyc % per, HR = this.exRun && this.exRun.k === 'hot' ? this.exRun : null;
+      const y = aboveShop() - 6, per = RV_COOL + RV_WARM, ph = this.cyc % per, HR = this.exRun && this.exRun.k === 'hot' ? this.exRun : null;
       let txt = '';
       if (this.fat) { const open = this.fat.bub.filter(b => !b.shut).length; txt = open ? `пузырьков открыто ${open} из ${RV_BUB}` : 'все пузырьки сомкнулись'; }
       else if (HR) txt = `жара · ещё ${Math.ceil(Math.max(0, RV_HOT_T - HR.t))} с`;
-      else if (this.chap >= 2) txt = this.warm ? `тепло · ещё ${Math.ceil(per - ph)} с` : this.frozen() ? 'прохладно · тепло ждёт вызова' : `прохладно · ещё ${Math.ceil(this.coolT() - ph)} с`;
+      else if (this.chap >= 2) txt = this.warm ? `тепло · ещё ${Math.ceil(per - ph)} с` : this.frozen() ? 'прохладно · тепло ждёт вызова' : `прохладно · ещё ${Math.ceil(RV_COOL - ph)} с`;
       if (txt) label(txt, G.W / 2, y - 4, 14, this.warm ? [255, 180, 130] : this.fat ? RV_FAT_C : [150, 220, 255], .9 * al, 800);
       if (this.chap >= 4 && !this.fat) label(`лужа сохнет: ещё ${fmtClock(Math.max(0, RV_SEL_T - this.selT))}`, G.W / 2, y + 14, 12, [255, 190, 150], .8 * al, 700);
       const m = this.me, pr = m.pr, st = `${this.mem ? `нить помнит ${this.memN()} из ${this.mem.s.length}: ${this.seekTxt()}` : this.want.length ? this.seekTxt() : this.needKid() ? 'место после потомка' : 'места нет'} · ♥ ${Math.ceil(Math.max(0, m.hp))}/${Math.ceil(pr.hp)}${pr.arm ? ` · ◈ ${Math.round(pr.arm * 100)} %` : ''} · ⚡ ${pr.sp.toFixed(1)} · ➤ ×${pr.dr.toFixed(1)}, ${pr.dcd.toFixed(1)} с${m.s.length > 1 ? ` · ♨ ${pr.mt.toFixed(1)} с` : ''}${pr.en ? ` · ✺ ×${pr.en}` : ''} · сытость ${Math.round(m.fed * 100)} %`;

@@ -4,12 +4,11 @@
 // за ямой); отпустить, когда весы в золотой полосе (S.near между S.lo и S.hi; у середины — «Коллапс» даёт за две).
 // Недра: рогатка мышью, как у игрока — нажать на ядро, оттянуть, отпустить; цель и сила — по пунктиру (S.predict, вердикт
 // «→ …»), пара — по заданию (сколько C, O, N, P ещё нужно, ST_NEED). На «Бериллии» — сперва ⁴He в ⁸Be. Лавка — как кнопка
-// (S.buy): закон «Звёздный синтез», когда хватает ✦; «одно из трёх» — с запасом на закон; на «Сверхновой» — «Взорвать звезду».
+// (S.buy): закон «Звёздный синтез», когда хватает ✦; на «Сверхновой» — «Взорвать звезду».
 // Правила игры бот не трогает; состояние только читает.
 export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
   const S0 = G.stage, dt = 1 / 60, R = { throws: 0, cancels: 0, gas: 0, stars: 0, buys: [], chapters: [], why: '' };
   let gw = null, gt = null, gRt = 0, gT = 0, cd = 1.2, job = null, chap = S0.chap, chT = 0, f = 0;
-  const PREF = ['be', 'quiet', 'wide', 'conv'];
   mouse.has = true; mouse.idle = false; mouse.down = false;
   // ---- облако: яма мышью ----
   const gasAct = S => {
@@ -67,8 +66,6 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
     const it = S.shopItems(), bal = S.bal();
     const boom = it.findIndex(x => x.k === 'boom'); if (boom >= 0) { S.buy(boom); R.buys.push('boom@' + Math.round(S.clock)); return; }
     const syn = it.findIndex(x => x.k === 'syn'); if (syn >= 0 && bal >= it[syn].c) { S.buy(syn); R.buys.push('syn@' + Math.round(S.clock)); return; }
-    const ups = it.map((x, i) => [x, i]).filter(([x]) => x.up).sort((a, b) => PREF.indexOf(a[0].k) - PREF.indexOf(b[0].k));
-    if (ups.length && bal >= ups[0][0].c + (S.rs.syn ? 0 : ST_COST)) { S.buy(ups[0][1]); R.buys.push(ups[0][0].k + '@' + Math.round(S.clock)); }
   };
   const coreAct = S => {
     if (job) {
