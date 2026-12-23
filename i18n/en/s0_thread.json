@@ -287,8 +287,6 @@
  "Теперь струна связывает и соседние нити. Три кварка в ряд можно собирать поперёк нитей и наискосок, а не только вдоль одной нити.": "Now the tether links neighboring strings too. Three quarks in a row can be collected across the strings and diagonally, not only along one string.",
  "Эта нить целиком состоит из антикварков. После каждого твоего хода она сдвигается на шаг по кругу, и три соседних антикварка разных цветов складываются в антинуклон, который сожжёт твой протон или нейтрон. Тройка, которая сложится, начинает светиться за ход до этого.": "This string is made entirely of antiquarks. After each of your moves it shifts one step around the circle, and three neighboring antiquarks of different colors join into an antinucleon, which will burn your proton or neutron. A triple that is about to form starts to glow a move before that.",
  "одно из трёх": "one of three",
- "Нить кварков": "Quark string",
- "Кварки не могут существовать поодиночке: их удерживает струна, и они выстроились на ней в нить. Каждый кварк окрашен в один из трёх цветов: красный, зелёный или синий.": "Quarks can’t exist alone: a tether holds them, and they line up on it as a string. Each quark is colored one of three colors: red, green or blue.",
  "Белое": "White",
  "Три соседних кварка разных цветов вместе дают белую частицу. Зажми один из них, проведи линию через два других и отпусти, и белая частица слетит с нити.": "Three neighboring quarks of different colors together make a white particle. Hold one of them, drag a line through the other two and release, and the white particle flies off the string.",
  "Антикварк": "Antiquark",

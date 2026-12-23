@@ -174,7 +174,7 @@ const RV_CH = {
   1.5: { n: 'Охота за пищей', line: `${RV_HUNT_T} секунд: съешь как можно больше пищи. Подряд идёт с комбо.`, k: 'hunt', exam: 'r1.hunt' },
   2: { n: 'Копия', line: `Нить из ${RV_TPL} букв может копировать себя. Кликни по ней, и её порядок букв станет видом.\n\nСобери пару, поверх неё копию, и в тепле копия отделится. Это потомок: только после него нить растёт дальше.\n\nЭлементы в луже развивают буквы.` },
   2.5: { n: 'Зеркало', line: `${RV_MIR_T} секунд: ставь пары в гнёзда. Подряд идёт с комбо, не та буква его сбрасывает. Готовая копия сразу отделяется.`, k: 'mir', exam: 'r1.mir' },
-  3: { n: 'Тепло', line: 'Теперь тепло жжёт нити. Прячься в прохладные поры глины.\n\nПаразитов рви рывком. Кликни по копии своего вида, чтобы пересесть в неё.' },
+  3: { n: 'Тепло', line: 'Теперь тепло жжёт нити. Прячься в прохладные поры глины.\n\nПриплывают паразиты: они крадут буквы и копируются быстрее всех. Рви их рывком. Кликни по копии своего вида, чтобы пересесть в неё.' },
   3.5: { n: 'Жара', line: `${RV_HOT_T} секунд жары без перерыва. Недостроенные копии рассыпятся. В счёт идут твои нити, что уцелеют.`, k: 'hot', exam: 'r1.hot' },
   4: { n: 'Отбор', line: `Лужа сохнет. В «Протоклетки» уйдут ${RV_TOP} самых частых семей и все, где копий от ${RV_FIX}.\n\nВыведи свой вид на первое место и держи в пятёрке ${RV_KIN4} свои семьи.` },
 };
@@ -1105,7 +1105,8 @@ const Rna = {
     if (live) { this.banner += dt; if (this.doneAt === null && run && !this.frozen()) this.clock += dt; }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8); this.tickCaps(dt);
-    if (run && !this.shown) { this.shown = true; this.spot({ x: P.x, y: P.y, r: 5 }, 'Мир РНК', `Выбери первую букву нити. G и C крепче, A и U быстрее. ${this.startMsg}${this.crookStart ? ' Кривых больше половины: все четыре кривые.' : ''}`); }
+    // выбор первой буквы — надпись, пока не выбрал: лента главы 1 встаёт сразу за ним (урок 321)
+    if (run && !this.shown) { this.shown = true; this.pin({ x: P.x, y: P.y, r: 5 }, `Выбери первую букву нити. G и C крепче, A и U быстрее.\n${this.startMsg}${this.crookStart ? ' Кривых больше половины: все четыре кривые.' : ''}`, () => !this.me && !!this.choice); }
     if (!run) { for (const c of this.c) c.age += dt; return; }
     if (!this.me && this.choice) { this.choose(dt); this.drift(dt); return; }
     if (this.doneAt === null) { this.tickHand(dt); this.moveMe(dt); }
@@ -1150,7 +1151,7 @@ const Rna = {
       Sfx.play('segment');
       if (this.chap >= 3) for (const c of this.c) if (!c.dead && c.k !== 'pz' && c.k !== 'kin' && this.partial(c) && !c.pr.fx.grip && !this.inPore(c)) this.scatter(c, true); // в главе 2 тепло только делит; копии вида держат собранное
       if (this.chap >= 3) { this.heatPh = { pop: false }; for (const f of this.c) if (!f.dead && f.k === 'frag' && f.s.length === 1 && f.kr[0] && !this.inPore(f)) f.dead = true; }
-      this.spot(REST_AT, 'Тепло и холод', 'В прохладе собирай пару и копию. В тепле готовая копия отделяется.');
+      this.note(REST_AT, 'warm', 'в тепле готовая копия отделяется, а пару и копию собирай в прохладе');
     }
     if (!this.warm && was && this.heatPh) { if (!this.heatPh.pop && this.me) { if (++this.st.heatOk === 1) this.caption(this.me, 'тепло прошло, а нить цела', CAP_C); } this.heatPh = null; }
     for (const c of [...this.c]) {
@@ -1172,7 +1173,7 @@ const Rna = {
     const i = this.chap >= 4 ? 1 : 0, L = this.c.filter(c => !c.dead && c.k === 'pz');
     if ((this.pzT -= dt) <= 0) { this.pzT = RV_PZ_CD[i]; if (L.length < RV_PZ_MAX[i]) this.spawnPz(); }
     for (const c of L) if (this.dbl(c) && L.length < RV_PZ_MAX[i]) this.splitOne(c);
-    if (!Spot.had('Паразит')) { const c = L.find(c => c.age > 1 && inView(c.x, c.y, -3)); if (c) this.spot(c, 'Паразит', 'Паразит крадёт буквы и копируется быстрее всех. Ударь его рывком.'); }
+    if (!this.noted('pz')) { const c = L.find(c => c.age > 1 && inView(c.x, c.y, -3)); if (c) this.note(c, 'pz', 'паразит крадёт буквы и копируется быстрее всех: ударь его рывком'); }
   },
   // бульон: куски текут к кадру, новые — из-за края; дикие нити; «Глина» сцепляет одиночные буквы
   /** @param {number} dt */
@@ -1235,8 +1236,8 @@ const Rna = {
     // рост закрыт — первым, раньше прочих понятий
     if (this.mem && !this.noted('mem') && this.note(m, 'mem', `нить помнит ${this.mem.s.join('')}: коснись светящейся буквы тем концом`)) return;
     if (this.chap >= 2 && this.species.length && this.needKid() && this.note(m, 'kid0', 'дальше нить растёт после потомка: собери копию и дождись тепла')) return;
-    if (this.st.grow > 1 && !Spot.had('Рывок')) { this.spot(m, 'Рывок', tch ? 'Держи ◉ и отпусти: нить рванётся к пальцу. Рывок в чужую нить отламывает букву.' : 'Зажми на пустом месте и отпусти: нить рванётся к курсору. Рывок в чужую нить отламывает букву. Правая кнопка разворачивает нить.'); return; }
-    if (this.chap >= 2 && !Spot.had('Фермент')) { const w = this.c.find(c => !c.dead && c.k === 'wild' && c.pr.en && vis(c)); if (w) { this.spot(w, 'Фермент', 'Нить с ферментом растворяет нити короче себя. Держись подальше или вырасти длиннее.'); return; } }
+    if (this.st.grow > 1 && !Spot.had('Рывок') && !Spot.waits()) { this.spot(m, 'Рывок', tch ? 'Держи ◉ и отпусти: нить рванётся к пальцу. Рывок в чужую нить отламывает букву.' : 'Зажми на пустом месте и отпусти: нить рванётся к курсору. Рывок в чужую нить отламывает букву. Правая кнопка разворачивает нить.'); return; }
+    if (this.chap >= 2 && !Spot.had('Фермент') && !Spot.waits()) { const w = this.c.find(c => !c.dead && c.k === 'wild' && c.pr.en && vis(c)); if (w) { this.spot(w, 'Фермент', 'Нить с ферментом растворяет нити короче себя. Держись подальше или вырасти длиннее.'); return; } }
     if (!this.noted('food')) { const it = this.items.find(it => !it.dead && it.k === 'food' && inView(it.x, it.y, -2) && rvD([it.x, it.y], m.p[0]) < 9); if (it && this.note({ x: it.x, y: it.y, r: .8 }, 'food', 'пища: сытость и знание ✦')) return; }
     if (this.chap >= 2 && !this.noted('el')) { const it = this.items.find(it => !it.dead && it.k === 'el' && inView(it.x, it.y, -2)); if (it) { const E = RV_EL[it.e]; if (this.note({ x: it.x, y: it.y, r: .9 }, 'el', `${E[1].toLowerCase()}: ${E[2]}. Коснись нитью`)) return; } }
     if (!this.noted('frag')) { const f = this.c.find(f => !f.dead && f.k === 'frag' && f.s.length > 1 && vis(f) && rvD(f.p[0], m.p[0]) < 9); if (f && this.note(f, 'frag', 'осколок: твоя нить берёт только одиночные буквы')) return; }
@@ -1343,7 +1344,7 @@ const Rna = {
   /** @param {number} i */
   buy(i) {
     const it = this.shopItems()[i]; if (!it || !G.started || G.paused) return;
-    if (this.bal() < it.c) { this.float(P.x, P.y - 4, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds({ x: P.x, y: P.y }, it.c, this.bal()); return; }
+    if (this.bal() < it.c) { this.float(P.x, P.y - 4, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds(it.c, this.bal()); return; }
     if (it.up) { Shop3.pick(this, RV_SH3, it); return; }
     if (it.k === 'forget') { this.forget(); return; }
     if (it.k === 'stop') { this.stopCopy(); return; }
@@ -1359,7 +1360,6 @@ const Rna = {
   renderShop(el) {
     Shop3.render(this, el, RV_SH3);
     if (this.gate() && this.proven.size && !this.exRun) this.captionEl('#shop button[data-k="stop"]', 'пока строится копия, нить не растёт. Расти: «Бросить копию»', CAP_C, 'rna1:stop', CAP_LONG);
-    if (this.slotItems().length && !this.exRun && !Spot.had('Место под букву')) Spot.show({ x: 0, y: 0, sel: '#shop button[data-k="sl:A"]', calm: true }, 'Место под букву', 'Купи место за ✦: так выбираешь следующую букву.\nПотом найди её и коснись головой или хвостом.', 0);
   },
 
   // ---------- задание ----------
@@ -1543,7 +1543,7 @@ const Rna = {
       const a = al;
       this.drawC(m, a, z);
       if (this.doneAt === null && !G.prev) this.drawHand(al, z, m);
-    } else if (this.choice && G.started && !G.prev && this.clock > 1 && !this.hov() && !Talk.blocked()) tipLine(`${isTouch() ? 'коснись' : 'кликни по'} одной из четырёх букв: с неё начнётся твоя нить`, al);
+    } // выбор первой буквы: что сделать, говорят карточка и надпись над буквами; строка под ними ложилась на подпись буквы (урок 321)
     if (m && this.doneAt === null && !G.prev) this.drawGuide(al, z);
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.8 - fl.t, 0, 1), 700); }
     if (!G.prev) this.drawCaptions();

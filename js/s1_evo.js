@@ -77,11 +77,11 @@ const EV_CH = /** @type {Record<number, { n: string, line: string, fin?: string 
 });
 const EV_CHN = 5, EV_TT = /** @type {Record<number, number>} */ ({ 0: 1, 1: 1, 1.5: 1, 2: .92, 2.5: .9, 3: .55, 3.5: .5, 4: .38, 4.5: .36, 5: .04, 5.5: .03 });
 // надписи вместо пауз (автор 07.12: «в уровне Ядра слишком много прерываний в виде пауз», урок 286): бот ловил 17–19 пауз,
-// из них 10 за первые 40 с. Пауза осталась новому понятию (кто ты, поле, яма, барьер, проводник, повтор Вселенной, редкие частицы) и
+// из них 10 за первые 40 с. Пауза осталась новому понятию (кто ты, поле, яма, барьер, повтор Вселенной, редкие частицы) и
 // опасности (жёсткий свет); отклик на сделанное («Ты стал …», «Готов к слиянию»), неудача и совет — надпись, игра идёт
 const EV_NOTE = new Set(['Сгустки энергии', 'Нужна энергия', 'Слишком горячо', 'Отталкивание ест энергию', 'Готов к слиянию', 'Ты стал дейтерием', 'Ты стал тритием', 'Ты стал гелием-3', 'Ты стал гелием',
   'Шаг назад', 'Энергия кончилась', 'Разгон', 'Затянуло', 'Ты стал протоном', 'Ты стал нейтроном', 'Пион сделал тебя протоном', 'Жёсткий свет погас', 'Электрон держится',
-  'Холодный электрон', 'Нейтрон не чувствует поля']);
+  'Холодный электрон', 'Нейтрон не чувствует поля', 'Проводник']);
 const EV_NOTE_BAD = new Set(['Нужна энергия', 'Слишком горячо', 'Отталкивание ест энергию', 'Шаг назад', 'Энергия кончилась', 'Затянуло']); // неудача — тёплым красным
 const EV_FT = /** @type {Record<string, number>} */ ({ meet: 45, storm: 46, bar: 45, four: 60, atom: 999 }); // секунд финала
 // стена волны — во весь кадр и шире: полуширина EV_WALL радиусов кадра. Была ±13,5 при радиусе кадра ~9: до удара 2,3 с,
@@ -108,7 +108,7 @@ const Evo = {
   enter(prev) {
     Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(),
       failed: false, banner: -1.5, advanced: false, cheated: false, npMsg: '', capts: [], captAt: {}, gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
-      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, sawT: 0, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE, idle0: false,
+      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE, idle0: false,
       st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, slHit: 0, laws: 0, mu: 0, muF: 0, pi: 0, led: 0 } });
     this.offer = Object.keys(EV_LAWS); for (let i = this.offer.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.offer[i], this.offer[j]] = [this.offer[j], this.offer[i]]; }
     this.hr = prev && prev.hr != null ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
@@ -149,8 +149,8 @@ const Evo = {
   T() { return this.Tv; },
   free(o) { return !o.dead && o !== this.me; },
   // пауза — только новому понятию и опасности; отклик на сделанное, неудача и совет — надпись у цели, раз за забег (EV_NOTE)
-  spot(o, t, sub, r = 0) { if (this.doneAt !== null) return; if (EV_NOTE.has(t)) { this.caption(o, sub, EV_NOTE_BAD.has(t) ? CAP_BAD : CAP_C, 'evo:' + t, CAP_LONG); return; } if (!Spot.had(t)) this.sawT = this.clock; Spot.show(o, t, sub, r || Math.max(o.rad || 0, NU_R) * 2.4); },
-  spotOk() { return !this.ch && !this.advanced; },
+  spot(o, t, sub, r = 0, ok = null) { if (this.doneAt !== null) return; if (EV_NOTE.has(t)) { this.caption(o, sub, EV_NOTE_BAD.has(t) ? CAP_BAD : CAP_C, 'evo:' + t, CAP_LONG); return; } Spot.show(o, t, sub, r || Math.max(o.rad || 0, NU_R) * 2.4, ok); },
+  spotOk() { return !this.ch && !this.advanced && !this.fin; }, // идёт вызов — понятия ждут его конца (урок 321)
   kMe() { return this.me ? nkey(this.me) : ''; },
   need() { return this.me && !(this.hot() && this.me.Z + this.me.N > 1) ? (EV_NEED[this.me.Z + this.me.N] || 0) * (this.mu ? .5 : 1) : 0; },
   // горячо: тяжелее дейтерия не держится (до конца главы 2)
@@ -208,7 +208,7 @@ const Evo = {
       if (G.T - (this.sayT || -9) > 1) { this.sayT = G.T; this.float(x, y - .6, j.kind === 'bar' ? 'барьер: нужен рывок сильнее' : j.kind === 'fast' ? 'слишком сильно: разлетелись' : j.kind === 'low' ? 'мало энергии' : j.why, j.c, 13); }
       if (j.kind === 'low') this.spot(m, 'Нужна энергия', 'Чтобы слиться с другой частицей, запас энергии должен дойти до метки на кольце. Собирай золотые сгустки. Сгустки, которые кружат вокруг электронов, дают больше энергии.');
       if (j.kind === 'hot') this.spot(m, 'Слишком горячо', 'Пока вокруг так горячо, свет разбивает дейтерий раньше, чем к нему присоединится третья частица. Это называют дейтериевым горлышком. Ядрам тяжелее дейтерия придётся подождать, пока вокруг не станет холоднее.');
-      if (j.kind === 'bar') this.spot({ x: q.x, y: q.y, rad: q.rad }, 'Барьер', isTouch() ? 'Ты и эта частица заряжены одинаково, поэтому вы отталкиваетесь, и касанием вас не соединить. Пробей этот барьер рывком: держи ◉, пока копится сила, направь пальцем и отпусти.' : 'Ты и эта частица заряжены одинаково, поэтому вы отталкиваетесь, и касанием вас не соединить. Пробей этот барьер рывком: зажми кнопку мыши, пока копится сила, наведи курсор на частицу и отпусти.');
+      if (j.kind === 'bar' && this.chap < 3.5) this.spot({ x: q.x, y: q.y, rad: q.rad }, 'Барьер', isTouch() ? 'Ты и эта частица заряжены одинаково, поэтому вы отталкиваетесь, и касанием вас не соединить. Пробей этот барьер рывком: держи ◉, пока копится сила, направь пальцем и отпусти.' : 'Ты и эта частица заряжены одинаково, поэтому вы отталкиваетесь, и касанием вас не соединить. Пробей этот барьер рывком: зажми кнопку мыши, пока копится сила, наведи курсор на частицу и отпусти.');
       return;
     }
     // слились: ты — самое тяжёлое из того, что вышло, остальное вылетает
@@ -609,7 +609,7 @@ const Evo = {
     if (e.sp === 'mu') {
       this.mu = { t: e.life, n: 0 }; this.st.mu++;
       if (nkey(m) === '1,1') this.newSide('mu', 'мюонный дейтерий');
-      this.spot(m, 'Мюонный катализ', 'Мюон прижался к твоему ядру вплотную и закрыл его заряд. Пока мюон с тобой, протон сливается с тобой от простого касания, для слияния хватает половины энергии, а лучам труднее в тебя попасть. Мюон живёт недолго, здесь двадцать секунд.');
+      this.spot(m, 'Мюонный катализ', 'Мюон прижался к твоему ядру вплотную и закрыл его заряд. Пока мюон с тобой, протон сливается с тобой от простого касания, для слияния хватает половины энергии, а лучам труднее в тебя попасть. Мюон живёт недолго, здесь двадцать секунд.', 0, () => !!this.mu);
     } else {
       this.st.pi++; const n = e.sp === 'pi-'; this.born = n ? '0,1' : '1,0'; this.nLife = EV_NLIFE;
       const o = this.become(n ? 0 : 1, n ? 1 : 0, n ? 'π⁻ + p → n + π⁰' : 'π⁺ + n → p + π⁰'); this.inv = Math.max(this.inv, .8);
@@ -770,7 +770,7 @@ const Evo = {
   },
   // новое понятие — стоп-кадр, по одному (очередь Spot)
   teach() {
-    const m = this.me; if (!m || this.clock - this.sawT < 4) return; // между кадрами — хотя бы 4 с игры
+    const m = this.me; if (!m || !Spot.gapOk()) return; // ищет цель, когда её уже можно показать: за перерыв она ушла бы из кадра
     const clear = q => { const [, y] = W2S(q.x, q.y); return inView(q.x, q.y, -1) && y > (G.taskY || 0) + 20 && y < Math.min(G.H - 150, aboveShop() - 115); }; // не под заданием и не на схеме
     const near = (l, d, f) => l.find(q => q !== m && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < d && clear(q) && (!f || f(q)));
     if (m.Z && Math.hypot(...this.f) > 1.2 && !Spot.had('Поле')) { const e = near(this.es, 3), q = e || near(this.o, 3, o => o.Z > 0); if (q) this.spot({ x: q.x, y: q.y }, 'Поле', e ? 'У электрона отрицательный заряд, а у тебя положительный, поэтому тебя к нему тянет. А от протонов, у которых заряд положительный, тебя отталкивает.' : 'У протона положительный заряд, как и у тебя, поэтому вы отталкиваетесь. А к электрону, у которого заряд отрицательный, тебя тянет.', .9); }

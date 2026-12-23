@@ -84,6 +84,11 @@ globalThis.__bot_rna = (maxSec = 900) => {
       const k = near(c => c.k === 'kin' && c.sp === S.spCur && c.bub < 0);
       if (k) { if (inView(k.x, k.y, -1)) { kinC = k; kinT = 3; log.sw = (log.sw || 0) + 1; } else at(k.x, k.y); __frame(); continue; }
     }
+    // новый вид, а копия уже начата: бросить её кнопкой лавки, как игрок, и расти (иначе ждёт букву, которой в луже почти нет)
+    if (S.chap >= 2 && /новому виду/.test(step) && !mir && S.sp() && !S.full(m) && m.cp && m.cp.some(Boolean)) {
+      const i = S.shopItems().findIndex(it => it.k === 'stop'); if (i >= 0) { S.buy(i); log.stop = (log.stop || 0) + 1; __frame(); continue; } }
+    if (S.chap >= 2 && /новому виду/.test(step) && !mir && S.noCopy && S.sp() && rvKey(m.s) === S.sp().key && m.s.length < RV_MAX - 1) {
+      if (m.fed < (S.want.length ? S.growCost([S.want[0]]) : RV_GROW) + .05) food(); else grow(); __frame(); continue; }
     if (S.chap >= 2 && !mir && S.grows(m) && (!S.sp() || !S.gate())) { if (!m.cp || !m.cp.some(Boolean)) {
       if (m.s.length > 7) { cutI = 6; cut = Math.ceil((RV_TAP + RV_CUT + .2) * 60); log.cut = (log.cut || 0) + 1; } else { click = 3; log.found++; } __frame(); continue; } }
     if (S.chap >= 2 && /новому виду/.test(step) && S.gate() && !S.full(m) && !(m.cp && m.cp.some(Boolean))) {

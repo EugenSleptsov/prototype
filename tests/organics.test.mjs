@@ -140,7 +140,7 @@ test('«Органика»: «Сахар» — когда букв без ост
   g.ev('G.stage.buy(G.stage.shopItems().findIndex(it => it.k === "sugar"))');
   assert.equal(g.ev('G.stage.res.has("sugar")'), true);
   g.step(3 * 60);
-  assert.equal(g.ev('Spot.q.some(s => s.txt === "Сахар") || Spot.txt === "Сахар"'), true, 'первый раз — стоп-кадр');
+  assert.equal(g.ev('Known.has("msg:org:sugar") && !Spot.on'), true, 'первый раз — строка без паузы (урок 321)');
   g.ev('Spot.clear()');
   g.step(20 * 60);
   assert.equal(cnt(g, `o.k === 'nt'`), 0, '«Сахар» сам ничего не соединяет');

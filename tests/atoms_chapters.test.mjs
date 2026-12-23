@@ -54,7 +54,7 @@ test('атомы: глава 1 — лента главы, «Свободный �
   assert.equal(g.ev('G.stage.exRes.ul'), s);
   assert.ok(g.ev('G.stage.kn') - kn0 >= Math.round(s / g.ev('A_UL_PAY')), '✦ = счёт / A_UL_PAY');
   assert.equal(g.ev('LB.best("a.ul").s'), s, 'рекорд в браузере');
-  run(g, 6);
+  run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 2, 'глава 2 после итога');
   assert.ok(g.ev('G.stage.waveAt') < 1e9, 'с главы 2 — волны');
 });
@@ -62,9 +62,9 @@ test('атомы: глава 1 — лента главы, «Свободный �
 // дойти до главы n (прошлые главы и их проверки засчитаны)
 function toChap(g, n) {
   run(g, 3); g.ev(SKIP);
-  g.ev(CH1); g.ev('G.stage.exRes.ul = 0');
+  g.ev(CH1); g.ev('G.stage.exRes.ul = 0; Spot.gap = 99'); // лента главы ждёт перерыва SPOT_GAP (урок 321) — здесь он прошёл
   if (n >= 3) { g.ev(CH2); g.ev('G.stage.exRes.wv = 0'); }
-  run(g, 8);
+  run(g, 14);
   assert.equal(g.ev('G.stage.chap'), n);
 }
 
@@ -73,7 +73,7 @@ test('атомы: волны растут по главам — в главе 1 
   run(g, 3); g.ev(SKIP);
   g.ev('G.stage.clock = 200'); run(g, 3);
   assert.equal(g.ev('G.stage.waves'), 0, 'глава 1 — без волн');
-  g.ev(CH1); g.ev('G.stage.exRes.ul = 0'); run(g, 8);
+  g.ev(CH1); g.ev('G.stage.exRes.ul = 0; Spot.gap = 99'); run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 2);
   const t0 = g.ev('G.stage.waveAt - G.stage.clock');
   assert.ok(t0 > 15 && t0 <= g.ev('UVW_T0'), 'первая волна главы — вскоре после ленты: ' + t0);
@@ -83,7 +83,7 @@ test('атомы: волны растут по главам — в главе 1 
   for (let i = 0; i < 8 && g.ev('G.stage.wave'); i++) run(g, 1);
   const gap2 = g.ev('G.stage.waveAt - G.stage.clock');
   assert.ok(gap2 >= g.ev('UVW_GAP[0]') - 2, 'следующая через UVW_GAP');
-  g.ev(CH2); g.ev('G.stage.exRes.wv = 0'); run(g, 8);
+  g.ev(CH2); g.ev('G.stage.exRes.wv = 0; Spot.gap = 99'); run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 3);
   g.ev('G.stage.waveAt = G.stage.clock'); g.ev(SKIP); g.play(2);
   assert.equal(g.ev('G.stage.wave.a.length'), 2, 'глава 3 — с двух сторон');
@@ -141,7 +141,7 @@ test('атомы: финал «Ударная волна» — фронт идё
   for (let i = 0; i < 40 && !g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun.k'), 'sh');
   assert.ok(g.ev('!!G.stage.front'), 'фронт');
-  assert.equal(g.ev('Spot.had("Ударная волна") || Spot.q.some(s => s.txt === "Ударная волна")'), true, 'новое понятие — стоп-кадр');
+  assert.equal(g.ev('Spot.had("Ударная волна") || Spot.q.some(s => s.txt === "Ударная волна")'), false, 'о фронте сказал экран вызова: второго кадра нет (урок 321)');
   assert.equal(g.ev('G.stage.ions.filter(i => i.sh && !i.dead).length'), g.ev('A_SH_N'), 'сгусток выброса');
   // ион за фронтом теряет всё сверх ближнего слоя, горсть на него не садится
   g.play(60 * 3);
@@ -157,6 +157,6 @@ test('атомы: финал «Ударная волна» — фронт идё
   assert.match(done, /Вызов пройден/); assert.match(done, /до фронта/);
   assert.ok(g.ev('G.stage.exRes.sh') >= 7);
   assert.equal(g.ev('G.stage.front'), null);
-  run(g, 6);
+  run(g, 14);
   assert.equal(g.ev('G.stage.key'), 'molecules', 'уровень пройден — «Молекулы»');
 });

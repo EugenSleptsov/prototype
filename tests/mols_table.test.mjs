@@ -243,7 +243,7 @@ test('кнопка «Дальше» (урок 259): появляется, ког
   sp('HPO₃'); run(g, 2);
   assert.equal(g.ev('Table.goOn'), true, 'основания, сахар и фосфат есть');
   assert.equal(g.ev('Table.doneAt'), null, 'шаги не сделаны');
-  run(g, 120);
+  for (let i = 0; i < 6 && !g.ev('Spot.had("Дальше")'); i++) { g.ev('Spot.gap = SPOT_GAP'); run(g, 120); } // перерыв между паузами прошёл (урок 321)
   assert.equal(g.ev('Spot.had("Дальше")'), true, 'первое появление — стоп-кадр');
   assert.match(g.ev('Table.goText()'), /^Дальше: Органика · сырьё \d+ →$/);
   g.ev(`for (const B of Table.bars) if (!B.atom) B.v = TB_IMIN`); run(g, 2);
@@ -642,13 +642,13 @@ test('урок 267: ★ живут до выхода — «все четыре �
   assert.equal(g.ev('__sc[0]'), pts * TB(g, 'TB_RAW_PTS'), 'очки сырья — при выходе, первым начислением');
 });
 
-test('урок 267: стоп-кадры ждут вызова — spotOk ложен, пока вызов идёт', () => {
-  const g = table();
-  assert.equal(g.ev('Table.spotOk()'), true);
+test('урок 267: стоп-кадры ждут вызова — с урока 321 общее правило ядра, Spot.waits()', () => {
+  const g = table(); g.ev('Spot.gap = SPOT_GAP; Beat.tape = -9');
+  assert.equal(g.ev('Spot.waits()'), false);
   g.ev(`Table.exRun = { k: 'shop', ch: 1.5, t: 0, s: 0, n: 0, c: 0, best: 0, at: -99, cd: 0, m: 0 }`);
-  assert.equal(g.ev('Table.spotOk()'), false, 'exRun');
+  assert.equal(g.ev('Spot.waits()'), true, 'exRun');
   g.ev('Table.exRun = null');
-  assert.equal(g.ev('Table.spotOk()'), true);
+  assert.equal(g.ev('Spot.waits()'), false);
 });
 
 test('урок 267: «Мастерская» без очка — по часам «Время вышло», рекорда нет; повтора нет, уровень идёт дальше (урок 271)', () => {

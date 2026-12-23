@@ -42,7 +42,8 @@ test('Shop3: три из списка главы, взял одно — оста
   g.ev('Shop3.pick(__S, __sp, Shop3.items(__S, __sp)[1])');
   assert.equal(g.ev('__S.spent'), 15);
   assert.equal(g.ev('[...__S.ups].join()'), 'b');
-  assert.equal(g.ev('__S.sp[0]'), 'Бета', 'стоп-кадр взятого — его имя');
+  assert.equal(g.ev('__S.sp.length'), 0, 'покупка — не пауза (урок 321)');
+  assert.equal(g.ev('Known.has("msg:up:Бета") && Talk.q.concat(Talk.cur || []).some(m => m.t === "Бета. бета взята")'), true, 'что даёт взятое — строкой');
   assert.equal(items(), '', 'раз в главу: остальные ушли');
   g.ev('Shop3.render(__S, __el, __sp)');
   const fade = g.ev('__el.innerHTML');

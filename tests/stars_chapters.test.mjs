@@ -25,7 +25,7 @@ const untilCine = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 // дойти до главы 2 со своей звездой массы mu (глава 1 и «Коллапс» засчитаны)
 function toCore(g, mu) {
-  g.ev('G.stage.lit1 = true; G.stage.exRes.col = 0'); run(g, 8);
+  g.ev('G.stage.lit1 = true; G.stage.exRes.col = 0; Spot.gap = 99'); run(g, 14); // лента главы ждёт перерыва SPOT_GAP (урок 321)
   assert.equal(g.ev('G.stage.chap'), 2);
   g.ev(LUMP(mu)); assert.equal(g.ev('G.stage.phase'), 'core');
 }
@@ -84,7 +84,7 @@ test('звёзды: «Бериллий» — часы звезды стоят, �
   assert.equal(g.ev('G.stage.exRun.c'), 0, 'разбил — комбо с начала');
   for (let i = 0; i < 45 && g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRes.be'), 4);
-  run(g, 6);
+  run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 3);
   assert.equal(g.ev('G.stage.frozen()'), false, 'проверка прошла — часы идут');
 });
@@ -92,7 +92,7 @@ test('звёзды: «Бериллий» — часы звезды стоят, �
 test('звёзды: цель взята — звезда горит дальше, «Взорвать звезду» в лавке, раньше срока — очки, итог после выброса', () => {
   const g = toStars();
   run(g, 3); toCore(g, .5);
-  g.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0'); run(g, 6);
+  g.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0; Spot.gap = 99'); run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 3);
   g.ev(`(() => { const S = G.stage; S.rs.syn = 1; for (const k of ['4,4', '6,6', '8,8', '7,7', '15,16']) S.seen.add(k);
     for (const [k, n] of Object.entries(ST_NEED)) for (let i = 0; i < n + 2; i++) { const [Z, N] = k.split(',').map(Number); const o = S.mk(Z, N, P.x + rnd(-1, 1), P.y + rnd(-1, 1)); o.age = 1; o.mine = true; } })()`);
@@ -118,12 +118,9 @@ test('звёзды: цель взята — звезда горит дальше
 test('звёзды: беда по массе с главы 3 — у тяжёлой ветер уносит ядра с края, у лёгкой вспышка рвёт ⁸Be и ускоряет тройную альфу', () => {
   const H = toStars();
   run(H, 3); toCore(H, 1);
-  H.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0'); run(H, 6);
+  H.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0; Spot.gap = 99'); run(H, 14);
   assert.equal(H.ev('G.stage.chap'), 3); assert.equal(H.ev('G.stage.windy()'), true);
-  // первый раз — стоп-кадр «Звёздный ветер», удар ждёт его
-  for (let i = 0; i < 10 && !H.ev('Spot.had("Звёздный ветер")'); i++) run(H, 1);
-  assert.ok(H.ev('Spot.had("Звёздный ветер")'), 'стоп-кадр понятия');
-  assert.equal(H.ev('Spot.had("Гелиевая вспышка")'), false, 'у тяжёлой — только ветер');
+  assert.match(H.ev('ST_CH[3].line'), /ветер[\s\S]*вспышка[\s\S]*Перед каждой бедой появится предупреждение/, 'обе беды объяснила лента главы: своего кадра у них нет (урок 321)');
   const edge = `(() => { const S = G.stage, [rw, rh] = halfView(refZ()); const o = S.mk(6, 6, cam.x + rw * .97, cam.y); o.age = 1; globalThis.__c = o; })()`; // у самого края: дрожь за ST_PRE не уводит его из-под ветра
   for (let i = 0; i < 1500 && !(H.ev('G.stage.thPre') > 0); i++) { H.ev(SKIP); H.play(1); } // предупреждение: удар через ST_PRE с
   assert.ok(H.ev('G.stage.thPre') > 0, 'перед ударом предупреждение');
@@ -138,10 +135,8 @@ test('звёзды: беда по массе с главы 3 — у тяжёло
 
   const L = toStars(4);
   run(L, 3); toCore(L, 0);
-  L.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0'); run(L, 6);
+  L.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0; Spot.gap = 99'); run(L, 14);
   assert.equal(L.ev('G.stage.windy()'), false);
-  for (let i = 0; i < 10 && !L.ev('Spot.had("Гелиевая вспышка")'); i++) run(L, 1);
-  assert.ok(L.ev('Spot.had("Гелиевая вспышка")'), 'стоп-кадр понятия');
   for (let i = 0; i < 2000 && !L.ev('G.stage.wave'); i++) { L.ev(SKIP); L.play(1); }
   assert.ok(L.ev('G.stage.wave'), 'волна пошла');
   L.ev('(() => { const S = G.stage, W = S.wave, b = S.mk(4, 4, W.x + W.r + 1, W.y); b.age = 1; b.life = 99; globalThis.__b = b; })()');

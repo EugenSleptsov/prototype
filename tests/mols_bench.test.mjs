@@ -10,7 +10,7 @@ import { loadGame } from './harness.mjs';
 function table(seed = 3, known = true) {
   const g = loadGame({ seed });
   g.ev(`G.started = true; jumpTo(5); G.trans = 99; Cine.clear(); Spot.clear()`);
-  if (known) g.ev(`for (const t of ['Экспериментальный стол', 'Свободная связь', 'Обрывок', 'Не из каталога', 'Интенсивность', 'Кратная связь', 'Распространение', 'Облако', 'Рождено', 'Не принёс']) Known.add('spot:' + t)`);
+  if (known) g.ev(`for (const t of ['Свободная связь', 'Обрывок', 'Не из каталога', 'Интенсивность', 'Кратная связь', 'Распространение', 'Облако', 'Рождено', 'Не принёс']) Known.add('spot:' + t)`);
   g.ev(`(() => { const S = globalThis.S = Table;
     globalThis.fk = f => S.slots.findIndex(s => s && tbFormula(s.p) === f);
     globalThis.bf = () => S.bench.map(o => tbFormula(o.p)).join(' ');
@@ -184,32 +184,36 @@ test('лента: один ряд во всю ширину, сжимается �
   assert.ok(g.ev(`!!S.cardAt(${last})`), 'ribShow — карточка видна');
 });
 
-test('обучение: первым стоп-кадр «Экспериментальный стол», за ним «Свободная связь»', () => {
+test('обучение: что делать со столом, говорит лента главы 1; первый стоп-кадр — «Свободная связь», не раньше SPOT_GAP после неё (урок 321)', () => {
   const g = table(3, false);
-  const seen = [];
-  for (let k = 0; k < 600 && seen.length < 2; k++) { const t = g.ev('Spot.on ? Spot.txt : ""'); if (t && seen[seen.length - 1] !== t) seen.push(t); g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } tick(1 / 60)'); }
-  assert.deepEqual(seen, ['Экспериментальный стол', 'Свободная связь']);
-  assert.match(g.ev('TB_CH[1].line'), /на ленте[\s\S]*на столе/);
+  let t0 = null, t1 = null, first = '';
+  for (let k = 0; k < 900 && !first; k++) {
+    if (g.ev('Spot.on')) { first = g.ev('Spot.txt'); t1 = g.ev('G.T'); }
+    g.ev('if (Cine.stop) { Cine.skip(); globalThis.__c = G.T; } tick(1 / 60)');
+  }
+  t0 = g.ev('globalThis.__c');
+  assert.equal(first, 'Свободная связь');
+  assert.ok(t1 - t0 >= g.ev('SPOT_GAP') - .1, `между лентой и кадром — перерыв: ${(t1 - t0).toFixed(1)} с`);
+  assert.match(g.ev('TB_CH[1].line'), /Кликни атом на ленте, чтобы взять его в руку, а потом кликни по столу/);
 });
 
-test('глава 2 «Мир»: стоп-кадры не стеной — «Облако», «Распространение», «Интенсивность» каждый в свой момент (уроки 260, 263)', () => {
+test('глава 2 «Мир»: стоп-кадры не стеной — «Облако» и «Интенсивность» каждый в свой момент; «Распространение» и «Рождено» сказала лента (уроки 260, 263, 321)', () => {
   const g = table(3, false);
-  g.ev(`for (const t of ['Экспериментальный стол', 'Свободная связь', 'Обрывок']) Known.add('spot:' + t);
-    Object.assign(S.st, { bonds: 2, frag: 1, multi: 1 }); S.found.push('H₂O', 'CH₄'); S.exRes.shop = 0`); // глава 1 сделана (три цели из пяти), из облака не брал; «Мастерская» сыграна (урок 271)
+  g.ev(`for (const t of ['Свободная связь', 'Обрывок']) Known.add('spot:' + t);
+    Object.assign(S.st, { bonds: 2, frag: 1, multi: 1 }); S.found.push('H₂O', 'CH₄'); S.exRes.shop = 0; Spot.gap = 99`); // глава 1 сделана (три цели из пяти), из облака не брал; «Мастерская» сыграна (урок 271)
   const seen = [], watch = n => { for (let k = 0; k < n; k++) {
     const t = g.ev('Spot.on ? Spot.txt : ""'); if (t && seen[seen.length - 1] !== t) seen.push(t);
     g.ev('if (Cine.stop) Cine.skip(); if (Spot.on) { Spot.t = 1; Spot.skip(); } mouse.has = false; tick(1 / 60)'); } };
   watch(900);
   assert.equal(g.ev('S.chap'), 2);
-  assert.deepEqual(seen.filter(t => ['Облако', 'Распространение', 'Интенсивность'].includes(t)), [], 'в начале главы 2 ни одного из трёх');
+  assert.deepEqual(seen.filter(t => ['Облако', 'Распространение', 'Интенсивность'].includes(t)), [], 'в начале главы 2 ни одного');
   assert.equal(g.ev('S.barsOn()'), true, 'с главы 2 шкалы на экране');
   g.ev(`S.putN(tbComp('H₂O'), 3, 0); S.toCloud(fk('H₂O'), 300, 300)`); watch(240);
   assert.deepEqual(seen.slice(-1), ['Облако'], 'отпустил своё в облако — «Облако»');
   g.ev(`S.toCloud(fk('H₂O'), 320, 300); S.toCloud(fk('H₂O'), 340, 300)`); watch(240);
-  // пятно на кнопке лавки (sel): в vm страницы нет, кадр ждёт её в очереди — в браузере он на кнопке «в мир»
-  assert.equal(g.ev('Spot.q.some(s => s.txt === "Распространение")'), true, 'три одинаковых в облаке, покупка зажглась — «Распространение»');
+  assert.equal(g.ev('S.offers().length > 0 && !Spot.q.some(s => s.txt === "Распространение")'), true, 'покупка зажглась, а о ней уже сказала лента главы');
   assert.equal(g.ev('Spot.had("Интенсивность")'), false, 'из облака ещё не брал');
-  g.ev(`(() => { const o = S.cloud.find(q => !q.dead && !q.own && q.p.el.length === 1); const [x, y] = W2S(o.x, o.y); S.mine(o, x, y); })()`); watch(240);
+  g.ev(`(() => { const o = S.cloud.find(q => !q.dead && !q.own && q.p.el.length === 1); const [x, y] = W2S(o.x, o.y); S.mine(o, x, y); })()`); watch(60 * 9);
   assert.deepEqual(seen.slice(-1), ['Интенсивность'], 'забрал атом из облака — «Интенсивность»');
 });
 
@@ -225,8 +229,8 @@ test('рука (урок 269): клик по карточке ленты — в�
   assert.equal(g.ev('S.canDrop()'), true, 'в руке — на сенсоре кнопка ✕');
   assert.equal(g.ev('S.gest().obj'), 'клик: поставить · правая кнопка: убрать из руки');
   run(g, 2);
-  assert.equal(g.ev('Spot.had("Рука")'), true, 'первое взятие — стоп-кадр «Рука»');
-  assert.equal(hand(), 'H', 'рука держит и после стоп-кадра');
+  assert.equal(g.ev('Known.has("msg:tb:hand") && !Spot.had("Рука")'), true, 'первое взятие — строка о руке, без паузы (урок 321)');
+  assert.equal(hand(), 'H', 'рука держит');
   g.ev(`CL([${bx + bw / 2}, ${by + bh / 2}])`);
   assert.equal(g.ev('bf()'), 'H', 'клик по столу — одна штука легла');
   assert.deepEqual([n('H'), hand()], [9, 'H'], 'стопка меньше на одну, рука осталась');
@@ -269,9 +273,10 @@ test('рука (урок 269): клик по карточке ленты — в�
   assert.ok(g.ev(`S.bench.some(o => o.p.el.includes('C'))`), 'зажал и отпустил на столе — C на столе: ' + g.ev('bf()'));
 });
 
-test('рука (урок 269): обучение на клик — стол: «Кликни атом на ленте, чтобы взять его в руку», стоп-кадр «Рука» о правой кнопке', () => {
+test('рука (урок 269): обучение на клик — лента главы 1 и строка о руке, стоп-кадров «Экспериментальный стол» и «Рука» нет (урок 321)', () => {
   const src = readFileSync(new URL('../js/s3_table.js', import.meta.url), 'utf8');
-  assert.match(src, /'Экспериментальный стол', 'На этом столе из атомов собирают молекулы\. Кликни атом на ленте, чтобы взять его в руку, а потом кликни по столу, чтобы поставить его\.'/);
-  assert.match(src, /'Рука', `Теперь это вещество у тебя в руке\. Кликни по пустому месту стола, чтобы поставить его, или по атому на столе, чтобы прицепить к нему связью\./);
-  assert.doesNotMatch(src, /Зажми атом на ленте и отпусти здесь/);
+  assert.match(src, /Кликни атом на ленте, чтобы взять его в руку, а потом кликни по столу, чтобы поставить его\. Если кликнуть/);
+  assert.match(src, /tipMsg\('tb:hand', `Теперь это вещество у тебя в руке\. Кликни по пустому месту стола, чтобы поставить его, или по атому на столе, чтобы прицепить к нему связью\./);
+  assert.match(src, /Чтобы освободить руку, нажми правую кнопку/);
+  assert.doesNotMatch(src, /Зажми атом на ленте и отпусти здесь|'Экспериментальный стол'|'Рука',/);
 });

@@ -40,6 +40,8 @@ test('органика УФ: до восхода доз нет; восход в 
   assert.ok(!g.ev('__o.uv'), 'глава 1: УФ ещё нет');
   assert.equal(g.ev('G.stage.bodies().includes(__o)'), false, 'до восхода нуклеотид рогаткой не берётся');
   toSun(g);
+  assert.equal(g.ev('G.stage.uvOn()'), false, 'кадр ждёт перерыва (урок 321), и лучи ждут его');
+  g.ev('Spot.gap = SPOT_GAP');
   for (let i = 0; i < 60 && !g.ev('Spot.on'); i++) g.play(1);
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Ультрафиолет', 'стоп-кадр о новом понятии');
   g.ev(SKIP); g.play(2);

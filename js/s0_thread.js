@@ -908,7 +908,7 @@ const Thread = {
   buy(i) {
     const it = this.shopItems()[i]; if (!it || !G.started || G.paused || G.prev || !this.bd) return;
     if (it.k === 'tear') { if (this.mrg.length) return; if (!this.lastOn()) this.rp--; this.endBoard(false); return; }
-    if (this.bal() < it.c) { this.float(this.C.x, this.C.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 14); Sfx.play('fizzle'); noFunds(this.C, it.c, this.bal()); return; }
+    if (this.bal() < it.c) { this.float(this.C.x, this.C.y - 1.5, `нужно ${it.c} ✦`, [255, 150, 130], 14); Sfx.play('fizzle'); noFunds(it.c, this.bal()); return; }
     if (it.k === 'gx') { this.spent += it.c; this.cap.g++; Sfx.play('upgrade'); this.glPop = .6; this.float(this.gp.x, this.gp.y - this.u, `запас глюонов ${this.cap.g} из ${TH_GMAX}`, [255, 222, 120], 16); return; } // выбор главы не тратит
     this.spent += it.c; this.picks.add(this.chap); this.buys.add(it.k); Sfx.play('upgrade'); this.tip = null; this.idle = 0; this.path = [];
     if (this.cap[it.k] && !(it.k === 'g' && this.cap.g >= TH_GMAX)) this.cap[it.k]++; // выбор главы не поднимает запас глюонов выше TH_GMAX
@@ -1023,9 +1023,8 @@ const Thread = {
   teach(dt) {
     if (!this.bd || this.lock > 0 || this.mrg.length) return;
     const R = this.bd.rows, mv = () => this.moves(R);
-    Spot.show(this.mid(), 'Нить кварков', 'Кварки не могут существовать поодиночке: их удерживает струна, и они выстроились на ней в нить. Каждый кварк окрашен в один из трёх цветов: красный, зелёный или синий.', 3);
     const m0 = Spot.had('Белое') ? null : mv().find(m => m.length === 3);
-    if (m0 && Spot.had('Нить кварков')) Note.show(m0[1].q, 'Белое', 'Три соседних кварка разных цветов вместе дают белую частицу. Зажми один из них, проведи линию через два других и отпусти, и белая частица слетит с нити.', 1.2, this.after('turns')); // сделал ход — уже неактуальна (урок 289)
+    if (m0) Note.show(m0[1].q, 'Белое', 'Три соседних кварка разных цветов вместе дают белую частицу. Зажми один из них, проведи линию через два других и отпусти, и белая частица слетит с нити.', 1.2, this.after('turns')); // сделал ход — уже неактуальна (урок 289)
     const aq = Spot.had('Белое') && !Spot.had('Антикварк') && R.filter(r => !r.anti).flatMap(r => r.q).find(q => q.anti);
     if (aq) Note.show(aq, 'Антикварк', 'Полый, не закрашенный кварк называется антикварком, и цвет у него обратный: полый красный означает антикрасный. Через антикварк линию не провести, поэтому он разрывает тройки. Чтобы погасить его, зажми соседний кварк того же цвета, проведи линию к антикварку и отпусти.', 1.2, () => !!this.bd && this.bd.rows.some(r => r.q.includes(aq)));
     if (this.st.glu > 0) Note.show(this.gp, 'Глюон', `По правилам этого уровня пион, распадаясь, оставляет глюон. Глюоны копятся здесь, в запасе у нити, а число рядом показывает, сколько их. Каждый глюон позволяет один раз поменять местами цвета двух соседних кварков. Пока в запасе помещается ${this.cap.g < 2 ? 'только один глюон' : `не больше ${this.cap.g} глюонов`}.`, 1);

@@ -29,13 +29,13 @@ test('бозон рукой до открытия — круг поля там, 
   assert.equal(g.ev('G.stage.hg.z.length'), 1, 'бозон от Вселенной — без круга');
 });
 
-test('круг поля — стоп-кадр «Поле Хиггса», раньше «Массы»', () => {
+test('круг поля — стоп-кадр «Поле Хиггса»: и круг, и масса, и что с ней делать (урок 321: отдельного кадра «Масса» нет)', () => {
   const g = toH();
   g.ev(`__hit('g', 'g', LV_N)`); g.ev(`Codex.see('H'); Cine.clear(); Spot.clear()`);
   let seen = null;
   for (let i = 0; i < 60 * 30 && !seen; i++) { g.play(1); if (g.ev('Spot.on')) seen = g.ev('Spot.txt'); if (g.ev('Cine.stop')) g.ev('Cine.skip()'); }
   assert.equal(seen, 'Поле Хиггса');
-  assert.match(g.ev('Spot.sub'), /растекается кругом/);
+  assert.match(g.ev('Spot.sub'), /растекается кругом[\s\S]*зажми у частицы и веди её за собой/);
 });
 
 test('шагу нужно вещество, а детектор вне поля — надпись «вернись в золотой круг»', () => {

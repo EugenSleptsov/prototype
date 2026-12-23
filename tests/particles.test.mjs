@@ -149,7 +149,7 @@ test('новое понятие — пауза и объяснение: перв
   assert.match(g.ev('Spot.sub'), /за 1 ⚡ родятся новые глюоны/);
 });
 
-test('новое понятие — пауза и объяснение: масса, перекраска (аннигиляция — без паузы, урок 319) — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
+test('новое понятие — пауза и объяснение: поле Хиггса, перекраска (аннигиляция — без паузы, урок 319; масса — в кадре поля, урок 321) — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()');
   const ex = js => g.ev(`(() => { const S = G.stage; Spot.clear(); Cine.clear(); ${js}; S.tickExplain(1 / 60); return Spot.on ? Spot.txt : null; })()`);
@@ -159,10 +159,11 @@ test('новое понятие — пауза и объяснение: масс
   assert.equal(ex('S.chPend = true'), null, 'между главами — тоже без паузы');
   g.ev('G.stage.chPend = false');
   // эпоха 2, после H: вещество с массой в кадре; до ленты главы 7 — ждёт (отложенный кадр Хиггса снят: Beat.clear, урок 96)
-  const e2 = `S.ep = 1; S.hig = 1; S.epDone = false; Codex.see('H'); Beat.clear(); S.p.filter(o => !o.dead && !S.isQ(o)).forEach(o => o.dead = true); const o = S.mk('u', false, P.x + 1, P.y, 0, 1); o.born = 1`;
+  const e2 = `S.ep = 1; S.hig = 1; S.epDone = false; Codex.see('H'); Beat.clear(); S.p.filter(o => !o.dead && !S.isQ(o)).forEach(o => o.dead = true); const o = S.mk('u', false, P.x + 1, P.y, 0, 1); o.born = 1; S.higT = 0; if (!S.hg.z.length) S.hgAdd(P.x, P.y)`;
   assert.equal(ex(e2 + '; S.chap = 6'), null, 'не до ленты главы эпохи');
-  assert.equal(ex(e2 + '; S.chap = 7'), 'Масса');
-  assert.match(g.ev('Spot.sub'), /Зажми у частицы/);
+  assert.equal(ex(e2 + '; S.chap = 7'), 'Поле Хиггса');
+  assert.match(g.ev('Spot.sub'), /есть масса[\s\S]*зажми у частицы/);
+  assert.equal(ex(e2 + '; S.chap = 7.5'), null, 'второго кадра о массе нет: он вставал посреди вызова «Хиггс»');
   // эпоха 3: вершина распада — без кадра, о ней лента «Распады» (урок 227)
   assert.equal(ex(`S.ep = 2; S.chap = 8; S.tracks = []; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), null);
   // эпоха 4: щит и ядро — лента «Аннигиляция» (урок 227); волна — надпись у неё; глюон, который достроит тройку — кадр

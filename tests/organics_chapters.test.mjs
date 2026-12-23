@@ -55,7 +55,7 @@ test('органика: глава 1 «Буквы» — шапка главы, �
   assert.equal(g.ev('G.stage.exRes.even'), 5);
   assert.equal(g.ev('G.stage.kn') - kn0, 5, '✦ = счёт');
   assert.equal(g.ev('LB.best("o.even").s'), 5);
-  run(g, 6);
+  run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 2, 'глава 2 после итога');
   assert.equal(g.ev('G.stage.dryAt'), null, 'засухи ещё нет');
 });
@@ -63,7 +63,7 @@ test('органика: глава 1 «Буквы» — шапка главы, �
 test('органика: глава 2 «Законы» — «Самосборка», клик по остову поворачивает дугу за 1 ✦, улучшение одно из трёх, «Пары» за двойной счёт', () => {
   const g = toOrg();
   run(g, 5);
-  g.ev('for (const l of NT_L) G.stage.made.add(l); G.stage.st.ntHand = 4; G.stage.exRes.even = 0'); run(g, 6);
+  g.ev('for (const l of NT_L) G.stage.made.add(l); G.stage.st.ntHand = 4; G.stage.exRes.even = 0; Spot.gap = 99'); run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 2);
   assert.match(g.ev('G.stage.controls'), /клик по остову: поворот/);
   g.ev('G.stage.kn = 100');
@@ -111,7 +111,7 @@ test('органика: глава 2 «Законы» — «Самосборка
   const done = untilCine(g, 35);
   assert.match(done, /Вызов пройден/); assert.match(done, /пар 1/);
   assert.equal(g.ev('G.stage.exRes.pairs'), 4);
-  run(g, 6);
+  run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 3);
   assert.notEqual(g.ev('G.stage.dryAt'), null, 'глава 3 — засуха');
 });
@@ -119,7 +119,7 @@ test('органика: глава 2 «Законы» — «Самосборка
 test('органика: глава 3 «Засуха» — берег наступает, приток к нынешнему берегу, у берега вмерзает; рогаткой и ударом — к середине; застыло без льда, рекорд уровня', () => {
   const g = toOrg();
   run(g, 5);
-  g.ev('G.stage.cheat()'); run(g, 8);
+  g.ev('G.stage.cheat(); Spot.gap = 99'); run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 3);
   assert.equal(g.ev('G.stage.dryAt !== null'), true);
   const R0 = g.ev('G.stage.poolR()'); run(g, 10);

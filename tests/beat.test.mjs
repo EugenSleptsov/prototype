@@ -16,7 +16,7 @@ const toLight = () => {
 };
 
 test('пауза после успеха: собрал весь свет — глава «Закон» и лавка не сразу, а через BEAT_T с живого мира', () => {
-  const g = toLight();
+  const g = toLight(); g.ev('Spot.gap = SPOT_GAP'); // прошлая пауза давно: иначе лента ждала бы ещё и перерыва (урок 321)
   assert.ok(g.ev('BEAT_T') >= 3 && g.ev('BEAT_T') <= 5, 'просьба: 3–5 с');
   g.ev(`for (const o of G.stage.p) if (o.sp === 'ph') o.dead = true`); // весь свет собран
   g.play(2);

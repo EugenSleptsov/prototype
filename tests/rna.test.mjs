@@ -504,10 +504,10 @@ test('бросить копию: слои рассыпаются, гнёзда �
   assert.equal(g.ev('G.stage.gate()'), true);
 });
 
-test('обучение коротко: стоп-кадров девять, тексты в две фразы, прочее — надпись без паузы (урок 311)', async () => {
+test('обучение коротко: стоп-кадров пять, тексты в две фразы, прочее — надпись без паузы (уроки 311, 321)', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../js/s5_rna.js', import.meta.url), 'utf8');
   const T = new Set([...src.matchAll(/(?:this\.spot|Spot\.show)\([^\n]{0,200}?, '([А-ЯЁ][^']+)', /g)].map(m => m[1]));
-  assert.deepEqual([...T].sort(), ['Вид', 'Жиры', 'Место под букву', 'Мир РНК', 'Паразит', 'Рывок', 'Сытость', 'Тепло и холод', 'Фермент'].sort());
+  assert.deepEqual([...T].sort(), ['Вид', 'Жиры', 'Рывок', 'Сытость', 'Фермент'].sort());
   const g = toRna(3, false);
   g.ev('Spot.clear(); Cine.clear(); G.stage.shown = true; G.stage.banner = 99; G.stage.pick("C"); Spot.clear()');
   // главы: две-три фразы

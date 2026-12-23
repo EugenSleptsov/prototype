@@ -95,13 +95,14 @@ test('облака сверх обычного притока: электрон�
   assert.ok(g.ev('G.stage.el.filter(e => e.cl).length') >= 10);
 });
 
-test('волна УФ (с главы 2): в свой срок — стоп-кадр и мигающий край, через UVW_WARN с — параллельные лучи; сбивает и одетых, недоодетый теряет', () => {
+test('волна УФ (с главы 2): в свой срок — строка и мигающий край, без паузы, через UVW_WARN с — параллельные лучи; сбивает и одетых, недоодетый теряет', () => {
   const g = atoms();
   g.ev('G.stage.vort = []');
   g.ev('G.stage.chap = 2; G.stage.clock = 59; G.stage.waveAt = 60'); // волны — с главы 2 (А2)
   g.step(70);
   assert.ok(g.ev('!!G.stage.wave'), 'волна пошла');
-  assert.equal(g.ev('Spot.q.some(s => s.txt === "Вспышка соседней звезды") || Spot.txt === "Вспышка соседней звезды"'), true);
+  assert.equal(g.ev('Spot.txt === "Вспышка соседней звезды" || Spot.q.some(s => s.txt === "Вспышка соседней звезды")'), false, 'о волнах сказала лента главы 2: паузы нет (урок 321)');
+  assert.equal(g.ev('Known.has("msg:atoms:wave")'), true, 'строка — раз за жизнь');
   assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0, 'сначала предупреждение');
   g.ev('Spot.clear()');
   // все лучи — через лукошко: волну направим так, чтобы она шла по ионам
@@ -133,14 +134,11 @@ test('волна УФ: лучи параллельны и идут поперё�
   assert.ok(Math.max(...px) - Math.min(...px) > 15, 'поперёк кадра: ' + (Math.max(...px) - Math.min(...px)).toFixed(1));
 });
 
-test('волна УФ: первая ждёт своего стоп-кадра — зажата сеть, лучей нет; отпустил — объяснение, потом волна', () => {
+test('волна УФ: первая не ждёт — и под зажатой сетью идёт в свой срок (урок 321)', () => {
   const g = atoms();
   g.ev('G.stage.vort = []; G.stage.chap = 2; G.stage.clock = 80; G.stage.waveAt = 80; mouse.down = true');
-  g.step(60 * 6);
-  assert.ok(g.ev('G.stage.wave.t') < 1, 'стоп-кадр ждёт, волна ждёт его');
-  assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0);
-  g.ev('mouse.down = false'); g.step(2); g.ev('Spot.tick(0)');
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Вспышка соседней звезды');
-  g.ev('Spot.clear()'); g.step(60 * 5);
-  assert.ok(g.ev('G.stage.ph.filter(p => p.wv).length') >= 8, 'после объяснения — волна');
+  g.step(60 * 2);
+  assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0, 'сначала предупреждение');
+  g.step(60 * 2);
+  assert.ok(g.ev('G.stage.ph.filter(p => p.wv).length') >= 8, 'через UVW_WARN с — лучи');
 });

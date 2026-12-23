@@ -396,7 +396,7 @@ const Shop3 = {
     if (sp.took) sp.took(S, it.k);
     const at = sp.at(S);
     S.float(at.x, at.y - sp.dy, `${it.ic} ${it.name}`, GOLD, 18); fxRing(at.x, at.y, .5, GOLD, viewRadius() * .6, 1.2);
-    S.spot({ x: at.x, y: at.y }, it.name, it.spot || it.about);
+    tipMsg('up:' + it.name, `${it.name}. ${it.spot || it.about}`); // отклик на свою покупку — строкой, не паузой (уроки 227, 321)
   },
   /** кнопка улучшения, метка «одно из трёх» над ней; k < 0 — гаснущая (без номера и клавиши) @param {any} r @param {number} k @param {number} b баланс @param {number} [op] */
   btn(r, k, b, op = 1) {
@@ -471,13 +471,13 @@ const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - Math
 const REST_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2, aboveShop() - 2, Math.min(140, G.W * .3)] });
 // карточка текущего шага (hudTask): цель стоп-кадра, когда тело, о котором он, за экраном (REVIEW_FABLE_5, «Ядра» №6)
 const TASK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => G.taskBox || [G.W / 2, 120, 80] });
-/** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null, now: boolean }} SpotItem */
+/** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null, now: boolean, at: number, n: number }} SpotItem */
 // между паузами — не меньше SPOT_GAP с идущего мира: стоп-кадр ждёт, пока игрок поиграет после прошлой паузы (стоп-кадра, ленты,
-// лора). Автор 05.12: «в частицах прерывания происходят чуть ли не каждые 3 секунды», урок 226. Без ожидания — now (сценка школы
-// жестов: её жест и есть сцена). Включает уровень: spotGap() — его срок (пока только «Частицы»; без spotGap — без ожидания)
+// лора). Автор 05.12: «в частицах прерывания происходят чуть ли не каждые 3 секунды», урок 226; с урока 321 — на всех уровнях.
+// Лента главы ждёт того же (Beat.held). Без ожидания — now: без этого кадра игрок не знает, что делать, или он сам нажал кнопку
 const SPOT_GAP = 8;
 // кадры с одним названием, но своими правилами на каждом уровне: ключ с уровнем, иначе объяснит только первый (REVIEW_NEON_9 в12, урок 277)
-const SPOT_LOCAL = new Set(['Комбо', 'Магазин']);
+const SPOT_LOCAL = new Set(['Магазин']);
 // карточка стоп-кадра: пятно на цели, заголовок, объяснение, стрелка и ✕. dark — мир затемнён и стоит (Spot); без него —
 // живая карточка (Note): мир идёт, текст на подложке (автор 07.12 об «Адронах», урок 289)
 /** @param {{ o: SpotAt | null, txt: string, sub: string, r: number, t: number, hot: boolean, xb: [number, number, number] | null }} S @param {boolean} dark */
@@ -549,8 +549,12 @@ const Spot = {
   /** @param {SpotAt} o — цель в мире или элемент страницы ({ x: 0, y: 0, sel }) @param {string} txt @param {string} sub @param {number} [r] радиус пятна в мире (0 — обычное) @param {(() => boolean) | null} [ok] ещё нужен? @param {boolean} [now] без SPOT_GAP */
   show(o, txt, sub, r = 0, ok = null, now = false) {
     const k = this.key(txt);
-    if (Known.has(k) || Known.has(learntK(k)) || (this.on && this.txt === txt) || this.q.some(s => s.k === k)) return;
-    this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now });
+    if (Known.has(k) || Known.has(learntK(k)) || (this.on && this.txt === txt)) return;
+    // уже ждёт: цель и слова — последние. Перерыв длится секунды, прежняя цель за них уходит из кадра (урок 321). n — сколько кадров
+    // подряд его просят: уровень спрашивает каждый кадр, пока повод есть; перестал — повода нет, и кадр из очереди уходит (pump)
+    const s = this.q.find(s => s.k === k);
+    if (s) { s.o = o; s.sub = sub; s.r = r; s.ok = ok; s.now = s.now || now; if (G.T > s.at) s.n = G.T - s.at < .1 ? s.n + 1 : 0; s.at = G.T; return; }
+    this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now, at: G.T, n: 0 });
     this.pump();
   },
   // кадр уже показан (или усвоен) — вместо своего флага уровня: «?» возвращает и его (урок 127)
@@ -561,8 +565,10 @@ const Spot = {
   // кадр с calm ждёт спокойного момента: у главы свой игровой фокус, понятие «по случаю» ему не мешает — показ между главами
   // (автор 04.12: «в каждой главе есть игровой фокус и его нельзя терять, нельзя игроку мешать», урок 192). Уровень без calm() — сразу
   calmOk() { const S = /** @type {any} */ (G.stage); return !S || !S.calm || S.calm(); },
-  // прошёл ли срок уровня spotGap() с идущего мира после прошлой паузы (уровень без spotGap — сразу)
-  gapOk() { const S = /** @type {any} */ (G.stage); return !S || !S.spotGap || this.gap >= S.spotGap(); },
+  // прошёл ли SPOT_GAP идущего мира после прошлой паузы
+  gapOk() { return this.gap >= SPOT_GAP; },
+  // понятию без now сейчас не место: не прошёл перерыв, вот-вот встанет лента главы или экран вызова, идёт вызов (урок 321)
+  waits() { const S = /** @type {any} */ (G.stage); return !this.gapOk() || Beat.tapeSoon || !!(S && S.exRun); },
   // можно ли сейчас остановить мир: ни ленты, ни зажатия, ни тела в рогатке, ни перехода; уровень не против
   free() {
     const S = /** @type {any} */ (G.stage);
@@ -572,8 +578,8 @@ const Spot = {
     if (this.on && this.cur && this.cur.of !== G.stage) this.end(); // кадр ушедшего уровня не держит новый (урок 189)
     if (this.on) return;
     for (const s of this.q) for (let n = 0; s.o.dead && s.o.into && n < 8; n++) s.o = s.o.into; // цель поглощена — кадр на поглотившем (урок 127)
-    this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()));
-    const i = this.free() ? this.q.findIndex(s => this.seen(s.o) && (!s.o.calm || this.calmOk()) && (s.now || this.gapOk())) : -1; if (i < 0) return; // цель ещё не на экране — ждёт, следующие идут
+    this.q = this.q.filter(s => s.of === G.stage && !s.o.dead && !Known.has(s.k) && (!s.ok || s.ok()) && !(s.n > 3 && G.T - s.at > .5));
+    const i = this.free() ? this.q.findIndex(s => this.seen(s.o) && (!s.o.calm || this.calmOk()) && (s.now || !this.waits())) : -1; if (i < 0) return; // цель ещё не на экране — ждёт, следующие идут
     const s = this.q.splice(i, 1)[0]; Known.add(s.k); this.cur = s; G.taught.push(learntK(s.k)); // усвоено — когда сделан шаг, на котором показан
     this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; byId('card').style.opacity = '0'; this.dim(true); // карточка открытия поверх холста — не мешает
   },
@@ -645,7 +651,7 @@ const Note = {
   show(o, txt, sub, r = 0, ok = null) {
     const k = Spot.key(txt);
     if (Known.has(k) || Known.has(learntK(k)) || this.q.some(s => s.k === k) || Spot.q.some(s => s.k === k)) return;
-    this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now: true });
+    this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now: true, at: G.T, n: 0 });
     this.pump();
   },
   /** @param {SpotItem} s */
@@ -744,18 +750,22 @@ const BEAT_T = 3.5;
 const EXAM_T = 7;
 const Beat = {
   /** @type {{ at: number, fn: () => void, of: Stage }[]} */ q: [],
-  /** @type {Record<string, number>} */ since: {},
+  /** @type {Record<string, number>} */ since: {}, /** когда лента главы ждала в последний раз (G.T) и сколько секунд ей осталось */ tape: -9, tapeIn: 0,
   /** @type {Stage | null} */ of: null,
   /** событие: показать через t с мирового времени @param {() => void} fn @param {number} [t] */
   after(fn, t = BEAT_T) { this.q.push({ at: G.T + t, fn, of: G.stage }); },
-  /** условие (опрос каждый кадр): true один раз, когда оно держится t с подряд @param {string} k @param {boolean} on @param {number} [t] */
+  /** условие (опрос каждый кадр): true один раз, когда оно держится t с подряд. Лента главы ('chap', t > 0 — не первая на уровне)
+   * — ещё и не раньше SPOT_GAP после прошлой паузы (урок 321) @param {string} k @param {boolean} on @param {number} [t] */
   held(k, on, t = BEAT_T) {
     if (this.of !== G.stage) { this.since = {}; this.of = G.stage; }
     if (!on) { delete this.since[k]; return false; }
     if (!(k in this.since)) this.since[k] = G.T;
-    if (G.T - this.since[k] < t) return false;
+    const left = t - (G.T - this.since[k]); if (k === 'chap') { this.tape = G.T; this.tapeIn = left; }
+    if (left > 0 || (k === 'chap' && t > 0 && !Spot.gapOk())) return false;
     delete this.since[k]; return true;
   },
+  /** лента главы встанет раньше, чем через SPOT_GAP: понятие подождёт, иначе оно встало бы вплотную перед ней (урок 321) */
+  get tapeSoon() { return G.T >= this.tape && G.T - this.tape < .25 && this.tapeIn < SPOT_GAP; },
   /** реакция на успех ещё ждёт — стоп-кадры понятий не встают перед ней */
   get busy() { return this.q.some(b => b.of === G.stage) || (this.of === G.stage && Object.keys(this.since).length > 0); },
   // из update (мир идёт): подошедшее — показать по порядку
@@ -904,12 +914,12 @@ const Exam = {
   },
 };
 
-// Попытка не удалась — в первый раз объяснить стоп-кадром, почему (просьба 28.11: «не хватило — объясняем»;
-// дальше по той же причине — только надпись на месте: Spot показывает заголовок один раз за жизнь)
-/** лавка: на покупку не хватает ✦ @param {{ x: number, y: number }} at @param {number} cost @param {number} bal */
-function noFunds(at, cost, bal) {
+// Не хватило ✦ — в первый раз объяснить, почему (просьба 28.11: «не хватило — объясняем»), дальше — только надпись на месте.
+// Строкой, не стоп-кадром: неудача — не новое понятие (урок 227), а после перерыва кадр пришёл бы не к месту (урок 321)
+/** лавка: на покупку не хватает ✦ @param {number} cost @param {number} bal */
+function noFunds(cost, bal) {
   Tel.ev('nofunds', { cost, bal: Math.floor(bal) });
-  Spot.show(at, 'Не хватает знаний ✦', `Это стоит ${cost} ✦, а у тебя только ${Math.max(0, Math.floor(bal))} ✦.\nЗнания ✦ приносят открытия, снимки и сделанные шаги задания.`);
+  tipMsg('nofunds', `Не хватает знаний ✦: это стоит ${cost} ✦, а у тебя только ${Math.max(0, Math.floor(bal))} ✦. Знания ✦ приносят открытия и сделанные шаги задания.`);
 }
 
 // ---------- ✦ летят в копилку: заработанное — искрами от места к счётчику «знания» ----------
@@ -1535,7 +1545,7 @@ const Uni = {
     const Sc = /** @type {any} */ (S);
     if (!on && Sc.captionEl) Sc.captionEl(`#uni .ur[data-k="${k}"]`, `Закон «${r.name}» выключен: Вселенная\nбольше этого не делает, и ✦ он не приносит.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз, и закон снова включится.`, undefined, 'lawoff');
     else if (!on) Spot.show({ x: 0, y: 0, sel: `#uni .ur[data-k="${k}"]` }, 'Закон выключен', `Закон «${r.name}» больше не действует:\nВселенная перестала это делать, и знания ✦ он не приносит.\n` +
-      `Так ты сам решаешь, что происходит в мире. Например,\nможно выключить лишнее, чтобы оно не мешало заданию.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз, и закон снова включится.`);
+      `Так ты сам решаешь, что происходит в мире. Например,\nможно выключить лишнее, чтобы оно не мешало заданию.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз, и закон снова включится.`, 0, null, true); // сам нажал — сразу
   },
   /** уровень завершён — все законы снова работают @param {Stage} S */
   allOn(S) {
@@ -1691,8 +1701,8 @@ function tipLine(t, al) {
   L.forEach((s, i) => label(s, x, y + 18 * i, 14, [255, 255, 255], (.8 + .15 * Math.sin(G.T * 4)) * al, 700));
   const gs = gestOf(t); if (gs.length) gestRow(gs, x, y - 30, 30, (.85 + .15 * Math.sin(G.T * 6)) * al); // какой кнопкой (урок 185)
 }
-/** сообщение-урок: раз за забег @param {string} key @param {string} text @param {number} [dur] */
-function tipMsg(key, text, dur) { if (Known.first('msg:' + key)) msg(text, dur); }
+/** сообщение-урок: раз за забег; длинное висит, пока читают (15 знаков в секунду) @param {string} key @param {string} text @param {number} [dur] */
+function tipMsg(key, text, dur = Math.max(MSG_T, text.length / 15)) { if (Known.first('msg:' + key)) msg(text, dur); }
 
 let msgT = 0, lastMsg = '';
 // полоса сообщения держится MSG_T с (просьба 28.11: 3,8 с — не успевали прочесть); короче — только отклик на клавишу (звук, ×4)
@@ -1752,7 +1762,7 @@ const Talk = {
     if (this.blocked()) { if (el.style.opacity !== '0') el.style.opacity = '0'; if (it && it.k === 'praise') this.cur = null; return; } // похвала не догоняет после паузы
     if (!it) { if ((this.gap -= dt) <= 0) this.next(); return; }
     if (it.k === 'msg' && el.style.opacity !== '1') showMsg(it.t); // стоп-кадр снят — договаривает
-    const lim = this.q.length ? Math.min(it.d, Math.max(MSG_Q, it.s)) : it.d;
+    const lim = this.q.length ? Math.min(it.d, Math.max(it.d > MSG_T ? it.d * .6 : MSG_Q, it.s)) : it.d; // длинная в очереди — всё равно дольше короткой
     it.s += dt; if (it.k === 'msg') msgT = Math.max(0, lim - it.s);
     if (it.s >= lim) { if (it.k === 'msg') el.style.opacity = '0'; this.cur = null; this.gap = TALK_GAP; }
   },

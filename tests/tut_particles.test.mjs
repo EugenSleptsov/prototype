@@ -139,7 +139,7 @@ test('аннигиляция в кадре — без стоп-кадра: в г
 
 test('стоп-кадр приглушает панели страницы (кроме цели): текст не уходит под «Законы Вселенной»', () => {
   const g = toHz();
-  g.ev(`G.started = true; Spot.show({ x: P.x, y: P.y }, 'кадр', '')`);
+  g.ev(`G.started = true; Spot.gap = SPOT_GAP; Beat.tape = -9; Spot.show({ x: P.x, y: P.y }, 'кадр', '')`);
   assert.equal(g.ev(`document.body.classList.contains('spotting')`), true);
   g.ev('Spot.t = 1; Spot.skip()');
   assert.equal(g.ev(`document.body.classList.contains('spotting')`), false);
