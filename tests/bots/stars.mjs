@@ -39,10 +39,8 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
     const tx = b.x + b.vx * t - a.x, ty = b.y + b.vy * t - a.y, L = Math.hypot(tx, ty) || 1; let Vx = b.vx + tx / L * v, Vy = b.vy + ty / L * v; const V = Math.hypot(Vx, Vy), m = S.vmax();
     if (V > m) { Vx *= m / V; Vy *= m / V; } return [Vx, Vy]; };
   const good = (a, tg, V) => { const pr = G.stage.predict(a, V[0], V[1]); return pr.hit && /^→/.test(pr.label) && Math.hypot(pr.x - tg.x, pr.y - tg.y) < 3; };
-  // ветер тяжёлой звезды (глава 3) сдувает ядра у края кадра: цель броска — ближе к середине (как велит стоп-кадр ветра)
-  const calmAt = (S, o) => { if (!(S.windy() && S.chap >= 3)) return true; const [rw, rh] = halfView(refZ()); return Math.max(Math.abs(o.x - cam.x) / rw, Math.abs(o.y - cam.y) / rh) < ST_WIND_R - .12; };
   const pick = (S, tk, bk) => {
-    for (const tg of S.o.filter(o => ok(o) && nkey(o) === tk && calmAt(S, o))) {
+    for (const tg of S.o.filter(o => ok(o) && nkey(o) === tk)) {
       const cs = S.o.filter(o => o !== tg && grab(o) && nkey(o) === bk && Math.hypot(o.x - tg.x, o.y - tg.y) < 9).sort((u, w) => Math.hypot(u.x - tg.x, u.y - tg.y) - Math.hypot(w.x - tg.x, w.y - tg.y)).slice(0, 4);
       for (const a of cs) if (good(a, tg, aimV(a, tg))) return [a, tg];
     }
@@ -112,7 +110,7 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
   R.chapters.push({ ch: chap, secs: +((f - chT) / 60).toFixed(1) });
   const left = G.ended || G.stage !== S0;
   R.why = !left ? 'не вышел за ' + maxSec + ' с: ' + ((S0.steps().find(s => !s.d) || {}).t || '') : S0.failed ? 'последняя звезда сгорела без цели' : '';
-  return { ok: left && !S0.failed, why: R.why, secs: +(f / 60).toFixed(1), starN: S0.starN + 1, first: !!S0.first, early: S0.early || 0, mu: +(S0.mu ?? 0).toFixed(2), Ms: S0.Ms, riv: S0.rivN, stars: S0.stars.map(s => (s.st === 1 ? '+' : s.st === -1 ? '-' : '?') + s.t).join(' | '),
+  return { ok: left && !S0.failed, why: R.why, secs: +(f / 60).toFixed(1), starN: S0.starN + 1, first: !!S0.first, early: S0.early || 0, mu: +(S0.mu ?? 0).toFixed(2), Ms: S0.Ms, stars: S0.stars.map(s => (s.st === 1 ? '+' : s.st === -1 ? '-' : '?') + s.t).join(' | '),
     ex: JSON.stringify(S0.exRes), throws: R.throws, cancels: R.cancels, wells: R.gas, buys: R.buys.join(' '), chapters: R.chapters,
     made: JSON.stringify(S0.made), nuc: ['6,6', '8,8', '7,7', '15,16', '16,16'].map(k => k + ':' + S0.cnt(k)).join(' ') };
 };`;

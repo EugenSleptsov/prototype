@@ -1,6 +1,6 @@
 // «Звёзды» в трёх главах с проверками (автор 04.12: «Звёзды… заметно проседают по наполнению и разнообразию механик по
 // сравнению с Частицы, Адроны, Ядра»; REVIEW_LEVELS_4_8 З1–З3, З6): общий поток проверки core.js Exam — свободная игра,
-// экран «Проверка», отсчёт, плашка, экран «Проверка пройдена» с рекордом; звезду взрывает игрок; беда по массе.
+// экран «Проверка», отсчёт, плашка, экран «Проверка пройдена» с рекордом; звезду взрывает игрок.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -113,37 +113,6 @@ test('звёзды: цель взята — звезда горит дальше
   assert.match(done, /Вызов пройден/); assert.match(done, /до срока/);
   run(g, 5);
   assert.equal(g.ev('G.stage.key'), 'atoms');
-});
-
-test('звёзды: беда по массе с главы 3 — у тяжёлой ветер уносит ядра с края, у лёгкой вспышка рвёт ⁸Be и ускоряет тройную альфу', () => {
-  const H = toStars();
-  run(H, 3); toCore(H, 1);
-  H.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0; Spot.gap = 99'); run(H, 14);
-  assert.equal(H.ev('G.stage.chap'), 3); assert.equal(H.ev('G.stage.windy()'), true);
-  assert.match(H.ev('ST_CH[3].line'), /ветер[\s\S]*вспышка[\s\S]*Перед каждой бедой появится предупреждение/, 'обе беды объяснила лента главы: своего кадра у них нет (урок 321)');
-  const edge = `(() => { const S = G.stage, [rw, rh] = halfView(refZ()); const o = S.mk(6, 6, cam.x + rw * .97, cam.y); o.age = 1; globalThis.__c = o; })()`; // у самого края: дрожь за ST_PRE не уводит его из-под ветра
-  for (let i = 0; i < 1500 && !(H.ev('G.stage.thPre') > 0); i++) { H.ev(SKIP); H.play(1); } // предупреждение: удар через ST_PRE с
-  assert.ok(H.ev('G.stage.thPre') > 0, 'перед ударом предупреждение');
-  for (let i = 0; i < 200 && H.ev('G.stage.thPre') > .1; i++) { H.ev(SKIP); H.play(1); } // углерод — перед самым ударом: иначе он успевал слиться или уйти от края (падало на 23 зёрнах из 100)
-  H.ev(edge);
-  for (let i = 0; i < 200 && H.ev('G.stage.windFx') <= 0; i++) { H.ev(SKIP); H.play(1); }
-  assert.ok(H.ev('G.stage.windFx') > 0, `ветер дунул: ${H.ev('JSON.stringify({ pre: G.stage.thPre, on: G.stage.threatOn(), spot: Spot.on && Spot.txt, cine: Cine.on })')}`);
-  for (let i = 0; i < 400 && !(H.ev('G.stage.lostW') >= 1); i++) { H.ev(SKIP); H.play(1); } // ветер держит ядра 1,8 с мира, а удары рядом мир притормаживают
-  assert.ok(H.ev('__c.dead'), 'углерод у края унесло');
-  assert.ok(H.ev('G.stage.lostW') >= 1);
-  assert.ok(H.ev('G.stage.floats.some(f => /ветер унёс/.test(f.txt))'));
-
-  const L = toStars(4);
-  run(L, 3); toCore(L, 0);
-  L.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0; Spot.gap = 99'); run(L, 14);
-  assert.equal(L.ev('G.stage.windy()'), false);
-  for (let i = 0; i < 2000 && !L.ev('G.stage.wave'); i++) { L.ev(SKIP); L.play(1); }
-  assert.ok(L.ev('G.stage.wave'), 'волна пошла');
-  L.ev('(() => { const S = G.stage, W = S.wave, b = S.mk(4, 4, W.x + W.r + 1, W.y); b.age = 1; b.life = 99; globalThis.__b = b; })()');
-  for (let i = 0; i < 3; i++) { L.ev(SKIP); L.play(10); }
-  assert.ok(L.ev('__b.dead'), 'волна разбила ⁸Be');
-  for (let i = 0; i < 600 && L.ev('G.stage.wave'); i++) { L.ev(SKIP); L.play(1); }
-  assert.ok(L.ev('G.stage.hefT') > 0, 'после волны окно тройной альфы');
 });
 
 test('урок 213: итог проверки без очков и без прошлого рекорда — без строки «рекорд: 0»', () => {

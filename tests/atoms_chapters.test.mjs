@@ -1,7 +1,7 @@
 // «Атомы» в трёх главах по оболочкам с проверками (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают
 // по наполнению и разнообразию механик по сравнению с Частицы, Адроны, Ядра»; REVIEW_LEVELS_4_8 А1, А2, А3, А5): общий поток
 // проверки core.js Exam — свободная игра, экран «Проверка», отсчёт, плашка, экран «Проверка пройдена» с рекордом;
-// волны УФ растут по главам; финал — ударная волна сверхновой.
+// волны УФ — только на вызове «Волна» (урок 323); финал — ударная волна сверхновой.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -56,7 +56,6 @@ test('атомы: глава 1 — лента главы, «Свободный �
   assert.equal(g.ev('LB.best("a.ul").s'), s, 'рекорд в браузере');
   run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 2, 'глава 2 после итога');
-  assert.ok(g.ev('G.stage.waveAt') < 1e9, 'с главы 2 — волны');
 });
 
 // дойти до главы n (прошлые главы и их проверки засчитаны)
@@ -68,31 +67,19 @@ function toChap(g, n) {
   assert.equal(g.ev('G.stage.chap'), n);
 }
 
-test('атомы: волны растут по главам — в главе 1 их нет, в 2 с одной стороны, в 3 с двух и гуще', () => {
-  const g = toAtoms();
-  run(g, 3); g.ev(SKIP);
-  g.ev('G.stage.clock = 200'); run(g, 3);
-  assert.equal(g.ev('G.stage.waves'), 0, 'глава 1 — без волн');
-  g.ev(CH1); g.ev('G.stage.exRes.ul = 0; Spot.gap = 99'); run(g, 14);
-  assert.equal(g.ev('G.stage.chap'), 2);
-  const t0 = g.ev('G.stage.waveAt - G.stage.clock');
-  assert.ok(t0 > 15 && t0 <= g.ev('UVW_T0'), 'первая волна главы — вскоре после ленты: ' + t0);
-  g.ev('G.stage.waveAt = G.stage.clock'); g.ev(SKIP); g.play(2);
-  assert.equal(g.ev('G.stage.wave.a.length'), 1, 'глава 2 — одна сторона');
-  assert.equal(g.ev('G.stage.wave.n'), g.ev('UVW_N[0]'));
-  for (let i = 0; i < 8 && g.ev('G.stage.wave'); i++) run(g, 1);
-  const gap2 = g.ev('G.stage.waveAt - G.stage.clock');
-  assert.ok(gap2 >= g.ev('UVW_GAP[0]') - 2, 'следующая через UVW_GAP');
-  g.ev(CH2); g.ev('G.stage.exRes.wv = 0; Spot.gap = 99'); run(g, 14);
-  assert.equal(g.ev('G.stage.chap'), 3);
-  g.ev('G.stage.waveAt = G.stage.clock'); g.ev(SKIP); g.play(2);
-  assert.equal(g.ev('G.stage.wave.a.length'), 2, 'глава 3 — с двух сторон');
-  assert.equal(g.ev('G.stage.wave.n'), g.ev('UVW_N[1]'), 'с каждой стороны гуще');
-  g.ev('Spot.clear()'); g.play(60 * 4.5);
-  assert.ok(g.ev('G.stage.ph.filter(p => p.wv).length') > g.ev('UVW_N[1]'), 'лучи с обеих сторон');
-  for (let i = 0; i < 8 && g.ev('G.stage.wave'); i++) run(g, 1);
-  assert.ok(g.ev('G.stage.waveAt - G.stage.clock') <= g.ev('UVW_GAP3[1]'), 'и чаще');
-  assert.ok(g.ev('G.stage.shopAll().some(it => it.k === "red")'), 'после волны в лавке ответ: «Разлёт туманности»');
+test('атомы: своих волн у глав 2 и 3 нет, они только на вызове; «Разлёт» — с первого пойманного луча и до конца «Волны» (урок 323)', () => {
+  const g = toAtoms(), red = () => g.ev('G.stage.shopAll().some(it => it.k === "red")');
+  toChap(g, 2);
+  g.ev('globalThis.__w = 0; { const f = G.stage.startWave; G.stage.startWave = function (n) { __w++; return f.call(this, n); }; }');
+  run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 2 — без волн');
+  assert.doesNotMatch(g.ev('A_CH[2].line + A_CH[3].line'), /волн/, 'лента о волнах не обещает');
+  assert.match(g.ev('A_CH[2.5].line'), /волна ультрафиолета[\s\S]*мигает фиолетовым[\s\S]*сетью/, 'что такое волна и чем её гасить — на экране вызова');
+  g.ev('G.stage.st.cut = 0'); assert.equal(red(), false);
+  g.ev('G.stage.st.cut = 1'); assert.equal(red(), true, 'после первого пойманного луча — в лавке');
+  g.ev(CH2); g.ev('G.stage.exRes.wv = 0; Spot.gap = 99');
+  assert.equal(red(), false, 'жёсткого света дальше нет — «Разлёт» не продаётся');
+  run(g, 14); assert.equal(g.ev('G.stage.chap'), 3);
+  run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 3 — без волн');
 });
 
 test('атомы: «Волна» — волна за волной, перечёркнутый луч очко, в конце уцелевшие твои атомы; часы остывания стоят', () => {

@@ -12,7 +12,7 @@
 // ленте → рождённое шкалой соединения в облаке (тот же ключ строения) → свободный атом облака → собрать по рецепту (сперва части).
 // Атома нигде нет — рвёт правой кнопкой лишнюю молекулу ленты с ним (O₂ → два O); и такой нет — ждёт (учёт wait). Распространение: три одинаковых в облако, кнопка лавки. Цели новой главы — только после её ленты.
 // Вызовы приходят сами за своей главой (урок 271; экран «Вызов» __frame закрывает): «Мастерская» — разное заново, сперва CO₂, HCN,
-// H₂O₂; «Кислород» — забирает O₂ из облака; «Венец» — глицин из облака или руками. Повтора нет: неудачный — дальше.
+// H₂O₂; «Венец» — глицин из облака или руками. Повтора нет: неудачный — дальше.
 // Конец — кнопка «Дальше: Органика» над экспериментальным столом (урок 259): клик мышью, когда главы с вызовами пройдены.
 // Правила игры ради бота не менять; состояние уровня бот не подкручивает.
 //
@@ -144,7 +144,6 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const exPlay = () => {
     const R = S.exRun; if (!R) return null;
     if (R.k === 'shop') { for (const nm of SHOP) { if (S.exMade.has(fOf(nm))) continue; const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
-    if (R.k === 'ox') { const B = S.barF('O₂'), o = B && S.cloud.find(q => !q.dead && q.sp === B.id && vis(q)); return o ? take(o) : 'wait'; }
     const o = S.cloud.find(q => !q.dead && q.sp === 'gly' && vis(q)); if (o) return take(o); // «Венец»: глицин облака или руками
     const junk = S.bench.findIndex(q => !GLY_P.has(q.p.k)); if (junk >= 0) return store(junk); // чужое со стола — на ленту: в тесноте бот промахивается
     return build('GLY');
@@ -181,7 +180,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     chF[S.chap] = (chF[S.chap] || 0) + 1;
   }
   const ok = G.stage !== S && G.stage && G.stage.key === 'organics';
-  return { ok, why: ok ? '' : 'время вышло', shop: S.exRes.shop, ox: S.exRes.ox, crown: S.exRes.crown, secs: Math.round((L0.f - f0) / 60), chapters: Object.keys(chF).map(ch => ({ ch: +ch, secs: Math.round(chF[ch] / 60) })),
+  return { ok, why: ok ? '' : 'время вышло', shop: S.exRes.shop, crown: S.exRes.crown, secs: Math.round((L0.f - f0) / 60), chapters: Object.keys(chF).map(ch => ({ ch: +ch, secs: Math.round(chF[ch] / 60) })),
     acts, waitS: Math.round(waitF / 60), spreads: sps(), soup: S.soupList.map(x => x.f).join(' '), found: S.found.join(' '), kn: S.bal(), clock: Math.round(S.doneAt ?? S.clock) };
 };
 `;

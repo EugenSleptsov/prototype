@@ -252,7 +252,7 @@ test('кнопка «Дальше» (урок 259): появляется, ког
   assert.equal(g.ev('G.stage.key'), 'organics', 'ушёл раньше всех шагов');
 });
 
-test('«Мир реагирует» (урок 261): молния N₂ + CH₄ → HCN, кислород (только в вызове, урок 264) ест углеродные шкалы, Штреккер рождает глицин, роли на шкале', () => {
+test('«Мир реагирует» (урок 261): молния N₂ + CH₄ → HCN, Штреккер рождает глицин, роли на шкале', () => {
   const g = table();
   const sp = f => g.ev(`Table.bars.push(Table.mkBar(tbComp('${f}'), TB_CT, 1, TB_POOL))`), v = f => g.ev(`Table.barF('${f}') ? +Table.barF('${f}').v.toFixed(3) : null`);
   // молния: шкалы HCN нет — появляется; N₂ и CH₄ падают; рядом рождённый HCN; первая — стоп-кадр на нём
@@ -267,15 +267,7 @@ test('«Мир реагирует» (урок 261): молния N₂ + CH₄ �
   run(g, 60 * 60);
   assert.ok(g.ev('Table.st.zap') >= 2, `молния бьёт сама: ${g.ev('Table.st.zap')}`);
   assert.equal(g.ev('Spot.had("Молния")'), true, 'первая молния — стоп-кадр');
-  // кислород: шкала O₂ бывает только в вызове «Кислород» (урок 264); пока есть — углеродные шкалы падают (CO₂ и атомы — нет), не ниже TB_IMIN
-  sp('O₂'); sp('CO₂'); sp('H₂CO');
-  const c0 = g.ev(`Table.bar('C').v`);
-  g.ev('Table.react(10)');
-  assert.equal(v('H₂CO'), +(1 - 10 * g.ev('TB_OX')).toFixed(3), 'H₂CO окислилась');
-  assert.equal(v('CO₂'), 1, 'CO₂ кислород не ест');
-  assert.equal(g.ev(`Table.bar('C').v`), c0, 'атомы кислород не ест');
-  g.ev('Table.react(1000)');
-  assert.equal(v('H₂CO'), g.ev('TB_IMIN'), 'не ниже TB_IMIN');
+  sp('H₂CO');
   // Штреккер: NH₃ + H₂CO + HCN — глицин в облаке, не больше одного сразу
   sp('NH₃'); g.ev(`Table.barF('H₂CO').v = 1; Table.barF('HCN').v = 1`);
   g.ev('Table.strecker()');
@@ -284,15 +276,11 @@ test('«Мир реагирует» (урок 261): молния N₂ + CH₄ �
   assert.equal(g.ev(`Table.cloud.filter(o => !o.dead && o.sp === 'gly').length`), 1, 'второй не родится, пока первый не взят');
   // роли на шкале
   assert.match(g.ev(`Table.roles(Table.barF('N₂')).join()`), /N₂ \+ CH₄: молния → HCN/);
-  assert.match(g.ev(`Table.roles(Table.barF('CH₄')).join()`), /парник/);
-  assert.equal(g.ev(`Table.roles(Table.barF('O₂')).join()`), '', 'вне вызова строки про O₂ нет');
-  g.ev(`Table.exRun = { k: 'ox' }`);
-  assert.match(g.ev(`Table.roles(Table.barF('O₂')).join()`), /сжигает органику/, 'в вызове «Кислород» — роль на шкале');
-  g.ev('Table.exRun = null');
+  assert.doesNotMatch(g.ev(`Table.roles(Table.barF('CH₄')).join()`), /парник/, 'парника нет (урок 323)');
   assert.match(g.ev(`Table.roles(Table.barF('HCN')).join()`), /NH₃ \+ H₂CO \+ HCN → глицин/);
 });
 
-test('кислород — только событие (урок 264): три O₂ в облаке — покупки нет, шкалы нет, стоп-кадра нет; миски засчитываются и до главы «Рецепт»', () => {
+test('O₂ в мир не пустить (уроки 264, 323): три O₂ в облаке — покупки нет, шкалы нет, стоп-кадра нет; миски засчитываются и до главы «Рецепт»', () => {
   const g = table();
   g.ev(`Known.add('spot:Интенсивность'); Table.chap = 2; Table.kn = 100; Table.putN(tbComp('O₂'), 3, 0)`);
   g.ev(`for (let k = 0; k < 3; k++) Table.toCloud(fk('O₂'), 300 + k * 20, 300)`);
@@ -346,7 +334,7 @@ test('главы без рельсов (урок 263): три главы; «Ру
   const g = table();
   assert.equal(g.ev('TB_CHN'), 3);
   const st = () => JSON.parse(g.ev('JSON.stringify(Table.steps0())'));
-  assert.deepEqual(st().map(s => [s.k, s.ch]), [['tb.pool1', 1], ['tb.ex1.5', 1.5], ['tb.pool2', 2], ['tb.ex2.5', 2.5], ['tb.bowls', 3], ['tb.ex3.5', 3.5]], 'за главой — её вызов (урок 271)');
+  assert.deepEqual(st().map(s => [s.k, s.ch]), [['tb.pool1', 1], ['tb.ex1.5', 1.5], ['tb.pool2', 2], ['tb.bowls', 3], ['tb.ex3.5', 3.5]], 'вызовы — после глав 1 и 3; «Кислорода» нет (урок 323)');
   assert.deepEqual(st()[0].items.map(x => x[0]), ['вода', 'метан или аммиак', 'кратная связь', 'кольцо', 'три разных подряд']);
   assert.equal(st()[0].t, 'Любые 3 цели из 5');
   assert.equal(g.ev('Known.has("step:tb.pool1") && Known.has("step:tb.bowls")'), true, 'строка «как» — только при застревании (лестница 30/60 с)');
@@ -401,80 +389,9 @@ test('вызовы обязательны (урок 271): глава закры�
   assert.equal(g.ev('Table.chap'), 2, 'неудача не тупик: следующая глава');
 });
 
-test('вызов «Кислород» (урок 263): O₂ сам в мире TB_OX_T с, рекорд — процент углеродных шкал; потом O₂ уходит', () => {
-  const g = table();
-  run(g, 400);
-  g.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1; Table.exRes.shop = 0;
-    for (const f of ['H₂O', 'H₂CO']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`);
-  assert.equal(toEx(g, 'ox'), 'ox', 'глава «Мир» закрыта — «Кислород» сам (урок 271)');
-  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify([Table.exRun.k, Table.exRun.s, !!Table.barF('O₂'), Table.oxC0])`)), ['ox', 100, true, 1], 'O₂ пришёл сам; углерод — одна шкала H₂CO');
-  assert.match(g.ev('TB_CH[2.5].line'), /кислород сжигает органику/, 'правило — на экране вызова (урок 264)');
-  assert.equal(g.ev('Spot.had("Кислород")'), false, 'стоп-кадра посреди вызова нет');
-  assert.match(g.ev(`Table.roles(Table.barF('O₂')).join()`), /сжигает органику/, 'в вызове — роль на шкале');
-  run(g, 60 * 30);
-  const mid = g.ev('Table.exRun.s');
-  assert.ok(mid < 100 && mid > 50, `за 30 с шкала H₂CO упала: ${mid} %`);
-  g.ev(`(() => { const B = Table.barF('O₂'), o = Table.cloud.find(q => !q.dead && q.sp === B.id); if (o) { const [x, y] = W2S(o.x, o.y); Table.mine(o, x, y); } })()`);
-  run(g, 60 * 31);
-  const s = g.ev('Table.exRes.ox');
-  assert.ok(s >= 1 && s < mid, `итог ${s} %`);
-  assert.equal(g.ev(`Table.barF('O₂')`), null, 'O₂ ушёл из мира');
-  assert.equal(g.ev(`LB.best('m.ox').s`), s);
-  // углеродных шкал нет — вызов обязателен (урок 271): из недр пришёл метан, кислороду есть что жечь
-  const h = table(); run(h, 400);
-  h.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1; Table.exRes.shop = 0;
-    for (const f of ['N₂', 'H₂O']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`);
-  assert.equal(toEx(h, 'ox'), 'ox');
-  assert.ok(h.ev(`!!Table.barF('CH₄')`), 'без углерода — шкала CH₄ из недр');
-  assert.ok(h.ev(`Table.exRun.s`) > 90, 'вызов не пустой');
-  assert.equal(h.ev(`Table.barF('O₂').v`), 1);
-  run(h, 60 * 62);
-  assert.equal(h.ev(`Table.barF('O₂')`), null, 'после вызова шкалы O₂ нет');
-});
-
-test('«Кислород» без пола (урок 270): углерод вычерпан до TB_IMIN — за 60 с счёт 0 %, рекорда нет, уровень идёт дальше; шкала сама не ниже TB_IMIN', () => {
-  const g = table();
-  run(g, 400);
-  g.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1; Table.exRes.shop = 0;
-    for (const f of ['H₂O', 'H₂CO']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`);
-  g.ev(`Table.barF('H₂CO').v = TB_IMIN`); // вычерпал углерод заранее
-  assert.equal(toEx(g, 'ox'), 'ox');
-  run(g, 60 * 5);
-  assert.equal(g.ev('Table.exRun.s'), 0, 'счёт видит падение до нуля');
-  assert.equal(g.ev(`Table.barF('H₂CO').v`), g.ev('TB_IMIN'), 'сама шкала не ниже TB_IMIN');
-  assert.ok(g.ev('Table.exRun') != null, 'при 0 % вызов идёт до конца часов');
-  run(g, 60 * 56);
-  assert.equal(g.ev('Table.exRun'), null, 'часы вышли');
-  assert.equal(g.ev('Table.exRes.ox'), 0, 'AFK-рекорда нет: 0 %');
-  assert.equal(g.ev(`LB.best('m.ox')`), null, 'в таблицу рекордов не попал');
-  assert.equal(g.ev('Table.chDone(2.5)'), true, 'повтора нет: уровень идёт дальше (урок 271)');
-  assert.match(g.ev(`[document.getElementById('cinein').innerHTML, ...Cine.q.map(x => x.html)].join()`), /Весь углерод сгорел/, 'свой экран, не «Вызов пройден»');
-  assert.equal(g.ev(`Table.barF('O₂')`), null, 'O₂ ушёл из мира');
-});
-
-test('«Кислород» (урок 270): новое за вызов — в счёт и в базу поровну: выше 100 % не поднимет, прежний урон не сотрёт', () => {
-  const g = table();
-  run(g, 400);
-  g.ev(`Table.found.push('H₂O', 'CH₄'); Table.st.multi = 1; Table.st.born = 1; Table.exRes.shop = 0;
-    for (const f of ['H₂O', 'H₂CO']) { Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL)); Table.st.spread++; }`);
-  g.ev(`Table.barF('H₂CO').v = .05`);
-  assert.equal(toEx(g, 'ox'), 'ox');
-  run(g, 60 * 10);
-  assert.equal(g.ev('Table.exRun.s'), 0, 'H₂CO сгорела в счёте');
-  g.ev(`Table.bars.push(Table.mkBar(tbComp('CH₄'), TB_CT, 1, TB_POOL))`); // купил шкалу посреди вызова («способ 2»)
-  run(g, 2);
-  const s1 = g.ev('Table.exRun.s');
-  assert.ok(s1 < 100 && s1 > 80, `новая шкала разбавила урон, не стёрла: ${s1} %`);
-  assert.ok(Math.abs(g.ev('Table.oxC0') - 1.05) < 1e-9, 'база выросла на новую шкалу');
-  g.ev(`Table.barF('CH₄').v = 1; Table.barF('H₂CO').v = 1`); // молния и рост шкал: прибавка — и в базу
-  run(g, 2);
-  assert.ok(g.ev('Table.exRun.s') <= 100, 'выше 100 % не бывает');
-  assert.ok(g.ev('Table.exRun.s') < 100, 'урон до роста остался');
-});
-
 test('вызов «Венец» (уроки 263, 271): глицин за TB_CROWN_T с любым путём; рекорд — время, меньше лучше; не успел — «Время вышло», главы кончились', () => {
   const ready = () => { const g = table(); run(g, 400);
-    g.ev(`Object.assign(Table.st, { multi: 1, born: 1, spread: 2, bowls: true }); Table.found.push('H₂O', 'CH₄'); Object.assign(Table.exRes, { shop: 0, ox: 0 });
+    g.ev(`Object.assign(Table.st, { multi: 1, born: 1, spread: 2, bowls: true }); Table.found.push('H₂O', 'CH₄'); Object.assign(Table.exRes, { shop: 0 });
       for (const f of ['H₂O', 'CH₄']) Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`);
     return g; };
   assert.match(TB(table(), 'TB_CH[3.5].line'), /Глицин состоит из десяти атомов: одного N, двух C, двух O и пяти H\.[\s\S]*из готовых обрывков глицин собирается быстрее\./, 'на экране вызова — что нужно (урок 271)');
@@ -623,7 +540,7 @@ test('урок 267: ★ живут до выхода — «все четыре �
   const g = table();
   run(g, 120);
   g.ev(`Table.stars = Table.starPool().filter(s => /четыре миски|шестнадцать/.test(s.t)).map(s => ({ ...s, st: 0 }))`);
-  g.ev(`Table.cheat(); Table.chap = 2; Table.cheat(); Table.chap = 3; Table.st.bowls = true; Object.assign(Table.exRes, { ox: 0, crown: 0 })`);
+  g.ev(`Table.cheat(); Table.chap = 2; Table.cheat(); Table.chap = 3; Table.st.bowls = true; Object.assign(Table.exRes, { crown: 0 })`);
   g.ev('globalThis.__sc = []; const a0 = addScore; addScore = n => { __sc.push(n); a0(n); }'); // очки по одному начислению
   run(g, 60);
   assert.notEqual(g.ev('Table.doneAt'), null, 'три миски — главы пройдены');

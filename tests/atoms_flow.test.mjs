@@ -10,7 +10,7 @@ function atoms(clean = true) {
   while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99');
   g.step(240); g.ev('Cine.clear()'); // лента главы 1 — не про это
   if (clean) g.ev(`for (const i of G.stage.ions) i.dead = true; G.stage.ions = []; G.stage.el = []; G.stage.ph = []; G.stage.phT = -1e9;
-    G.stage.tide = () => {}; G.stage.bk.lk = -1e9; G.stage.clouds = []; G.stage.cloudT = 1e9; G.stage.waveAt = 1e9`);
+    G.stage.tide = () => {}; G.stage.bk.lk = -1e9; G.stage.clouds = []; G.stage.cloudT = 1e9`);
   return g;
 }
 const ionAt = (name, Z, dx, dy, ne) => `globalThis.${name} = G.stage.ion(${Z}, P.x + ${dx}, P.y + ${dy}, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
@@ -52,7 +52,7 @@ test('облака: первое — рядом со стартом, на вид
   const g = atoms(false);
   assert.equal(g.ev('G.stage.clouds.length'), 3);
   assert.ok(g.ev('Math.min(...G.stage.clouds.map(c => Math.hypot(c.x - P.x, c.y - P.y)))') < 12, 'одно — рядом');
-  g.ev(`G.stage.ions = []; G.stage.el = []; G.stage.waveAt = 1e9; const c = globalThis.__c = G.stage.clouds[0]; G.stage.clouds = [c]; G.stage.cloudT = 1e9;
+  g.ev(`G.stage.ions = []; G.stage.el = []; const c = globalThis.__c = G.stage.clouds[0]; G.stage.clouds = [c]; G.stage.cloudT = 1e9;
     c.x = P.x + 3; c.y = P.y; c.res = 20; c.full = false; G.stage.vort = []`);
   g.step(2);
   assert.equal(g.ev('G.stage.cloudLive(__c)'), 14, 'на виду — CLOUD_LIVE электронов');
@@ -70,7 +70,7 @@ test('облака: первое — рядом со стартом, на вид
 
 test('облака: истощилось — гаснет, новое появляется за кадром; стоп-кадр после первой горсти', () => {
   const g = atoms(false);
-  g.ev(`G.stage.ions = []; G.stage.el = []; G.stage.waveAt = 1e9; const c = globalThis.__c = G.stage.clouds[0]; G.stage.clouds = [c];
+  g.ev(`G.stage.ions = []; G.stage.el = []; const c = globalThis.__c = G.stage.clouds[0]; G.stage.clouds = [c];
     c.x = P.x + 3; c.y = P.y; c.res = 3; G.stage.st.scoop = 1; G.stage.caps.hand = 1; G.stage.vort = []; G.stage.cloudT = 1`);
   g.step(1);
   assert.equal(g.ev('Spot.q.some(s => s.txt === "Электронное облако") || Spot.txt === "Электронное облако"'), true, 'новое понятие — стоп-кадр');
@@ -83,56 +83,32 @@ test('облака: истощилось — гаснет, новое появл
 
 test('облака сверх обычного притока: электроны облака не отнимают места у электронов из-за края', () => {
   const g = atoms(false);
-  g.ev(`G.stage.waveAt = 1e9; const c = G.stage.clouds[0]; c.x = P.x + 3; c.y = P.y; c.res = 40`);
+  g.ev(`const c = G.stage.clouds[0]; c.x = P.x + 3; c.y = P.y; c.res = 40`);
   g.step(120);
   assert.ok(g.ev('G.stage.el.filter(e => !e.cl && inView(e.x, e.y, 2)).length') > 10);
   assert.ok(g.ev('G.stage.el.filter(e => e.cl).length') >= 10);
 });
 
-test('волна УФ (с главы 2): в свой срок — строка и мигающий край, без паузы, через UVW_WARN с — параллельные лучи; сбивает и одетых, недоодетый теряет', () => {
-  const g = atoms();
-  g.ev('G.stage.vort = []');
-  g.ev('G.stage.chap = 2; G.stage.clock = 59; G.stage.waveAt = 60'); // волны — с главы 2 (А2)
-  g.step(70);
-  assert.ok(g.ev('!!G.stage.wave'), 'волна пошла');
-  assert.equal(g.ev('Spot.txt === "Вспышка соседней звезды" || Spot.q.some(s => s.txt === "Вспышка соседней звезды")'), false, 'о волнах сказала лента главы 2: паузы нет (урок 321)');
-  assert.equal(g.ev('Known.has("msg:atoms:wave")'), true, 'строка — раз за жизнь');
-  assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0, 'сначала предупреждение');
-  g.ev('Spot.clear()');
-  // все лучи — через лукошко: волну направим так, чтобы она шла по ионам
-  g.ev('G.stage.wave.a = [Math.PI / 2]');
-  g.step(60 * 4.4);
-  // лучи вылетели: на пути каждого — ион, через один одетый целиком O и недоодетый C
-  g.ev(`globalThis.__F = []; globalThis.__C = [];
-    G.stage.ph.filter(p => p.wv).forEach((p, k) => { const o = G.stage.ion(k % 2 ? 6 : 8, p.x, P.y + 2, 1); o.vx = o.vy = 0; o.ne = k % 2 ? 4 : 8; o.lk = -1e9; G.stage.ions.push(o); (k % 2 ? __C : __F).push(o); })`);
-  assert.ok(g.ev('__F.length + __C.length') >= 8);
-  g.step(60 * 2.5);
-  const rays = g.ev('G.stage.waves');
-  assert.equal(rays, 1);
-  assert.equal(g.ev('G.stage.wave'), null, 'прошла');
-  assert.ok(g.ev('G.stage.waveAt') > g.ev('G.stage.clock') + 20, 'следующая не скоро');
-  assert.ok(g.ev('__F.some(o => o.ne < 8)'), 'волна сбивает и одетых целиком (урок 145)');
-  assert.ok(g.ev('__C.reduce((s, o) => s + 4 - o.ne, 0)') > 0, 'недоодетые потеряли электроны');
-});
+// волна УФ идёт только на вызове «Волна» (урок 323): здесь её шлёт и ведёт тест, мир — как в игре
+const wave = (g, s) => { for (let i = 0; i < 60 * s; i++) { g.ev('G.stage.tickWave(1 / 60)'); g.step(1); } };
 
-test('волна УФ: лучи параллельны и идут поперёк всего кадра', () => {
+test('волна УФ: край мигает UVW_WARN с, потом параллельные лучи поперёк всего кадра; сбивает и одетых, недоодетый теряет', () => {
   const g = atoms();
-  g.ev('G.stage.vort = []; G.stage.chap = 2; G.stage.clock = 80; G.stage.waveAt = 80; G.stage.spot = () => {}');
-  g.step(60 * 4.6);
+  g.ev('G.stage.vort = []; G.stage.startWave(1); G.stage.wave.a = [Math.PI / 2]'); // сверху вниз — по ионам ниже
+  wave(g, g.ev('UVW_WARN') - .2);
+  assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0, 'сначала предупреждение');
+  wave(g, 1.6);
   const v = g.ev('G.stage.ph.filter(p => p.wv).map(p => [p.vx, p.vy, p.x, p.y])');
   assert.ok(v.length >= 8, 'лучей: ' + v.length);
   const a0 = Math.atan2(v[0][1], v[0][0]);
   assert.ok(v.every(([vx, vy]) => Math.abs(Math.atan2(vy, vx) - a0) < 1e-6), 'параллельны');
-  // разброс поперёк хода — во весь кадр
   const px = v.map(([, , x, y]) => -Math.sin(a0) * x + Math.cos(a0) * y);
   assert.ok(Math.max(...px) - Math.min(...px) > 15, 'поперёк кадра: ' + (Math.max(...px) - Math.min(...px)).toFixed(1));
-});
-
-test('волна УФ: первая не ждёт — и под зажатой сетью идёт в свой срок (урок 321)', () => {
-  const g = atoms();
-  g.ev('G.stage.vort = []; G.stage.chap = 2; G.stage.clock = 80; G.stage.waveAt = 80; mouse.down = true');
-  g.step(60 * 2);
-  assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0, 'сначала предупреждение');
-  g.step(60 * 2);
-  assert.ok(g.ev('G.stage.ph.filter(p => p.wv).length') >= 8, 'через UVW_WARN с — лучи');
+  // на пути каждого луча — ион, через один одетый целиком O и недоодетый C
+  g.ev(`globalThis.__F = []; globalThis.__C = [];
+    G.stage.ph.filter(p => p.wv).forEach((p, k) => { const o = G.stage.ion(k % 2 ? 6 : 8, p.x, P.y + 2, 1); o.vx = o.vy = 0; o.ne = k % 2 ? 4 : 8; o.lk = -1e9; G.stage.ions.push(o); (k % 2 ? __C : __F).push(o); })`);
+  wave(g, 2.5);
+  assert.equal(g.ev('G.stage.wave'), null, 'прошла');
+  assert.ok(g.ev('__F.some(o => o.ne < 8)'), 'волна сбивает и одетых целиком (урок 145)');
+  assert.ok(g.ev('__C.reduce((s, o) => s + 4 - o.ne, 0)') > 0, 'недоодетые потеряли электроны');
 });

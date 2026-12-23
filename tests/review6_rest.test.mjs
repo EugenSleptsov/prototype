@@ -64,7 +64,7 @@ test('«Атомы»: после первой горсти «Рекомбина�
 
 test('«Атомы»: облако на виду доливает по электрону раз в CLOUD_REF с, а не всё разом', () => {
   const g = toStage('atoms');
-  g.ev(`(() => { const S = G.stage; S.ions = []; S.el = []; S.waveAt = 1e9; const c = globalThis.__c = S.clouds[0]; S.clouds = [c]; S.cloudT = 1e9; c.x = P.x + 3; c.y = P.y; c.res = 40; c.full = false; S.vort = []; })()`);
+  g.ev(`(() => { const S = G.stage; S.ions = []; S.el = []; const c = globalThis.__c = S.clouds[0]; S.clouds = [c]; S.cloudT = 1e9; c.x = P.x + 3; c.y = P.y; c.res = 40; c.full = false; S.vort = []; })()`);
   g.step(2);
   assert.equal(g.ev('G.stage.cloudLive(__c)'), g.ev('CLOUD_LIVE'));
   g.ev('for (const e of G.stage.el) if (e.cl) e.dead = true'); g.step(60);

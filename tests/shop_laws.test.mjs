@@ -23,7 +23,7 @@ test('лавка: во всех главах «Адронов», «Звёзд»,
     g.ev('G.stage.kn += 900');
     if (key === 'quarks') g.ev('for (let i = 0; i < 600 && !(G.stage.bd && G.stage.lock <= 0); i++) { if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip(); tick(1 / 60); } G.stage.swapOn = true');
     if (key === 'stars') g.ev(`G.stage.phase = 'core'; G.stage.seen.add('6,6')`);
-    if (key === 'atoms') g.ev('G.stage.caps.hand = 1; G.stage.waves = 1');
+    if (key === 'atoms') g.ev('G.stage.caps.hand = 1; G.stage.st.cut = 1');
     if (key === 'organics') g.ev('G.stage.made.add("A")');
     for (const law of [0, 1]) {
       if (law && key === 'atoms') g.ev('G.stage.rs.rec = 1');
