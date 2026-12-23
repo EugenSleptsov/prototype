@@ -367,10 +367,13 @@ const Thread = {
 
   lastOn() { return !!this.fin && this.fin.k === 'last'; },
   // есть два незастывших соседа разного цвета и одного рода (обмену есть что делать)
+  // куда рука меняет цвета: вдоль нити, а с соседней нитью — только со «Связью» (near). Без этой проверки доска главы 2, где помог бы
+  // только обмен через нити, считалась живой: ни замены нити, ни подсказки, бот стоял 30 минут (разбор 22.12, урок 320)
+  swapD() { return this.has('link') ? [[0, 1], [1, -1], [1, 0], [1, 1]] : [[0, 1]]; },
   // есть обмен соседей, после которого на доске появится ход (тройка или пион)
-  swapHelps() { const R = this.bd.rows; return R.some((r, k) => r.q.some((q, i) => !q.ice && [[0, 1], [1, -1], [1, 0], [1, 1]].some(([dk, dx]) => { const o = this.cell(R, k + dk, r.off + i + dx); if (!o || o.q.ice || o.q.col === q.col || !o.q.anti !== !q.anti) return false;
+  swapHelps() { const R = this.bd.rows; return R.some((r, k) => r.q.some((q, i) => !q.ice && this.swapD().some(([dk, dx]) => { const o = this.cell(R, k + dk, r.off + i + dx); if (!o || o.q.ice || o.q.col === q.col || !o.q.anti !== !q.anti) return false;
     [q.col, o.q.col] = [o.q.col, q.col]; const n = this.moves(R).length; [q.col, o.q.col] = [o.q.col, q.col]; return n > 0; }))); },
-  canSwap() { const R = this.bd.rows; return R.some((r, k) => r.q.some((q, i) => !q.ice && [[0, 1], [1, -1], [1, 0], [1, 1]].some(([dk, dx]) => { const o = this.cell(R, k + dk, r.off + i + dx); return o && !o.q.ice && o.q.col !== q.col && !o.q.anti === !q.anti; }))); },
+  canSwap() { const R = this.bd.rows; return R.some((r, k) => r.q.some((q, i) => !q.ice && this.swapD().some(([dk, dx]) => { const o = this.cell(R, k + dk, r.off + i + dx); return o && !o.q.ice && o.q.col !== q.col && !o.q.anti === !q.anti; }))); },
   // ---------- холод ----------
   // следующий конец: нити по кругу, у каждой то начало, то конец
   /** @param {number} [j] сколько шагов вперёд */

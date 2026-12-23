@@ -158,8 +158,6 @@ interface Q {
   veil?: boolean;
   /** гаснет (−1 — нет); «твоё» на виду, секунды; отброшен щитом; втягивается щитом */
   fade: number; mine: number; rep: number; /** отброшен ударом щита — уходит насовсем */ ej?: boolean; pull: number;
-  /** рождена самой Вселенной (исследованное «Генерация X»), а не тобой */
-  uni?: boolean;
   /** антикварк волны эпохи 4 */
   wave?: boolean;
   wv?: number;
@@ -217,7 +215,6 @@ interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: numb
 interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */
 interface HotZone { x: number; y: number; r: number; t: number; L: number; em?: number; /** первая жизнь: доля остатка — кольцом (урок 191) */ L0?: number }
-interface Ripple { x: number; y: number; t: number }
 /** возмущение в источнике (урок 108): зона, вид квантов отклика, точка клика, возраст */
 interface Pert { z: HotZone; sp: string; x: number; y: number; t: number; done?: boolean }
 /** Эпоха 4: волна антивещества (cur — летящая сейчас) */
@@ -251,7 +248,6 @@ interface ParticlesState {
   t: number; T: number; T0: number; heat: number;
   /** поле Хиггса 0…1 и его таймер (−1 — ещё не застыло), центр решётки */
   hig: number; higT: number; higC: { x: number; y: number };
-  ripples: Ripple[]; ripCd: number;
   /** ускорение времени (Enter — ×4) */
   ff: number;
   /** уровень кончился, идут итоги */
@@ -297,11 +293,11 @@ interface ParticlesState {
   spendFx: { k: number, t: number, c?: RGB }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; strongAt: number | null; decSeen: Set<string>; tries: Record<string, number>;
-  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; /** урок 193: глава проверки, чей отсчёт идёт; сколько отсчитано */ exCh: number; exT: number; /** урок 195: счёт вспышек e⁺e⁻ закона — платит каждая E_FLASH_N-я */ eFl?: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
+  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; /** урок 193: глава проверки, чей отсчёт идёт; сколько отсчитано */ exCh: number; exT: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */
-  udRes: string[]; /** из них пойманы в распаде в руке (урок 316): в эпохе 4 — тройки «вручную» */ udOwn: number; eRes: number; eN: number; forgedQ: string[];
+  udRes: string[]; /** из них пойманы в распаде в руке (урок 316): в эпохе 4 — тройки «вручную» */ udOwn: number; eRes: number; forgedQ: string[];
   /** таймер запаса u/d; когда t Вселенной последний раз зарядил ⚡ (время уровня) */
   handoff: Handoff[] | null; stockOut: boolean; finale: number;
   /** эпоха 4 остыла, а цели нет — уровень дальше без бонуса */

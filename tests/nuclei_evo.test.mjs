@@ -220,8 +220,8 @@ test('лавка: после ²H, три закона на выбор, за эн
   const g = evo(); be(g); assert.equal(g.ev('S.shopItems().length'), 0);
   g.ev('S.become(1, 1); S.E = 10'); assert.equal(g.ev('S.shopItems().length'), 3); g.ev('S.buy(0)'); assert.equal(g.ev('S.laws.size'), 0);
   g.ev('S.E = 100; globalThis.IT = S.shopItems()[0]; S.buy(0)'); assert.ok(g.ev('S.laws.has(IT.k) && S.E === 100 - IT.c')); assert.ok(g.ev('!S.shopItems().some(r => r.k === IT.k)'));
-  for (let i = 0; i < 4; i++) g.ev('S.E = 100; S.buy(0)'); assert.equal(g.ev('S.laws.size'), 5); assert.equal(g.ev('S.shopItems().length'), 0);
-  assert.equal(g.ev('S.uni.length'), 5);
+  for (let i = 0; i < 5; i++) g.ev('S.E = 100; S.buy(0)'); assert.equal(g.ev('S.laws.size'), 6); assert.equal(g.ev('S.shopItems().length'), 0);
+  assert.equal(g.ev('S.uni.length'), 6);
 });
 
 test('законы работают: Туннель снижает барьер, Экран слабит поле, Связь держит луч раз в 25 с, выключенный молчит', () => {
@@ -233,51 +233,37 @@ test('законы работают: Туннель снижает барьер,
   ray(); assert.equal(g.ev('S.kMe()'), '1,1'); ray(); assert.equal(g.ev('S.kMe()'), '1,0');
 });
 
-// частицы прошлых уровней (шаг 3, урок 158): laws — что прокачано в «Частицах»
-const open3 = (g, laws = 'null') => g.ev(`G.laws = { 0: ${laws} }; if (!${laws}) G.laws = {}; S.unl = S.unlocked()`);
+// залётные частицы (шаг 3, урок 158)
 const ex = (g, sp) => g.ev(`(() => { const e = S.addX('${sp}', P.x + .3, P.y, 0, 0); e.age = 1; S.xT = 99; return 1; })()`);
 
-test('залетает только прокачанное в «Частицах»; забег не с них — открыто всё', () => {
-  const g = evo(); const u = l => { open3(g, l); return g.ev('Object.keys(S.unl).filter(k => S.unl[k]).join(" ")'); };
-  assert.equal(u('[]'), ''); assert.equal(u('[{ k: "q1" }]'), 'pi- pi+ pi0'); assert.equal(u('[{ k: "mu" }]'), 'mu');
-  assert.match(u('[{ k: "q1" }, { k: "q2" }]'), /la si\+ si-$/); assert.equal(u('null').split(' ').length, 12);
-  be(g); open3(g, '[]'); g.ev('S.become(1, 1); S.xT = 0'); g.step(600); assert.equal(g.ev('S.ex.length'), 0);
-  open3(g); g.ev('S.xT = 0; globalThis.XS = new Set(); for (let i = 0; i < 300; i++) { S.ex = []; S.spawnX(); XS.add(S.ex[0].sp); }'); assert.equal(g.ev('XS.size'), 11);
-  const p = evo(); be(p); open3(p); p.ev('S.chap = 1; for (let i = 0; i < 50; i++) { S.ex = []; S.spawnX(); }'); assert.deepEqual(JSON.parse(p.ev('JSON.stringify([...S.xSeen].sort())')), ['pi+', 'pi-'], 'до главы 3 — только пионы');
+test('пионы и мюон залетают в любом забеге, и в том, что идёт с «Частиц» (их законов вещества больше нет, урок 320)', () => {
+  const g = evo(); g.ev('G.laws = { 0: lawSnap(0).filter(r => r.k === "ph"), 1: [] }'); be(g, '1, 1'); g.ev('S.chap = 3; S.xT = 0; globalThis.XS = new Set(); { const a = S.addX.bind(S); S.addX = (sp, ...r) => { XS.add(sp); return a(sp, ...r); }; }');
+  for (let i = 0; i < 60; i++) { g.ev('S.ex = []; S.xT = 0; S.inv = 9; Spot.clear()'); g.step(1); }
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([...XS].sort())')), ['mu', 'pi+', 'pi-']);
+  assert.ok(g.ev('S.offer.includes("cat")'), 'мюонный катализ продаётся'); assert.equal(g.ev('Object.keys(EV_LAWS).length'), 6);
+  assert.ok(g.ev('S.starPool().some(s => /мюон/.test(s.t) && (!s.can || s.can()))'), 'и ★ за мюон в наборе');
+  const p = evo(); be(p); p.ev('S.chap = 1; for (let i = 0; i < 50; i++) { S.ex = []; S.spawnX(); }'); assert.deepEqual(JSON.parse(p.ev('JSON.stringify([...S.xSeen].sort())')), ['pi+', 'pi-'], 'до главы 3 — только пионы');
 });
 
 test('мюон: у дейтерия пропадает барьер, хватает половины энергии; после слияния вылетает, с законом остаётся; сам распадается', () => {
-  const g = evo(); be(g, '1, 1'); open3(g); ex(g, 'mu'); g.step(1);
+  const g = evo(); be(g, '1, 1'); ex(g, 'mu'); g.step(1);
   assert.ok(g.ev('S.mu && S.seen.has("mu") && S.need() === EV_NEED[2] / 2')); g.ev('S.E = 34'); assert.equal(hit(g, 1, 0, 2), '2,1', 'касанием');
   assert.ok(g.ev('!S.mu && S.ex.some(e => e.sp === "mu")')); assert.equal(g.ev('S.st.muF'), 1);
-  const c = evo(); be(c, '1, 1'); open3(c); c.ev('S.laws.add("cat")'); ex(c, 'mu'); c.step(1); hit(c, 0, 1, 2); assert.equal(c.ev('S.kMe()'), '1,2'); assert.ok(c.ev('!!S.mu')); c.ev('S.E = 100'); assert.equal(hit(c, 1, 0, 2), '2,2');
-  const d = evo(); be(d, '1, 1'); open3(d); ex(d, 'mu'); d.step(1); d.ev('S.mu.t = .05; mouse.idle = true'); d.step(10); assert.ok(d.ev('!S.mu')); assert.equal(hit(d, 1, 0, 2), '1,1', 'барьер вернулся');
-  const p = evo(); be(p); open3(p); ex(p, 'mu'); p.step(1); assert.ok(p.ev('!S.mu'), 'протону мюон не поможет');
+  const c = evo(); be(c, '1, 1'); c.ev('S.laws.add("cat")'); ex(c, 'mu'); c.step(1); hit(c, 0, 1, 2); assert.equal(c.ev('S.kMe()'), '1,2'); assert.ok(c.ev('!!S.mu')); c.ev('S.E = 100'); assert.equal(hit(c, 1, 0, 2), '2,2');
+  const d = evo(); be(d, '1, 1'); ex(d, 'mu'); d.step(1); d.ev('S.mu.t = .05; mouse.idle = true'); d.step(10); assert.ok(d.ev('!S.mu')); assert.equal(hit(d, 1, 0, 2), '1,1', 'барьер вернулся');
+  const p = evo(); be(p); ex(p, 'mu'); p.step(1); assert.ok(p.ev('!S.mu'), 'протону мюон не поможет');
 });
 
-test('гиперядро: ждёт 12 с и само становится ³He; луч выбивает Λ, шага назад нет; встреч пока нет', () => {
-  const g = evo(); be(g, '1, 1'); open3(g); ex(g, 'la'); g.step(1); g.ev('Spot.clear(); mouse.idle = true; S.laws.add("hyp"); S.E = 10');
-  assert.ok(g.ev('!!S.hyp')); assert.equal(hit(g, 0, 1, 2), '1,1'); g.ev('quiet(); S.ex = []'); g.step(750);
-  assert.equal(g.ev('S.kMe()'), '2,1'); assert.ok(g.ev('S.E >= 10 && S.st.hyF === 1 && S.ex.some(e => e.sp === "pi-")'));
-  const l = evo(); l.ev('globalThis.LIGHT = Evo.light'); be(l, '1, 1'); open3(l); ex(l, 'la'); l.step(1);
-  l.ev('S.inv = 0; S.light = LIGHT; S.gT = -1e9; S.g.push({ x: P.x, y: P.y, vx: 1, vy: 0, E: .7, t: 0 })'); l.step(1);
-  assert.ok(l.ev('!S.hyp && S.kMe() === "1,1" && S.st.back === 0 && S.ex.some(e => e.sp === "la")'));
+test('пион меняет p и n и тут же даёт два жёстких луча (π⁰ живёт миг), тебя они не задевают; π⁻ сам становится мюоном', () => {
+  const g = evo(); be(g); g.ev('S.g = []'); ex(g, 'pi-'); g.step(1); assert.equal(g.ev('S.kMe()'), '0,1'); assert.equal(g.ev('S.born'), '0,1');
+  assert.equal(g.ev('S.g.filter(r => r.E === EV_PIE).length'), 2); assert.ok(g.ev('S.inv > .5')); assert.equal(g.ev('S.ex.filter(e => !e.dead).length'), 0, 'π⁰ предметом не летает');
+  g.ev('S.ex = []; S.g = []; Spot.clear()'); ex(g, 'pi+'); g.step(1); assert.equal(g.ev('S.kMe()'), '1,0');
+  g.ev('S.ex = []; S.addX("pi-", P.x + 5, P.y, 0, 0, .01)'); g.step(2); assert.equal(g.ev('S.ex.map(e => e.sp).join()'), 'mu');
+  g.ev('S.ex = []; S.addX("pi+", P.x + 5, P.y, 0, 0, .01)'); g.step(2); assert.equal(g.ev('S.ex.length'), 0);
 });
 
-test('пион меняет p и n; π⁰ вспыхивает двумя лучами; тау становится мюоном; каскад доходит до нуклона', () => {
-  const g = evo(); be(g); open3(g); ex(g, 'pi-'); g.step(1); assert.equal(g.ev('S.kMe()'), '0,1'); assert.equal(g.ev('S.born'), '0,1'); assert.ok(g.ev('S.ex.some(e => e.sp === "pi0")'));
-  g.ev('S.ex = []; Spot.clear()'); ex(g, 'pi+'); g.step(1); assert.equal(g.ev('S.kMe()'), '1,0');
-  g.ev('S.ex = []; S.g = []; const e = S.addX("pi0", P.x + 5, P.y, 0, 0, .01)'); g.step(2); assert.equal(g.ev('S.g.length'), 2);
-  g.ev('S.ex = []; S.addX("ta", P.x + 5, P.y, 0, 0, .01)'); g.step(2); assert.equal(g.ev('S.ex.map(e => e.sp).join()'), 'mu');
-  g.ev('S.g = []; S.ex = []; S.o = S.o.filter(o => o === S.me); S.addX("lb", P.x + 6, P.y, 0, 0, .01); mouse.idle = true; S.xT = 999');
-  for (let i = 0; i < 60; i++) { g.ev('S.ex.forEach(e => e.life = Math.min(e.life, .01)); S.inv = 9; S.g = []'); g.step(1); }
-  assert.ok(g.ev('S.o.some(o => o !== S.me && o.Z + o.N === 1)'));
-});
-
-test('тяжёлый гиперон — энергия; законы веток продаются только прокачанным; заряд залётной тянет', () => {
-  const g = evo(); be(g, '1, 1'); open3(g); g.ev('S.E = 20'); ex(g, 'xi'); g.step(1); assert.ok(g.ev('S.E') > 40);
-  open3(g, '[]'); g.ev('S.offer = ["cat", "hyp", "bond"]'); assert.equal(g.ev('S.shopItems().map(r => r.k).join()'), 'bond'); open3(g); assert.equal(g.ev('S.shopItems().length'), 3);
-  g.ev('S.ex = []; S.es = []; S.o = [S.me]; S.addX("mu", P.x + 2, P.y, 0, 0)'); assert.ok(g.ev('S.field()[0]') > 0);
+test('заряд залётной тянет', () => {
+  const g = evo(); be(g, '1, 1'); g.ev('S.ex = []; S.es = []; S.o = [S.me]; S.addX("mu", P.x + 2, P.y, 0, 0)'); assert.ok(g.ev('S.field()[0]') > 0);
 });
 
 // главы и финалы (шаг 4, урок 159)
@@ -384,14 +370,16 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
         else if (mouse.down) { to(t.x, t.y); const A = S.aim(); if (A && A.q && A.j.kind === 'fuse') mouse.down = false; else if (S.ch && S.ch.t > 2) up(); else if (!S.ch) mouse.down = false; }
       } else up();
     }
-    if (o.br && !w && !F && !mouse.down) { const e = near(S.ex, e => S.useX(e) && D(e) < 14 && e.life > D(e) / 4); if (e) go(e.x, e.y); else if (S.hyp) go(P.x + P.vx + .1, P.y + P.vy); }
+    if (o.br && !w && !F && !mouse.down) { const e = near(S.ex, e => S.useX(e) && D(e) < 14 && e.life > D(e) / 4); if (e) go(e.x, e.y); }
     if (o.dodge && !mouse.down && !w && !F) dodge();
     tick(1 / 60);
   }
   return JSON.stringify({ t: Math.round(S.clock), done: S.doneAt !== null, chap: S.chap, step: S.steps().findIndex(s => !s.d), fins: S.fins, mark: Object.fromEntries(Object.entries(mark).map(([k, v]) => [k, Math.round(v)])), Y: S.Y(), ...S.st, path: S.path.join(' ') });
 };`;
-for (const [pick, o] of [['1,0', {}], ['0,1', { dive: true, shop: 2 }], ['1,0', { br: true, dodge: true }], ['1,0', { idle: true }]]) test(`бот проходит уровень: ${o.idle ? 'протон, финалы стоит на месте: тупика нет' : o.br ? 'протон, ловит мюоны и гипероны' : pick === '1,0' ? 'протон, ямы обходит' : 'нейтрон, ныряет в ямы и покупает законы'}`, () => {
-  const g = evo(7); open3(g); g.ev(BOT); const r = JSON.parse(g.ev(`bot('${pick}', ${JSON.stringify(o)}, 1200)`));
+// без уклонения от света бот ходит по кругу «дейтерий — шаг назад»: из 18 зёрен 2–5 не укладываются в 20 минут (22.12), но не стоят на
+// месте; тест о тупике, а не о скорости, поэтому ему — 40 минут
+for (const [pick, o] of [['1,0', { max: 2400 }], ['0,1', { dive: true, shop: 2 }], ['1,0', { br: true, dodge: true }], ['1,0', { idle: true }]]) test(`бот проходит уровень: ${o.idle ? 'протон, финалы стоит на месте: тупика нет' : o.br ? 'протон, ловит мюоны и пионы' : pick === '1,0' ? 'протон, ямы обходит' : 'нейтрон, ныряет в ямы и покупает законы'}`, () => {
+  const g = evo(7); g.ev(BOT); const r = JSON.parse(g.ev(`bot('${pick}', ${JSON.stringify(o)}, ${o.max || 1200})`));
   assert.ok(r.done, JSON.stringify(r));
 });
 

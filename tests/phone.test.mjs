@@ -44,12 +44,11 @@ test('лестница удара 1–4 без нуля: взял пару — �
   assert.doesNotMatch(g.ev(`JSON.stringify(G.stage.steps())`), /слабо|слабый удар/);
 });
 
-test('пойманный свет и доход законов — без надписей «+1 ✦ +1 ⚡»: искры к счётчику', () => {
+test('пойманный свет — без надписей «+1 ✦ +1 ⚡»: искры к счётчику', () => {
   const g = lit();
   g.ev(`Cine.clear(); update(1 / 60); render()`); // счётчик нарисован — искрам есть куда лететь
   const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.floats = []; Fly.q = [];
     for (let i = 0; i < 6; i++) { const o = S.mk('ph', false, P.x, P.y, 0, S.T * .2); o.born = 1; S.absorb(o); }
-    S.eFlash(P.x + 1, P.y);
     return JSON.stringify({ txt: S.floats.map(f => f.txt), sparks: Fly.q.length }); })()`));
   assert.ok(!r.txt.some(t => /\+1 ✦|\+1 ⚡|\+1⚡/.test(t)), r.txt.join(' | '));
   assert.ok(r.sparks > 0, 'искры летят');

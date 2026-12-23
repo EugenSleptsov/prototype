@@ -41,8 +41,8 @@ globalThis.__bot_quarks = (maxSec = 1800) => {
     // троек нет: сжигание по значку у нити, где есть пары (автор 07.12) — антикварки гаснут, у кварков новые соседи
     { const b = S.burnIcons().find(b => b[3] > 0); if (b) { click(b[1], b[2]); burns++; continue; } }
     // троек нет: обмен цветом соседей, после которого ходов больше (на копии нити)
-    // соседи — как у игры (swapHelps): по нити и с соседней нитью наискосок и прямо
-    if (S.gl > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => [[0, 1], [1, -1], [1, 0], [1, 1]].forEach(([dk, dx]) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k + dk, r.off + i + dx); if (!b || bad.has('sw' + key([a, b])) || a.q.col === b.q.col || !a.q.anti !== !b.q.anti || a.q.ice || b.q.ice) return;
+    // соседи — как у игры (swapD): по нити, со «Связью» — и с соседней нитью наискосок и прямо
+    if (S.gl > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => S.swapD().forEach(([dk, dx]) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k + dk, r.off + i + dx); if (!b || bad.has('sw' + key([a, b])) || a.q.col === b.q.col || !a.q.anti !== !b.q.anti || a.q.ice || b.q.ice) return;
       const R = copy(rows), A = S.cell(R, k, r.off + i), B = S.cell(R, k + dk, r.off + i + dx); [A.q.col, B.q.col] = [B.q.col, A.q.col]; const c = S.moves(R).length; if (!best || c > best[0]) best = [c, a, b]; })));
       if (best && best[0]) { go([best[1], best[2]]); swaps++; lastKey = 'sw' + key([best[1], best[2]]); lastSrc = 'swap'; continue; } }
     const t = it.findIndex(x => x.k === 'tear'); if (t >= 0) { S.buy(t); tears++; }

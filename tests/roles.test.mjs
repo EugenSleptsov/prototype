@@ -1,4 +1,4 @@
-// Роль семейства: «Генерация X» не просто ещё один вид в мире — у каждого семейства своя польза.
+// Случайные столкновения повторяют вещество, которое игрок уже создал сам (урок 320); запас u/d складывается в тройки.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -8,38 +8,39 @@ function toField() {
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light); g.ev(`Codex.see('ph')`);
   return g;
 }
-// отдать Вселенной рождение вида sp (как купленное исследование)
-const give = (g, sp) => g.ev(`Codex.see('${sp}'); Codex.auto.add('${sp}'); G.stage.rs.coll = 1`);
+// случайная встреча двух фотонов на ступени, где родится e⁻e⁺ (руками — удар 1 ⚡): родилось ли вещество
+const meet = g => g.ev(`(() => { const S = G.stage; S.hz = []; S.hzCd = 999; const n = S.p.filter(o => o.sp === 'e' && !o.dead).length;
+  const a = S.mk('ph', false, P.x + 3, P.y, 0, S.lvE(1) / 2), b = S.mk('ph', false, P.x + 3.1, P.y, Math.PI, S.lvE(1) / 2); a.born = b.born = 1;
+  a.lv = 1; a.lvAt = S.t; const ok = !!S.collide(a, b, true); return ok && S.p.filter(o => o.sp === 'e' && !o.dead).length === n + 2; })()`);
 
-test('e: e⁻ и e⁺ поворачивают друг к другу и гаснут в γγ — свет и ✦', () => {
-  const g = toField(); give(g, 'e');
-  g.ev(`(() => { const S = G.stage; globalThis.__a = S.mk('e', false, P.x + 1, P.y, Math.PI / 2, 1); globalThis.__b = S.mk('e', true, P.x - 1, P.y, Math.PI / 2, 1);
-    for (const o of [__a, __b]) { o.born = 1; o.cd = 0; } globalThis.__kn = S.kn; })()`);
-  for (let i = 0; i < 3 * 60 && !g.ev('__a.dead'); i++) g.step(1);
-  assert.ok(g.ev('__a.dead && __b.dead'), 'пара встретилась');
-  assert.ok(g.ev('G.stage.kn - __kn') >= 1, 'вспышка в кадре дала ✦');
-  assert.ok(!g.ev(`G.stage.floats.some(f => f.txt.includes('+1 ✦') || f.txt.includes('+1 ⚡'))`), 'без надписи «+1 ✦ +1 ⚡» — только вспышка и искра');
+test('случайный удар: вид, которого ты ещё не создавал, сам не рождается', () => {
+  const g = toField();
+  assert.equal(meet(g), false);
 });
 
-test('e: без исследования параллельные e⁻ и e⁺ друг друга не ищут', () => {
-  const g = toField(); g.ev(`Codex.see('e')`);
-  g.ev(`(() => { const S = G.stage; globalThis.__a = S.mk('e', false, P.x + 1, P.y, Math.PI / 2, 1); globalThis.__b = S.mk('e', true, P.x - 1, P.y, Math.PI / 2, 1);
-    for (const o of [__a, __b]) { o.born = 1; o.cd = 0; } })()`);
-  g.step(60);
-  assert.ok(g.ev('!__a.dead && !__b.dead'));
+test('случайный удар: вещество, созданное тобой, рождается и само, но не больше MAT_CAP частиц вида', () => {
+  const g = toField(); g.ev(`Codex.see('e'); G.stage.collSelf(P.x, P.y)`);
+  assert.equal(meet(g), true, 'пара e⁻e⁺ из случайной встречи');
+  let n = 0; for (let i = 0; i < 20; i++) if (meet(g)) n++;
+  const have = g.ev(`G.stage.p.filter(o => o.sp === 'e' && !o.dead).length`), cap = g.ev('MAT_CAP');
+  assert.ok(have >= cap && have <= cap + 1, `в мире ${have} при потолке ${cap}`);
+  assert.ok(n < 20, 'дальше кванты просто разлетаются');
 });
 
-test('e: вспышка в кадре даёт ещё и ⚡; пара, что родила Z, — не вспышка', () => {
-  const g = toField(); give(g, 'e');
-  g.ev(`G.stage.en = 0; G.stage.eFl = E_FLASH_N - 1; G.stage.eFlash(P.x + 1, P.y)`); // платит каждая E_FLASH_N-я (урок 195)
-  assert.equal(g.ev('G.stage.en'), 1);
-  // e⁺e⁻ на резонансе Z (Z исследован) — родился Z, а не свет: ни ✦, ни надписи
-  g.ev(`(() => { const S = G.stage; S.hig = 1; give2(); globalThis.__kn = S.kn; S.floats.length = 0;
-    S.sqrtS = () => SM.Z.m; const a = S.mk('e', false, P.x + .1, P.y, Math.PI, 1), b = S.mk('e', true, P.x - .1, P.y, 0, 1);
-    for (const o of [a, b]) { o.born = 1; o.cd = 0; } })()`.replace('give2();', `Codex.see('Z'); Codex.auto.add('Z');`));
-  g.step(1);
-  assert.ok(g.ev(`G.stage.p.some(o => o.sp === 'Z' && !o.dead)`), 'родился Z');
-  assert.ok(!g.ev(`G.stage.floats.some(f => f.txt.startsWith('e⁺e⁻'))`), 'не γγ — не вспышка');
+test('случайный удар: тяжёлое рождаешь только ты — вместо мюона случайная встреча даёт электроны', () => {
+  const g = toField(); g.ev(`Codex.see('e'); Codex.see('mu')`);
+  assert.equal(g.ev(`G.stage.selfOk('mu')`), false);
+  assert.equal(g.ev(`G.stage.pickCell('phph', 2, G.stage.lvE(2), true).c`), 'e');
+  assert.equal(g.ev(`G.stage.pickCell('phph', 2, G.stage.lvE(2)).c`), 'mu', 'руками мюон рождается');
+});
+
+test('случайный удар: бозоны Вселенная сама не рождает (H — место круга поля, его ставит твой удар)', () => {
+  const g = toField();
+  g.ev(`for (const k of ['W', 'Z', 'H']) Codex.see(k); G.stage.ep = 2; G.stage.hig = 1`);
+  assert.equal(g.ev(`G.stage.cellWhy({ c: 'H' }, 1e4, true)`), 'auto');
+  assert.equal(g.ev(`G.stage.cellWhy({ c: 'H' }, 1e4)`), '', 'руками можно');
+  assert.equal(g.ev(`(() => { const S = G.stage; S.sqrtS = () => SM.Z.m; const a = S.mk('e', false, P.x + .1, P.y, Math.PI, 1), b = S.mk('e', true, P.x - .1, P.y, 0, 1);
+    return S.annihilate(a, b, true).map(o => o.sp).join(); })()`), 'ph,ph', 'на резонансе Z случайная пара гаснет в свет');
 });
 
 test('u, d: в любом наборе ароматов — столько троек, сколько из него можно сложить', () => {

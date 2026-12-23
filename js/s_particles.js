@@ -29,7 +29,7 @@
      (мягкий — обычный, жёсткий — редкий) и ⚡ по классу.
    Текста минимум: подсказка в одну строку у детектора, пока действие не освоено. */
 // N_QUANTA: было 22, потом 15 (просьба 28.11: «сделаем меньше фотонов и глюонов»); вдвое меньше — автор 07.12: «количество частиц
-// в мире хочется уменьшить раза в два, а то слишком пестро» (урок 287); с ним вдвое MAT_CAP и E_FULL
+// в мире хочется уменьшить раза в два, а то слишком пестро» (урок 287); с ним вдвое MAT_CAP
 const C_LIGHT = 1.2, WORLD_R = 12, T_START = 1000, N_QUANTA = 7.5, PAIR_T = .8, VERT_T = 2.6, CHARGE_T = 3;
 // Детектор — один и тот же всю игру (прокачки нет: она путала и отвлекала от главного — законов Вселенной):
 // r — радиус, sh — перезарядка снимка (с), pow — сила поля (Emax = 2·T·pow), fr — захват полем (× радиуса)
@@ -117,12 +117,9 @@ const NUDGE_T = 4; // урок 107: глава 4 без паузы — стре�
 // строка цели над детектором: размер шрифта
 const GOAL_PX = 15;
 /** @type {RGB} мелкие стрелки к свету за кадром (глава «Собрать весь свет») */ const PH_ARROW_C = [255, 236, 170];
-// вещество по закону копится в мире (автор 02.12: «даже изученные лептоны дают по 2 каждого вида, никакого накопления нет», урок 150):
-// до MAT_CAP частиц вида (тяжёлое — реже, по weight), первая пара сразу, дальше пара в среднем раз в 1 / MAT_RATE с
-// вспышка e⁺e⁻ закона лептонов платит 1 ✦ и 1 ⚡ раз в E_FLASH_N вспышек: было каждая, ~11 ✦/мин против 2–5 у других законов
-// (автор 04.12: «законы очень много приносят, я имею в виду лептоны», урок 195)
-const E_FLASH_N = 3;
-const MAT_CAP = 6, MAT_RATE = .14, E_FULL = 5; // E_FULL — сколько e должно скопиться, чтобы пары закона «Электрон» начали сходиться и гаснуть
+// вещество копится в мире (автор 02.12: «никакого накопления нет», урок 150): созданное тобой и лёгкое (e, u, d) из случайных
+// столкновений (selfOk), до MAT_CAP частиц вида (тяжёлое — меньше, по weight)
+const MAT_CAP = 6;
 // Доход от научённого, ✦/мин (сводка «Законы Вселенной»): свет — по уровню, «Генерация X» — 2 + ценность X
 /** @type {Record<string, number>} */
 const UNI_RATE = { g: 3, coll: 4, cp: 4 }, UNI_PH = [0, 2, 5];
@@ -172,7 +169,7 @@ const EPOCHS = [
 ];
 const T_END4 = .4; // ГэВ: ниже аннигиляция догорает и уровень кончается
 const CHAINS = [['t', 'b', 'c'], ['ta', 'mu']]; // чьи распады нужно снять в эпохе 3
-const E_PULL = 2.5, UD_MAX = 6;
+const UD_MAX = 6;
 // Запас к главе 5 «Аннигиляция» и к «Атомам» — из распадов в руке (урок 316, законы вещества убраны в уроке 317): u и d — в udRes
 // (потолок UD_MAX, каждое пойманное тяжёлое поколение кварков — ещё UD_STEP; сверх UD_MAX — сразу в «Адроны»), e⁻ — в eRes (до E_FORGE).
 const UD_STEP = 6, E_FORGE = 12;
@@ -517,7 +514,7 @@ const Particles = {
 
   enter() {
     Beat.clear(); // отложенное прошлого забега — не в этот
-    this.p = []; this.t = 0; this.T = T_START; this.hig = 0; this.higT = -1; this.higC = { x: 0, y: 0 }; this.ripples = []; this.ripCd = 0; this.ff = 1;
+    this.p = []; this.t = 0; this.T = T_START; this.hig = 0; this.higT = -1; this.higC = { x: 0, y: 0 }; this.ff = 1;
     this.advanced = false;
     this.gOn = false; this.full = false; this.spCd = 0; // эволюция эпохи 1: сперва пустота, потом свет, потом глюоны
     this.lit = false; this.litT = 0; this.rs = { ph: 0, g: 0, coll: 0, cp: 0 }; this.safe = []; this.saveCd = 0; this.autoT = 0; Codex.auto = new Set(); this.inf = this.mkInf(); this.heatBest = LB.best('heat'); this.heatRes = null; this.heatWorld = null; Online.top('heat', 1).then(l => { if (l && l[0]) this.heatWorld = l[0]; }); this.T0 = T_START; this.heat = 1; this.caught = PH_CLS.map(() => 0); this.caughtFx = -1; this.caughtAt = -9; this.phSeen = new Set();
@@ -529,7 +526,7 @@ const Particles = {
     this.learn = {}; this.nudgeT = 0; this.smashN = 0; this.unsnapHits = 0; this.coach = { idle: 0, t: 0, kind: null }; this.coachSeen = new Set(); this.spotted = new Set(); this.missT = -99; this.en = 0; this.enGain = -9; this.enFx = 0; this.shotCd = 0; this.shotFx = 0; this.tracks = []; this.floats = []; this.capts = []; this.captAt = {}; this.seenN = {}; this.ejected = 0;
     this.bg = [44, 34, 14];
     this.ep = 0; this.epDone = false; this.epGap = 0; this.gapFl = null; this.bannerFor = -1; this.banner = 99; this.epT = 0;
-    this.pairs = 0; this.handSp = new Set(); this.strongAt = null; this.tries = {}; this.decSeen = new Set(); this.udOwn = 0; this._pk = null; this.starsShown = false; this.cpOpen = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.exCh = 0; this.exT = 0; this.chPend = false; this.chapAt = undefined; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.eN = 0; this.forgedQ = []; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
+    this.pairs = 0; this.handSp = new Set(); this.strongAt = null; this.tries = {}; this.decSeen = new Set(); this.udOwn = 0; this._pk = null; this.starsShown = false; this.cpOpen = false; this.hot = []; this.hotCd = 3; this.hz = []; this.hzCd = 2; this.hzSeen = false; this.exCh = 0; this.exT = 0; this.chPend = false; this.chapAt = undefined; this.trioN = 0; this.cz = []; this.czCd = 2; this.czSeen = false; this.perts = []; this.stock = 0; this.stockQ = []; this.udRes = []; this.eRes = 0; this.forgedQ = []; this.soupCd = 0; this.handoff = null; this.stockOut = false; this.finale = -1; this.failed = false;
     Codex.run = new Set(); Codex.dirty = true;
     // цели этого забега: что открыть в эпохе 1 и чьи распады снять в эпохе 3
     this.need0 = [...NEED0];
@@ -588,7 +585,7 @@ const Particles = {
   srcK() { return Math.min(1, Math.PI * this.wr() ** 2 / torL(this) ** 2); },
   // тор: кванты (со следами), события и надписи — в образ у камеры
   /** @param {number} L */
-  wrap(L) { torWrap(this.p, L, (o, dx, dy) => torTrail(o.trail, dx, dy)); for (const a of [this.tracks, this.floats, this.hz, this.cz, this.hot, this.ripples, this.perts]) torWrap(a, L); torWrap([this.wall], L); },
+  wrap(L) { torWrap(this.p, L, (o, dx, dy) => torTrail(o.trail, dx, dy)); for (const a of /** @type {{ x: number, y: number }[][]} */ ([this.tracks, this.floats, this.hz, this.cz, this.hot, this.perts])) torWrap(a, L); torWrap([this.wall], L); },
   // точка в кадре (не у самого детектора): закон «Свет» только что сформирован — генерацию видно глазами
   /** @returns {[number, number]} */
   viewPos() {
@@ -927,7 +924,7 @@ const Particles = {
   // После первого столкновения игрока кванты изредка сталкиваются и сами — при случайной встрече
   /** @param {number} dt */
   spontaneous(dt) {
-    if (!this.rs.coll || Uni.off(this, 'coll') || this.ep === 3) return; // только после закона «Столкновения» (приходит с первым законом вещества)
+    if (!this.rs.coll || Uni.off(this, 'coll') || this.ep === 3) return; // «Столкновения» приходят с первым веществом твоим ударом (collSelf)
     if ((this.spCd -= dt) > 0) return; // равномерно по миру: горячая область не зовёт столкновения к себе
     const q = this.p.filter(o => !o.dead && this.isQ(o) && !o.cap && !(o.flung > 0) && o.born >= 1 && o.cd <= 0 && !(o.fade >= 0));
     for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) {
@@ -1054,12 +1051,16 @@ const Particles = {
       if (c === 'WW' ? this.hig <= .5 : this.ep < 1) return 'после Хиггса'; // H — до застывания: его снимок и застужает поле (урок 242)
       const need = c === 'WW' ? 2 * SM.W.m * this.hig : SM.H.m;
       if (rs < need) return this.coldWhy(need);
-      return spont && !Codex.auto.has(c === 'WW' ? 'W' : 'H') ? 'auto' : '';
+      return spont ? 'auto' : ''; // бозоны сами не рождаются: H — место круга поля (hgAdd), W — цель
     }
     if (!genOpen(c)) return `сначала ${genNeed(c).map(sp => SM[sp].sym).join(' и ')}`;
     if (rs < 2 * this.mThr(c)) return this.coldWhy(2 * this.mThr(c));
-    return spont && !Codex.auto.has(c) ? 'auto' : '';
+    return spont && !this.selfOk(c) ? 'auto' : '';
   },
+  /** случайный удар повторяет только лёгкое вещество (e, u, d), которое ты уже создал сам, пока вида в мире меньше MAT_CAP (урок 320: с
+   * урока 317 он ждал закона, которого больше нет, и не рождал ничего, хотя надпись обещала). Тяжёлое рождаешь только ты: иначе
+   * мюоны сыплются сами, и поле хватает их вместо света @param {string} sp */
+  selfOk(sp) { return SM[sp].gen === 1 && Codex.has(sp) && this.p.filter(o => o.sp === sp && !o.dead && !(o.fade >= 0)).length < MAT_CAP; },
   // удару не хватает на массу: если и в полную силу не хватит — Вселенная остыла; иначе — бить сильнее
   /** @param {number} need */
   // словами и ⚡, без ГэВ: игрок не знает заранее, какую энергию набрал (просьба игрока, пересмотр второго ревью №15)
@@ -1268,7 +1269,7 @@ const Particles = {
     return Math.sqrt(Math.max(0, (Ea + Eb) ** 2 - px * px - py * py));
   },
   // Столкновение двух квантов — по матрице (MATRIX): пара × ступень удара. spont — столкнула сама Вселенная:
-  // ступень по √s встречи, рождает только исследованное «X сам» (руками — всё, что открыто).
+  // ступень по √s встречи, рождает только то, что ты уже создал сам (selfOk; руками — всё, что открыто).
   /** @param {Q} a @param {Q} b @param {boolean} [spont] */
   collide(a, b, spont) {
     const rs = this.sqrtS(a, b), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
@@ -1277,10 +1278,10 @@ const Particles = {
     a.cd = b.cd = .5; a.mate = b.mate = null; a.thrown = b.thrown = false;
     const kinds = [a.sp, b.sp].sort().join(''), r = k > 0 ? this.pickCell(kinds, k, rs, spont) : { c: null, k: 0, why: 'слабый удар' };
     if (!r.c) {
-      // энергии мало (или Вселенной нечего рождать — не исследовано): кванты разлетаются
+      // энергии мало (или этого ты ещё не создавал сам): кванты разлетаются
       const t = a.dx; a.dx = b.dx; b.dx = t; const u = a.dy; a.dy = b.dy; b.dy = u;
       a.flung = b.flung = 0; a.v = b.v = undefined;
-      if (spont && k > 0 && this.pickCell(kinds, k, rs, false).c && onScreen(...W2S(x, y), 0)) fxRing(x, y, .05, [255, 240, 200], .35, .3); // искра: могло бы родить, но не исследовано
+      if (spont && k > 0 && this.pickCell(kinds, k, rs, false).c && onScreen(...W2S(x, y), 0)) fxRing(x, y, .05, [255, 240, 200], .35, .3); // искра: могло бы родить, но ты этого ещё не создавал или его уже много
       if (!spont) { fxRing(x, y, .1, [255, 160, 140], .6, .4); if (!this.whySpot(r.why, x, y)) this.float(x, y, r.why || 'слабый удар', [255, 160, 140], 12); Sfx.play('fizzle'); this.tried([]); }
       return;
     }
@@ -1315,14 +1316,14 @@ const Particles = {
     return true;
   },
   // Аннигиляция частицы и своей античастицы → кванты (или Z на резонансе)
-  // spont — встретились сами: Z — только если исследован «Z сам»
+  // spont — встретились сами: Z так не рождается, только твоим ударом
   /** @param {Q} a @param {Q} b @param {boolean} [spont] @returns {Q[]} */
   annihilate(a, b, spont) {
     const rs = this.sqrtS(a, b), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
     a.dead = b.dead = true;
     /** @type {Q[]} */
     let made;
-    if (this.hig > .5 && Math.abs(rs - SM.Z.m) < Z_WIN && (!spont || Codex.auto.has('Z')) && SM[a.sp].kind !== 'nu') { made = [this.mk('Z', false, x, y, Math.random() * TAU, rs * .05)]; fxRing(x, y, .2, BOS_C.Z, 1.6, .7); }
+    if (this.hig > .5 && Math.abs(rs - SM.Z.m) < Z_WIN && !spont && SM[a.sp].kind !== 'nu') { made = [this.mk('Z', false, x, y, Math.random() * TAU, rs * .05)]; fxRing(x, y, .2, BOS_C.Z, 1.6, .7); }
     else {
       const q = SM[a.sp].kind === 'quark' && (Codex.has('g') || !spont) ? 'g' : 'ph', an = Math.random() * TAU;
       made = [this.mk(q, false, x, y, an, rs / 2), this.mk(q, false, x, y, an + Math.PI, rs / 2)];
@@ -1340,39 +1341,11 @@ const Particles = {
     for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
       const a = f[i], b = f[j];
       if (a.dead || b.dead || a.sp !== b.sp || a.anti === b.anti) continue;
-      if (a.uni && b.uni && (a.sp !== 'e' || this.eN < E_FULL)) continue; // рождённое законом копится: случайная встреча его не гасит (урок 150)
       const dx = b.x - a.x, dy = b.y - a.y; if (dx * dx + dy * dy > .16) continue;
       const va = this.speed(a), vb = this.speed(b);
       if (dx * (a.dx * va - b.dx * vb) + dy * (a.dy * va - b.dy * vb) <= 0) continue; // расходятся
-      const made = this.annihilate(a, b, true); this.st.ann = (this.st.ann || 0) + 1;
-      if (a.sp === 'e' && Codex.auto.has('e') && made[0].sp === 'ph') this.eFlash((a.x + b.x) / 2, (a.y + b.y) / 2);
+      this.annihilate(a, b, true); this.st.ann = (this.st.ann || 0) + 1;
     }
-  },
-  // «Генерация e» исследовано: e⁻ и e⁺ (разноимённые заряды) поворачивают друг к другу — встретятся и погаснут в γγ.
-  // Свежие твои и брошенные не трогаем: их ведёшь ты.
-  /** @param {number} dt */
-  attractE(dt) {
-    if (!Codex.auto.has('e') || this.ep === 3) return;
-    const f = this.p.filter(o => o.sp === 'e' && !o.dead && !o.calm && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && !(o.mine > 0) && o.born >= 1 && o.cd <= 0 && !(o.uni && this.eN < E_FULL));
-    for (const a of f) {
-      /** @type {Q | null} */
-      let best = null, bd = E_PULL * E_PULL;
-      for (const b of f) if (b.anti !== a.anti) { const d = (b.x - a.x) ** 2 + (b.y - a.y) ** 2; if (d < bd) { bd = d; best = b; } }
-      if (!best) continue;
-      const ca = Math.atan2(a.dy, a.dx), dA = Math.atan2(best.y - a.y, best.x - a.x) - ca;
-      const na = ca + clamp(Math.atan2(Math.sin(dA), Math.cos(dA)), -3 * dt, 3 * dt);
-      a.dx = Math.cos(na); a.dy = Math.sin(na);
-    }
-  },
-  // вспышка e⁺e⁻ → γγ: каждая E_FLASH_N-я — +1 ✦ и +1 ⚡, где бы ни случилась (зум и сдвиг не меняют доход); без надписи — искра к ✦
-  /** @param {number} x @param {number} y */
-  eFlash(x, y) {
-    fxRing(x, y, .1, PH_C, .9, .5);
-    if ((this.eFl = (this.eFl || 0) + 1) % E_FLASH_N) return; // платит каждая E_FLASH_N-я (урок 195)
-    const en = this.enOn(); if (en) this.en = Math.min(E_CAP, this.en + 1);
-    Uni.pay(this, 'e', 1, en ? 1 : 0);
-    if (!onScreen(...W2S(x, y), 0)) return;
-    Fly.atW(x, y, 1); // без надписи: вспышка и искра к ✦ (⚡ — на батарее)
   },
   // Первое вещество твоим ударом — и кванты начинают сталкиваться сами (урок 317: прежде это приносил первый закон вещества,
   // законы «Кварки», «Лептоны» убраны — «как-то само это должно»): надпись у места удара, строка «Столкновения» в законах
@@ -1620,7 +1593,7 @@ const Particles = {
   // работает ли сейчас научённое: в эпоху 4 Вселенная частиц не рождает — только свет, глюоны и асимметрия
   /** @param {string} k */
   uniOn(k) { return this.ep !== 3 || k === 'ph' || k === 'g' || k === 'cp'; },
-  // тумблер закона: «Генерация X» и глюоны — это Codex.auto (что Вселенная рождает сама); свет, столкновения, асимметрия смотрят Uni.off
+  // тумблер закона: свет и глюоны — это Codex.auto (что Вселенная рождает сама); столкновения и асимметрия смотрят Uni.off
   /** @param {string} k @param {boolean} on */
   uniSet(k, on) {
     if (k === 'coll' || k === 'cp') return;
@@ -1631,7 +1604,7 @@ const Particles = {
   /** @param {string} k */
   uniPop(k) {
     if (k === 'coll' || k === 'cp') return false;
-    const o = this.p.find(o => o.sp === k && !o.dead && !(o.fade >= 0) && (o.uni || this.isQ(o)) && onScreen(...W2S(o.x, o.y), -30));
+    const o = this.p.find(o => o.sp === k && !o.dead && !(o.fade >= 0) && onScreen(...W2S(o.x, o.y), -30));
     if (o) Fly.atW(o.x, o.y, 1); // без надписи «+1 ✦»: искра от частицы к счётчику
     return !!o;
   },
@@ -1783,18 +1756,12 @@ const Particles = {
     /** @type {Record<string, number>} */
     const cnt = {};
     for (const o of this.p) if (!o.dead && !(o.fade >= 0)) cnt[o.sp] = (cnt[o.sp] || 0) + 1; // гаснущие уже ушли — иначе thin гасит лишнее каждый кадр; стая — не в счёт Вселенной (её законы рождают как прежде)
-    this.eN = cnt.e || 0;
     if ((cnt.ph || 0) + (cnt.g || 0) < this.qCap() && Math.random() < dt * 40) this.spawnQuantum(false, null, false, null, true); // пополнение — из областей: свет из горячих, глюоны из цветных вихрей
-    // Вселенная рождает сама только исследованное; остальное — из столкновений (твоих или случайных)
-    // лишнее (осколки распадов) уходит у всех видов — исследованные или нет
-    for (const sp of this.ep === 3 ? [] : this.ep === 0 ? FERMIONS.filter(sp => Codex.auto.has(sp)) : [...FERMIONS, 'W', 'Z', 'H']) {
-      const s = SM[sp], mat = s.kind === 'quark' || s.kind === 'lepton', have = cnt[sp] || 0, auto = Codex.has(sp) && Codex.auto.has(sp) && (sp === 'H' || this.rs.coll > 0 && !Uni.off(this, 'coll')); // вещество — из столкновений
-      const w = this.weight(sp), target = (mat ? .6 : .4) * w, cap = mat && auto ? MAT_CAP * w : 0;
-      if (auto && Math.random() < dt * (have === 0 ? .25 * Math.min(1, target * 1.5) : have < cap ? MAT_RATE : 0)) {
-        const [x, y] = sp === 't' ? this.inViewPos() : this.randPos(true), pp = this.thermalP(this.T);
-        if (s.kind === 'boson' && sp !== 'W') this.mk(sp, false, x, y, Math.random() * TAU, pp).uni = true;
-        else for (const q of this.pair(sp, x, y, pp)) q.uni = true;
-      } else if (have > Math.max(target * 1.5, cap) + 1) this.thin(o => o.sp === sp, have - Math.ceil(Math.max(target * 1.5, cap) + 1));
+    // сами собой рождаются только свет и глюоны; вещество — из столкновений, твоих и случайных (collide). Лишнее за кадром уходит у всех
+    // видов: вещество, что ты уже создал, копится до MAT_CAP (по weight), прочее (осколки распадов) — почти нет
+    for (const sp of this.ep === 3 || this.ep === 0 ? [] : [...FERMIONS, 'W', 'Z', 'H']) {
+      const mat = SM[sp].kind !== 'boson' && SM[sp].kind !== 'nu', w = this.weight(sp), lim = Math.max((mat ? .9 : .6) * w, mat && Codex.has(sp) ? MAT_CAP * w : 0) + 1, have = cnt[sp] || 0;
+      if (have > lim) this.thin(o => o.sp === sp, have - Math.ceil(lim));
     }
     if (this.ep === 3 && (cnt.g || 0) > G_MAX4) this.thin(o => o.sp === 'g' && !o.cap, cnt.g - G_MAX4, true);
     const over = this.phOver(); if (over > 0) { this.thin(o => o.sp === 'ph' && !o.cap, over); cnt.ph = (cnt.ph || 0) - over; } // «Хиггс»: лишний свет гаснет, глюоны целы
@@ -1849,7 +1816,6 @@ const Particles = {
     }
     if (this.ep === 1 && this.higT < 0 && Codex.has('H') && !Cine.on) this.higgsOn(); // бозон снят, его карточка закрыта — поле застывает
     if (this.higT >= 0) { this.higT += dt; this.hig = smooth(0, HIG_T, this.higT); }
-    this.tickRipples(dt, live);
     if (this.lit) this.litT += dt;
     if (this.rs.ph) this.autoT += dt;
     // свет открыт, когда шкала разогрева погасла: карточка не ложится поверх неё
@@ -1927,7 +1893,6 @@ const Particles = {
       if (!this.full && this.enOn() && this.en >= E_CAP) this.full = true;
       if (this.ep === 0 && this.lit && this.litT > 3 && this.outAt < 0 && !this.rs.ph && !this.phLeft()) { this.outAt = this.t; Known.add('done:light'); } // свет вспышки собран (или ушёл): кончился; объяснять свет больше не нужно
       this.spontaneous(dt);
-      this.attractE(dt);
       if (this.ep === 3 && !this.advanced) this.annihilateAll(); else if (this.ep < 3) this.annihilateMet();
       if (!this.advanced) this.populate(dt);
       if (this.lawWait > 0 && !Cine.on && !Spot.on && !Beat.q.some(b => b.of === this)) this.lawWait -= dt; // закон показан — счёт нового света
@@ -2025,23 +1990,9 @@ const Particles = {
   // а всплески поля рождают бозоны Хиггса
   higgsOn() {
     const H = this.hg; if (!H.z.length) H.z.push({ x: P.x, y: P.y, r: HG_R0 });
-    this.higT = 0; this.higC = { x: H.z[0].x, y: H.z[0].y }; this.ripCd = 1.5; Sfx.play('freeze');
+    this.higT = 0; this.higC = { x: H.z[0].x, y: H.z[0].y }; Sfx.play('freeze');
     for (const c of H.z) fxRing(c.x, c.y, .5, GOLD, c.r, 2);
   },
-  /** @param {number} dt @param {boolean} live */
-  tickRipples(dt, live) {
-    for (const r of this.ripples) r.t += dt;
-    this.ripples = this.ripples.filter(r => r.t < 1.8);
-    if (!live || this.ep !== 1 || this.higT < 0 || (this.ripCd -= dt) > 0) return;
-    // всплески поля рождают H, только когда это исследовано: Вселенная умеет лишь то, что игрок создал сам
-    if (!Codex.auto.has('H')) return;
-    this.ripCd = 5;
-    const a = Math.random() * TAU, d = rnd(this.hr() + .8, refRadius() * .5);
-    const x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d;
-    this.ripples.push({ x, y, t: 0 });
-    const h = this.mk('H', false, x, y, Math.random() * TAU, rnd(5, 25)); h.life = rnd(4, 8);
-  },
-
   // ---------- эпохи ----------
   /** @param {number} i */
   startEpoch(i) {
@@ -2105,11 +2056,11 @@ const Particles = {
   // Горячая точка: мерцающее кольцо, через 1,6 с там рождается нужная тяжёлая частица
   hotTarget() {
     // эпоха 3: тяжёлое у горячей точки рождает Вселенная — только то, что игрок уже создал сам (есть в кодексе):
-    // если исследовано «X сам», если руками его уже не сделать (порог выше максимума поля) или распад долго не выходит.
+    // если руками его уже не сделать (порог выше максимума поля) или распад долго не выходит.
     // Не созданное игроком Вселенная не рождает — даже закрытое поколение открывает только он.
     if (this.ep === 2 && this.decSeen.size < DEC_GOAL) for (const sp of [...new Set([...this.need2, ...CHAINS.flat()])]) {
       if (this.decSeen.has(sp) || !genOpen(sp) || !Codex.has(sp)) continue;
-      if (Codex.auto.has(sp) || 2 * this.mThr(sp) > this.Emax() || this.epT > 45) return sp;
+      if (2 * this.mThr(sp) > this.Emax() || this.epT > 45) return sp;
     }
     return null;
   },
@@ -3065,12 +3016,12 @@ const Particles = {
       // распады — любые разные, DEC_GOAL штук (автор 05.12, урок 242: «не важно каких, не форсируем подряд каждую частицу»);
       // need2 — только совет, с чего начать (и что родит горячая точка)
       case 2: {
-        const n = this.decSeen.size, sp = this.decNext(), pre = sp && !genOpen(sp) ? genNeed(sp)[0] : null, mk = sp ? pre || (Codex.auto.has(sp) ? null : sp) : null;
+        const n = this.decSeen.size, sp = this.decNext(), pre = sp && !genOpen(sp) ? genNeed(sp)[0] : null, mk = pre || sp;
         const holdW = touch ? 'держи ◉' : 'зажми кнопку мыши', holdC = touch ? 'Держи ◉' : 'Зажми кнопку мыши';
         return [{ t: 'Поймать в поле разные распады', g: 'hold', p: [Math.min(n, DEC_GOAL), DEC_GOAL], items: [...this.decSeen].map(k => [sym(k), true]),
           h: !sp ? `найди тяжёлую частицу, ${holdW} у неё и держи: поле удержит её, и распад засчитается сам`
             : pre ? `например, ${sym(sp)}: чтобы его родить, сначала ${this.howTo(pre).toLowerCase()}, потому что поколения открываются по порядку`
-            : Codex.auto.has(sp) || this.hotTarget() === sp ? `например, ${sym(sp)}: его родит горячая точка. ${holdC} у него и держи, пока он не распадётся`
+            : this.hotTarget() === sp ? `например, ${sym(sp)}: его родит горячая точка. ${holdC} у него и держи, пока он не распадётся`
             : `например, ${sym(sp)}: ${this.howTo(sp).toLowerCase()}, потом ${holdW} у него и держи, пока он не распадётся`,
           hx: `тяжёлая частица живёт недолго. ${holdC} у неё: поле удержит её, дуга вокруг покажет, сколько ей осталось, и её распад засчитается сам. Тяжёлый осколок лови кругом, пока он летит: цепочка пойдёт дальше`,
           s: `распадов ${n}`, d: n >= DEC_GOAL, res: null, rx: mk ? this.taskRx(mk) : undefined },
@@ -3121,7 +3072,7 @@ const Particles = {
   goalSp() {
     if (this.ep !== 2) return null;
     const sp = this.need2.find(s => !this.decSeen.has(s)); if (!sp) return null;
-    const mk = genOpen(sp) ? (Codex.auto.has(sp) ? null : sp) : genNeed(sp)[0];
+    const mk = genOpen(sp) ? sp : genNeed(sp)[0];
     return mk && !Codex.has(mk) ? mk : null;
   },
   // столкновение руками: не родило то, что просит задание, — промах; после TRY_N рецепт открывается целиком
@@ -3417,10 +3368,6 @@ const Particles = {
   /** @param {number} alpha */
   drawHiggs(alpha) {
     const z = cam.z;
-    for (const r of this.ripples) {
-      const k = r.t / 1.8, [x, y] = W2S(r.x, r.y);
-      ring(x, y, (.2 + k * 1.25) * z, GOLD, (1 - k) * .7 * alpha, 2);
-    }
     if (this.higT < 0) return;
     const H = this.hg, live = this.hgLive(), L = torL(this), hw = G.W / 2 / z + 1, hh = G.H / 2 / z + 1;
     /** @type {{ x: number, y: number, r: number }[]} */

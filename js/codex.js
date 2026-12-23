@@ -269,8 +269,7 @@ const CX = {
         k, sym: s.sym, name: s.name, cls: s.kind, kind: SM_KIND[s.kind] + (s.gen ? ` · ${GEN_N[s.gen]} поколение` : ''),
         st: Codex.st(k), sub: s.kind === 'nu' ? 'почти 0' : s.m ? fmtMass(s.m) : '0', hint: lock ? '🔒' : '',
         how: (lock ? `Откроется после ${genNeed(k).map(x => SM[x].sym).join(' и ')}.` : smRecipe(k, Codex.known.has(k) || Codex.want === k) ? `Как создать: ${smRecipe(k, Codex.known.has(k) || Codex.want === k)}. Потом сними частицу в круге детектора.` : 'Поймай частицу в круг детектора.') + smConv(k),
-        rows: [['создать', smRecipe(k, true)], ['масса', s.kind === 'nu' ? 'меньше 1 эВ, но не ноль' : fmtMass(s.m)], ['заряд', fmtQ(s.q)], ['живёт', s.life ? 'недолго, распадается' : 'стабильна'], ['распад', SM_DEC[k] || ''],
-          ['закон', Codex.auto.has(k) && k !== 'ph' && k !== 'g' ? 'сформирован: рождается в мире' : '']],
+        rows: [['создать', smRecipe(k, true)], ['масса', s.kind === 'nu' ? 'меньше 1 эВ, но не ноль' : fmtMass(s.m)], ['заряд', fmtQ(s.q)], ['живёт', s.life ? 'недолго, распадается' : 'стабильна'], ['распад', SM_DEC[k] || '']],
         fact: SM_FACT[k],
       };
     }),

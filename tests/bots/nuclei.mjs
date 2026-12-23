@@ -57,7 +57,7 @@ globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: t
         else if (mouse.down) { to(t.x, t.y); const A = S.aim(); if (A && A.q && A.j.kind === 'fuse') mouse.down = false; else if (S.ch && S.ch.t > 2) up(); else if (!S.ch) mouse.down = false; }
       } else up();
     }
-    if (o.br && !w && !F && !mouse.down) { const e = near(S.ex, e => S.useX(e) && D(e) < 14 && e.life > D(e) / 4); if (e) go(e.x, e.y); else if (S.hyp) go(P.x + P.vx + .1, P.y + P.vy); }
+    if (o.br && !w && !F && !mouse.down) { const e = near(S.ex, e => S.useX(e) && D(e) < 14 && e.life > D(e) / 4); if (e) go(e.x, e.y); }
     if (o.dodge && !mouse.down && !w && !F) dodge();
     fr();
   }
@@ -65,6 +65,6 @@ globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: t
   const ok = G.stage !== S || G.ended, st = S.steps()[S.steps().findIndex(s => !s.d)];
   return { ok, why: ok ? '' : 'глава ' + S.chap + (S.fin ? ' · проверка ' + S.fin.k : '') + ' · шаг «' + (st ? st.t : '-') + '» · ' + (S.doneAt !== null ? 'готово, ждёт перехода' : 'не готово') + ' · я ' + S.kMe() + ' · E ' + Math.round(S.E),
     secs: +(n / 60).toFixed(1), chapters: order.map(c => ({ ch: +c, secs: +(ch[c] / 60).toFixed(1) })), clock: Math.round(S.doneAt ?? S.clock),
-    pick, fins: S.fins, Y: +S.Y().toFixed(3), path: S.path.join(' '), st: (({ back, light, shat, bounce, pit, dash, laws, mu, hy, pi }) => ({ back, light, shat, bounce, pit, dash, laws, mu, hy, pi }))(S.st), kn: S.kn };
+    pick, fins: S.fins, Y: +S.Y().toFixed(3), path: S.path.join(' '), st: (({ back, light, shat, bounce, pit, dash, laws, mu, pi }) => ({ back, light, shat, bounce, pit, dash, laws, mu, pi }))(S.st), kn: S.kn };
 };
 `;

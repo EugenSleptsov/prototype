@@ -167,7 +167,7 @@ test('слева одна панель: пока меряешь свет — п�
 
 test('лишние частицы уходят только за экраном: на глазах ничего не пропадает в пустоте', () => {
   const g = toStage('particles');
-  const r = g.ev(`(() => { const S = G.stage; for (const o of S.p) o.dead = true; S.p = []; Codex.auto.add('e');
+  const r = g.ev(`(() => { const S = G.stage; for (const o of S.p) o.dead = true; S.p = []; S.ep = 1;
     const [hw, hh] = halfView(), mk = (x, y) => { const o = S.mk('e', false, x, y, 0, .3); o.born = 1; return o; };
     const near = [], far = [];
     for (let i = 0; i < 12; i++) near.push(mk(P.x + (i - 6) * .4, P.y + 1));

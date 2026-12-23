@@ -96,6 +96,15 @@ test('бесконечная нить: глюон есть, но ни один �
   g.ev(`S.bd.rows[0].q[3].col = 0`); assert.equal(g.ev("S.moves(S.bd.rows).length"), 0); assert.equal(g.ev("S.hopeless()"), false, "обмен 0u↔2u даст тройку");
 });
 
+test('до «Связи» обмен через нити не в счёт: помог бы только он — тупик, нить рвётся; со «Связью» ход есть (разбор 22.12, урок 320)', () => {
+  const g = thr(); g.ev(`globalThis.tc = S.teach; board('0u1d0u1d', '2u2u2u2u'); S.chap = 2; S.swapOn = S.inf = true; S.gl = 3; S.teach = tc`);
+  assert.equal(g.ev('S.has("link")'), false); assert.equal(g.ev('S.moves(S.bd.rows).length'), 0);
+  assert.equal(g.ev('S.hopeless()'), true, 'рукой цвет с соседней нити не взять');
+  g.ev('globalThis.B0 = S.bd'); for (let i = 0; i < 40 && g.ev('S.bd === B0'); i++) { g.step(15); g.ev('Spot.clear()'); } assert.ok(g.ev('S.bd !== B0'), 'пришла новая доска');
+  const l = thr(); l.ev(`S.buys.add('link'); board('0u1d0u1d', '2u2u2u2u'); S.chap = 3; S.swapOn = S.inf = true; S.gl = 3`);
+  assert.equal(l.ev('S.hopeless()'), false, 'со «Связью» есть и ход, и обмен');
+});
+
 test('нить: лавки главы нет — новое приходит само по шагу главы, карточкой без паузы; внизу запас глюонов и «Порвать нить» (уроки 177, 289)', () => {
   const g = thr(); g.ev(`S.made.p = 2; S.inf = true; S.swapOn = true; Object.assign(S.st, { meson: 1, clean: 1, big: 1, glu: 1, swaps: 1, sw3: 1 }); S.fins.white = 2; S.mk = { p: 0, n: 0 }; S.made.n = 2; S.chap = 2; board('0u1d2u'); S.tickGive = Thread.tickGive`);
   assert.equal(g.ev('S.steps()[S.curStep()].s'), 'вторая нить'); g.ev('Talk.clear()'); g.step(3); g.ev('S.teach = () => {}'); g.play(90);

@@ -231,7 +231,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
         if (handDec(o => !S.decSeen.has(o.sp))) return; // любой новый распад в счёт — в руке
         const pre = genOpen(sp) ? null : genNeed(sp)[0];
         if (pre) return makeAndSnap(pre);
-        const r = recipe(sp); if (r && !Codex.auto.has(sp)) return collide(r.pair[0], r.pair[1], r.k);
+        const r = recipe(sp); if (r) return collide(r.pair[0], r.pair[1], r.k);
         return catchLight();
       }
     }

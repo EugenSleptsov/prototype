@@ -9,8 +9,9 @@ import { loadGame, PREP } from './harness.mjs';
 
 function toStars(seed = 3) {
   const g = loadGame({ seed });
-  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
-  while (g.ev('G.stage.key') !== 'stars') g.ev('advance(); G.trans = 99');
+  // сразу «Звёзды», а не через первые три уровня: их правки меняли расход случайных чисел, и исход хаотичного бота скакал,
+  // хотя код «Звёзд» тот же (урок 320: на HEAD и после правки с прямого входа 24 зерна из 24 совпали до кадра)
+  g.ev('G.started = true; jumpTo(3)');
   g.step(240);
   return g;
 }
@@ -143,8 +144,10 @@ test('ревью-2 №8а: тяжёлая — горячо, но цейтнот 
   assert.ok(LH.filter(([L, H]) => H.t < L.t).length >= 5 && sum(LH.map(x => x[1].t)) < sum(LH.map(x => x[0].t)) * .8, `на тяжёлой — быстрее: ${msg}`);
   const spare = sum(LH.map(([, H]) => H.life - H.t)) / LH.length;
   assert.ok(spare < 30, `тяжёлая: запас в среднем ${spare.toFixed(1)} с — цейтнот чувствуется`);
-  const slowL = play(1, 0, .25, 6, { sig: .12, ang: .08 }), slowH = play(19, 1, .25, 6, { sig: .12, ang: .08 }); // медленный на тяжёлой — на грани: не успевают единицы сидов (28.11, тор недр: на 10–21 не успел 19, а 11, 13, 18, 20 — за 47–49 с из 50)
-  assert.ok(slowL.r.done && !slowL.r.failed, `медленный на лёгкой: ${JSON.stringify(slowL.r)}`);
+  // медленный (бросок раз в 6 с, прицел грубее): 23.12, зёрна 1–24 с прямого входа — лёгкая 13 из 24, тяжёлая 0 из 24.
+  // Раньше здесь стояло одно удачное зерно и слова «успевает»: на деле на лёгкой он успевает через раз
+  const O = { sig: .12, ang: .08 }, slowL = [1, 2, 3, 4].map(s => play(s, 0, .25, 6, O).r), slowH = play(19, 1, .25, 6, O);
+  assert.ok(slowL.some(r => r.done && !r.failed), `медленный на лёгкой: ${JSON.stringify(slowL)}`);
   assert.ok(slowH.r.done && slowH.r.failed, `медленный на тяжёлой не успел: ${JSON.stringify(slowH.r)}`);
   assert.ok(Math.abs(slowH.r.t - slowH.r.life) < .1, 'сверхновая — когда догорела');
   // догорела без цели — уровень не кончается (луп): пепел — облако новой звезды, снова сбор газа (stars_loop.test.mjs)

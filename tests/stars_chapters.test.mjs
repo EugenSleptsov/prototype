@@ -127,10 +127,11 @@ test('звёзды: беда по массе с главы 3 — у тяжёло
   const edge = `(() => { const S = G.stage, [rw, rh] = halfView(refZ()); const o = S.mk(6, 6, cam.x + rw * .97, cam.y); o.age = 1; globalThis.__c = o; })()`; // у самого края: дрожь за ST_PRE не уводит его из-под ветра
   for (let i = 0; i < 1500 && !(H.ev('G.stage.thPre') > 0); i++) { H.ev(SKIP); H.play(1); } // предупреждение: удар через ST_PRE с
   assert.ok(H.ev('G.stage.thPre') > 0, 'перед ударом предупреждение');
+  for (let i = 0; i < 200 && H.ev('G.stage.thPre') > .1; i++) { H.ev(SKIP); H.play(1); } // углерод — перед самым ударом: иначе он успевал слиться или уйти от края (падало на 23 зёрнах из 100)
   H.ev(edge);
   for (let i = 0; i < 200 && H.ev('G.stage.windFx') <= 0; i++) { H.ev(SKIP); H.play(1); }
   assert.ok(H.ev('G.stage.windFx') > 0, `ветер дунул: ${H.ev('JSON.stringify({ pre: G.stage.thPre, on: G.stage.threatOn(), spot: Spot.on && Spot.txt, cine: Cine.on })')}`);
-  for (let i = 0; i < 5; i++) { H.ev(SKIP); H.play(30); }
+  for (let i = 0; i < 400 && !(H.ev('G.stage.lostW') >= 1); i++) { H.ev(SKIP); H.play(1); } // ветер держит ядра 1,8 с мира, а удары рядом мир притормаживают
   assert.ok(H.ev('__c.dead'), 'углерод у края унесло');
   assert.ok(H.ev('G.stage.lostW') >= 1);
   assert.ok(H.ev('G.stage.floats.some(f => /ветер унёс/.test(f.txt))'));

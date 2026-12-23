@@ -122,6 +122,17 @@ test('атомы: «Волна» — волна за волной, перечё�
   assert.equal(g.ev('LB.best("a.wv").s'), res);
 });
 
+test('атомы: «Волна» без рук кончается в срок экраном «Время вышло», рекорда нет, уровень идёт дальше (разбор 22.12, урок 320)', () => {
+  const g = toAtoms(); toChap(g, 2); g.ev(CH2); run(g, 1);
+  for (let i = 0; i < 40 && !g.ev('G.stage.exRun'); i++) run(g, 1);
+  assert.equal(g.ev('G.stage.exRun.k'), 'wv');
+  g.ev('G.stage.survivors = () => 0; mouse.down = false; globalThis.HT = []; { const f = Cine.show.bind(Cine); Cine.show = (h, ...a) => { HT.push(h); return f(h, ...a); }; }');
+  for (let i = 0; i < 45 && g.ev('G.stage.exRun'); i++) run(g, 1);
+  assert.equal(g.ev('G.stage.exRun'), null, 'срок — конец'); assert.equal(g.ev('G.stage.exRes.wv'), 0); assert.ok(g.ev('HT.some(h => /Время вышло/.test(h))')); assert.ok(!g.ev('LB.best("a.wv")'));
+  for (let i = 0; i < 40 && g.ev('G.stage.chap') < 3; i++) run(g, 1);
+  assert.equal(g.ev('G.stage.chap'), 3);
+});
+
 test('атомы: финал «Ударная волна» — фронт идёт через кадр, за ним газ горячий; целый атом до фронта — очков по Z; потом «Молекулы»', () => {
   const g = toAtoms();
   toChap(g, 3);

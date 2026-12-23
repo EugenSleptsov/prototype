@@ -134,10 +134,10 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const own = nm => S.cloud.filter(o => !o.dead && o.own && o.p.k === R[nm].p.k).length;
   const toCloud = nm => { const s = slot(nm); if (s < 0) return null; if (!seen(s)) return scroll(s); const [wx, wy] = S.freeSpot(); acts.throw++; return drag(ptAt(s, S.slots[s].p.el.find(e => e !== 'H') || 'H'), W2S(wx, wy)); };
   const anySp = () => S.cloud.find(o => !o.dead && o.sp && vis(o)); // рождённое шкалой соединения
-  const spread = (list = ['W', 'OH', 'MeOH', 'CH4', 'NH3']) => {
+  const spread = (list = ['W', 'OH', 'MeOH', 'CH4', 'NH3'], again = false) => { // again — и упавшую шкалу наполнить снова (урок 320)
     const i = S.shopItems().findIndex(it => it.key); if (i >= 0) { if (S.bal() < S.shopItems()[i].c) return 'wait'; acts.buy++; S.buy(i); return 'wait'; } // кнопка лавки — клик по ней
     if (!S.barsOn()) return 'wait';
-    for (const nm of list) { if (S.bar(R[nm].p.k) || S.spreadNo(R[nm].p)) continue; if (own(nm) >= TB_THREE) return 'wait'; return cnt(nm) ? toCloud(nm) : build(nm); }
+    for (const nm of list) { if ((again ? !S.lowSp(R[nm].p) : S.bar(R[nm].p.k)) || S.spreadNo(R[nm].p)) continue; if (own(nm) >= TB_THREE) return 'wait'; return cnt(nm) ? toCloud(nm) : build(nm); }
     return 'wait';
   };
   // ---- вызовы (уроки 263, 271): идёт — играть его ----
@@ -158,8 +158,8 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
     if (c.k === 'tb.pool1') { for (const [k, nm] of [['water', 'W'], ['ch4', 'CH4'], ['multi', 'O2'], ['three', 'H2O2']]) if (!S.gl[k]) { const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
     if (c.k === 'tb.pool2') return spread(['CH4', 'N2', 'W', 'MeOH', 'NH3']);
     if (c.k === 'tb.bowls') { // миски: в мир то, чего не хватает: основания — HCN, сахар — H₂CO, фосфат — HPO₃, вода — H₂O
-      const need = ['b', 's', 'p', 'w'].filter(k => !S.st.life[k] && !(k === 'p' && S.locked.has('P'))), L = need.flatMap(k => ({ b: ['HCN'], s: ['H2CO'], p: ['HPO3'], w: ['W'] })[k]);
-      return spread(L.length ? L : undefined); }
+      const need = S.bowls().filter(x => !x.full).map(x => x.k), L = need.flatMap(k => ({ b: ['HCN'], s: ['H2CO'], p: ['HPO3'], w: ['W'] })[k]);
+      return spread(L.length ? L : undefined, true); }
     return 'wait';
   };
   while (F < maxSec * 60) {

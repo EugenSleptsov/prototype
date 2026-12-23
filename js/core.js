@@ -900,8 +900,7 @@ const Exam = {
   /** время и счёт для плашки; null — проверка не идёт @param {ExamStage} S @param {ExamSpec | null} sp @returns {ExamHud | null} */
   hud(S, sp) {
     const R = S.exRun; if (!R || !sp || sp.k !== R.k) return null;
-    const zero = sp.T != null && R.t >= sp.T && !(R.s > 0); // время вышло, очков нет: проверка ждёт первое — сказать об этом
-    return { left: zero ? null : sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, items: zero ? ['время вышло: нужно хотя бы одно очко'] : sp.hud(R) };
+    return { left: sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, items: sp.hud(R) };
   },
 };
 

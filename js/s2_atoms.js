@@ -206,9 +206,9 @@ const Atoms = {
     this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, ups: 0, knocked: 0, kHand: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set(); // kHand — ближних слоёв тяжёлым закрыто рукой
     // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; отсчёт, идущая проверка, итоги;
     // frz — секунды, когда часы остывания стоят (свободная игра перед проверкой, её экран, отсчёт и сама проверка);
-    // shut — закрытые счётчики глав (A_GRP); front — фронт ударной волны на финале; exW — волн «Волны», wvSv — уцелевшие на ней
+    // shut — закрытые счётчики глав (A_GRP); front — фронт ударной волны на финале; exW — волн «Волны»
     this.chap = 0; this.chPend = false; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exT = 0; this.exRun = null; this.exRes = {}; this.exShow = null;
-    this.frz = 0; this.shut = new Set(); this.front = null; this.exW = 0; this.wvSv = null;
+    this.frz = 0; this.shut = new Set(); this.front = null; this.exW = 0;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.bk = { x: P.x, y: P.y, vx: 0, vy: 0, n: 0, dead: false, fl: -9 }; // лукошко: в центре экрана (update), fl — когда в него упал электрон (вспышка)
     this.zc = { x: P.x, y: P.y }; // туманность считается здесь, на месте сверхновой, а не там, куда уехала карта (REVIEW_DESIGN 5.4)
@@ -938,19 +938,16 @@ const Atoms = {
       start: () => { this.wave = null; const c = this.ulCloud(); Spot.show(c, 'Комбо', `Закидывай сети одну за другой, не дольше ${A_UL_GAP} с между ними, и каждый электрон начнёт стоить сначала два очка, потом три. Пустая сеть сбрасывает комбо.`, c.r, () => !!this.exRun); },
       hud: R => [`e⁻ ${R.m}`, `комбо ×${Exam.mul(R, A_UL_GAP, A_UL_STEP, A_UL_MUL)}`, `счёт ${R.s}`], pay: R => Math.round(R.s / A_UL_PAY),
       sum: (R, pay) => `электронов в лукошке ${R.m}, сетей подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
-    if (k === 'wv') return { k, n: 'Волна', lb: 'a.wv', T: null, left: R => Math.max(0, A_WV_T - R.t),
-      start: R => { this.wave = null; this.exW = 0; this.wvSv = null; R.cd = 1; for (const io of this.ions) io.wh = false; },
-      // волна раз в A_WV_GAP, третья и дальше — с двух сторон; время вышло без очков — волны идут, пока не перечеркнёшь луч
+    if (k === 'wv') return { k, n: 'Волна', lb: 'a.wv', T: A_WV_T,
+      start: R => { this.wave = null; this.exW = 0; R.cd = 1; for (const io of this.ions) io.wh = false; },
+      // волна раз в A_WV_GAP, третья и дальше — с двух сторон; последняя успевает пройти до конца срока; в срок — счёт уцелевших.
+      // Без очка — «Время вышло», как у всех вызовов: раньше волны шли без конца, пока не перечеркнёшь луч (урок 320)
       tick: (dt, R) => {
-        if (!this.wave && R.t >= R.cd && (R.t < A_WV_T - 6 || (R.t >= A_WV_T && !R.s))) { this.startWave(this.exW >= 2 ? 2 : 1, UVW_N[0]); this.exW++; R.cd = R.t + A_WV_GAP; }
+        if (!this.wave && R.t >= R.cd && R.t < A_WV_T - 6) { this.startWave(this.exW >= 2 ? 2 : 1, UVW_N[0]); this.exW++; R.cd = R.t + A_WV_GAP; }
         this.tickWave(dt, false);
+        if (R.t >= A_WV_T) { R.m = this.survivors(); R.s += R.m; } // этим же кадром вызов кончится (Exam.tick)
       },
-      over: R => {
-        if (R.t < A_WV_T || this.wave) return false;
-        if (this.wvSv === null) { this.wvSv = R.m = this.survivors(); R.s += R.m; }
-        return R.s > 0;
-      },
-      hud: R => R.t >= A_WV_T && !R.s ? ['время вышло: нужно хотя бы одно очко', 'лови луч сетью'] : [`лучей ${R.n}`, ...(this.wvSv !== null ? [`атомов ${R.m}`] : []), `счёт ${R.s}`], pay: R => R.s,
+      hud: R => [`лучей ${R.n}`, `счёт ${R.s}`], pay: R => R.s,
       sum: (R, pay) => `погашено лучей ${R.n}, уцелело твоих атомов ${R.m}: счёт ${R.s}, +${pay} ✦` };
     return { k, n: 'Ударная волна', lb: 'a.sh', T: null, left: R => Math.max(0, A_SH_T - R.t),
       start: () => this.shStart(), tick: (dt, R) => this.shTick(R), over: R => R.t >= A_SH_T,
