@@ -30,7 +30,7 @@ test('тяжёлый в белом: ▲ s даёт сдвиг, ■ c и ⬢ b �
 });
 
 test('сжигание: клик по значку у нити гасит пары своего цвета с той же нити, пионы оставляют глюоны; хода не тратит', () => {
-  const g = thr(); g.ev(`S.buys.add('gen2'); S.chap = 4; S.swapOn = true; board('0U1d0u2d1D2u', '2U0u1d', '0u1d2u'); S.bn = 1`);
+  const g = thr(); g.ev(`S.buys.add('gen2'); S.st.sw3 = 1; S.chap = 4; S.swapOn = true; board('0U1d0u2d1D2u', '2U0u1d', '0u1d2u'); S.bn = 1`);
   assert.equal(g.ev('S.burnIcons().length'), 0, 'значков нет, пока понятие не объяснено');
   g.ev('Known.add("spot:Сжигание")'); assert.deepEqual(J(g, 'S.burnIcons().map(b => b[3])'), [2, 0, 0], 'пар: на первой нити две, на других нет');
   const t0 = g.ev('S.st.turns');
@@ -51,7 +51,7 @@ test('сжигание: клик по значку у нити гасит пар
 });
 
 test('сжигание в вызове: «Зоопарк» считает пионы, ход цел', () => {
-  const g = thr(); g.ev(`S.buys.add('gen2'); S.chap = 5; board('0U0u1d2u'); S.bn = 1; S.fin = { k: 'zoo', n: 0, left: 12 }`);
+  const g = thr(); g.ev(`S.buys.add('gen2'); S.st.sw3 = 1; S.chap = 5; board('0U0u1d2u'); S.bn = 1; S.startFin('zoo')`);
   g.ev('S.burn(0)'); assert.deepEqual(J(g, '[S.fin.n, S.fin.left]'), [1, 12]);
 });
 

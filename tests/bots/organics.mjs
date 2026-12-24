@@ -146,9 +146,9 @@ globalThis.__bot_organics = (maxSec = 900) => {
       if (need && I.length && E.pan(I.sort(cd0)[0].x, I[0].y)) return;
     }
     // буква — в остов, ровно
-    const c = S.count(), R = S.exRun, want = R && R.k === 'pairs' ? O_PAIRS[R.m].filter(l => !S.pHave.has(l)) : [];
+    const c = S.count();
     const need4 = NT_L.filter(l => !S.made.has(l));
-    const LL = NT_L.slice().sort((u, v) => (want.includes(v) - want.includes(u)) * 99 + (need4.includes(v) - need4.includes(u)) * 50 + c.nt[u] - c.nt[v]);
+    const LL = NT_L.slice().sort((u, v) => (need4.includes(v) - need4.includes(u)) * 50 + c.nt[u] - c.nt[v]);
     const B = free('b'), SS = free('s'), Bv = B.filter(o => vis(o, -1) && grab(o)), Sv = SS.filter(o => vis(o, 1));
     for (const l of LL) {
       for (const b of Bv.filter(b => b.l === l).sort(cd0).slice(0, 5)) {
@@ -159,7 +159,7 @@ globalThis.__bot_organics = (maxSec = 900) => {
     }
     // в кадре нет ровного броска: буква с остовом рядом — ближайшая к кадру; далеко — тянуть карту к ней, иначе ждать дугу
     const pairs = [];
-    for (const l of LL.slice(0, want.length || 4)) for (const b of B.filter(b => b.l === l)) { const s = SS.reduce((m, s) => (D(s, b) < D(m, b) ? s : m), SS[0]); if (s && D(s, b) < 8) pairs.push({ x: (b.x + s.x) / 2, y: (b.y + s.y) / 2 }); }
+    for (const l of LL.slice(0, 4)) for (const b of B.filter(b => b.l === l)) { const s = SS.reduce((m, s) => (D(s, b) < D(m, b) ? s : m), SS[0]); if (s && D(s, b) < 8) pairs.push({ x: (b.x + s.x) / 2, y: (b.y + s.y) / 2 }); }
     const p = pairs.sort(cd0)[0];
     if (p && Math.hypot(p.x - cam.x, p.y - cam.y) > 8 && E.pan(p.x, p.y)) return;
     log.wait++; cd = .2;

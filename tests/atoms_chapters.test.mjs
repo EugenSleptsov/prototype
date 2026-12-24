@@ -73,7 +73,7 @@ test('атомы: своих волн у глав 2 и 3 нет, они толь
   g.ev('globalThis.__w = 0; { const f = G.stage.startWave; G.stage.startWave = function (n) { __w++; return f.call(this, n); }; }');
   run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 2 — без волн');
   assert.doesNotMatch(g.ev('A_CH[2].line + A_CH[3].line'), /волн/, 'лента о волнах не обещает');
-  assert.match(g.ev('A_CH[2.5].line'), /волна ультрафиолета[\s\S]*мигает фиолетовым[\s\S]*сетью/, 'что такое волна и чем её гасить — на экране вызова');
+  assert.match(g.ev('A_CH[2.5].line'), /волна ультрафиолета[\s\S]*мигает фиолетовым[\s\S]*[Зз]акидывай сеть/, 'что такое волна и чем её гасить — на экране вызова');
   g.ev('G.stage.st.cut = 0'); assert.equal(red(), false);
   g.ev('G.stage.st.cut = 1'); assert.equal(red(), true, 'после первого пойманного луча — в лавке');
   g.ev(CH2); g.ev('G.stage.exRes.wv = 0; Spot.gap = 99');
@@ -82,7 +82,7 @@ test('атомы: своих волн у глав 2 и 3 нет, они толь
   run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 3 — без волн');
 });
 
-test('атомы: «Волна» — волна за волной, перечёркнутый луч очко, в конце уцелевшие твои атомы; часы остывания стоят', () => {
+test('атомы: «Волна» — волна за волной, очко только за луч, пойманный сетью (урок 324); часы остывания стоят', () => {
   const g = toAtoms();
   toChap(g, 2);
   g.ev('G.stage.clock = A_EARLY + 1; G.stage.neutral = () => .9'); run(g, 1);
@@ -93,27 +93,23 @@ test('атомы: «Волна» — волна за волной, перечё�
   for (let i = 0; i < 40 && !g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun.k'), 'wv');
   assert.ok(Math.abs(g.ev('G.stage.age()') - age) < .1, 'на свободной игре, экране и отсчёте часы стоят');
-  // уцелевшие: свой целый атом в кадре; задетый волной, чужой и гелий — нет
-  g.ev(`(() => { const S = G.stage; for (const [n, Z, hN] of [['__a', 6, 6], ['__b', 6, 6], ['__u', 8, 0], ['__e', 2, 2]]) { const o = globalThis[n] = S.ion(Z, P.x + 1, P.y + 1, 1); o.ne = Z; o.hN = hN; S.ions.push(o); } __b.wh = true; })()`);
-  const sv = g.ev('G.stage.survivors()');
-  g.ev('__a.dead = true'); assert.equal(g.ev('G.stage.survivors()'), sv - 1, 'свой целый — уцелел, прочие нет');
+  // уцелевшие атомы очков не дают: раньше их считали, и вызов проходил без рук (замер 23.12)
+  g.ev(`(() => { const S = G.stage; for (let i = 0; i < 5; i++) { const o = S.ion(6, P.x + 1, P.y + 1, 1); o.ne = 6; o.hN = 6; S.ions.push(o); } })()`);
   for (let i = 0; i < 6 && !g.ev('G.stage.ph.some(p => p.wv && p.hard)'); i++) run(g, 1);
   g.ev('(() => { const S = G.stage, p = S.ph.find(p => p.wv && p.hard); S.cutUV(p); })()');
   assert.equal(g.ev('G.stage.exRun.n'), 1, 'луч волны — очко');
   for (let i = 0; i < 40 && g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun'), null);
   assert.ok(g.ev('G.stage.exW') >= 4, 'волн за проверку: ' + g.ev('G.stage.exW'));
-  const res = g.ev('G.stage.exRes.wv');
-  assert.ok(res >= 1, 'лучи и уцелевшие: ' + res);
-  assert.equal(res, g.ev('G.stage.exRes.wv'));
-  assert.equal(g.ev('LB.best("a.wv").s'), res);
+  assert.equal(g.ev('G.stage.exRes.wv'), 1, 'один пойманный луч, целые атомы не в счёт');
+  assert.equal(g.ev('LB.best("a.wv").s'), 1);
 });
 
 test('атомы: «Волна» без рук кончается в срок экраном «Время вышло», рекорда нет, уровень идёт дальше (разбор 22.12, урок 320)', () => {
   const g = toAtoms(); toChap(g, 2); g.ev(CH2); run(g, 1);
   for (let i = 0; i < 40 && !g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun.k'), 'wv');
-  g.ev('G.stage.survivors = () => 0; mouse.down = false; globalThis.HT = []; { const f = Cine.show.bind(Cine); Cine.show = (h, ...a) => { HT.push(h); return f(h, ...a); }; }');
+  g.ev('mouse.down = false; globalThis.HT = []; { const f = Cine.show.bind(Cine); Cine.show = (h, ...a) => { HT.push(h); return f(h, ...a); }; }');
   for (let i = 0; i < 45 && g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun'), null, 'срок — конец'); assert.equal(g.ev('G.stage.exRes.wv'), 0); assert.ok(g.ev('HT.some(h => /Время вышло/.test(h))')); assert.ok(!g.ev('LB.best("a.wv")'));
   for (let i = 0; i < 40 && g.ev('G.stage.chap') < 3; i++) run(g, 1);

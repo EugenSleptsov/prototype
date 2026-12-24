@@ -24,5 +24,5 @@ for (const [seed, pick, via] of [[7, '1,0', 0], [13, '0,1', 0], [5, '1,0', 1]]) 
   console.log(JSON.stringify({ seed, via, ...r, lv: L, novice: novice(L, 2) }));
   assert.ok(r.ok, r.why);
   assert.equal(g.ev('G.stage.key'), 'stars', 'вышел в «Звёзды»');
-  assert.ok(L.exams >= 5, `экранов «Проверка»: ${L.exams}`);
+  assert.ok(L.exams >= 3, `экранов «Вызов»: ${L.exams}`); // «Гроза», «Барьер», «Четверть» (урок 324)
 });

@@ -61,8 +61,8 @@ test('нить: учебные доски собраны из решения —
   for (let i = 0; i < 20; i++) assert.ok(g.ev(`S.setBoard(S.hard(1, 9, () => S.forms(3), .5)), !!S.solve(S.bd.rows)`));
 });
 
-test('нить: с проверки бесконечна — окно 12, взятое восполняется с концов, сдвиг ведёт нить сквозь окно и помнит ушедшее (урок 170)', () => {
-  const g = thr(); g.ev(`S.startFin('white'); S.fin = null; board(...['0u1d2u0u1d2u0u1d2u0u1d2u'])`);
+test('нить: с главы 2 бесконечна — окно 12, взятое восполняется с концов, сдвиг ведёт нить сквозь окно и помнит ушедшее (урок 170)', () => {
+  const g = thr(); g.ev(`S.inf = true; board(...['0u1d2u0u1d2u0u1d2u0u1d2u'])`);
   g.ev('drag([[0, 4], [0, 5], [0, 6]])');
   assert.equal(g.ev('S.bd.rows[0].q.length'), 12); assert.equal(g.ev('S.bd.rows[0].off'), -6);
   assert.equal(g.ev('row(0).slice(4, 12) + row(0).slice(12, 20)'), '0u1d2u0u' + '1d2u0u1d'.slice(0, 8), 'стянулась к середине: по два слева и один справа пришли');
@@ -72,13 +72,25 @@ test('нить: с проверки бесконечна — окно 12, взя
   for (let i = 0; i < 9; i++) { g.ev('S.sh = 1'); assert.ok(g.ev('S.shift(0, 1)'), 'сдвигу нет края'); }
 });
 
-test('проверки: «Белая нить» три нити или до 15, пион не в счёт; «Заказ» считает заказанное; «Узла» нет (урок 249)', () => {
-  const g = thr(); g.ev(`S.chap = 1.5; S.tickChapter = () => {}; S.startFin('white'); S.finTurn('p', false); S.finTurn('swap', false); S.finTurn('meson', false)`);
-  assert.equal(g.ev('S.fin.n'), 1); g.ev('S.nextBoard(); S.endBoard(false); S.nextBoard(); S.endBoard(false)'); assert.equal(g.ev('S.fin.lives'), 1); g.ev('S.nextBoard(); S.endBoard(false)'); assert.equal(g.ev('S.fins.white'), 1); assert.equal(g.ev('S.st.pure'), 1); assert.equal(g.ev('S.fin'), null);
-  g.ev(`S.chap = 2.5; S.startFin('order'); S.fin.want = 'p'; S.finTurn('n', false)`); assert.equal(g.ev('S.fin.n'), 0);
+test('вызовы: «Заказ» считает заказанное; «Узла», «Белой нити» и «Последней нити» нет (уроки 249, 324)', () => {
+  const g = thr(); g.ev(`S.tickChapter = () => {}; S.st.sw3 = 1; S.chap = 2.5; S.startFin('order'); S.fin.want = 'p'; S.finTurn('n', false)`); assert.equal(g.ev('S.fin.n'), 0);
   g.ev(`S.fin.want = 'p'; S.finTurn('p', false)`); assert.equal(g.ev('S.fin.n'), 1);
-  g.ev('S.fin.left = 0'); g.step(1); assert.equal(g.ev('S.fins.order'), 1);
-  assert.equal(g.ev(`Object.values(TH_CH).filter(c => c.fin).map(c => c.fin).join()`), 'white,order,rare,zoo,last');
+  g.ev('S.fin.left = 0'); g.step(1); assert.equal(g.ev('S.fins.order'), 1); assert.equal(g.ev('S.fin'), null);
+  assert.equal(g.ev(`Object.values(TH_CH).filter(c => c.fin).map(c => c.fin).join()`), 'order,rare,zoo');
+  assert.equal(g.ev(`Object.keys(TH_CH).map(Number).sort((a, b) => a - b).join()`), '1,2,2.5,4,4.5,5,5.5,6');
+});
+
+test('«Зоопарк»: повтор того же вида дешевле на очко, до нуля; подсказка и путь ищут то, что сейчас дороже; строка у линии называет цену (урок 324)', () => {
+  const g = thr(); g.ev(`S.tickChapter = () => {}; S.teach = () => {}; Object.assign(S.st, { sw3: 1 }); for (const k of ['delta', 'row2', 'row3', 'link', 'exo']) S.buys.add(k); S.inf = true; S.chap = 5.5; S.startFin('zoo')`);
+  const V = () => g.ev(`['meson', 'hexa', 'tetra', 'penta'].map(k => S.zooV(k)).join()`), T = k => g.ev(`S.finTurn('${k}', false), S.fin.n`);
+  assert.equal(V(), '1,2,3,4'); assert.equal(T('meson'), 1); assert.equal(T('meson'), 1, 'второй пион очков не даёт');
+  assert.equal(T('hexa'), 3); assert.equal(T('hexa'), 4); assert.equal(T('hexa'), 4); assert.equal(T('tetra'), 7); assert.equal(T('penta'), 11); assert.equal(V(), '0,0,2,3');
+  assert.equal(T('p'), 11, 'обычное белое не в счёт');
+  // на нити есть гексакварк (очков 0) и тетракварк: путь — тетракварк; цена видна у линии
+  g.ev(`board('0u0d1u1d2u2d'); S.straight = false`); assert.equal(g.ev('S.exoPath()'), null, 'гексакварк уже ничего не даёт'); assert.ok(g.ev('!!S.exoPath(true)'), 'но собрать его можно: ход есть');
+  g.ev('globalThis.md = S.fin.made; S.fin.made = {}'); assert.equal(g.ev('S.kind(S.exoPath().map(c => c.q))'), 'hexa'); g.ev('S.path = S.exoPath()'); assert.match(g.ev('S.judge().txt'), /очки: 2/); g.ev('S.path = []; S.fin.made = md');
+  g.ev('S.fin.left = 0'); g.step(1); assert.equal(g.ev('S.fins.zoo'), 11); assert.equal(g.ev('S.zooK'), 4);
+  assert.ok(g.ev(`S.starPool().find(s => s.t.startsWith('«Зоопарк»')).ok()`), 'испытание «все четыре вида»'); assert.equal(g.ev(`S.zooV('penta')`), 0, 'вне вызова цен нет');
 });
 
 test('нить: ходов нет — нить рвётся, остаток уходит, приходит новая (тупика нет)', () => {
@@ -106,7 +118,7 @@ test('до «Связи» обмен через нити не в счёт: по�
 });
 
 test('нить: лавки главы нет — новое приходит само по шагу главы, карточкой без паузы; внизу запас глюонов и «Порвать нить» (уроки 177, 289)', () => {
-  const g = thr(); g.ev(`S.made.p = 2; S.inf = true; S.swapOn = true; Object.assign(S.st, { meson: 1, clean: 1, big: 1, glu: 1, swaps: 1, sw3: 1 }); S.fins.white = 2; S.mk = { p: 0, n: 0 }; S.made.n = 2; S.chap = 2; board('0u1d2u'); S.tickGive = Thread.tickGive`);
+  const g = thr(); g.ev(`S.made.p = 2; S.inf = true; S.swapOn = true; Object.assign(S.st, { meson: 1, clean: 1, big: 1, glu: 1, swaps: 1, sw3: 1 }); S.mk = { p: 0, n: 0 }; S.made.n = 2; S.chap = 2; board('0u1d2u'); S.tickGive = Thread.tickGive`);
   assert.equal(g.ev('S.steps()[S.curStep()].s'), 'вторая нить'); g.ev('Talk.clear()'); g.step(3); g.ev('S.teach = () => {}'); g.play(90);
   assert.ok(g.ev(`S.has('row2') && S.bd.rows.length === 2`), 'нить встала сама');
   assert.ok(g.ev(`(Note.on && Note.txt === 'Вторая нить') || Note.q.some(s => s.txt === 'Вторая нить')`), 'карточка «Вторая нить»'); assert.ok(g.ev(`!(Spot.on && Spot.txt === 'Вторая нить')`), 'без паузы');
@@ -117,7 +129,7 @@ test('нить: антикварк рвёт тройку, пион его сни
   const g = thr(); g.ev(`board('0u1u1d2d'); S.bd.rows[0].q[2].anti = true; drag([[0, 1], [0, 2], [0, 3]])`);
   assert.equal(g.ev('S.left()'), 4, 'тройки через антикварк нет'); assert.ok(!g.ev('S.moves(S.bd.rows).some(m => m.length === 3)'));
   g.ev('S.chap = 1; drag([[0, 1], [0, 2]])'); g.step(60); assert.equal(g.ev('S.left()'), 2); assert.equal(g.ev('[S.st.meson, S.gl, S.st.glu].join()'), '1,0,0', 'в главе 1 без глюона');
-  g.ev(`board('0u1u1d2d'); S.bd.rows[0].q[2].anti = true; S.chap = 2; drag([[0, 1], [0, 2]])`); g.step(60); assert.equal(g.ev('[S.gl, S.glIn()].join()'), '0,1', 'глюон ещё в пионе');
+  g.ev(`board('0u1u1d2d'); S.bd.rows[0].q[2].anti = true; S.chap = 2; S.st.sw3 = 1; drag([[0, 1], [0, 2]])`); g.step(60); assert.equal(g.ev('[S.gl, S.glIn()].join()'), '0,1', 'глюон ещё в пионе');
   g.step(90); assert.equal(g.ev('[S.gl, S.st.glu, S.glIn()].join()'), '1,1,0', 'пион распался, глюон долетел до запаса');
   g.ev(`board('0u1d2u'); drag([[0, 0], [0, 1], [0, 2]])`); g.step(60); assert.equal(g.ev('S.gl'), 1, 'протон и нейтрон глюона не дают');
   g.ev('S.inf = true; for (let i = 0; i < 30; i++) { S.bd = null; S.nextBoard(); if (S.bd.rows.some(r => r.q.filter(q => q.anti).length > TH_AQM)) throw Error("много"); }');
@@ -129,7 +141,7 @@ test('нить: шаг «Погасить антикварк» — тройка 
 });
 
 test('нить: обмен учится на нити, которую без него не собрать: сперва пион, потом троек нет, один обмен открывает всё (урок 179)', () => {
-  const g = thr(); g.ev('S.tickChapter = () => {}; S.chap = 2; S.fins.white = 3; S.inf = true');
+  const g = thr(); g.ev('S.tickChapter = () => {}; S.chap = 2');
   for (let i = 0; i < 15; i++) { g.ev('S.nextBoard()'); assert.equal(g.ev('[S.left(), S.bd.sw, S.inf].join()'), '8,true,false');
     assert.ok(g.ev('S.moves(S.bd.rows).every(m => m.length === 2)'), 'только пион');
     assert.ok(g.ev('S.bd.rows = S.without(S.bd.rows, S.moves(S.bd.rows)[0]), !S.moves(S.bd.rows).length && !!S.swapOf(S.bd.rows, true)')); }
@@ -162,32 +174,36 @@ test('нить: антинить — пион, антинуклон сжигае
 });
 
 test('нить: холод — застывшего не взять, с этого конца новые не приходят, сдвига нет; «Тепло пионов» оттаивает (урок 172)', () => {
-  const g = thr(); g.ev(`S.startFin('white'); S.fin = null; board('0u1d2u0u1d2u0u1d2u0u1d2u'); S.sh = 3; S.freeze(1)`);
+  const g = thr(); g.ev(`S.inf = true; board('0u1d2u0u1d2u0u1d2u0u1d2u'); S.sh = 3; S.freeze(1)`);
   assert.ok(g.ev('S.bd.rows[0].q[0].ice > 0')); assert.equal(g.ev('S.pickAt(S.bd.rows[0].q[0].gx, S.bd.rows[0].q[0].gy, .62)'), null);
   assert.ok(!g.ev('S.moves(S.bd.rows).some(m => m.some(c => c.q.ice))')); assert.equal(g.ev('S.shift(0, 1)'), false);
   g.ev('drag([[0, 1], [0, 2], [0, 3]])'); assert.ok(g.ev('S.bd.rows[0].q[0].ice > 0 && S.bd.rows[0].q.length < 12'), 'слева не пришли');
   g.ev('S.thaw()'); assert.equal(g.ev('S.bd.rows[0].q.length'), 12); assert.equal(g.ev('S.st.thaw'), 1);
 });
 
-test('нить: «Последняя нить» — без новых, счёт кварками, тепло «Частиц» откладывает холод, закончить можно (уроки 172–173)', () => {
-  const g = thr(); g.ev(`for (const k of ['delta', 'row2', 'row3', 'link', 'anti']) S.buys.add(k); S.tickChapter = () => {}; S.chap = 6.5; S.warmT = 1; S.startFin('last')`); g.step(150);
-  assert.equal(g.ev('S.left()'), 48); g.ev(`S.lock = 0; globalThis.m = S.moves(S.bd.rows).find(m => m.length === 3 && S.kind(m.map(c => c.q)) !== 'anti'); drag(m.map(c => [c.k, c.i]))`);
-  assert.equal(g.ev('S.fin.n'), 3); assert.equal(g.ev('S.left()'), 45); assert.equal(g.ev('S.warmT'), 0); assert.equal(g.ev('S.bd.rows.flatMap(r => r.q).filter(q => q.ice).length'), 0);
-  g.ev('S.turn()'); assert.equal(g.ev('S.bd.rows.flatMap(r => r.q).filter(q => q.ice).length'), 2);
-  g.ev('S.mrg = []; S.buy(S.shopItems().findIndex(x => x.k === "tear"))'); assert.equal(g.ev('S.fins.last'), 3); assert.equal(g.ev('S.fin'), null);
+test('нить: в «Холоде» каждый ход застывает один конец, и после первой оттепели тоже; пион греет два; новые приходят (урок 324)', () => {
+  const g = thr(), ice = () => g.ev('S.bd.rows.flatMap(r => r.q).filter(q => q.ice).length');
+  g.ev(`S.tickChapter = () => {}; S.teach = () => {}; S.st.sw3 = 1; S.inf = true; for (const k of ['delta', 'row2', 'row3', 'link', 'warm']) S.buys.add(k); S.chap = 6; board('0u1d2u0u1d2u0u1d2u0u1d2u', '1u2d0u1d2u0d1u2d0u1d2u0d', '2u0d1u2d0u1d2u0d1u2d0u1d')`);
+  for (let i = 1; i <= 3; i++) { g.ev('S.turn()'); assert.equal(ice(), i); }
+  g.ev('S.thaw()'); assert.equal(ice(), 1); assert.equal(g.ev('S.st.thaw'), 2);
+  g.ev('S.turn()'); assert.equal(ice(), 2, 'холод не кончился'); g.ev('S.chap = 5; S.turn()'); assert.equal(ice(), 2, 'до «Холода» концы не стынут');
+  assert.ok(g.ev(`[Note.txt, ...Note.q.map(n => n.txt)].includes('Застывание')`), 'карточка «Застывание» ждёт очереди');
+  g.ev(`globalThis.k0 = S.bd.rows.findIndex(r => !r.q[0].ice && !r.q.at(-1).ice); globalThis.m0 = S.moves(S.bd.rows).find(m => m.length === 3 && m.every(c => c.k === k0)); drag(m0.map(c => [c.k, c.i]))`);
+  assert.equal(g.ev('S.bd.rows[k0].q.length'), 12, 'с незастывших концов пришли новые');
+  g.ev('render()');
 });
 
 test('нить: кварки из «Частиц» приходят своими ×2, в белом +1 ✦; тяжёлый ждёт закона (урок 173)', () => {
   const g = loadGame({ seed: 2 }); g.ev(PREP.start);
   g.ev(`G.stage.handoff = Array.from({ length: 13 }, (_, i) => ({ x: 0, y: 0, vx: 0, vy: 0, col: i % 3, fl: i ? 'u' : 's' })); advance(); G.trans = 99; globalThis.S = G.stage`);
-  assert.equal(g.ev('[S.nSaved, S.nOwn, S.warmT].join()'), '13,26,2');
+  assert.equal(g.ev('[S.nSaved, S.nOwn].join()'), '13,26');
   g.ev('globalThis.L = Array.from({ length: 200 }, () => S.fresh())'); assert.equal(g.ev('L.filter(q => q.own).length'), 24); assert.ok(g.ev(`L.every(q => q.fl !== 's')`));
   g.ev(`S.buys.add('gen2')`); assert.equal(g.ev('Array.from({ length: 60 }, () => S.fresh()).filter(q => q.own).length'), 2);
 });
 
 test('нить: антинить ходит каждый ход — тройка видна за ход и складывается, сдвиг по кругу, пион через нити, погашенное приходит с концов (урок 249), холод — новая через TH_AN', () => {
   const g = thr(), A = s => s.match(/../g).map(x => ({ col: +x[0], fl: x[1].toLowerCase(), anti: x[1] !== x[1].toLowerCase() }));
-  g.ev(`for (const k of ['delta', 'row2', 'row3', 'link', 'anti']) S.buys.add(k); S.tickChapter = () => {}; S.teach = () => {}; S.inf = true; S.chap = 5;
+  g.ev(`for (const k of ['delta', 'row2', 'row3', 'link', 'anti']) S.buys.add(k); S.tickChapter = () => {}; S.teach = () => {}; S.inf = true; S.st.sw3 = 1; S.chap = 5;
     S.setBoard(${JSON.stringify(['0u1d2u0d1u2d0u1d2u0d1u2d', '1u2d0u1d2u0d1u2d0u1d2u0d', '2u0d1u2d0u1d2u0d1u2d0u1d', '0U0D1U1D2U2D0U0D1U1D2U2D'].map(A))}); S.lock = 0; S.lay()`);
   assert.equal(g.ev('S.anFind().length'), 0, 'готовых троек нет'); g.ev('S.sh = 1; Known.add("spot:Сдвиг")'); assert.equal(g.ev('[...new Set(S.knobs().map(k => k[0]))].join()'), '0,1,2', 'у антинити стрелок нет'); g.ev('S.sh = 0');
   g.ev('drag([[1, 3], [2, 3], [3, 3]])'); // кварк второй нити прямо поперёк через третью до антикварка своего цвета
@@ -213,7 +229,7 @@ export const BOT = `(() => { const S = G.stage; let n = 0, w = 0, lines = new Se
     if (Cine.stop || Spot.on || !S.bd || S.lock > 0 || S.mrg.length || S.doneAt !== null || n % 40) continue;
     const it = S.shopItems(), up = it.findIndex(x => x.k !== 'tear' && S.bal() >= x.c); if (up >= 0) { S.buy(it.length > 2 ? Math.random() * 3 | 0 : up); continue; }
     if (S.sh > 0 && !S.shOld && S.steps()[S.curStep()]?.s === 'сдвиг') { const b = S.bestKnob(), k = b && S.knobs().find(k => k[0] === b[0] && k[1] === b[1]); if (k) { at(k[2], k[3]); mouse.down = mouse.clicked = true; tick(1 / 60); mouse.down = false; tick(1 / 60); continue; } }
-    const rows = S.bd.rows, mv = S.moves(rows), wm = S.wantMove(mv), m = wm || S.has('exo') && (SMART || S.lastOn() || !mv.length) && S.exoPath() || (SMART && S.best(rows)) || mv[Math.random() * mv.length | 0];
+    const rows = S.bd.rows, mv = S.moves(rows), wm = S.wantMove(mv), m = wm || S.has('exo') && (SMART || !mv.length) && S.exoPath(!mv.length) || (SMART && S.best(rows)) || mv[Math.random() * mv.length | 0];
     globalThis.opt = globalThis.opt || {}; { const K = S.fin ? S.fin.k : 'ch' + Math.floor(S.chap); (opt[K] = opt[K] || []).push(mv.length); }
     if (m) { go(m); continue; }
     if (S.gl > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k, r.off + i + 1); if (!b || a.q.col === b.q.col || !a.q.anti !== !b.q.anti || a.q.ice || b.q.ice) return;
@@ -227,7 +243,7 @@ for (const smart of [1, 0]) test(`нить: бот (${smart ? 'по решени
   g.ev('advance(); G.trans = 99'); g.ev(`globalThis.SMART = ${smart}`);
   const r = JSON.parse(g.ev(BOT)); if (process.env.BOT) console.log(r);
   assert.ok(r.done, JSON.stringify(r)); assert.ok(r.p + r.n >= 12);
-  for (const k of ['Белое', 'Протон', 'Нейтрон', 'Антикварк', 'Белая нить', 'Глюон', 'Обмен цветом', 'Вторая нить', 'Заказ', 'Третья нить', 'Связь нитей', 'Сдвиг', 'Странный кварк', 'Гиперон', 'Прелестный кварк', 'Антинить', 'Пион', 'Экзотика', 'Застывание', 'Тепло пионов', 'Последняя нить']) assert.ok(r.lines.includes(k), `карточка «${k}» не показана: ${r.lines}`);
+  for (const k of ['Белое', 'Протон', 'Нейтрон', 'Антикварк', 'Глюон', 'Обмен цветом', 'Вторая нить', 'Заказ', 'Третья нить', 'Связь нитей', 'Сдвиг', 'Странный кварк', 'Гиперон', 'Прелестный кварк', 'Антинить', 'Пион', 'Экзотика']) assert.ok(r.lines.includes(k), `карточка «${k}» не показана: ${r.lines}`);
   assert.ok(r.pauses.length <= 2, `пауз почти нет (урок 289): ${r.pauses}`);
   g.play(300); assert.equal(g.ev('G.stage.key'), 'nuclei'); g.ev('render()'); assert.ok(g.ev('G.stage.o.some(o => o.mine)'), 'нуклоны дошли до «Ядер»');
 });

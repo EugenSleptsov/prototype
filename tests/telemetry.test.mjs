@@ -43,7 +43,7 @@ test('шаг задания: i, текст, секунды на шаге; ★; �
   const d = le[0].d;
   assert.equal(le[0].lvl, 'nuclei'); assert.equal(typeof d.won, 'boolean'); assert.equal(d.throws, 2); assert.equal(d.cancels, 1);
   assert.ok(d.fps > 40 && d.fps < 60, String(d.fps)); assert.equal(d.slow, .1);
-  assert.ok(Array.isArray(d.steps) && d.steps[1] === 14, JSON.stringify(d.steps));
+  assert.ok(Array.isArray(d.steps) && d.steps[1] === 13, JSON.stringify(d.steps)); // шагов «Ядер» 13 (урок 324)
   const nx = evs(g, 'level'); assert.equal(nx.at(-1).lvl, 'stars'); assert.equal(nx.at(-1).d.how, 'next');
   assert.equal(g.ev('Tel.c.throw'), undefined, 'счётчики нового уровня — с нуля');
 });

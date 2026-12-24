@@ -2,8 +2,8 @@
 // Приёмы — из бота tests/nuclei_evo.test.mjs, переложены под общий кадр __frame() (tests/bots/common.mjs) и без правки мира
 // (залётных S.ex не чистит, законы не открывает): выбирает, кем быть (наводит курсор на протон или нейтрон и кликает), ведёт мышью к ближайшему
 // нужному, ямы обходит по касательной, из ямы выходит рывком, копит рывок (зажать) и отпускает, когда прицел говорит «слияние»;
-// энергию добирает сгустками; на шагах главы 2–3 — тень ямы и рывок с разгона; на проверках: «Встреча» и «Четверть» — проводник,
-// «Гроза» и «Атом» — в просвет волны, «Барьер» — рывком в протоны; глава 5 — ловит электроны. Уклоняется от жёсткого света,
+// энергию добирает сгустками; на шагах главы 2–3 — тень ямы и рывок с разгона; на вызовах: «Четверть» — проводник,
+// «Гроза» — в просвет волны, «Барьер» — рывком в протоны; глава 5 — ловит электроны. Уклоняется от жёсткого света,
 // ловит годных залётных (зелёная дуга), берёт подарок лавки после проверки; законы за энергию — только если o.shop.
 // Отмена рывка — S.drop() (клавиша X / правая кнопка у игрока).
 // globalThis.__bot_nuclei(maxSec, pick = '1,0', o = { dodge: true, br: true }) → { ok, why, secs, chapters: [{ ch, secs }], ... }
@@ -32,11 +32,11 @@ globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: t
     const F = S.fin, w = inW(P, EV_W2), t = near(S.o, q => q !== S.me && !q.dead && S.use(q) && !inW(q, EV_W2 + .5));
     const need = S.need() + (t && S.use(t) === 2 ? 14 : 0);
     if ((o.shop || S.gift) && (buyT -= 1 / 60) < 0) { buyT = 1; const L = S.shopItems(); const i = L.findIndex(it => S.E >= it.c); if (i >= 0 && (S.gift || S.st.laws < o.shop)) S.buy(i); }
-    const step = S.steps().findIndex(s => !s.d), clump = () => near(S.cl, c => !(c.off > 0) && !c.w && !inW(c, EV_W2 + .6));
+    const step = S.steps().find(s => !s.d), clump = () => near(S.cl, c => !(c.off > 0) && !c.w && !inW(c, EV_W2 + .6));
     if (w) {
       const c = o.dive && !mouse.down && D(w) > 1.8 && (S.sl >= 1 || S.E > 24) && near(S.cl, c => c.w === w && !(c.off > 0));
       if (c && S.E < 90 && !F) { up(); to(c.x, c.y); } else leave(w);
-    } else if (F && (F.k === 'storm') || (F && F.k === 'atom' && S.waves.length && S.en)) {
+    } else if (F && F.k === 'storm') {
       up(); const v = S.waves[S.waves.length - 1];
       if (v) { const c = Math.cos(v.a), s = Math.sin(v.a), u = -(P.x - v.x) * s + (P.y - v.y) * c; go(P.x - s * (v.gap - u) * 1.5, P.y + c * (v.gap - u) * 1.5); } else { const c = clump(); if (c) go(c.x, c.y); }
     } else if (S.leads()) { up(); const q = S.cargo ? near(S.o, q => S.partner(q) && !inW(q, EV_W2 + .5)) : near(S.o, q => S.pickable(q) && !inW(q, EV_W2 + .5)); if (q) go(q.x, q.y); }
@@ -45,7 +45,7 @@ globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: t
       if (q) { go(q.x, q.y); if (!mouse.down && D(q) < 4.5 && S.E > 12 && P.dashT < -.3) mouse.down = true; else if (mouse.down) { to(q.x, q.y); const A = S.aim(); if (!S.ch || (A && A.q && A.j.kind === 'fuse' && S.dashV(S.q()) > S.finBar(q) + 1) || S.ch.t > 1.6) mouse.down = false; } }
     } else if (S.chap >= 5) { up(); const e = near(S.es, e => !S.wellAt(e.x, e.y)); if (e) { const d = D(e); if (d > 3) go(e.x, e.y); else to(P.x + (e.x - P.x) * .5 + e.vx * .3, P.y + (e.y - P.y) * .5 + e.vy * .3); } }
     else if (S.chap === 2 && S.shade < EV_SHADE) { up(); round(near(S.wells)); }
-    else if (S.chap === 3 && S.st.sling <= S.sling0 && step === 6) { const q = near(S.wells); if (S.sl < 1) { up(); round(q); } else if (q) { const d = D(q) || 1; to(P.x - (q.x - P.x) / d * 6, P.y - (q.y - P.y) / d * 6); mouse.down = !(S.ch && S.ch.t > .3); } }
+    else if (S.chap === 3 && S.st.sling <= S.sling0 && step && step.s === 'разгон') { const q = near(S.wells); if (S.sl < 1) { up(); round(q); } else if (q) { const d = D(q) || 1; to(P.x - (q.x - P.x) / d * 6, P.y - (q.y - P.y) / d * 6); mouse.down = !(S.ch && S.ch.t > .3); } }
     else if ((S.E < need || (!t && S.E < 95)) && !S.ch) {
       const c = o.dive && near(S.wells) && D(near(S.wells)) < 14 ? near(S.wells) : clump();
       if (c && S.wells.includes(c)) { if (S.sl >= 1) to(c.x, c.y); else round(c); } else if (c) go(c.x, c.y);

@@ -61,7 +61,7 @@ test('урок 226: игра не повторяет школу — прошёл
 test('урок 226: правило проверок «Хиггс», «Каскад» — в строке экрана', () => {
   const g = started();
   const L = JSON.parse(g.ev('JSON.stringify([CHAPTERS[7.5].line, CHAPTERS[8.5].line])'));
-  assert.match(L[0], /там, где поля нет/);
+  assert.match(L[0], /[Тт]ам, где поля нет/); assert.match(L[0], /само не растёт/, 'без бозонов поле стоит (урок 324)');
   assert.match(L[1], /×2, ×3, ×4/);
 });
 

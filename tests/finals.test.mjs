@@ -258,25 +258,27 @@ test('«Хиггс»: вне поля поле детектора не берё�
   assert.deepEqual(r, [true, true, true, 1, 1, true, 1, 2, true]);
 });
 
-test('«Хиггс»: часы с нуля; без бозонов поле везде за HGX_T — первый рекорд; бозоны там, где поля нет, — быстрее, рекорд меньше и лучше; после — масса везде (урок 248)', () => {
+test('«Хиггс»: часы с нуля; без бозонов поле не растёт, в HGX_LIM — «Время вышло» без рекорда и ✦; бозоны там, где поля нет, закрывают кадр, рекорд — секунды; после — масса везде (уроки 248, 324)', () => {
   const run = boson => {
     const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
-    for (let i = 0; i < 60 * 90 && g.ev('G.stage.hg.st') === 1; i += 60) {
+    g.ev('globalThis.kn0 = G.stage.kn; globalThis.cov0 = G.stage.hg.cov');
+    for (let i = 0; i < 60 * 130 && g.ev('G.stage.hg.st') === 1; i += 60) {
       if (boson && i % 600 === 0) g.ev(`(() => { const S = G.stage; if (S.hg.gap) S.hgAdd(S.hg.gap.x, S.hg.gap.y); })()`);
       g.step(60);
     }
     return g;
   };
-  const a = run(false);
+  const a = run(false); a.step(2);
   assert.equal(a.ev('G.stage.hg.st'), 2);
-  assert.ok(Math.abs(a.ev('G.stage.hg.t') - a.ev('HGX_T')) < 1.5, `без бозонов — к концу отсчёта: ${a.ev('G.stage.hg.t')}`);
-  assert.equal(a.ev(`LB.best('higgs.t').s`), a.ev('HGX_T'), 'рекорд — секунды до поля везде');
-  assert.match(a.ev(`document.getElementById('cinein').innerHTML + Cine.q.map(c => c.html).join('')`), /твой первый рекорд Хиггса/);
+  assert.ok(Math.abs(a.ev('G.stage.hg.t') - a.ev('HGX_LIM')) < 1.5, `без бозонов — до срока: ${a.ev('G.stage.hg.t')}`);
+  assert.equal(a.ev('G.stage.hg.n'), 0); assert.ok(!a.ev(`LB.best('higgs.t')`), 'рекорда нет');
+  assert.match(a.ev(`document.getElementById('cinein').innerHTML + Cine.q.map(c => c.html).join('')`), /Время вышло/);
   assert.ok(a.ev('G.stage.epDone'), 'эпоха 2 сделана: вызов — последний шаг');
   const b = run(true);
   assert.equal(b.ev('G.stage.hg.st'), 2);
   const s = b.ev(`LB.best('higgs.t').s`);
-  assert.ok(s <= b.ev('HGX_T') - 15, `бозоны сберегли время: ${s} с`);
+  assert.ok(s <= b.ev('HGX_T'), `бозоны закрыли кадр: ${s} с`);
+  assert.match(b.ev(`document.getElementById('cinein').innerHTML + Cine.q.map(c => c.html).join('')`), /твой первый рекорд Хиггса/);
   assert.equal(b.ev(`LB.add('higgs.t', { n: 'x', s: 99, t: null, d: 0 }, true).place`), 1, 'меньше — лучше: 99 с ниже в таблице');
   assert.ok(b.ev('G.stage.hg.n') >= 3);
   assert.ok(b.ev('G.stage.p.every(o => !o.fzF)'), 'после вызова массы нет только у света');

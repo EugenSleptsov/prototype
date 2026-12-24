@@ -1,6 +1,6 @@
 // «Органика»: УФ молодой звезды (REVIEW_LEVELS_4_8 О4, автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно
 // проседают по наполнению и разнообразию механик»). Звезда восходит в конце главы 2 (шаг «В тень камня»), стоп-кадр «Ультрафиолет»;
-// ровный нуклеотид на свету за O_UV_T с выцветает в кривой, в тени камня цел и оседает; рогаткой — в тень; на проверке УФ стоит.
+// ровный нуклеотид на свету за O_UV_T с выцветает в кривой, в тени камня цел и оседает; рогаткой — в тень.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
@@ -85,24 +85,18 @@ test('органика УФ: рогаткой ровный — в тень ка�
   }
   assert.equal(g.ev('G.stage.st.shaded'), 3);
   run(g, 1);
-  assert.match(cur(g), /^Задание выполнено$/, 'шаг «В тень» сделан');
+  assert.equal(g.ev('G.stage.steps0().find(s => /^В тень камня/.test(s.t)).d'), true, 'шаг «В тень» сделан'); assert.match(cur(g), /^Отбить изо льда/, 'дальше сразу «Засуха» (урок 324)');
   // мимо тени: пунктир предупреждает
   g.ev(`globalThis.__o = ${OPEN}`); g.play(20);
   assert.equal(g.ev('G.stage.predict(__o, 0, 0).label'), 'на свету: выцветет');
 });
 
-test('органика УФ: на проверке «Пары» УФ стоит (счёт и бульон честные); в засуху внутренние камни в воде до застывания', () => {
+test('органика УФ: в засуху УФ светит дальше, внутренние камни в воде до застывания', () => {
   const g = toOrg(7);
   toSun(g);
   for (let i = 0; i < 60 && !g.ev('Spot.on'); i++) g.play(1);
-  g.ev(SKIP); g.ev('G.stage.st.shaded = S_SHADE');
-  for (let i = 0; i < 200 && !g.ev('G.stage.exRun'); i++) { g.ev(SKIP); g.play(15); }
-  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'pairs');
-  assert.equal(g.ev('G.stage.uvOn()'), false, 'на проверке УФ стоит');
-  g.ev(`globalThis.__a = ${OPEN}; __a.uv = O_UV_T - .5`);
-  for (let i = 0; i < 8; i++) { g.ev(SKIP); g.play(15); }
-  assert.equal(g.ev('__a.cr'), false, 'на проверке не выцветает');
-  assert.equal(g.ev('__a.uv'), g.ev('O_UV_T - .5'));
+  g.ev(SKIP); g.ev('G.stage.st.shaded = S_SHADE'); run(g, 14);
+  assert.equal(g.ev('G.stage.chap'), 3); assert.equal(g.ev('G.stage.uvOn()'), true);
   // засуха: берег сходится к O_POOL × O_DRY, тени внутреннего кольца камней остаются в воде
   assert.ok(g.ev('O_ROCKS[0][1] + O_ROCK_R * 1.15 < O_POOL * O_DRY - O_ICE_B'), 'внутренние камни не на суше и не во льду');
   assert.ok(g.ev('O_ROCKS[0][0]') >= 3);

@@ -272,11 +272,12 @@ const fin = (g, k, ch) => g.ev(`S.chap = ${ch}; S.startFin('${k}'); S.fin.wt = 9
 test('главы: пять на экране, финалы — экраном «Проверка»; карточка говорит главу, слов «эпоха» и «этап» нет', () => {
   const g = evo(); g.ev('globalThis.HT = []; { const f = Cine.show.bind(Cine); Cine.show = (h, ...a) => { HT.push(h); return f(h, ...a); }; } S.chap = 0');
   g.step(60); assert.equal(g.ev('S.chap'), 1); assert.match(g.ev('HT[0]'), /Глава 1 из 5/);
-  g.ev("S.pick('1,0'); S.become(1, 1); S.inv = 99; S.contacts = () => {}; mouse.idle = true"); for (let i = 0; i < 400 && g.ev('S.chap') < 1.5; i++) g.step(1);
-  assert.equal(g.ev('S.chap'), 1.5); assert.match(g.ev('HT[HT.length - 1]'), /class="exam"[\s\S]*Глава 1 из 5 · Кто я[\s\S]*Встреча/);
-  assert.equal(g.ev('!!S.fin'), false, 'пока экран — не идёт'); g.ev('Cine.clear(); Spot.clear()'); g.step(2); assert.equal(g.ev('S.fin.k'), 'meet');
+  g.ev("S.pick('1,0'); S.become(1, 1); S.inv = 99; S.contacts = () => {}; mouse.idle = true"); const till = ch => { for (let i = 0; i < 900 && g.ev('S.chap') < ch; i++) { g.step(1); if (g.ev('S.chap') < ch) g.ev('Cine.clear(); Spot.clear()'); } };
+  till(2); assert.equal(g.ev('S.chap'), 2, 'после главы 1 — сразу «Горлышко», «Встречи» нет (урок 324)'); g.ev('Cine.clear(); S.shade = EV_SHADE; S.hold = EV_HOLD'); till(2.5);
+  assert.equal(g.ev('S.chap'), 2.5); assert.match(g.ev('HT[HT.length - 1]'), /class="exam"[\s\S]*Глава 2 из 5 · Горлышко[\s\S]*Гроза света/);
+  assert.equal(g.ev('!!S.fin'), false, 'пока экран — не идёт'); g.ev('Cine.clear(); Spot.clear()'); g.step(2); assert.equal(g.ev('S.fin.k'), 'storm');
   assert.ok(!/эпох|этап/i.test(g.ev('JSON.stringify(EV_CH) + JSON.stringify(S.steps())')));
-  assert.equal(g.ev('Object.keys(EV_CH).filter(k => EV_CH[k].fin).every(k => S.steps().some(s => s.ch === +k && s.k))'), true);
+  assert.equal(g.ev('Object.keys(EV_CH).filter(k => EV_CH[k].fin).every(k => S.steps().some(s => s.ch === +k && s.k))'), true); assert.equal(g.ev('Object.values(EV_CH).filter(c => c.fin).map(c => c.fin).join()'), 'storm,bar,four');
 });
 
 test('горлышко: до главы 3 тройка не держится ни у дейтерия, ни у нейтрона; потом держится', () => {
@@ -285,12 +286,12 @@ test('горлышко: до главы 3 тройка не держится н�
   g.ev('S.chap = 3; S.E = 100'); assert.equal(hit(g, 0, 1, 3), '1,2');
 });
 
-test('«Встреча»: взял нейтрон, довёл до протона — пара; время кончилось — подарок из лавки', () => {
-  const g = evo(); be(g, '1, 1'); fin(g, 'meet', 1.5);
-  g.ev('put(0, 1, .6)'); g.step(1); assert.ok(g.ev('!!S.cargo')); g.ev('put(1, 0, .8)'); g.step(1);
-  assert.equal(g.ev('S.fin.n'), 1); assert.ok(g.ev('!S.cargo && S.o.some(o => o !== S.me && o.Z === 1 && o.N === 1)')); assert.equal(g.ev('S.kMe()'), '1,1', 'ты не меняешься');
-  g.ev('S.fin.t = .01'); g.step(2); assert.equal(g.ev('S.fins.meet'), 1); assert.ok(g.ev('S.gift && S.shopItems().every(r => r.c === 0)'));
-  g.ev('S.E = 0; S.buy(0)'); assert.ok(g.ev('S.laws.size === 1 && !S.gift && S.shopItems()[0].c > 0'));
+test('«Четверть»: взял ядро, довёл до гелия — счёт; время кончилось — подарок из лавки', () => {
+  const g = evo(); be(g, '2, 2'); g.ev("S.seen.add('1,1')"); fin(g, 'four', 4.5);
+  g.ev('put(1, 2, .6)'); g.step(1); assert.ok(g.ev('!!S.cargo')); g.ev('put(1, 0, .8)'); g.step(1);
+  assert.equal(g.ev('S.fin.n'), 1); assert.ok(g.ev('!S.cargo && S.o.some(o => o !== S.me && o.Z === 2 && o.N === 2)')); assert.equal(g.ev('S.kMe()'), '2,2', 'ты не меняешься');
+  g.ev('S.fin.t = .01'); g.step(2); assert.equal(g.ev('S.fins.four'), 1); assert.ok(g.ev('S.gift && S.shopItems().length > 0 && S.shopItems().every(r => r.c === 0)'));
+  g.ev('S.E = 0; S.buy(0)'); assert.deepEqual(JSON.parse(g.ev('JSON.stringify([S.laws.size, !!S.gift, S.shopItems()[0].c > 0])')), [1, false, true]);
 });
 
 test('«Гроза света»: просвет безопасен, вне его волна задевает раз; шага назад нет', () => {
@@ -311,11 +312,10 @@ test('гелий: свет не берёт, яма шага не отнимае�
   g.ev('put(1, 0, .6)'); g.step(1); assert.ok(g.ev('!S.cargo'), 'одиночный протон не берут');
 });
 
-test('«Остывание»: электрон садится, если подержаться рядом не спеша; в «Атоме» волна срывает, два — конец', () => {
+test('«Остывание»: электрон садится, если подержаться рядом не спеша; второй ловится так же, волн нет, два — конец уровня (урок 324)', () => {
   const g = evo(); be(g, '2, 2'); g.ev('S.chap = 5; mouse.idle = true; S.es = [{ x: P.x + 1, y: P.y, vx: 0, vy: 0 }]'); g.step(60 * 3); assert.equal(g.ev('S.en'), 1);
-  g.ev('S.es = [{ x: P.x + 1, y: P.y, vx: 0, vy: 0 }]'); g.step(60 * 6); assert.equal(g.ev('S.en'), 1, 'второй — только в финале');
-  fin(g, 'atom', 5.5); g.ev('S.waveHit({ wv: {}, vx: 1, vy: 0 })'); assert.equal(g.ev('S.en'), 0); assert.ok(g.ev('S.es.length >= 2'));
-  g.ev('S.es = [{ x: P.x + 1, y: P.y, vx: 0, vy: 0 }, { x: P.x - 1, y: P.y, vx: 0, vy: 0 }]'); g.step(60 * 10); assert.equal(g.ev('S.en'), 2); assert.ok(g.ev('S.doneAt !== null'));
+  g.ev('S.es = [{ x: P.x + 1, y: P.y, vx: 0, vy: 0 }]'); assert.equal(g.ev(`S.steps().find(s => s.t === 'Стать атомом гелия').d`), false); g.step(60 * 6);
+  assert.equal(g.ev('S.fin'), null); assert.equal(g.ev('S.waves.length'), 0); assert.equal(g.ev('S.en'), 2); assert.ok(g.ev('S.doneAt !== null'));
 });
 
 // бот: к ближайшему нужному, ямы обходит; o.dodge — уклоняется от света, o.dive — ныряет в ямы с запасом на выход,
@@ -341,15 +341,15 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
     if (!o.br) S.ex = [];
     mark[S.chap] = (mark[S.chap] || 0) + 1 / 60;
     if (S.choice) { const c = S.choice.find(c => c.k === pick); to(c.x, c.y); if (S.hov() === c) mouse.clicked = true; tick(1 / 60); continue; } // навёл и кликнул
-    if (o.idle && S.fin && S.fin.k !== 'atom') { up(); to(P.x + .1, P.y); tick(1 / 60); continue; } // финалы стоит на месте
+    if (o.idle && S.fin) { up(); to(P.x + .1, P.y); tick(1 / 60); continue; } // финалы стоит на месте
     const F = S.fin, w = inW(P, EV_W2), t = near(S.o, q => q !== S.me && !q.dead && S.use(q) && !inW(q, EV_W2 + .5));
     const need = S.need() + (t && S.use(t) === 2 ? 14 : 0);
     if ((o.shop || S.gift) && (buyT -= 1 / 60) < 0) { buyT = 1; const L = S.shopItems(); const i = L.findIndex(it => S.E >= it.c); if (i >= 0 && (S.gift || S.st.laws < o.shop)) S.buy(i); }
-    const step = S.steps().findIndex(s => !s.d), clump = () => near(S.cl, c => !(c.off > 0) && !c.w && !inW(c, EV_W2 + .6));
-    if (w && !(F && F.k === 'atom' && 0)) {
+    const step = S.steps().find(s => !s.d), clump = () => near(S.cl, c => !(c.off > 0) && !c.w && !inW(c, EV_W2 + .6));
+    if (w) {
       const c = o.dive && !mouse.down && D(w) > 1.8 && (S.sl >= 1 || S.E > 24) && near(S.cl, c => c.w === w && !(c.off > 0));
       if (c && S.E < 90 && !F) { up(); to(c.x, c.y); } else leave(w);
-    } else if (F && (F.k === 'storm') || (F && F.k === 'atom' && S.waves.length && S.en)) {
+    } else if (F && F.k === 'storm') {
       up(); const v = S.waves[S.waves.length - 1];
       if (v) { const c = Math.cos(v.a), s = Math.sin(v.a), u = -(P.x - v.x) * s + (P.y - v.y) * c; go(P.x - s * (v.gap - u) * 1.5, P.y + c * (v.gap - u) * 1.5); } else { const c = clump(); if (c) go(c.x, c.y); }
     } else if (S.leads()) { up(); const q = S.cargo ? near(S.o, q => S.partner(q) && !inW(q, EV_W2 + .5)) : near(S.o, q => S.pickable(q) && !inW(q, EV_W2 + .5)); if (q) go(q.x, q.y); }
@@ -358,7 +358,7 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
       if (q) { go(q.x, q.y); if (!mouse.down && D(q) < 4.5 && S.E > 12 && P.dashT < -.3) mouse.down = true; else if (mouse.down) { to(q.x, q.y); const A = S.aim(); if (!S.ch || (A && A.q && A.j.kind === 'fuse' && S.dashV(S.q()) > S.finBar(q) + 1) || S.ch.t > 1.6) mouse.down = false; } }
     } else if (S.chap >= 5) { up(); const e = near(S.es, e => !S.wellAt(e.x, e.y)); if (e) { const d = D(e); if (d > 3) go(e.x, e.y); else to(P.x + (e.x - P.x) * .5 + e.vx * .3, P.y + (e.y - P.y) * .5 + e.vy * .3); } }
     else if (S.chap === 2 && S.shade < EV_SHADE) { up(); round(near(S.wells)); }
-    else if (S.chap === 3 && S.st.sling <= S.sling0 && step === 6) { const q = near(S.wells); if (S.sl < 1) { up(); round(q); } else { const d = D(q) || 1; to(P.x - (q.x - P.x) / d * 6, P.y - (q.y - P.y) / d * 6); mouse.down = !(S.ch && S.ch.t > .3); } }
+    else if (S.chap === 3 && S.st.sling <= S.sling0 && step && step.s === 'разгон') { const q = near(S.wells); if (S.sl < 1) { up(); round(q); } else { const d = D(q) || 1; to(P.x - (q.x - P.x) / d * 6, P.y - (q.y - P.y) / d * 6); mouse.down = !(S.ch && S.ch.t > .3); } }
     else if ((S.E < need || (!t && S.E < 95)) && !S.ch) {
       const c = o.dive && near(S.wells) && D(near(S.wells)) < 14 ? near(S.wells) : clump();
       if (c && S.wells.includes(c)) { if (S.sl >= 1) to(c.x, c.y); else round(c); } else if (c) go(c.x, c.y);
@@ -385,11 +385,11 @@ for (const [pick, o] of [['1,0', { max: 2400 }], ['0,1', { dive: true, shop: 2 }
 
 test('финал: рекорд в браузере и на экране «Проверка»; чит рекорда не пишет; «Из „Адронов“» — репликой, когда выбрал', () => {
   const g = evo(); be(g, '1, 1');
-  g.ev(`S.chap = 1.5; S.fin = { k: 'meet', t: 0, n: 4, wn: 0, wt: 0, pass: 0, hits: 0 }; S.endFin()`);
-  assert.equal(g.ev(`LB.best('n.meet').s`), 4);
-  assert.match(g.ev(`examHtml('Глава 1 из 5', 'Встреча', 'x', 'n.meet')`), /твой рекорд: 4 пар/);
-  g.ev(`S.cheated = true; S.fin = { k: 'meet', t: 0, n: 9, wn: 0, wt: 0, pass: 0, hits: 0 }; S.endFin()`);
-  assert.equal(g.ev(`LB.best('n.meet').s`), 4, 'чит — без рекорда');
+  g.ev(`S.chap = 3.5; S.fin = { k: 'bar', t: 0, n: 4, wn: 0, wt: 0, pass: 0 }; S.endFin()`);
+  assert.equal(g.ev(`LB.best('n.bar').s`), 4);
+  assert.match(g.ev(`examHtml('Глава 3 из 5', 'Барьер', 'x', 'n.bar')`), /твой рекорд: 4 ударов/);
+  g.ev(`S.cheated = true; S.fin = { k: 'bar', t: 0, n: 9, wn: 0, wt: 0, pass: 0 }; S.endFin()`);
+  assert.equal(g.ev(`LB.best('n.bar').s`), 4, 'чит — без рекорда');
   const h = evo(); assert.match(h.ev('S.npMsg'), /^Из «Адронов»/);
   h.ev(`globalThis.said = []; msg = t => said.push(t); S.pick('1,0'); S.clock = 9`); h.step(2);
   assert.equal(h.ev('said.length'), 1); assert.equal(h.ev('S.npMsg'), '');

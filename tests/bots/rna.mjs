@@ -36,7 +36,7 @@ globalThis.__bot_rna = (maxSec = 900) => {
     hold = 0; mouse.down = false;
     // лавка: «Спаривание», как только хватает ✦
     if (S.chap >= 3 && !S.res.has('pair')) { const i = S.shopItems().findIndex(it => it.k === 'pair'); if (i >= 0 && S.bal() >= S.shopItems()[i].c) { S.buy(i); log.buy++; } }
-    const step = cur(), hunt = S.exRun && S.exRun.k === 'hunt', mir = S.exRun && S.exRun.k === 'mir';
+    const step = cur(), hunt = S.exRun && S.exRun.k === 'hunt';
     const nearI = ok => { let b = null, bd = 1e9; for (const it of S.items) { if (it.dead || !ok(it)) continue; const d = D([it.x, it.y], [P.x, P.y]); if (d < bd) { bd = d; b = it; } } return b; };
     // паразит в кадре — догнать и ударить рывком (с главы 3, вне финала)
     const pz = S.chap >= 3 && !S.fat ? near(c => c.k === 'pz' && inView(c.x, c.y, -2) && (S.st.pzKill === 0 || D(c.p[0], [P.x, P.y]) < 12)) : null; // далёких не гоняет (шаг главы — первый разрыв)
@@ -78,18 +78,18 @@ globalThis.__bot_rna = (maxSec = 900) => {
     };
     if (m.s.length < RV_TPL) { if (m.fed < (S.want.length ? S.growCost([S.want[0]]) : RV_GROW) + .05) food(); else grow(); __frame(); continue; }
     // нить помнит потерянное — вернуть буквы (вне вызовов)
-    if (S.mem && !mir) { if (m.fed < RV_GROW + .05) food(); else grow(); __frame(); continue; }
+    if (S.mem) { if (m.fed < RV_GROW + .05) food(); else grow(); __frame(); continue; }
     // не вид (лопнул, вырос): с главы 3 — пересесть в копию нынешнего вида, иначе дать начало новому
     if (S.chap >= 3 && S.sp() && !S.gate() && !/новому виду/.test(step)) {
       const k = near(c => c.k === 'kin' && c.sp === S.spCur && c.bub < 0);
       if (k) { if (inView(k.x, k.y, -1)) { kinC = k; kinT = 3; log.sw = (log.sw || 0) + 1; } else at(k.x, k.y); __frame(); continue; }
     }
     // новый вид, а копия уже начата: бросить её кнопкой лавки, как игрок, и расти (иначе ждёт букву, которой в луже почти нет)
-    if (S.chap >= 2 && /новому виду/.test(step) && !mir && S.sp() && !S.full(m) && m.cp && m.cp.some(Boolean)) {
+    if (S.chap >= 2 && /новому виду/.test(step) && S.sp() && !S.full(m) && m.cp && m.cp.some(Boolean)) {
       const i = S.shopItems().findIndex(it => it.k === 'stop'); if (i >= 0) { S.buy(i); log.stop = (log.stop || 0) + 1; __frame(); continue; } }
-    if (S.chap >= 2 && /новому виду/.test(step) && !mir && S.noCopy && S.sp() && rvKey(m.s) === S.sp().key && m.s.length < RV_MAX - 1) {
+    if (S.chap >= 2 && /новому виду/.test(step) && S.noCopy && S.sp() && rvKey(m.s) === S.sp().key && m.s.length < RV_MAX - 1) {
       if (m.fed < (S.want.length ? S.growCost([S.want[0]]) : RV_GROW) + .05) food(); else grow(); __frame(); continue; }
-    if (S.chap >= 2 && !mir && S.grows(m) && (!S.sp() || !S.gate())) { if (!m.cp || !m.cp.some(Boolean)) {
+    if (S.chap >= 2 && S.grows(m) && (!S.sp() || !S.gate())) { if (!m.cp || !m.cp.some(Boolean)) {
       if (m.s.length > 7) { cutI = 6; cut = Math.ceil((RV_TAP + RV_CUT + .2) * 60); log.cut = (log.cut || 0) + 1; } else { click = 3; log.found++; } __frame(); continue; } }
     if (S.chap >= 2 && /новому виду/.test(step) && S.gate() && !S.full(m) && !(m.cp && m.cp.some(Boolean))) {
       if (m.s.length >= RV_MAX - 1) { cutI = m.s.length - 3; cut = Math.ceil((RV_TAP + RV_CUT + .2) * 60); log.cut = (log.cut || 0) + 1; mouse.down = false; __frame(); continue; }

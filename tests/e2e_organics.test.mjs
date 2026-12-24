@@ -67,8 +67,8 @@ const SBOT = `globalThis.__sbot = (gap = .5) => {
       // засуха: вмёрзшее — броском к середине лужи
       const ic = S.n.find(o => o.ice && !o.dead && !o.held);
       if (ic && S.dryAt !== null) { const dx = S.C.x - ic.x, dy = S.C.y - ic.y, L = Math.hypot(dx, dy) || 1; S.hold(ic); S.launch(ic, dx / L * 14, dy / L * 14); log.ice = (log.ice || 0) + 1; tick(dt); continue; }
-      const c = S.count(), R = S.exRun, want = R && R.k === 'pairs' ? O_PAIRS[R.m].filter(l => !S.pHave.has(l)) : [];
-      const L = NT_L.slice().sort((u, v) => (want.includes(v) - want.includes(u)) * 99 + c.nt[u] - c.nt[v]), SS = free('s');
+      const c = S.count();
+      const L = NT_L.slice().sort((u, v) => c.nt[u] - c.nt[v]), SS = free('s');
       let done = false;
       for (const l of L) {
         for (const b of free('b').filter(b => b.l === l).slice(0, 4)) {

@@ -60,7 +60,7 @@ test('органика: глава 1 «Буквы» — шапка главы, �
   assert.equal(g.ev('G.stage.dryAt'), null, 'засухи ещё нет');
 });
 
-test('органика: глава 2 «Законы» — «Самосборка», клик по остову поворачивает дугу за 1 ✦, «Пары» за двойной счёт', () => {
+test('органика: глава 2 «Законы» — «Самосборка», клик по остову поворачивает дугу за 1 ✦; вызова нет, сразу глава 3 «Засуха» (урок 324)', () => {
   const g = toOrg();
   run(g, 5);
   g.ev('for (const l of NT_L) G.stage.made.add(l); G.stage.st.ntHand = 4; G.stage.exRes.even = 0; Spot.gap = 99'); run(g, 14);
@@ -86,24 +86,9 @@ test('органика: глава 2 «Законы» — «Самосборка
   // последний шаг главы — УФ (О4, свой тест organics_uv): звезда взошла, три ровных в тень камня
   g.ev(SKIP); g.play(2); assert.match(cur(g), /^В тень камня/); assert.notEqual(g.ev('G.stage.sunAt'), null);
   g.ev('G.stage.st.shaded = S_SHADE');
-  g.play(30);
-  assert.match(cur(g), /^Задание выполнено$/);
-  toExam(g, 'pairs');
-  const m0 = g.ev('G.stage.exRun.m'), [p, q] = m0 ? ['G', 'C'] : ['A', 'U'], [r] = m0 ? ['A'] : ['G'];
-  g.ev(HIT(r));
-  assert.equal(g.ev('G.stage.exRun.s'), 0, 'не та пара — без очков');
-  g.ev(HIT(p));
-  assert.equal(g.ev('G.stage.exRun.s'), 1);
-  g.ev(HIT(p, true)); g.ev(HIT(q, true));
-  assert.equal(g.ev('G.stage.exRun.s'), 1, 'кривые не в счёт');
-  g.ev(HIT(q));
-  assert.equal(g.ev('G.stage.exRun.s'), 1 + 1 + g.ev('S_PAIR_X'), 'пара — двойной счёт');
-  assert.equal(g.ev('G.stage.exRun.n'), 1);
-  assert.equal(g.ev('G.stage.exRun.m'), 1 - m0, 'теперь другая пара');
-  const done = untilCine(g, 35);
-  assert.match(done, /Вызов пройден/); assert.match(done, /пар 1/);
-  assert.equal(g.ev('G.stage.exRes.pairs'), 4);
+  assert.equal(g.ev('G.stage.examCh(2.5)'), false, 'вызова «Пары» нет');
   run(g, 14);
+  assert.equal(g.ev('G.stage.exRun'), null);
   assert.equal(g.ev('G.stage.chap'), 3);
   assert.notEqual(g.ev('G.stage.dryAt'), null, 'глава 3 — засуха');
 });
@@ -128,6 +113,7 @@ test('органика: глава 3 «Засуха» — берег насту�
   assert.equal(g.ev('G.stage.idle(__i)'), false);
   assert.ok(g.ev('G.stage.bodies().includes(__i)'), 'рогаткой берётся');
   assert.ok(g.ev('G.stage.count().lost') >= 1);
+  g.ev('for (const o of G.stage.n) if (o !== __i && Math.abs(o.y - __i.y) < 3) o.dead = true; G.stage.n = G.stage.n.filter(o => !o.dead)'); // на пути никого
   assert.match(g.ev('G.stage.predict(__i, -30, 0).label'), /в бульон|нуклеотид|криво|сцепляются|остову/);
   g.ev('G.stage.hold(__i); G.stage.launch(__i, -30, 0)');
   assert.equal(g.ev('__i.ice'), false, 'брошено — снова в бульоне');

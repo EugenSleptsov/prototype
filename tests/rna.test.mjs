@@ -257,14 +257,13 @@ test('гнездо: буква встаёт в ближнее подходяще
   assert.equal(g.ev('G.stage.st.bad'), 0);
 });
 
-test('«Зеркало»: готовая копия засчитана и сразу отделяется, как в тепле — потомок плывёт сам, пара — в пищу, буквы не высыпаются к гнёздам (урок 307)', () => {
+test('копия в тепле: достроена и отделяется — потомок плывёт сам, пара — в пищу, буквы не высыпаются к гнёздам (урок 307)', () => {
   const g = toRna();
   g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear();
-    S.exRun = { k: 'mir', s: 0, m: 0, n: 0, c: 0, t: 0 }; m.cp = [...'CUGA']; m.cpk = m.s.map(() => false); m.c3 = ['G', 'A', 'C', null]; m.c3k = m.s.map(() => false); m.cph = 7;
-    const sl = S.slot(m, 3, 3); const f = ${frag('U', 'sl[0]', 'sl[1]')}; f.age = 1; S.catchSlots(m); })()`);
-  assert.equal(g.ev('G.stage.me.cp'), null, 'гнёзда пустые');
+    S.chap = 3; m.cp = [...'CUGA']; m.cpk = m.s.map(() => false); m.c3 = ['G', 'A', 'C', null]; m.c3k = m.s.map(() => false); m.cph = 7;
+    const sl = S.slot(m, 3, 3); const f = ${frag('U', 'sl[0]', 'sl[1]')}; f.age = 1; S.catchSlots(m); globalThis.ful = S.full(m); S.splitOne(m); })()`); // splitOne зовёт тепло
+  assert.equal(g.ev('ful'), true, 'копия достроена'); assert.equal(g.ev('G.stage.me.cp'), null, 'гнёзда пустые');
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "frag" && !c.dead).length'), 0, 'свободных букв у гнёзд нет');
-  assert.equal(g.ev('G.stage.exRun.m'), 1, 'копия без ошибки');
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin" && !c.dead).map(c => c.s.join("")).join()'), 'GACU', 'копия отделилась: потомок, такой же, как ты');
   assert.equal(g.ev('G.stage.melts.length'), 1, 'пара растворяется в пищу');
   assert.equal(g.ev('G.stage.st.split'), 1);
@@ -511,7 +510,8 @@ test('обучение коротко: стоп-кадров пять, текс�
   const g = toRna(3, false);
   g.ev('Spot.clear(); Cine.clear(); G.stage.shown = true; G.stage.banner = 99; G.stage.pick("C"); Spot.clear()');
   // главы: две-три фразы
-  for (const ch of [1, 1.5, 2, 2.5, 3, 3.5, 4]) assert.ok(g.ev(`RV_CH[${ch}].line.length`) < 260, `глава ${ch} длинная`);
+  assert.equal(g.ev('Object.keys(RV_CH).filter(k => RV_CH[k].k).join()'), '1.5', 'вызов один: «Охота за пищей» (урок 324)');
+  for (const ch of [1, 1.5, 2, 3, 4]) assert.ok(g.ev(`RV_CH[${ch}].line.length`) < 260, `глава ${ch} длинная`);
   // пища рядом — надпись, мир идёт
   g.ev('(() => { const S = G.stage, m = S.me; S.chap = 1; S.sawT = -9; const it = S.mkI("food", m.p[0][0] + 4, m.p[0][1]); it.age = 1; S.teach(); })()');
   assert.ok(g.ev('G.stage.capts.some(c => c.txt.startsWith("пища"))'), 'надпись о пище');
@@ -525,7 +525,7 @@ test('бот: уровень до конца — фиксация и итог и
   g.ev(FRAME); g.ev(BOT);
   const r = JSON.parse(g.ev('JSON.stringify(__bot_rna(1500))'));
   assert.ok(r.ended, `не дошёл до конца: глава ${r.chap}, вызовы ${JSON.stringify(r.ex)}`);
-  assert.deepEqual(Object.keys(r.ex).sort(), ['hot', 'hunt', 'mir']);
+  assert.deepEqual(Object.keys(r.ex), ['hunt']);
   assert.ok(r.species >= 2, 'два вида и больше');
   assert.ok(r.st.eat > 0 && r.st.el > 0, 'ел и развивал букву');
   assert.ok(r.fixed.length >= 1, 'в «Протоклетки» ушла хотя бы одна семья');

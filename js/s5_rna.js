@@ -88,13 +88,10 @@ const RV_POP = 70;
 const RV_COST = [25, 40];
 // ✦ за вид — только за первые RV_SP_PAY (иначе вид за видом — ферма)
 const RV_SP_PAY = 3;
-// вызовы: «Охота за осколками» (звенья рукой с комбо, особое звено вдвое, кривое — комбо с начала), «Зеркало» (пары рукой с комбо,
-// копия без ошибки +RV_MIR_DUP), «Жара» (тепло без перерыва, ✦ = уцелевшие × RV_HOT_PAY)
-const RV_HUNT_T = 40, RV_HUNT_GAP = 5, RV_HUNT_STEP = 3, RV_HUNT_MUL = 3;
-const RV_MIR_T = 40, RV_MIR_GAP = 6, RV_MIR_DUP = 3;
-const RV_HOT_T = 20, RV_HOT_PAY = 5;
-// ✦ за «Охоту» и «Зеркало» — такая доля счёта (счёт с комбо растёт быстро)
-const RV_EX_PAY = .25;
+// вызов «Охота за пищей»: RV_HUNT_T с, съеденное подряд (зазор до RV_HUNT_GAP с) — комбо, каждые RV_HUNT_STEP подряд множитель +1 до
+// RV_HUNT_MUL; ✦ — доля RV_EX_PAY счёта (счёт с комбо растёт быстро). «Зеркала» и «Жары» нет (автор 23.12, урок 324): замер показал,
+// что наугад там выходит столько же, сколько умело
+const RV_HUNT_T = 40, RV_HUNT_GAP = 5, RV_HUNT_STEP = 3, RV_HUNT_MUL = 3, RV_EX_PAY = .25;
 // глава 3: нитей твоего вида; глава 4: сколько своих семей в пятёрке, сколько лужа ждёт до финала
 const RV_KIN3 = 4, RV_KIN4 = 2, RV_SEL_T = 240;
 // финал «Жиры»: пузырьков, радиус, капель в кольце, сколько летят капли, когда смыкается первый и шаг до следующего, полуширина щели (рад)
@@ -173,13 +170,11 @@ const RV_CH = {
   1: { n: 'Буква', line: `Ешь пищу: она даёт сытость и знание ✦.\n\nКупи в лавке место под букву, найди эту букву и коснись её головой или хвостом. Собери нить из ${RV_LEN1} букв.` },
   1.5: { n: 'Охота за пищей', line: `${RV_HUNT_T} секунд: съешь как можно больше пищи. Подряд идёт с комбо.`, k: 'hunt', exam: 'r1.hunt' },
   2: { n: 'Копия', line: `Нить из ${RV_TPL} букв может копировать себя. Кликни по ней, и её порядок букв станет видом.\n\nСобери пару, поверх неё копию, и в тепле копия отделится. Это потомок: только после него нить растёт дальше.\n\nЭлементы в луже развивают буквы.` },
-  2.5: { n: 'Зеркало', line: `${RV_MIR_T} секунд: ставь пары в гнёзда. Подряд идёт с комбо, не та буква его сбрасывает. Готовая копия сразу отделяется.`, k: 'mir', exam: 'r1.mir' },
   3: { n: 'Тепло', line: 'Теперь тепло жжёт нити. Прячься в прохладные поры глины.\n\nПриплывают паразиты: они крадут буквы и копируются быстрее всех. Рви их рывком. Кликни по копии своего вида, чтобы пересесть в неё.' },
-  3.5: { n: 'Жара', line: `${RV_HOT_T} секунд жары без перерыва. Недостроенные копии рассыпятся. В счёт идут твои нити, что уцелеют.`, k: 'hot', exam: 'r1.hot' },
   4: { n: 'Отбор', line: `Лужа сохнет. В «Протоклетки» уйдут ${RV_TOP} самых частых семей и все, где копий от ${RV_FIX}.\n\nВыведи свой вид на первое место и держи в пятёрке ${RV_KIN4} свои семьи.` },
 };
 const RV_CHN = 4;
-Object.assign(EXAM_U, { 'r1.hunt': 'очков', 'r1.mir': 'очков', 'r1.hot': 'нитей' });
+Object.assign(EXAM_U, { 'r1.hunt': 'очков' });
 // семья: нить, её копия (пара на месте) и нить, прочитанная с другого конца, — одно и то же
 /** @param {string[]} s */
 const rvKey = s => { const a = s.join(''), r = [...s].reverse().join(''), c = s.map(l => PAIR[l]).join(''), rc = [...c].reverse().join(''); return [a, r, c, rc].sort()[0]; };
@@ -201,7 +196,7 @@ const Rna = {
       species: [], spCur: -1, myKeys: new Set(), warm: false, cyc: 0, heatPh: null, pores: [], flowT: RV_FLOW, dripT: RV_DRIP, wildT: 4, pzT: 4, clayT: 2, helpT: 0,
       chap: 0, chapAt: -99, praised: 0, exCh: 0, exT: 0, exRun: null, exRes: {}, exShow: null, got: {}, selT: 0,
       fat: null, fatDone: false, fixed: null, shown: false, sawT: -9, items: [], foodT: RV_FOOD_FLOW, elT: 2, hungrySaid: 0, want: [], mem: null, noCopy: false, melts: [], wantSaid: -9, proven: new Set(),
-      st: { grow: 0, links: 0, long: 1, crookL: 0, cut: 0, dash: 0, nip: 0, dup: 0, split: 0, hand: 0, bad: 0, cleanDup: 0, pop: 0, mePop: 0, decay: 0, heatOk: 0, pz: 0, pzKill: 0, sw: 0, best: 0, cleanSp: 0, wildGrow: 0, wildSplit: 0, eat: 0, el: 0, bite: 0, eaten: 0, death: 0, inh: 0, bitten: 0, buy: 0, pair: 0, mut: 0 } });
+      st: { grow: 0, links: 0, long: 1, crookL: 0, cut: 0, dash: 0, nip: 0, dup: 0, split: 0, hand: 0, bad: 0, pop: 0, mePop: 0, decay: 0, heatOk: 0, pz: 0, pzKill: 0, sw: 0, best: 0, cleanSp: 0, wildGrow: 0, wildSplit: 0, eat: 0, el: 0, bite: 0, eaten: 0, death: 0, inh: 0, bitten: 0, buy: 0, pair: 0, mut: 0 } });
     P.vx = P.vy = 0; P.dashT = 0; if (!prev) P.x = P.y = 0;
     // бульон — застывший «Органики» (prev.frozen: ровные и кривые нуклеотиды по буквам ×CARRY_K.rna); без него — по 14 ровных и 3 кривых
     const fz = prev && prev.frozen ? prev.frozen : null, K = CARRY_K.rna;
@@ -238,7 +233,7 @@ const Rna = {
    * @param {string} k @param {string[]} s @param {boolean[]} kr @param {number} x @param {number} y @param {number} a куда смотрит голова */
   mkC(k, s, kr, x, y, a) {
     const p = s.map((_, i) => [x - Math.cos(a) * RV_D * i, y - Math.sin(a) * RV_D * i]);
-    const c = { k, s, kr, p, x, y, vx: 0, vy: 0, age: 0, dead: false, cp: /** @type {any} */ (null), cpk: /** @type {any} */ (null), c3: /** @type {any} */ (null), c3k: /** @type {any} */ (null), cph: 0, bad: 0, heat: 0, hp: 0,
+    const c = { k, s, kr, p, x, y, vx: 0, vy: 0, age: 0, dead: false, cp: /** @type {any} */ (null), cpk: /** @type {any} */ (null), c3: /** @type {any} */ (null), c3k: /** @type {any} */ (null), heat: 0, hp: 0,
       pr: /** @type {any} */ (null), sp: -1, line: -1, t: Math.random(), tgt: /** @type {any} */ (null), w: a, bub: -1, held: false, nog: 0,
       md: /** @type {any[]} */ (s.map(() => null)), fed: RV_FED0, bcd: 0, gcd: 0 };
     c.pr = this.props(c); c.hp = c.pr.hp; this.c.push(c); return c;
@@ -357,7 +352,7 @@ const Rna = {
   /** строящийся слой начат, но не собран @param {any} c */
   partial(c) { const some = (/** @type {any} */ A) => !!A && A.some((/** @type {any} */ l) => l); return this.layer(c) === 3 ? some(c.c3) && !this.full(c) : some(c.cp) && !this.dbl(c); },
   /** снять оба слоя без следа @param {any} c */
-  clearCp(c) { c.cp = null; c.cpk = null; c.c3 = null; c.c3k = null; c.cph = 0; c.bad = 0; c.heat = 0; },
+  clearCp(c) { c.cp = null; c.cpk = null; c.c3 = null; c.c3k = null; c.heat = 0; },
   // ты — вид: гнёзда открыты (глава 2+, порядок букв совпадает с текущим видом)
   gate() { const m = this.me, s = this.sp(); return !!m && !!s && !this.noCopy && this.chap >= 2 && m.s.length >= RV_TPL && rvKey(m.s) === s.key; },
   /** бросить копию: слои рассыпаются, гнёзда закрыты, концы открыты для роста (автор 08.12: «нет возможности остановить копирование,
@@ -630,8 +625,7 @@ const Rna = {
       f.dead = true;
       const [sx, sy] = this.slot(c, bi, L);
       if (me) {
-        this.st.hand += fit.length; this.kn += fit.length; c.cph += fit.length; Tips.did('rna1:pair'); Sfx.play('snap'); fxRing(sx, sy, .8, [140, 240, 170], 4, .35);
-        for (let k = 0; k < fit.length; k++) this.exPair(sx, sy);
+        this.st.hand += fit.length; this.kn += fit.length; Tips.did('rna1:pair'); Sfx.play('snap'); fxRing(sx, sy, .8, [140, 240, 170], 4, .35);
         if (fit.some((/** @type {number} */ i) => K[i])) this.float(sx, sy - 1.2, L === 3 ? 'кривая буква в копии: слабое звено' : 'кривая пара: копия выйдет кривой', [255, 170, 110], 12);
       }
       if (L === 2 && c.k !== 'pz' && this.dbl(c)) this.pairDone(c);
@@ -644,7 +638,7 @@ const Rna = {
     f.vx = dx / L * 3; f.vy = dy / L * 3; f.age = 0;
     const again = this.clock - (f.bt ?? -99) < RV_NOG; f.bt = this.clock; // буква, застрявшая вдоль нити, — один промах, а не по разу на каждый отскок (урок 296)
     if (c.k === 'me' && f.s.length === 1 && !again) {
-      this.st.bad++; c.bad++; this.exMiss(at[0], at[1]); Sfx.play('fizzle');
+      this.st.bad++; Sfx.play('fizzle');
       const t = this.tmpl(c, i); this.caption({ x: at[0], y: at[1], r: .6 }, `не пара: к ${t} встаёт только ${PAIR[t]}`, CAP_BAD);
     }
   },
@@ -653,13 +647,11 @@ const Rna = {
     if (c.k !== 'me') return;
     this.st.pair++; this.kn += 1; Sfx.play('upgrade'); const [x, y] = this.mid(c);
     this.float(x, y - 2.5, 'пара собрана: к ней встают буквы как у тебя', [140, 240, 170], 15);
-    if (this.exRun) return;
   },
   /** копия готова: третий слой поверх пары @param {any} c */
   dup(c) {
     if (c.k !== 'me') return;
-    this.st.dup++; if (!c.bad && c.cph === 2 * c.s.length) this.st.cleanDup++;
-    if (this.exRun && this.exRun.k === 'mir') return this.exDup(c);
+    this.st.dup++;
     this.kn += 2; Sfx.play('upgrade'); const [x, y] = this.mid(c), same = rvKey(c.c3) === rvKey(c.s);
     this.float(x, y - 2.5, same ? 'копия готова: в тепле отделится' : 'копия готова, но вышла другой: шатание', same ? GOLD : [255, 190, 150], 15);
   },
@@ -699,7 +691,7 @@ const Rna = {
   /** слои рассыпаются: их буквы снова свободны; out — только недособранный внешний слой (тепло: готовая пара держится) @param {any} c @param {boolean} [out] */
   scatter(c, out = false) {
     const free = (/** @type {any} */ A, /** @type {any} */ K, /** @type {number} */ L) => { if (A) A.forEach((/** @type {any} */ l, /** @type {number} */ i) => { if (!l) return; const [x, y] = this.slot(c, i, L, RV_PW), f = this.mkC('frag', [l], [!!K[i]], x, y, 0); f.vx = randn() * 1.5; f.vy = randn() * 1.5; f.age = .5; f.nog = RV_NOG; }); };
-    if (out && this.layer(c) === 3) { free(c.c3, c.c3k, 3); c.c3 = null; c.c3k = null; c.cph = c.s.length; c.heat = 0; return; }
+    if (out && this.layer(c) === 3) { free(c.c3, c.c3k, 3); c.c3 = null; c.c3k = null; c.heat = 0; return; }
     free(c.c3, c.c3k, 3); free(c.cp, c.cpk, 2); this.clearCp(c);
   },
   /** нить распадается на куски [от, до): что вне кусков, пропадает; кому достаётся «ты» — большему (cutMe: ты — тот, что с головой,
@@ -854,11 +846,11 @@ const Rna = {
   // ---------- тело: сытость, пища, развитие буквы, фермент, гибель ----------
   /** голод, еда, элементы и фермент всех нитей (кроме паразитов и запертых в пузырьках) @param {number} dt */
   body(dt) {
-    const me = this.me, hold = !!this.exRun && this.exRun.k === 'mir'; // на «Зеркале» сытость стоит
+    const me = this.me;
     for (const c of [...this.c]) {
       if (c.dead || c.k === 'frag' || c.k === 'pz' || c.bub >= 0) continue;
       const mine = c === me;
-      if (!hold) c.fed = Math.max(0, c.fed - (RV_HUNGER + RV_HUNGER_L * c.s.length) * (mine ? 1 : RV_AI_HUNGER) * (c.pr.en ? RV_EN_HUNGER : 1) * dt);
+      c.fed = Math.max(0, c.fed - (RV_HUNGER + RV_HUNGER_L * c.s.length) * (mine ? 1 : RV_AI_HUNGER) * (c.pr.en ? RV_EN_HUNGER : 1) * dt);
       if (c.fed <= 0) { c.hp -= RV_STARVE * dt; if (mine && this.clock - this.hungrySaid > 6) { this.hungrySaid = this.clock; this.caption(c, 'сытость кончилась: ешь пищу', CAP_BAD); } if (c.hp <= 0) { this.die(c, 'голод'); continue; } }
       if (!this.warm && c.pr.mg) c.hp = Math.min(c.pr.hp, c.hp + RV_MG * c.pr.mg * dt);
       if (c.bcd > 0) c.bcd -= dt;
@@ -878,7 +870,7 @@ const Rna = {
     it.dead = true; c.fed = Math.min(1, c.fed + RV_EAT);
     if (c !== this.me) return;
     this.st.eat++; this.kn += 1; Tips.did('rna1:eat'); Sfx.play('grab'); fxRing(it.x, it.y, .3, RV_FOOD_C, 1.6, .35);
-    if (this.exRun && this.exRun.k === 'hunt') this.exEat(it.x, it.y); else this.float(it.x, it.y - 1.2, '+1 ✦', RV_FOOD_C, 12);
+    if (this.exRun) this.exEat(it.x, it.y); else this.float(it.x, it.y - 1.2, '+1 ✦', RV_FOOD_C, 12);
   },
   /** элемент цепляется к ближней букве без развития; стоит сытости @param {any} c @param {any} it */
   addEl(c, it) {
@@ -991,7 +983,6 @@ const Rna = {
     for (let i = 1; i < c.s.length; i++) { const h = LINK[linkK(c.s[i - 1], c.s[i])].hp * this.crK(c, i) + Math.random() * .01; if (h < lo) { lo = h; k = i; } }
     const a = c.p[k - 1], b = c.p[k], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, me = c.k === 'me';
     this.st.pop++; if (me) { this.st.mePop++; if (this.heatPh) this.heatPh.pop = true; }
-    if (this.exRun && this.exRun.k === 'hot' && this.mineC(c)) this.exRun.m++;
     fxRing(x, y, 1.2, [255, 150, 120], 6, .4);
     if (inView(x, y, 0)) this.float(x, y - 1.4, `лопнула по слабому звену ${c.s[k - 1]}–${c.s[k]}`, [255, 160, 130], 12);
     if (me) this.note(this.me, 'pop', 'в тепле прочность тает. В поре глины тепло не жжёт');
@@ -1110,7 +1101,7 @@ const Rna = {
       this.shove(dt);
       this.tickPz(dt); this.supply(dt);
       this.tickChapter(); this.tickExam(dt); this.tickFat(dt); this.teach(); this.help(dt);
-      if (this.chap >= 4 && !this.fat && !this.exRun && !this.frozen()) this.selT += dt;
+      if (this.chap >= 4 && !this.fat) this.selT += dt;
       if (this.chap >= 4 && !this.fat && (this.selT >= RV_SEL_T || (this.got.top1 && this.got.top5)) && Beat.held('fat', true, 2)) this.startFat();
       tickStars(this.stars, false, () => { this.kn += 10; this.float(P.x, P.y - 3, '★ +10 ✦', [255, 215, 110], 17); });
       if (this.fatDone && Beat.held('end', true, 6)) this.finish();
@@ -1124,7 +1115,7 @@ const Rna = {
     for (const it of this.items) { it.age += dt; const j = .7 * Math.sqrt(dt), k = Math.exp(-dt * .6); it.vx = (it.vx + randn() * j) * k; it.vy = (it.vy + randn() * j) * k; it.x += it.vx * dt; it.y += it.vy * dt; }
     for (const q of this.pores) { q.x += q.vx * dt; q.y += q.vy * dt; if (Math.random() < dt * .1) { const a = rnd(0, TAU); q.vx = Math.cos(a) * RV_PORE_V; q.vy = Math.sin(a) * RV_PORE_V; } }
   },
-  // тепло и холод: глава 1 — только прохлада; перед вызовом и на нём (кроме «Жары») цикл ждёт в прохладе; в финале прохладно
+  // тепло и холод: глава 1 с вызовом — только прохлада; в финале прохладно
   /** @param {number} dt */
   /** пара после деления сжимается в точку и становится пищей (зовётся из heat: каждый кадр уровня) @param {number} dt */
   tickMelt(dt) {
@@ -1133,9 +1124,9 @@ const Rna = {
   },
   heat(dt) {
     this.tickMelt(dt);
-    const was = this.warm, hot = !!this.exRun && this.exRun.k === 'hot';
+    const was = this.warm;
     if (this.chap < 2 || this.fat) { this.cyc = 0; this.warm = false; }
-    else { if (!hot && !(this.frozen() && !this.warm)) this.cyc += dt; this.warm = hot || this.cyc % (RV_COOL + RV_WARM) >= RV_COOL; }
+    else { this.cyc += dt; this.warm = this.cyc % (RV_COOL + RV_WARM) >= RV_COOL; }
     if (this.warm && !was) {
       Sfx.play('segment');
       if (this.chap >= 3) for (const c of this.c) if (!c.dead && c.k !== 'pz' && c.k !== 'kin' && this.partial(c) && !c.pr.fx.grip && !this.inPore(c)) this.scatter(c, true); // в главе 2 тепло только делит; копии вида держат собранное
@@ -1261,53 +1252,19 @@ const Rna = {
   tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = RV_CH[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null); },
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
-    if (k === 'hunt') return { k, n: 'Охота за пищей', lb: 'r1.hunt', T: RV_HUNT_T,
+    return { k, n: 'Охота за пищей', lb: 'r1.hunt', T: RV_HUNT_T,
       start: R => { R.cd = 0; }, tick: (dt, R) => this.exFeed(dt, R),
       hud: R => [`съедено ${R.n}`, `комбо ×${Exam.mul(R, RV_HUNT_GAP, RV_HUNT_STEP, RV_HUNT_MUL)}`, `счёт ${R.s}`], pay: R => Math.round(R.s * RV_EX_PAY),
       sum: (R, pay) => `съедено ${R.n}, подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
-    if (k === 'mir') return { k, n: 'Зеркало', lb: 'r1.mir', T: RV_MIR_T,
-      start: R => { R.cd = 0; for (const c of this.c) if (!c.dead && (c.k === 'me' || c.k === 'kin') && c.cp) this.scatter(c); if (this.me) this.me.bad = 0; },
-      tick: (dt, R) => this.exFeed(dt, R),
-      hud: R => [`пар ${R.n}`, `комбо ×${Exam.mul(R, RV_MIR_GAP, RV_HUNT_STEP, RV_HUNT_MUL)}`, `счёт ${R.s}`], pay: R => Math.round(R.s * RV_EX_PAY),
-      sum: (R, pay) => `пар рукой ${R.n}, подряд до ${R.best}, копий без ошибки ${R.m}: счёт ${R.s}, +${pay} ✦` };
-    return { k, n: 'Жара', lb: 'r1.hot', T: null, left: R => Math.max(0, RV_HOT_T - R.t),
-      start: R => { for (const c of this.c) if (!c.dead && c.k !== 'pz' && this.partial(c)) this.scatter(c, true); R.n = this.kin(); R.s = R.n; },
-      tick: (dt, R) => { R.s = this.kin(); if (R.t >= RV_HOT_T) this.cyc = 0; },
-      over: R => R.t >= RV_HOT_T,
-      hud: R => [`твоих нитей ${R.s} из ${R.n}`, ...(R.m ? [`лопнуло ${R.m}`] : [])], pay: R => R.s * RV_HOT_PAY,
-      sum: (R, pay) => R.s ? `уцелело твоих нитей ${R.s} из ${R.n}: +${pay} ✦` : 'твои нити жару не пережили. Дай начало виду снова' };
   },
-  /** на «Охоте» и «Зеркале» куски не кончаются: рядом встаёт нужное @param {number} dt @param {ExamRun} R */
+  /** на «Охоте» пища не кончается: рядом встаёт новая @param {number} dt @param {ExamRun} R */
   exFeed(dt, R) {
     if ((R.cd -= dt) > 0) return; R.cd = .8;
-    const m = this.me; if (!m) return;
-    if (R.k === 'hunt') {
-      if (this.items.filter(it => !it.dead && it.k === 'food' && inView(it.x, it.y, 0)).length >= 10) return;
-      const a = Math.random() * TAU, d = 6 + Math.random() * 6; this.mkI('food', P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); return;
-    }
-    const fr = this.c.filter(f => !f.dead && f.k === 'frag' && inView(f.x, f.y, 0));
-    if (fr.length >= 14) return;
-    let s = [this.letter()];
-    if (this.open(m)) { const need = [...this.needs(m)]; if (need.length) s = [need[Math.random() * need.length | 0]]; }
-    const a = Math.random() * TAU, d = 7 + Math.random() * 5, f = this.mkC('frag', s, s.map(() => false), P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, rnd(0, TAU)); f.age = 0;
+    if (!this.me || this.items.filter(it => !it.dead && it.k === 'food' && inView(it.x, it.y, 0)).length >= 10) return;
+    const a = Math.random() * TAU, d = 6 + Math.random() * 6; this.mkI('food', P.x + Math.cos(a) * d, P.y + Math.sin(a) * d);
   },
   /** «Охота за пищей»: съеденное с комбо @param {number} x @param {number} y */
-  exEat(x, y) { const R = this.exRun; if (!R || R.k !== 'hunt') return; const m = Exam.hit(R, RV_HUNT_GAP, RV_HUNT_STEP, RV_HUNT_MUL); this.float(x, y - 2.4, m > 1 ? `+${m} · комбо ×${m}` : '+1', m > 1 ? GOLD : [255, 236, 170], 14 + 2 * m); },
-  /** «Зеркало»: пара рукой с комбо @param {number} x @param {number} y */
-  exPair(x, y) { const R = this.exRun; if (!R || R.k !== 'mir') return; const m = Exam.hit(R, RV_MIR_GAP, RV_HUNT_STEP, RV_HUNT_MUL); this.float(x, y - 2.4, m > 1 ? `+${m} · комбо ×${m}` : '+1', m > 1 ? GOLD : [255, 236, 170], 14 + 2 * m); },
-  /** @param {number} x @param {number} y */
-  exMiss(x, y) { const R = this.exRun; if (!R || R.k !== 'mir' || !R.c) return; Exam.miss(R); this.float(x, y - 3, 'комбо с начала', [255, 150, 120], 14); },
-  /** «Зеркало»: копия засчитана и сразу отделяется по обычным правилам, будто пришло тепло (автор 08.12: «вызов Зеркало не должен
-   * делать так, что копия исчезает, пусть сразу отсоединяется по обычным правилам (будто тепло)»): копия — новая нить, пара
-   * растворяется в пищу, гнёзда пустые. В луже тесно (RV_POP) — копия не отделится, тогда слои просто уходят, чтобы гнёзда не
-   * стояли полными (урок 298: буквы не высыпаются обратно к гнёздам) @param {any} c */
-  exDup(c) {
-    const R = this.exRun; if (!R) return; const clean = !c.bad && c.cph === 2 * c.s.length, [x, y] = this.mid(c);
-    if (clean) { R.s += RV_MIR_DUP; R.m++; }
-    this.float(x, y - 2.5, clean ? `копия без ошибки +${RV_MIR_DUP}: отделилась` : 'копия засчитана и отделилась', clean ? GOLD : [200, 230, 240], 15); Sfx.play(clean ? 'upgrade' : 'snap');
-    c.s.forEach((/** @type {string} */ _, /** @type {number} */ i) => { for (const L of [2, 3]) { const [sx, sy] = this.slot(c, i, L, RV_PW); fxRing(sx, sy, .3, clean ? GOLD : [200, 230, 240], 1.6, .45); } });
-    this.splitOne(c); if (c.c3) this.clearCp(c);
-  },
+  exEat(x, y) { const R = this.exRun; if (!R) return; const m = Exam.hit(R, RV_HUNT_GAP, RV_HUNT_STEP, RV_HUNT_MUL); this.float(x, y - 2.4, m > 1 ? `+${m} · комбо ×${m}` : '+1', m > 1 ? GOLD : [255, 236, 170], 14 + 2 * m); },
 
   // ---------- лавка ----------
   bal() { return Math.floor(this.kn - this.spent); },
@@ -1350,7 +1307,7 @@ const Rna = {
 
   // ---------- задание ----------
   steps() {
-    const cur = this.steps0().find(s => !s.d), H = /** @type {Record<number, string>} */ ({ 1.5: 'глава пройдена: попробуй рывок', 2.5: 'глава пройдена: до вызова прохладно', 3.5: 'глава пройдена: перед жарой найди пору' });
+    const cur = this.steps0().find(s => !s.d), H = /** @type {Record<number, string>} */ ({ 1.5: 'глава пройдена: попробуй рывок' });
     return Exam.free(this, this.steps0(), ch => RV_CH[ch].n, cur && cur.ch && H[cur.ch] || undefined);
   },
   steps0() {
@@ -1371,12 +1328,10 @@ const Rna = {
       { t: 'Собрать копию поверх пары', h: this.gate() ? 'к паре встают буквы как у тебя' : sp ? `ты уже не ${sp.s.join('')}: ${isTouch() ? 'коснись' : 'кликни по'} нити` : 'дай начало виду', s: 'копия', d: this.st.dup > 0, ch: 2 },
       { wait: true, t: 'Дождаться тепла, чтобы копия отделилась', h: 'в тепле копия отделится', s: 'первый потомок', d: this.st.split > 0, ch: 2 },
       { t: 'Дать начало новому виду', h: `${n >= RV_MAX ? 'зажми звено, чтобы отсечь кусок' : 'пришей букву или отсеки кусок'}, потом ${isTouch() ? 'коснись' : 'кликни по'} нити`, s: 'новый вид', d: this.species.length > 1, ch: 2 },
-      { t: `Зеркало: пары за ${RV_MIR_T} с`, h: 'пары подряд идут с комбо', s: `«Зеркало»: счёт ${X.mir ?? 0}`, d: X.mir !== undefined, ch: 2.5, wait: true },
       { t: 'Пережить тепло целой нитью', h: 'в тепле держись в поре', s: 'нить цела', d: this.st.heatOk > 0, ch: 3, wait: !this.warm },
       { t: 'Разорвать паразита', h: 'ударь паразита рывком', s: 'паразит', d: this.st.pzKill > 0, ch: 3 },
       { t: 'Закон «Спаривание»', h: `${isTouch() ? 'в лавке' : `клавиша ${this.shopItems().findIndex(r => r.k === 'pair') + 1}`}: «Спаривание»`, s: 'закон спаривания', d: this.res.has('pair'), ch: 3 },
       { t: `Твои нити: ${RV_KIN3}`, h: 'копируй себя; лопнул, пересядь в целую копию', p: [Math.min(this.kin(), RV_KIN3), RV_KIN3], s: `${RV_KIN3} твоих нити`, d: this.latch('k3', this.kin() >= RV_KIN3), ch: 3 },
-      { t: `Жара: уцелеть ${RV_HOT_T} с`, h: 'держись в поре', s: `«Жара»: уцелело ${X.hot ?? 0}`, d: X.hot !== undefined, ch: 3.5, wait: true },
       { t: 'Твой вид первый в переписи', h: 'копируй свой вид', s: late && !top1 ? 'лужа высохла' : 'первое место', d: top1 || late, ch: 4 },
       { t: `${RV_KIN4} твои семьи в пятёрке`, h: 'дай начало новому виду', s: late && !top5 ? 'лужа высохла' : 'две семьи', d: top5 || late, ch: 4 },
       { t: 'Жиры: заведи своих в пузырьки', h: 'заплыви в щель или заведи копию', s: 'фиксация', d: this.fatDone, ch: 4 },
@@ -1397,7 +1352,7 @@ const Rna = {
   },
   tally() {
     const F = this.fixed || [], mine = F.filter(f => f.mine).length;
-    return { name: 'Мир РНК', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['видов', this.species.length], ['зафиксировано семей', `${F.length}, твоих ${mine}`], ['звеньев рукой', this.st.links], ['пар рукой', this.st.hand], ['копий', this.st.split], ['съедено пищи', this.st.eat], ['развитий', this.st.el], ['гибелей', this.st.death], ['вызовы: охота · зеркало · жара', ['hunt', 'mir', 'hot'].map(k => this.exRes[k] ?? 'нет').join(' · ')], ...(this.st.pz ? [['паразитов разорвано', `${this.st.pzKill} из ${this.st.pz}`]] : [])], stars: this.stars };
+    return { name: 'Мир РНК', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['видов', this.species.length], ['зафиксировано семей', `${F.length}, твоих ${mine}`], ['звеньев рукой', this.st.links], ['пар рукой', this.st.hand], ['копий', this.st.split], ['съедено пищи', this.st.eat], ['развитий', this.st.el], ['гибелей', this.st.death], ['вызов «Охота»', this.exRes.hunt ?? 'нет'], ...(this.st.pz ? [['паразитов разорвано', `${this.st.pzKill} из ${this.st.pz}`]] : [])], stars: this.stars };
   },
   finish() { if (this.doneAt !== null) return; this.doneAt = this.clock; tickStars(this.stars, true, () => { this.kn += 10; }, false); this.ch = null; this.press = null; this.endCd = 4; Sfx.play('goal'); },
   endNow() { if (G.stageI < STAGES.length - 1) { this.advanced = true; advance(); return; } Tally.show(this); endGame(this.endText()); },
@@ -1413,7 +1368,7 @@ const Rna = {
     this.cheated = true; if (this.choice) this.pick('G');
     const m = this.me; for (const l of 'ACAU') { m.s.push(l); m.kr.push(false); m.md.push(null); m.p.push([P.x, P.y]); } this.rope(m); m.kr = m.kr.map(() => false); m.pr = this.props(m); m.hp = m.pr.hp;
     this.chap = Math.max(this.chap, 2); this.found(); this.st.grow++; this.st.long = Math.max(this.st.long, 5); this.st.dup++; this.st.split++; this.st.heatOk++; this.st.pzKill++; this.res.add('pair');
-    for (const k of ['hunt', 'mir', 'hot']) this.exRes[k] ??= 0; this.got.k3 = this.got.top1 = this.got.top5 = true; this.exRun = null; this.exCh = 0; this.chap = RV_CHN;
+    this.exRes.hunt ??= 0; this.got.k3 = this.got.top1 = this.got.top5 = true; this.exRun = null; this.exCh = 0; this.chap = RV_CHN;
     this.species.push({ id: 1, key: rvKey([...'GACAUG']), s: [...'GACAUG'], col: RV_SPC[1], from: 0, at: 0, crook: false }); this.myKeys.add(rvKey([...'GACAUG']));
     this.fatDone = true; this.fixed = this.census(); this.finish();
   },
@@ -1620,11 +1575,10 @@ const Rna = {
     const EC = RV_CH[this.exRun ? this.exRun.ch : this.exCh];
     if (EC && EC.k && !G.prev && !Spot.on && !Cine.stop) Exam.draw(this, Exam.hud(this, this.exSpec(EC.k)), EC.n, G.W / 2, G.H / 2, 70, Math.max(G.H * .2, (G.taskY || 150) + 28));
     if (!end && !G.prev && this.me) {
-      const y = aboveShop() - 6, per = RV_COOL + RV_WARM, ph = this.cyc % per, HR = this.exRun && this.exRun.k === 'hot' ? this.exRun : null;
+      const y = aboveShop() - 6, per = RV_COOL + RV_WARM, ph = this.cyc % per;
       let txt = '';
       if (this.fat) { const open = this.fat.bub.filter(b => !b.shut).length; txt = open ? `пузырьков открыто ${open} из ${RV_BUB}` : 'все пузырьки сомкнулись'; }
-      else if (HR) txt = `жара · ещё ${Math.ceil(Math.max(0, RV_HOT_T - HR.t))} с`;
-      else if (this.chap >= 2) txt = this.warm ? `тепло · ещё ${Math.ceil(per - ph)} с` : this.frozen() ? 'прохладно · тепло ждёт вызова' : `прохладно · ещё ${Math.ceil(RV_COOL - ph)} с`;
+      else if (this.chap >= 2) txt = this.warm ? `тепло · ещё ${Math.ceil(per - ph)} с` : `прохладно · ещё ${Math.ceil(RV_COOL - ph)} с`;
       if (txt) label(txt, G.W / 2, y - 4, 14, this.warm ? [255, 180, 130] : this.fat ? RV_FAT_C : [150, 220, 255], .9 * al, 800);
       if (this.chap >= 4 && !this.fat) label(`лужа сохнет: ещё ${fmtClock(Math.max(0, RV_SEL_T - this.selT))}`, G.W / 2, y + 14, 12, [255, 190, 150], .8 * al, 700);
       const m = this.me, pr = m.pr, st = `${this.mem ? `нить помнит ${this.memN()} из ${this.mem.s.length}: ${this.seekTxt()}` : this.want.length ? this.seekTxt() : this.needKid() ? 'место после потомка' : 'места нет'} · ♥ ${Math.ceil(Math.max(0, m.hp))}/${Math.ceil(pr.hp)}${pr.arm ? ` · ◈ ${Math.round(pr.arm * 100)} %` : ''} · ⚡ ${pr.sp.toFixed(1)} · ➤ ×${pr.dr.toFixed(1)}, ${pr.dcd.toFixed(1)} с${m.s.length > 1 ? ` · ♨ ${pr.mt.toFixed(1)} с` : ''}${pr.en ? ` · ✺ ×${pr.en}` : ''} · сытость ${Math.round(m.fed * 100)} %`;
