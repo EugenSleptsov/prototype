@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
 
-const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip();';
+const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip(); if (Exam.asking) Exam.accept();';
 // «Органика» после «Молекул» с бульоном: soup соединений, из них ph фосфатов
 function toOrg(seed, soup, ph) {
   const g = loadGame({ seed });

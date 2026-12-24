@@ -43,7 +43,7 @@ test('атомы: туман — по доле нейтральных, а не �
 test('атомы: «Разлёт туманности» — после первого перечёркнутого луча, необязательный; часть УФ уходит мимо атомов (✦ — Вселенной)', () => {
   const g = atoms();
   assert.equal(g.ev(`G.stage.shopItems().some(it => it.k === 'red')`), false, 'пока не перечёркивал — нет');
-  g.ev('G.stage.st.cut = 1; G.stage.kn += 100; G.stage.rs.rec = 1');
+  g.ev('G.stage.st.cut = 1; G.stage.kn += 400; G.stage.rs.rec = 1');
   assert.equal(g.ev(`G.stage.shopItems().find(it => it.k === 'red').opt`), true);
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'red'))`);
   assert.equal(g.ev('G.stage.rs.red'), 1);

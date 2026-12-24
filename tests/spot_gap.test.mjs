@@ -61,7 +61,7 @@ test('урок 226: игра не повторяет школу — прошёл
 test('урок 226: правило проверок «Хиггс», «Каскад» — в строке экрана', () => {
   const g = started();
   const L = JSON.parse(g.ev('JSON.stringify([CHAPTERS[7.5].line, CHAPTERS[8.5].line])'));
-  assert.match(L[0], /[Тт]ам, где поля нет/); assert.match(L[0], /само не растёт/, 'без бозонов поле стоит (урок 324)');
+  assert.match(L[0], /[Тт]ам, где поля нет/); assert.match(L[0], /вокруг каждого бозона \[H\] вырастет новый круг/, 'поле растёт от бозонов (урок 324)');
   assert.match(L[1], /×2, ×3, ×4/);
 });
 
@@ -87,15 +87,15 @@ test('урок 321: лента главы тоже ждёт перерыва и 
   assert.equal(g.ev("Beat.since = {}, Beat.held('chap', true, 0)"), true, 'первая лента уровня — сразу');
 });
 
-test('урок 321: посреди вызова и меньше чем за SPOT_GAP до его экрана понятие ждёт; now — нет', () => {
+test('урок 321: посреди вызова и меньше чем за SPOT_GAP до его плашки понятие ждёт; now — нет', () => {
   const g = level(4);
   g.ev('G.stage.exRun = { k: "ul", s: 0, n: 0, c: 0 }');
   assert.equal(g.ev('Spot.waits()'), true, 'вызов идёт');
   g.ev('G.stage.exRun = null');
   assert.equal(g.ev('Spot.waits()'), false);
-  const at = left => g.ev(`Beat.of = G.stage; Beat.since = { chap: G.T - (EX_FREE - ${left}) }; Beat.held('chap', true, EX_FREE); Spot.waits()`);
-  assert.equal(at(12), false, 'до экрана далеко — можно');
-  assert.equal(at(5), true, 'экран вот-вот — подождёт');
+  const at = left => g.ev(`Beat.of = G.stage; Beat.since = { chap: G.T - (20 - ${left}) }; Beat.held('chap', true, 20); Spot.waits()`);
+  assert.equal(at(12), false, 'до плашки далеко — можно');
+  assert.equal(at(5), true, 'плашка вот-вот — подождёт');
 });
 
 test('урок 321: кадр ждёт в очереди — цель и слова берутся последние', () => {

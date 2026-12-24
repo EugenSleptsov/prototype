@@ -150,5 +150,5 @@ test('урок 237: финал главы на экране — «Вызов», 
   }
   assert.deepEqual(bad, []);
   const g = loadGame({ seed: 1 });
-  assert.match(g.ev(`examHtml('Глава 1 из 6', 'Ливень', 'лови', 'shower')`), /<div class="exk">Вызов<\/div>/);
+  assert.match(g.ev(`examHtml(CHAPTERS[5.7], '')`), /<b>Вызов<\/b>[\s\S]*<button>Принять вызов<\/button>/);
 });

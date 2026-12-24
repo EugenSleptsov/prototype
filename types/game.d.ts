@@ -62,7 +62,6 @@ interface Stage {
   doneAt?: number | null;
   uniSet?(k: string, on: boolean): void;
   /** открыто впервые в забеге — что дальше (строка на карточке открытия) */
-  seeNext?(k: string): string;
   uniPop?(k: string): boolean;
   cheated?: boolean;
   /** копилка уровня: ✦ на руках; потрачено (в минус — принесено с прошлого уровня, carryIn — ещё не показано) */
@@ -146,7 +145,6 @@ interface Q {
   lv: number | null; lvAt: number;
   /** первая пара e⁻ e⁺ рукой: летит прямо, не аннигилирует */
   calm?: boolean;
-  /** родился во вспышке «Ливня» (время мира) — гаснет через FC_LIFE */ fcB?: number;
   /** летит в пузырь «Ложного вакуума» (calm поставил пузырь) */ wallC?: boolean;
   /** рождён твоим ударом: только такие бьют барьер (урок 194) */ own?: boolean;
   /** вне круга поля Хиггса: без массы, летит со скоростью света (calm поставило поле, урок 244) */ fzF?: boolean;
@@ -182,22 +180,6 @@ type Hit = (Cell & { k: number; why: string }) | { c: null; glu?: undefined; k: 
 /** Поле детектора: захваченные, заряд q (0…1), энергия E, ступень lv */
 interface Focus { cap: Q[]; q: number; E: number; lv: number; ang: number; t: number; t2?: number; dry?: boolean; spent?: number; cand?: Q | null; candT?: number; off?: boolean; capT?: number; capSaid?: boolean; /** «Фронт»: сказали «без массы» */ noM?: boolean }
 
-type Prof = typeof PROF[number];
-/** Разогрев: зона PROF, температура k (T = k·1 ТэВ), сколько света (heat) */
-type Heat = Omit<Prof, 'k'> & { i: number; k: number; heat: number };
-
-/** Пролог: инфлатон в чаше (mkInf) */
-/** Чаша с шариком (пролог и «Рогатка» школы): u — положение (доля полуширины, край — 1), v — скорость, A — размах;
- *  hold, p0, pull — рогатка; flash — вспышка дна; snapFx, snaps — вылеты за край; good — размахов у края;
- *  out — сколько ещё падает за краем, ox — за каким; top — докуда долетел в последний раз */
-interface Bowl { u: number; v: number; A: number; hold: boolean; p0: [number, number]; pull: number; flash: number; snapFx: number; snaps: number; good: number; out: number; ox: number; top: number; /** прошёл середину чаши с последней остановки */ sw: boolean; /** пойман, долетев от середины: докуда долетел */ cTop: number;
- }
-interface Inf extends Bowl {
-  H: number; t: number; idle: number; go: boolean;
-  pick: Heat | null; zone: number;
-  /** сколько пар создано каждого класса света */
-  made: number[];
-}
 
 /** След события: вершина с лучами осколков */
 interface Track {
@@ -210,7 +192,7 @@ interface Track {
   /** номер звена снятой вершины: 1 + звено снятого родителя */ dep?: number;
 }
 /** надпись без паузы (урок 227): цель, текст, цвет, возраст */
-interface Capt { o: { x: number; y: number; r?: number; rad?: number; dead?: boolean; scr?: () => number[] }; txt: string; c: RGB; t: number; /** сколько живёт, с (Infinity — пока keep) */ L?: number; /** урок 230: висит, пока верно */ keep?: () => boolean }
+interface Capt { o: { x: number; y: number; r?: number; rad?: number; dead?: boolean; scr?: () => number[]; /** элемент страницы: рамка вокруг него */ sel?: string; /** короткая плашка у самого элемента, не в полосе */ near?: boolean }; /** урок: пока не прочли, новая надпись ждёт */ once?: boolean; txt: string; c: RGB; t: number; /** сколько живёт, с (Infinity — пока keep) */ L?: number; /** урок 230: висит, пока верно */ keep?: () => boolean }
 interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: number }
 interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */
@@ -244,8 +226,10 @@ type ShopItem = { r: Research; c: number; pri: boolean };
 interface ParticlesState {
   /** все объекты мира */
   p: Q[];
-  /** время уровня, с; температура (ГэВ) и стартовая после разогрева */
-  t: number; T: number; T0: number; heat: number;
+  /** время уровня, с; температура (ГэВ) */
+  t: number; T: number;
+  /** «Соединение»: пара фотонов, которую зовём столкнуть; когда вырос детектор (G.T) */
+  duo: [Q, Q] | null; detAt: number;
   /** поле Хиггса 0…1 и его таймер (−1 — ещё не застыло), центр решётки */
   hig: number; higT: number; higC: { x: number; y: number };
   /** ускорение времени (Enter — ×4) */
@@ -253,14 +237,11 @@ interface ParticlesState {
   /** уровень кончился, идут итоги */
   advanced: boolean;
   gOn: boolean; full: boolean; spCd: number;
-  /** свет создан (пролог позади) */
+  /** вспышка первого света позади */
   lit: boolean; litT: number;
-  /** уровни исследований (ph, g, coll, cp и «X сам» по видам) */
-  rs: Record<string, number> & { ph: number; g: number; coll: number; cp: number };
+  /** уровни исследований (ph, g, coll, cp) и ступень детектора det */
+  rs: Record<string, number> & { ph: number; g: number; coll: number; cp: number; det?: number };
   safe: Safe[]; saveCd: number; autoT: number;
-  inf: Inf;
-  heatBest: LBEntry | null; heatRes: { T0: number; pts: number; place: number; n: number; rec: boolean } | null;
-  heatWorld: { score: number } | null;
   /** поймано фотонов по классам; последний пойманный — для вспышки в трекере */
   caught: number[]; caughtFx: number; caughtAt: number;
   phSeen: Set<number>;
@@ -285,7 +266,7 @@ interface ParticlesState {
   /** эпоха 0…3 */
   /** обучение эпохи 1: свет вспышки (сколько, когда кончился), пойманный после закона и у источника, соединение открыто, вспышки трат ⚡ */
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
-  /** финал главы 1 «Ливень» (ExamRun: s — счёт с комбо, c — цепочка, at — F.t последнего пойманного; Exam.hit/mul): st 0 ждёт, 1 идёт, 2 сделан */ fc: ExamRun & { st: number }; /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
+  /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
   /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number, /** рождён на самом вызове: на нём растут только такие (урок 324) */ own?: boolean }[] };
   /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
   /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean };
@@ -293,7 +274,7 @@ interface ParticlesState {
   spendFx: { k: number, t: number, c?: RGB }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; strongAt: number | null; decSeen: Set<string>; tries: Record<string, number>;
-  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; /** урок 193: глава проверки, чей отсчёт идёт; сколько отсчитано */ exCh: number; exT: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
+  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; /** глава вызова, который сейчас начинается */ exCh: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */
@@ -331,5 +312,5 @@ interface ExamSpec { k: string; n: string; lb: string; T: number | null; left?: 
   start?: (R: ExamRun) => void; tick?: (dt: number, R: ExamRun) => void; over?: (R: ExamRun) => boolean;
   hud: (R: ExamRun) => string[]; sum: (R: ExamRun, pay: number) => string; pay?: (R: ExamRun) => number; hold?: boolean; /** рекорд — меньше лучше (время, урок 263) */ low?: boolean }
 /** Уровень с проверками глав: какая глава — проверка, текущая глава и состояние потока (core.js Exam) */
-interface ExamStage { chap: number; exCh: number; exT: number; exPreAt?: number; exRun?: ExamRun | null; exRes?: Record<string, number>;
+interface ExamStage { chap: number; exCh: number; exRun?: ExamRun | null; exRes?: Record<string, number>;
   exShow?: (() => void) | null; examCh(ch: number): boolean; kn?: number; cheated?: boolean }

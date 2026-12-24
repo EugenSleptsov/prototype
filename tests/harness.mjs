@@ -121,19 +121,11 @@ export function loadGame({ seed = 1, touch = false, storage = {}, last = '', lor
 export const PREP = {
   // старт забега: «Начать», пустота, первое нажатие (жесты уже освоены — школы жестов нет, нажатие — сразу толчок поля)
   start: `document.getElementById('go').onclick(); Known.add('spot:Круг: это ты'); Known.add('note:task'); Known.add('cx:open'); Known.add('spot:Мягкий и жёсткий свет'); Known.add('spot:Во Вселенной'); __step(110); mouse.clicked = true; mouse.down = true; __step(1); mouse.down = false;`,
-  // раскачка рогаткой до вспышки (maxA — какой размах держать: от него разогрев и классы света): шарик затих на краю
-  // хода (или лежит на дне) и размах ниже 0,8·maxA — поймать, оттянуть наружу ровно на столько, чтобы долетел до maxA (по прицелу), отпустить
-  pump: (maxA = .9, secs = 40) => `(() => { const S = G.stage, I = S.inf;
-    for (let i = 0; i < 60 * ${secs} && !S.lit; i++) {
-      if (I.hold) { const sg = I.u >= 0 ? 1 : -1; let lo = SLING_MIN, hi = 1; // прицел честный (с трением): подобрать резинку до maxA
-        for (let j = 0; j < 18; j++) { const k = (lo + hi) / 2; I.pull = sg * k; if (S.bowlAim(I) < ${maxA}) lo = k; else hi = k; }
-        mouse.x = I.p0[0] + sg * lo * slingFullPx(); mouse.down = false; }
-      else if (!(I.out > 0) && I.A < ${maxA} * .8 && Math.abs(I.v) < .12 * INF.w) { mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true; }
-      update(1 / 60); }
-    mouse.down = false; __reseed(1); })()`,
+  // первый свет: старт уже кликнул в пустоте; если вспышки ещё нет — клик (раскачки поля нет с урока 325)
+  pump: () => `(() => { const S = G.stage; for (let i = 0; i < 120 && !S.lit; i++) { mouse.clicked = true; update(1 / 60); } mouse.clicked = false; mouse.down = false; __reseed(1); })()`,
   // свет исследован и измерен — поле открыто
   // (обучение 28.11: соединять — с главы «Соединение», joinOk; глава «Свет» — собрать весь свет — пропущена)
-  light: `(() => { const S = G.stage; S.kn += 500; S.chap = Math.max(S.chap, 4); S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); for (const c of S.madeCls()) S.measure(c); S.joinOk = true; S.outAt = Math.max(S.outAt, 0); S.lawCaught = Math.max(S.lawCaught, LAW_CATCH); Beat.clear(); })()`, // Beat — без отложенного кадра первого закона (урок 96)
+  light: `(() => { const S = G.stage; S.kn += 500; S.chap = Math.max(S.chap, 4); S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); PH_CLS.forEach((_, c) => S.measure(c)); S.joinOk = true; S.outAt = Math.max(S.outAt, 0); S.lawCaught = Math.max(S.lawCaught, LAW_CATCH); Beat.clear(); })()`, // Beat — без отложенного кадра первого закона (урок 96)
   // зажать пару квантов a+b у детектора до ступени k и отпустить; вернуть рождённое
   hit: `globalThis.__hit = (a, b, k, en = E_CAP) => { const S = G.stage; S.en = en;
     for (const o of S.p) if (!o.dead && Math.hypot(o.x - P.x, o.y - P.y) < S.fr() * 1.6) o.dead = true; update(1 / 60);

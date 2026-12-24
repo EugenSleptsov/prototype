@@ -185,9 +185,9 @@
   #codex{position:fixed;right:16px;top:190px;font-size:14px;display:none;cursor:pointer;z-index:5;background:#0b0f1c99;border:1px solid #ffffff1a;border-radius:10px;padding:6px 7px}
   #codex:hover{border-color:#ffd27a88}
   /* «Законы Вселенной»: что научено и сколько ✦ это приносит */
-  body.spotting :is(#law,#uni,#shop,#codex,#tally,#upg,#act,#tbar > *,#controls,#help,#menu):not(.spot-tgt){opacity:.12;transition:opacity .25s}
+  body.spotting :is(#law,#chal,#uni,#shop,#codex,#tally,#upg,#act,#tbar > *,#controls,#help,#menu):not(.spot-tgt){opacity:.12;transition:opacity .25s}
   /* стоп-кадр закрывается только ✕: кнопки страницы на нём не нажимаются, и цель тоже (REVIEW_NEON_9 в3, урок 273) */
-  body.spotlock :is(#law,#uni,#shop,#codex,#upg,#act,#tbar,#controls,#help,#menu,#ctl){pointer-events:none!important}
+  body.spotlock :is(#law,#chal,#uni,#shop,#codex,#upg,#act,#tbar,#controls,#help,#menu,#ctl){pointer-events:none!important}
   /* цель стоп-кадра — кнопка лавки: лавка видна, гаснут прочие кнопки (раньше гасла вместе с целью, урок 127) */
   body.spotting #shop:has(.spot-tgt){opacity:1}body.spotting #shop:has(.spot-tgt) > :not(.spot-tgt){opacity:.12;transition:opacity .25s}
   /* кнопки сенсора гаснут по одной: цель стоп-кадра (⚛ кодекса) среди них остаётся яркой */
@@ -369,22 +369,31 @@
   #cine.show .cx{opacity:1}
   #cine .cx:hover{background:#ffd27a;color:#04060c}
   /* экран «Проверка» перед финалом главы (урок 111): тёплая полоса, двойная золотая рамка, кнопка старта */
-  #cine.exam .band{background:linear-gradient(90deg,#140c0000,#1c1407f7 12%,#1c1407f7 88%,#140c0000);padding-top:22px;padding-bottom:20px}
-  #cine.exam .band::before,#cine.exam .band::after{height:3px;left:4%;right:4%;background:linear-gradient(90deg,#0000,#ffd27a,#0000)}
-  #cine.exam .exk{display:inline-block;font:900 30px/1 system-ui,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:#04060c;background:#ffd27a;padding:7px 14px 7px 22px;border-radius:10px;margin-bottom:10px;box-shadow:0 0 28px #ffd27a66}
-  #cine.exam .exr{margin-top:8px;font-size:15px;font-weight:700;color:#ffd27a}
-  #cine .cx.go{position:static;display:inline-block;width:auto;height:auto;margin-top:14px;padding:11px 28px;border-radius:999px;background:#ffd27a;color:#04060c;font:800 19px/1.1 system-ui,sans-serif;border:2px solid #ffd27a;box-shadow:0 0 22px #ffd27a55}
-  #cine .cx.go:hover{background:#fff1c4;border-color:#fff1c4}
+  /* плашка вызова — на месте карточки задания, мир идёт (урок 325); итог вызова встаёт туда же */
+  #chal,#cine.free.exam .band{position:fixed;top:58px;left:50%;right:auto;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));box-sizing:border-box;padding:12px 16px 14px;border-radius:14px;border:2px solid #ffd27a;background:#1c1407f5;color:#eef2fa;box-shadow:0 0 34px #ffd27a40;text-align:center}
+  #chal{z-index:9}
+  #chal.in{animation:chalIn .5s cubic-bezier(.2,1.3,.5,1)}
+  @keyframes chalIn{from{opacity:0;transform:translate(-50%,-26px)}}
+  #chal .ck{display:flex;justify-content:center;align-items:center;gap:10px;font-size:14px;font-weight:700;color:#ffd27a}
+  #chal .ck b,#cine.free.exam .exk{display:inline-block;font:900 13px/1 system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#04060c;background:#ffd27a;padding:5px 8px 5px 11px;border-radius:7px}
+  #chal .cn,#cine.free.exam .cn{font-size:24px;font-weight:800;margin:6px 0 2px;line-height:1.15}
+  #chal .cp,#cine.free.exam .cp{font-size:16px;line-height:1.4;margin:0;opacity:.92;white-space:pre-line}
+  #chal .lep{display:flex;justify-content:center;align-items:flex-end;gap:26px;margin:8px 0 6px}#chal .lep div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}#chal .lep .g1{height:26px}#chal .lep .g2{height:42px}#chal .lep .g3{height:60px}#chal .lep i{font:800 16px/1 system-ui,sans-serif;color:#ffd27a}
+  #chal button{margin-top:11px;padding:11px 28px;border-radius:999px;border:2px solid #ffd27a;background:#ffd27a;color:#04060c;font:800 18px/1.1 system-ui,sans-serif;cursor:pointer;animation:chalGo 1.6s ease-in-out infinite}
+  #chal button:hover{background:#fff1c4;border-color:#fff1c4}
+  @keyframes chalGo{50%{box-shadow:0 0 24px #ffd27aaa}}
+  #cine.free.exam .band::before,#cine.free.exam .band::after{display:none}
+  #cine.free.exam .exr{margin-top:6px;font-size:14px;font-weight:700;color:#ffd27a}
   #cine .go{margin:14px auto 0;width:min(240px,60vw);display:flex;flex-direction:column;gap:6px;align-items:center;font-size:14px;opacity:.55}
   @media (max-width:700px),(max-height:600px){#cine .bar{height:7vh}#cine .band{padding:12px 12px 10px}#cine .rx{font-size:20px;gap:5px}#cine .rx .cs{min-width:30px}#cine .cn{font-size:22px}#cine .cn.lvl{font-size:32px}#cine .pth{font-size:13px}#cine .cn .cs{font-size:20px}#cine .cp{font-size:17px}#cine .cg{font-size:15px}}
   :is(#card,#law) .ck{font-size:13px;opacity:.6;text-transform:uppercase;letter-spacing:.08em}
   :is(#card,#law) .cn{font-size:19px;font-weight:600;margin:3px 0}
   :is(#card,#law) .cf{font-size:15px;opacity:.85;line-height:1.4}
   :is(#card,#law) .cg{margin-top:6px;font-size:15px;font-weight:700;color:#ffd27a}
-  #card.side{left:auto;right:16px;transform:none;width:230px;max-width:230px;padding:8px 12px}
+  #card.side{left:auto;right:16px;transform:none;box-sizing:border-box;width:250px;max-width:250px;padding:8px 12px;background:#0b0f1cee;border-color:#ffd27a66}
   /* сцена открытия: крупно в нижней трети — схема реакции и строка простыми словами */
   #card.big{box-sizing:border-box;top:auto;bottom:150px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(460px,calc(100vw - 24px));text-align:center;background:#0b0f1cee;border-color:#ffd27a88;padding:12px 18px;box-shadow:0 0 30px #ffd27a22}
-  #law{position:fixed;z-index:8;left:16px;bottom:150px;box-sizing:border-box;width:max-content;max-width:min(360px,38vw);text-align:center;background:#0b0f1cf2;border:1px solid #ffd27a;border-radius:12px;padding:14px 28px;box-shadow:0 0 34px #ffd27a33;pointer-events:none} /* поля поровну: текст по центру карточки, ✕ в углу над короткой шапкой (автор 07.12: «текст не отцентрован», урок 287) */
+  #law{position:fixed;z-index:8;left:16px;bottom:150px;box-sizing:border-box;width:max-content;max-width:min(290px,38vw);text-align:center;background:#0b0f1cf2;border:1px solid #ffd27a;border-radius:12px;padding:10px 40px 10px 16px;box-shadow:0 0 34px #ffd27a33;pointer-events:none} /* поля поровну: текст по центру карточки, ✕ в углу над короткой шапкой (автор 07.12: «текст не отцентрован», урок 287) */
   #law.in{animation:lawIn .45s cubic-bezier(.2,1.3,.5,1)}
   @keyframes lawIn{from{opacity:0;transform:translateY(24px) scale(.94)}}
   #law .lx{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:2px solid #ffd27a;background:#04060ce6;color:#ffd27a;font:800 16px/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto;padding:0}
@@ -410,7 +419,7 @@
   .cs.fld{background:#2e4a9a}
   @media (max-height:720px){#card.big{bottom:110px;padding:8px 14px}:is(#card,#law) .rx{font-size:19px;margin:4px 0}:is(#card,#law) .rx .cs{min-width:28px}:is(#card,#law) .cp{font-size:15px}#card.big .cn{font-size:16px}}
   @media (max-width:700px){#card.big{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 24px)}:is(#card,#law) .rx{font-size:20px}:is(#card,#law) .cp{font-size:16px}}
-  #card.side .cn{font-size:17px}
+  #card.side .cn{font-size:16px}#card.side .ck{color:#ffd27a;font-size:12px}#card.side .cp{font-size:14px;line-height:1.35}#card.side .rx{font-size:16px;gap:4px;margin:4px 0}#card.side .rx .cs{min-width:24px}
   #card.side .cf{font-size:14px}
   .cxg .gh{font-size:12px;font-weight:800;text-align:center;opacity:.45;letter-spacing:.06em;padding-bottom:1px;border-bottom:2px solid transparent}
   .cxg .gh.cur{opacity:1;color:#ffd27a;border-color:#ffd27a}
@@ -618,6 +627,7 @@
   <div class="cxb"><div id="cxgrid"></div><div id="cxi"></div></div>
 </div></div>
 <div id="card" class="shadow"></div>
+<div id="chal" style="display:none"></div>
 <div id="law" style="display:none"></div>
 <div id="cine" aria-live="polite"><div class="bar t"></div><div class="band"><div class="in" id="cinein"></div></div><div class="bar b"></div></div>
 <div id="upg" class="shadow"></div>
@@ -678,28 +688,28 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/i18n.js?v=452"></script>
-<script src="js/util.js?v=452"></script>
-<script src="js/gestures.js?v=452"></script>
-<script src="js/audio.js?v=452"></script>
-<script src="js/core.js?v=452"></script>
-<script src="js/universe.js?v=452"></script>
-<script src="js/codex.js?v=452"></script>
-<script src="js/sling.js?v=452"></script>
-<script src="js/hadron.js?v=452"></script>
-<script src="js/s0_thread.js?v=452"></script>
-<script src="js/s_particles.js?v=452"></script>
-<script src="js/s1_nuclei.js?v=452"></script>
-<script src="js/s1_evo.js?v=452"></script>
-<script src="js/s_stars.js?v=452"></script>
-<script src="js/s2_atoms.js?v=452"></script>
-<script src="js/chem.js?v=452"></script>
-<script src="js/s3_table.js?v=452"></script>
-<script src="js/s4_organics.js?v=452"></script>
-<script src="js/s5_rna.js?v=452"></script>
-<script src="js/online.js?v=452"></script>
-<script src="js/telemetry.js?v=452"></script>
-<script src="js/lore.js?v=452"></script>
-<script src="js/main.js?v=452"></script>
+<script src="js/i18n.js?v=453"></script>
+<script src="js/util.js?v=453"></script>
+<script src="js/gestures.js?v=453"></script>
+<script src="js/audio.js?v=453"></script>
+<script src="js/core.js?v=453"></script>
+<script src="js/universe.js?v=453"></script>
+<script src="js/codex.js?v=453"></script>
+<script src="js/sling.js?v=453"></script>
+<script src="js/hadron.js?v=453"></script>
+<script src="js/s0_thread.js?v=453"></script>
+<script src="js/s_particles.js?v=453"></script>
+<script src="js/s1_nuclei.js?v=453"></script>
+<script src="js/s1_evo.js?v=453"></script>
+<script src="js/s_stars.js?v=453"></script>
+<script src="js/s2_atoms.js?v=453"></script>
+<script src="js/chem.js?v=453"></script>
+<script src="js/s3_table.js?v=453"></script>
+<script src="js/s4_organics.js?v=453"></script>
+<script src="js/s5_rna.js?v=453"></script>
+<script src="js/online.js?v=453"></script>
+<script src="js/telemetry.js?v=453"></script>
+<script src="js/lore.js?v=453"></script>
+<script src="js/main.js?v=453"></script>
 </body>
 </html>

@@ -225,7 +225,7 @@ export const BOT = `(() => { const S = G.stage; let n = 0, w = 0, lines = new Se
   const go = pts => { const L = pts.map(c => c.q); at(L[0].gx, L[0].gy); mouse.down = mouse.clicked = true; tick(1 / 60); for (const q of L.slice(1)) { at(q.gx, q.gy); tick(1 / 60); } mouse.down = false; tick(1 / 60); };
   for (; n < 60 * 60 * 25 && G.stage === S && !S.advanced; n++) {
     if (Cine.stop) { lines.add(Cine.k); Cine.t = 9; Cine.skip(); } if (Spot.on) { lines.add(Spot.txt); pauses.add(Spot.txt); Spot.t = 9; Spot.skip(); } if (Note.on) lines.add(Note.txt);
-    tick(1 / 60); if (n % 30 === 0) { render(); hud(); }
+    if (Exam.asking) { for (const w of ['Заказ', 'Зоопарк', 'Редкие']) if (document.getElementById('chal').innerHTML.includes(w)) lines.add(w); Exam.accept(); } tick(1 / 60); if (n % 30 === 0) { render(); hud(); }
     if (Cine.stop || Spot.on || !S.bd || S.lock > 0 || S.mrg.length || S.doneAt !== null || n % 40) continue;
     const it = S.shopItems(), up = it.findIndex(x => x.k !== 'tear' && S.bal() >= x.c); if (up >= 0) { S.buy(it.length > 2 ? Math.random() * 3 | 0 : up); continue; }
     if (S.sh > 0 && !S.shOld && S.steps()[S.curStep()]?.s === 'сдвиг') { const b = S.bestKnob(), k = b && S.knobs().find(k => k[0] === b[0] && k[1] === b[1]); if (k) { at(k[2], k[3]); mouse.down = mouse.clicked = true; tick(1 / 60); mouse.down = false; tick(1 / 60); continue; } }

@@ -5,7 +5,7 @@ import { loadGame, PREP } from './harness.mjs';
 
 const json = (g, expr) => JSON.parse(g.ev(`JSON.stringify(${expr})`));
 
-// забег до открытого поля: старт → раскачка → свет исследован и измерен
+// забег до открытого поля: старт → вспышка → свет исследован и измерен
 function toField(opts = {}) {
   const g = loadGame(opts);
   g.ev(PREP.start); g.ev(PREP.pump(opts.maxA ?? .9)); g.ev(PREP.light);
@@ -14,16 +14,14 @@ function toField(opts = {}) {
   return g;
 }
 
-test('пустота: до нажатия нет поля; нажатие проявляет поле — и оно сразу первый толчок (школы жестов нет, урок 318)', () => {
+test('пустота: до нажатия света нет; первое нажатие — сразу вспышка, раскачивать поле не нужно (урок 325)', () => {
   const g = loadGame();
   g.ev(`document.getElementById('go').onclick()`);
   g.step(60 * 5, true);
-  assert.equal(g.ev('G.stage.inVoid'), true);
-  assert.equal(g.ev('G.stage.inf.go'), false);
+  assert.equal(g.ev('G.stage.inVoid'), true); assert.equal(g.ev('G.stage.lit'), false); assert.equal(g.ev('G.stage.p.length'), 0);
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(1);
-  assert.equal(g.ev('G.stage.inVoid'), false);
-  assert.equal(g.ev('G.stage.inf.go'), true);
-  assert.equal(g.ev('G.stage.inf.hold'), true);
+  assert.equal(g.ev('G.stage.inVoid'), false); assert.equal(g.ev('G.stage.lit'), true);
+  assert.equal(g.ev(`G.stage.p.filter(o => o.sp === 'ph').length`), g.ev('G.stage.stashN'));
 });
 
 test('пустота: слишком раннее нажатие не считается', () => {
@@ -37,77 +35,26 @@ test('пустота: слишком раннее нажатие не счита
   assert.equal(g.ev('G.stage.inVoid'), false);
 });
 
-test('свет: два класса — мягкий и жёсткий; вялая раскачка — жёсткий только редким тепловым хвостом', () => {
+test('свет: два класса — мягкий и жёсткий; вспышка даёт оба, Вселенная рождает оба, жёсткий реже', () => {
   const g = loadGame();
   assert.equal(g.ev('PH_CLS.map(c => c.n).join()'), 'мягкий,жёсткий');
-  g.ev(PREP.start); g.step(60 * 25);
-  assert.equal(g.ev('G.stage.lit'), true);
-  assert.deepEqual(json(g, 'G.stage.madeCls()'), [0], 'создан только мягкий');
+  g.ev(PREP.start); g.ev(PREP.pump());
+  assert.deepEqual(json(g, `[...new Set(G.stage.p.filter(o => o.sp === 'ph').map(o => G.stage.phClass(o)))].sort()`), [0, 1]);
   const cls = json(g, '[...Array(2000)].map(() => G.stage.phClass({ p: G.stage.phP() }))');
   const hard = cls.filter(c => c === 1).length / cls.length;
-  assert.ok(hard > 0 && hard < .1, `жёсткий — хвост, но есть: ${hard}`);
+  assert.ok(hard > .15 && hard < .5, `жёсткого меньше половины: ${hard}`);
 });
 
-test('свет: сильная раскачка создаёт оба класса, Вселенная повторяет созданные', () => {
-  const g = loadGame({ seed: 3 });
-  g.ev(PREP.start); g.ev(PREP.pump(.95));
-  const made = json(g, 'G.stage.madeCls()');
-  assert.deepEqual(made, [0, 1], `создано классов: ${made}`);
-  const cls = new Set(json(g, '[...Array(400)].map(() => G.stage.phClass({ p: G.stage.phP() }))'));
-  for (const c of cls) assert.ok(made.includes(c), `класс ${c} не создан игроком`);
-});
-
-test('пролог: та же чаша, что в «Рогатке», — бросок раскачивает, трение — это разогрев, свет — на проходах дна; перетянул — шарик вывалился', () => {
+test('глава «Свет»: вспышка — на одну шкалу ⚡ с запасом, оба класса есть, свет летит прочь от круга; до закона «Свет» нового света нет, после — первые 8 с вспыхивает в кадре', () => {
   const g = loadGame();
-  g.ev(`document.getElementById('go').onclick()`); g.step(110);
-  g.ev('mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true'); g.step(1);
-  assert.equal(g.ev('G.stage.inf.hold'), true, 'первое нажатие — шарик пойман');
-  assert.equal(g.ev('G.stage.inf.u'), 0);
-  assert.equal(g.ev('stCanDrop()'), true, 'держишь — можно передумать');
-  g.ev('mouse.x = G.stage.inf.p0[0] + .7 * slingFullPx()'); g.step(1);
-  const aim = g.ev('G.stage.bowlAim(G.stage.inf)');
-  assert.ok(aim > .5 && aim < 1, 'прицел: докуда долетит — ' + aim);
-  g.ev(`globalThis.__pass = 0; const f = G.stage.infBounce.bind(G.stage); G.stage.infBounce = A => { __pass++; f(A); }`);
-  const ph0 = g.ev('G.stage.p.length');
-  g.ev('mouse.down = false'); g.step(1);
-  assert.ok(g.ev('G.stage.inf.v') < 0, 'резинка вправо — шарик летит влево');
-  g.step(60 * 4);
-  assert.ok(g.ev('__pass') >= 3, 'качается туда-сюда через дно');
-  assert.ok(g.ev('G.stage.p.length') > ph0, 'на проходах дна — свет');
-  assert.ok(g.ev('G.stage.inf.H') > 0, 'трение разогревает');
-  assert.ok(g.ev('G.stage.inf.A') < aim * .7, 'размах тает');
-  // перетянул: шарик вывалился, новый — на дне
-  g.ev('mouse.x = G.W / 2; mouse.clicked = true; mouse.down = true'); g.step(1);
-  g.ev('mouse.x = G.stage.inf.p0[0] + (G.stage.inf.u > 0 ? -1 : 1) * slingFullPx()'); g.step(1);
-  assert.ok(g.ev('G.stage.bowlAim(G.stage.inf)') > 1, 'прицел: за край');
-  g.ev('mouse.down = false'); g.step(60);
-  assert.equal(g.ev('G.stage.inf.snaps'), 1);
-  g.step(60 * 1.5);
-  assert.equal(g.ev('G.stage.inf.A'), 0, 'новый шарик лежит на дне');
-});
-
-test('пролог: не трогаешь — шарик лежит на дне, Вселенная выходит холодной', () => {
-  const g = loadGame();
-  g.ev(`document.getElementById('go').onclick()`); g.step(110);
-  g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1); // пойман и отпущен без резинки
-  g.step(60 * 30);
-  assert.equal(g.ev('G.stage.lit'), true);
-  assert.equal(g.ev('G.stage.inf.H'), 0);
-  assert.equal(g.ev('G.stage.inf.pick.i'), 0, 'холодный разогрев');
-});
-
-test('глава «Свет»: после вспышки света раскачки — на одну шкалу ⚡ с запасом, каждый созданный класс есть, он летит прочь от чаши; до закона «Свет» нового света нет, после — первые 8 с вспыхивает в кадре', () => {
-  const g = loadGame();
-  g.ev(PREP.start); g.ev(PREP.pump(.9));
-  assert.equal(g.ev('INF.life'), 25);
+  g.ev(PREP.start); g.ev(PREP.pump());
   const r = json(g, `(() => { const S = G.stage, L = S.p.filter(o => !o.dead && o.sp === 'ph' && !(o.fade >= 0));
-    return { e: L.reduce((a, o) => a + PH_CLS[S.phClass(o)].e, 0), cls: [...new Set(L.map(o => S.phClass(o)))].sort(), made: S.madeCls().sort(),
-      out: L.every(o => (o.x - P.x) * o.dx + (o.y - P.y) * o.dy >= 0), fading: S.p.filter(o => !o.dead && o.sp === 'ph' && o.fade >= 0).length }; })()`);
+    return { e: L.reduce((a, o) => a + PH_CLS[S.phClass(o)].e, 0), cls: [...new Set(L.map(o => S.phClass(o)))].sort(),
+      out: L.every(o => (o.x - P.x) * o.dx + (o.y - P.y) * o.dy >= 0) }; })()`);
   const SE = g.ev('STASH_E');
   assert.ok(r.e >= SE && r.e < SE + 3, `свет на шкалу с запасом: ${r.e} ⚡`);
-  assert.deepEqual(r.cls, r.made, 'каждый созданный класс — хотя бы один фотон');
-  assert.ok(r.out, 'летит прочь от чаши');
-  assert.ok(r.fading > 0, 'лишний свет раскачки остывает в фон, а не исчезает');
+  assert.deepEqual(r.cls, [0, 1], 'каждый класс — хотя бы один фотон');
+  assert.ok(r.out, 'летит прочь от круга');
   // обучение 28.11: свет вспышки кончается — собрать весь; генерация — только законом
   assert.equal(g.ev('G.stage.qCap()'), 0, 'до закона «Свет» пополнения нет');
   const near = g.ev(`(() => { const S = G.stage; S.rs.ph = 1; S.autoT = 1; const n0 = S.p.length; for (let i = 0; i < 20; i++) S.spawnQuantum(false);
@@ -139,14 +86,14 @@ test('новое понятие — пауза и объяснение: перв
   // урок 230 (автор 05.12): не пауза — надпись на источнике висит, пока игрок им не воспользуется
   assert.equal(g.ev('Spot.on'), false, 'источник — без паузы');
   const hzCap = () => g.ev(`(G.stage.capts.find(q => /горячий источник/.test(q.txt)) || {}).txt || ''`);
-  assert.match(hzCap(), /потратишь\s1 ⚡, и источник родит свет/);
+  assert.match(hzCap(), /за 1 ⚡ он родит свет/);
   g.step(60 * 20);
   assert.match(hzCap(), /горячий источник/, 'висит, пока не воспользовался');
   g.ev('G.stage.learn.pert = true'); g.step(2);
   assert.equal(hzCap(), '', 'воспользовался — надпись ушла');
   g.ev('G.stage.hz = []; G.stage.hzCd = 999; G.stage.rs.g = 1; G.stage.cz = []; G.stage.czSeen = false; G.stage.czCd = 0'); g.step(60 * 4); // закон «Глюоны» — первый цветной вихрь (в кадре есть место)
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Цветной вихрь');
-  assert.match(g.ev('Spot.sub'), /за 1 ⚡ родятся новые глюоны/);
+  assert.match(g.ev('Spot.sub'), /Здесь много глюонов[\s\S]*за 1 ⚡ родятся новые/);
 });
 
 test('новое понятие — пауза и объяснение: поле Хиггса, перекраска (аннигиляция — без паузы, урок 319; масса — в кадре поля, урок 321) — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
@@ -176,18 +123,13 @@ test('новое понятие — пауза и объяснение: поле
   assert.equal(ex(glu), null, 'во второй раз — без паузы');
 });
 
-test('поле (соединение) включается после «Света II», пойманного света источника и «Ливня» (урок 97)', () => {
+test('поле (соединение) включается после «Света II», пойманного света источника (урок 97; «Ливень» убран, урок 325)', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev(PREP.pump());
-  g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); for (const c of S.madeCls()) S.measure(c); })()`);
+  g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); PH_CLS.forEach((_, c) => S.measure(c)); })()`);
   assert.equal(g.ev('G.stage.fieldOn()'), false, 'свет измерен и закон есть — соединять ещё рано');
-  g.ev(`(() => { const S = G.stage; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); S.hzCaught = HZ_CATCH; })()`); g.step(2);
-  assert.equal(g.ev('G.stage.fieldOn()'), false, 'источник пойман — сначала финал главы, «Ливень»');
-  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
-  assert.equal(g.ev('G.stage.fc.st'), 1, 'ливень идёт');
-  g.ev('G.stage.fc.t = FC_T'); g.step(2);
-  assert.equal(g.ev('G.stage.fc.st'), 2);
-  assert.equal(g.ev('G.stage.fieldOn()'), true, 'ливень кончился — соединение');
+  g.ev(`(() => { const S = G.stage; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); S.lawWait = 0; S.hzCaught = HZ_CATCH - 1; const o = S.mk('ph', false, P.x, P.y, 0, S.T); o.hz = 1; S.absorb(o); })()`); g.step(2);
+  assert.equal(g.ev('G.stage.fieldOn()'), true, 'источник пойман — можно сталкивать');
 });
 
 test('ступени удара: каждая стоит 1 ⚡, одиночный квант не заряжается', () => {
@@ -317,31 +259,14 @@ test('частицы: удару не хватает на массу — сло�
   assert.equal(g.ev(`G.stage.cellWhy({ c: 't' }, G.stage.lvE(4), false)`), '');
 });
 
-// Урок 189 (автор 04.12): «когда создали свет об этом надо сообщить игроку… всегда рассказывать зачем»; «подсветить нижнюю
-// шкалу и зачем она нужна. Особенно покажи время. Распад поля надо визуально как-то показывать»
-test('«Разогрев» (урок 189): первый свет — стоп-кадр «Создан свет», у шкалы и часов надписи без паузы (урок 227); часы рисуются', () => {
-  const g = loadGame();
-  g.ev(PREP.start); g.ev('Spot.clear()'); g.step(2);
-  g.ev('G.stage.inf.go = true; G.stage.infBounce(.6)');
-  const all = () => JSON.parse(g.ev('JSON.stringify((Spot.on ? [Spot.txt] : []).concat(Spot.q.map(s => s.txt)))'));
-  assert.deepEqual(all(), ['Создан свет']);
-  const caps = () => g.ev('G.stage.capts.map(q => q.txt).join("|")');
-  assert.match(caps(), /качество разогрева[\s\S]*\|Это часы поля/, 'шкала и часы — надписи');
-  assert.match(g.ev('HEAT_SPOT.light[1]'), /фотон даёт ⚡ на удар/); assert.match(g.ev('HEAT_SPOT.scale[1]'), /горячее/); assert.match(g.ev('HEAT_SPOT.clock[1]'), /распадается/);
-  g.ev('G.stage.capts = []; G.stage.captAt = {}; G.stage.infBounce(.6)'); assert.equal(all().length, 1, 'второй свет — без новых стоп-кадров');
-  assert.equal(caps(), '', '…и без надписей: они раз за забег');
-  g.ev('Spot.clear(); G.stage.inf.t = 22; G.stage.caption(atP(), "x"); render()'); // последние секунды: красные часы и искры рисуются без ошибок (и надписи)
-  assert.ok(g.ev('G.stage.infClockAt()[0]') <= g.ev('G.W') - 30, 'часы на экране');
-});
-
 // Урок 216 (автор 04.12 со снимком: «Тут какая то пустота»; «квадрат это условность для обучения»)
 test('урок 216: заголовок стоп-кадра с ⚡ — нарисованные молнии;', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev('Spot.clear()'); g.step(1);
-  g.ev(`globalThis.__z = 0; const z0 = zapIcon; zapIcon = function (...a) { __z++; return z0(...a); };
+  g.ev(`globalThis.__z = 0; const z0 = zapIcon; zapIcon = function (...a) { __z++; return z0(...a); }; render(); globalThis.__z0 = __z; __z = 0;
     Spot.show({ x: P.x, y: P.y }, '⚡⚡⚡⚡: новое', 'строка без молний', 3); Spot.t = 1; render()`);
   assert.ok(g.ev('Spot.on && Spot.txt') === '⚡⚡⚡⚡: новое');
-  assert.equal(g.ev('__z'), 4, 'четыре молнии заголовка нарисованы');
+  assert.equal(g.ev('__z - __z0'), 4, 'четыре молнии заголовка нарисованы');
 });
 
 // Урок 218 (автор 04.12): «Мы всегда говорим лишь о том, что можно сделать в этом забеге!»

@@ -12,7 +12,7 @@ function to(key, seed) {
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   return g;
 }
-const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip();';
+const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip(); if (Exam.asking) Exam.accept();';
 
 // lawLast — «Рекомбинацию» купить, когда тяжёлые одеты; по умолчанию — сразу, как велят шаги задания
 const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {

@@ -94,3 +94,14 @@ test('тексты: без оборота «Вселенная светит / г
   assert.match(g.ev(`JSON.stringify(G.stage.steps())`), /генерация света/);
   assert.doesNotMatch(g.ev(`JSON.stringify(G.stage.steps())`), /Вселенная (будет )?генерир/);
 });
+
+test('◉ на телефоне: подпись — слова, а не код; на «Адронах» кнопки нет, там ведут пальцем по нити (урок 325)', () => {
+  const g = loadGame({ seed: 5, touch: true });
+  g.ev('G.started = true');
+  for (let i = 0; i < g.ev('STAGES.length'); i++) {
+    g.ev(`jumpTo(${i}); touchBar()`);
+    const act = g.ev('G.stage.act === undefined ? "" : typeof G.stage.act'), k = g.ev('G.stage.key');
+    assert.ok(act === '' || act === 'string', `${k}: act — ${act}`);
+    assert.doesNotMatch(g.ev(`String(document.getElementById('act').querySelector('small').textContent)`), /[{}=;]/, k);
+  }
+});

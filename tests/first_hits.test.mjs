@@ -15,14 +15,13 @@ const hit = (g, lv) => g.ev(`(() => { const S = G.stage, E = S.lvE(${lv}) / 2; c
   S.p.push(a, b); a.lv = b.lv = ${lv}; a.lvAt = b.lvAt = S.t; const before = new Set(S.p); S.collide(a, b); return JSON.stringify(S.p.filter(o => !before.has(o)).map(${tag})); })()`);
 const hitL = (g, lv) => JSON.parse(hit(g, lv));
 
-test('первая пара e⁻ e⁺ рукой: летят прямо и живут, пока электрон не снят', () => {
+test('первый электрон рукой: живёт, пока не снят; античастица — бледное кольцо и гаснет (урок 325)', () => {
   const g = start();
-  assert.deepEqual(hitL(g, 1).sort(), ['e:calm', 'e~:calm']);
-  const dirs = () => g.ev(`JSON.stringify(G.stage.p.filter(o => o.sp === 'e').map(o => [o.dx, o.dy]))`), d0 = dirs();
+  assert.deepEqual(hitL(g, 1).sort(), ['e', 'e~:veil']);
+  const E = `G.stage.p.filter(o => !o.dead && o.sp === 'e' && !o.anti)`;
   for (let i = 0; i < 20; i++) { g.step(30); g.ev('Spot.clear(); Cine.clear()'); }
-  assert.equal(g.ev(`G.stage.p.filter(o => !o.dead && o.sp === 'e').length`), 2, 'не аннигилировали');
-  assert.equal(dirs(), d0, 'не закрутились');
-  assert.equal(g.ev(`G.stage.p.filter(o => !o.dead && o.sp === 'e').some(o => { P.x = o.x; P.y = o.y; o.born = 1; return G.stage.pickNext(null) === o; })`), false, 'поле их не берёт: не столкнуть рукой');
+  assert.equal(g.ev(`${E}.length`), 1, 'не аннигилировал');
+  assert.equal(g.ev(`G.stage.p.filter(o => !o.dead && o.sp === 'e' && o.anti).length`), 0, 'античастица погасла');
 });
 
 test('первый глюон рукой: кварки гаснут, в лавку и снимок не идут', () => {

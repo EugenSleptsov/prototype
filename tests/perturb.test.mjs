@@ -10,7 +10,7 @@ const inZone = (sp = 'ph') => {
   const g = loadGame({ seed: 5 });
   g.ev(PREP.start); g.ev(PREP.pump());
   g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; const ph = () => S.shopItems().findIndex(it => it.r && it.r.k === 'ph');
-    S.buy(ph()); for (const c of S.madeCls()) S.measure(c); S.buy(ph()); })()`);
+    S.buy(ph()); PH_CLS.forEach((_, c) => S.measure(c)); S.buy(ph()); })()`);
   g.step(2);
   g.ev(`(() => { const S = G.stage; Cine.clear(); Spot.clear(); Beat.clear(); S.p = []; S.tracks = []; S.hz = []; S.cz = []; S.en = 5; S.shotCd = 0;
     ${sp === 'g' ? 'S.rs.g = 1; S.gOn = true; Codex.run.add("g");' : ''} // вихри — после закона глюонов: глюон уже снят (урок 277)

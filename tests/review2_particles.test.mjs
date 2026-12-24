@@ -1,5 +1,5 @@
-// Второе ревью неона, «Частицы» (№7a, №7c, №8b, №11, №15): обучение учит тому, что делает игра (свет ловится сам,
-// снимок — для нового); в эпохе 3 нет ложной плашки «для задания»; разогрев — оценка, а не выбор; эпоха 4 правда
+// Второе ревью неона, «Частицы» (№7a, №7c, №11, №15): обучение учит тому, что делает игра (свет ловится сам,
+// снимок — для нового); в эпохе 3 нет ложной плашки «для задания»; эпоха 4 правда
 // остывает (без «пола» 0,5 ГэВ), не успел — дальше без бонуса; поле Хиггса застывает за 3 с; у ступеней удара — только ⚡ (ГэВ убраны по просьбе игрока);
 // в Кодексе — шпаргалка рецептов удара.
 import test from 'node:test';
@@ -19,11 +19,11 @@ const drawn = (g, code) => g.ev(`(() => { const out = [], lb = label, hb = hudBa
 
 test('№7a свет регистрируется сам, клик по свету — «снимать нечего», снимать учат на рождённой частице', () => {
   const g = loadGame();
-  g.ev(PREP.start); g.ev(PREP.pump(.7)); g.step(30);
+  g.ev(PREP.start); g.ev(PREP.pump()); g.step(30);
   const st = g.ev('G.stage.steps().map(s => s.t + " | " + s.h)');
   assert.ok(!st.some(s => /фотон/.test(s) && /снимок/.test(s.split('|')[0])), `ни один шаг не просит снять фотон: ${st}`);
-  assert.match(st[1], /кликать не нужно/);
-  assert.match(st[8], /^Снять электрон/);
+  assert.match(st[0], /кликать не нужно/);
+  assert.ok(st.some(s => /^Снять электрон/.test(s)));
   // свет, который ещё не зарегистрирован, подсказка-жест не предлагает снимать
   assert.notEqual(g.ev(`(() => { const S = G.stage; S.learn.snapNew = false; const o = S.mk('ph', false, P.x + 1, P.y, 0, S.T); o.born = 1; const k = S.coachPick(); o.dead = true; return k && k.kind; })()`), 'snap');
   g.step(60 * 4); // после вспышки — BEAT_T с (урок 96)
@@ -35,7 +35,7 @@ test('№7a свет регистрируется сам, клик по свет
   assert.ok(said.some(t => /снимать нечего: свет ловится кругом/.test(t)), String(said));
   g.ev(`(() => { const S = G.stage; S.en = 3; S.mk('e', false, P.x, P.y, 0, .1).born = 1; S.shotCd = 0; S.snapshot(); })()`);
   assert.equal(g.ev(`Codex.has('e')`), true, 'снята рождённая частица');
-  assert.equal(g.ev(`G.stage.steps()[8].d`), true, "шаг «Снять электрон» засчитан");
+  assert.equal(g.ev(`G.stage.steps().find(s => /^Снять электрон/.test(s.t)).d`), true, "шаг «Снять электрон» засчитан");
 });
 
 test('№7c эпоха 3: у шагов нет плашки «для задания» — покупка не обязательна (и когда руками уже не родить)', () => {
@@ -50,20 +50,6 @@ test('№7c эпоха 3: у шагов нет плашки «для задан�
   assert.ok(g.ev(`2 * G.stage.mThr('t') > G.stage.Emax()`), 'руками t уже не родить');
   assert.equal(g.ev('G.stage.hotTarget()'), 't', 'Вселенная родит t у горячей точки сама');
   assert.equal(g.ev('G.stage.taskRes()'), null);
-});
-
-test('№8b разогрев — оценка качества, а не выбор профиля: слабый · хороший · отличный, больше — лучше', () => {
-  assert.equal(loadGame().ev(`PROF.map(p => p.n).join(' · ')`), 'слабый · хороший · отличный');
-  const g = loadGame({ seed: 3 });
-  g.ev(PREP.start);
-  const bar = drawn(g, 'G.stage.drawHeat(1)');
-  assert.ok(bar.some(t => /КАЧЕСТВО РАЗОГРЕВА|чем больше света, тем лучше/.test(t)), String(bar));
-  assert.ok(!bar.some(t => /холодный|тёплый|горячий/.test(t)), `без «профилей»: ${bar}`);
-  assert.ok(g.ev('PROF.every((p, i) => !i || (p.k[0] > PROF[i - 1].k[1]))'), 'каждая следующая оценка — строго горячее и светлее');
-  g.ev(PREP.pump(.9)); g.ev('Cine.clear(); Cine.tick(99); Spot.clear(); G.stage.banner = 1'); // стоп-кадры первого света (урок 189)
-  const ban = drawn(g, 'G.stage.drawBanner(1)');
-  assert.ok(ban.some(t => /^Разогрев (слабый|хороший|отличный): /.test(t)), String(ban));
-  assert.ok(g.ev(`G.stage.starPool(0).some(s => s.t === 'отличный разогрев')`));
 });
 
 test('№11 эпоха 4: Вселенная остывает за ~81 с без «пола»; не успел — сбережённое уходит дальше без бонуса', () => {

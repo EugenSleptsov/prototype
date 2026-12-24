@@ -27,9 +27,10 @@ test('первый свет: вместо ленты «Новое знание»
   assert.ok(!spots(g).includes('Лови свет кругом'), 'кадра «Лови свет кругом» нет (урок 227)');
   // кодекс — надпись у кнопки, висит, пока игрок не откроет его (урок 319)
   g.ev("Known.s.delete('cx:open'); if (Spot.on) { Spot.t = 1; Spot.skip(); }"); g.step(2); // PREP.start прячет надпись кодекса
-  const cx = () => g.ev(`(G.stage.capts.find(q => /Кодекс/.test(q.txt)) || {}).txt || ''`);
-  assert.match(cx(), /всё, что ты открыл/);
-  g.step(60 * 40); assert.match(cx(), /Кодекс/, 'висит, пока не открыл');
+  const cx = () => g.ev(`(G.stage.capts.find(q => /твои открытия/.test(q.txt)) || {}).txt || ''`);
+  for (let i = 0; i < 40 && !cx(); i++) { g.step(60); g.ev('if (Spot.on) { Spot.t = 1; Spot.skip(); } if (Cine.stop) { Cine.t = 9; Cine.skip(); }'); } // сперва уходит надпись о задании
+  assert.match(cx(), /здесь твои открытия/);
+  g.step(60 * 40); assert.match(cx(), /открытия/, 'висит, пока не открыл');
   g.ev('Codex.open(); Codex.close()'); g.step(2);
   assert.equal(cx(), '', 'открыл кодекс — надпись ушла');
   const q = [cx()];
@@ -50,14 +51,11 @@ test('первый свет: объяснение каждый забег, по�
 });
 
 // автор 01.12 (урок 98): «Лептоны II, III и Кварки II, III — тот же жест, нового игрок не узнаёт»: стоп-кадр — только у I
-test('новая частица от удара: стоп-кадр говорит, что это (глюон — клей кварков); «Соединение» объясняет слово «квант»', () => {
+test('новая частица от удара: стоп-кадр говорит, что это (глюон — клей кварков); «Соединение» — надписью', () => {
   const g = lit();
   g.ev('Spot.clear(); Cine.clear(); Cine.tick(99); globalThis.__o = G.stage.mk("g", false, P.x + 1, P.y, 0, G.stage.T); G.stage.spotNew([__o], 2)');
   const sub = g.ev('[Spot.on ? Spot.sub : "", ...Spot.q.map(s => s.sub)].join(" ")');
   assert.match(sub, /Глюон g родился от удара в ⚡⚡/); assert.doesNotMatch(sub, /держит кварки вместе/, 'что это — в кодексе, кадр короткий (урок 192)');
-  // «Соединение»: стоп-кадр на двух фотонах говорит, кто такие кванты (слово дальше в подсказках шагов)
-  const src = readFileSync(new URL('../js/s_particles.js', import.meta.url), 'utf8');
-  const join = src.split('\n').find(l => /this\.explain\(.*'Соединение'/.test(l));
-  assert.match(join, /Фотоны и глюоны вместе называют квантами/);
-  assert.doesNotMatch(join, /—/);
+  // «Соединение» — без паузы: надпись у пары фотонов ведёт к первому удару (урок 325)
+  assert.match(g.ev('CHAPTERS[5].line'), /столкнуть два фотона/); assert.equal(g.ev('CHAPTERS[5].hint'), true);
 });

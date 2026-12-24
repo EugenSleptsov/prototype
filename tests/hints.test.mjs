@@ -57,16 +57,13 @@ test('подсказки гаснут по делу: дважды сделал �
   assert.equal(g.ev(`document.getElementById('controls').style.display`), 'none', 'и снова уходит');
 });
 
-test('подсказки: строка управления — только первые секунды первого визита на уровень', () => {
-  const g = loadGame({ seed: 1 });
-  g.ev(PREP.start); g.ev(`G.stage.lit = true; G.stage.controls = 'управление'; G.stage.t = G.stage.clock = 1`);
-  g.step(30, true);
-  assert.notEqual(g.ev(`document.getElementById('controls').style.display`), 'none', 'в начале — видна');
-  g.ev(`G.stage.t = CTL_T + 1; G.stage.clock = CTL_T + 1`); g.step(12, true);
-  assert.equal(g.ev(`document.getElementById('controls').style.display`), 'none', 'потом — скрыта');
-  const h = again(g);
-  h.ev(PREP.start); h.ev(`G.stage.lit = true; G.stage.controls = 'управление'; G.stage.t = G.stage.clock = 1`); h.step(30, true);
-  assert.equal(h.ev(`document.getElementById('controls').style.display`), 'none', 'второй забег — сразу без неё');
+test('подсказки: строка управления — только первые секунды первого визита на уровень; у «Частиц» — лишь по «?» (урок 325)', () => {
+  const g = loadGame({ seed: 1 }), vis = gg => gg.ev(`document.getElementById('controls').style.display`) !== 'none';
+  const at = (gg, key, t) => { gg.ev(`G.stage.key = '${key}'; G.stage.lit = true; G.stage.controls = 'управление'; G.stage.t = G.stage.clock = ${t}`); gg.step(30, true); };
+  g.ev(PREP.start); at(g, 'particles', 1); assert.equal(vis(g), false, '«Частицы» учат жестам по одному');
+  at(g, 'quarks', 1); assert.equal(vis(g), true, 'в начале — видна');
+  at(g, 'quarks', 'CTL_T + 1'); assert.equal(vis(g), false, 'потом — скрыта');
+  const h = again(g); h.ev(PREP.start); at(h, 'quarks', 1); assert.equal(vis(h), false, 'второй забег — сразу без неё');
 });
 
 test('подсказки: строка «как» у шага задания — пока шаг ни разу не сделан (и в новом забеге)', () => {

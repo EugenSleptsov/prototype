@@ -13,13 +13,13 @@ const lit = () => {
 // элементы страницы для стоп-кадра с целью-элементом (в харнессе их нет — у всех нулевой размер)
 const els = g => g.ev(`document.querySelector = q => ({ getBoundingClientRect: () => ({ left: 40, top: 40, right: 140, bottom: 80, width: 100, height: 40 }) })`);
 
-test('детектор: что поймано — словами («γ фотон», два одинаковых — «два фотона»)', () => {
+test('детектор: что поймано — значками («γ + …» ждёт второго, «γ + g»)', () => {
   const g = lit(); g.ev(`Codex.see('ph'); Codex.see('g'); Cine.clear()`);
   const t = g.ev(`(() => { const S = G.stage, a = S.mk('ph', false, P.x, P.y, 0, S.T), b = S.mk('ph', false, P.x, P.y, 1, S.T), c = S.mk('g', false, P.x, P.y, 2, S.T);
     const one = S.capTxt({ cap: [a] }), two = S.capTxt({ cap: [a, b] }), mix = S.capTxt({ cap: [a, c] }); return [one, two, mix]; })()`);
-  assert.equal(t[0], 'в детекторе: γ фотон · нужен второй');
-  assert.equal(t[1], 'в детекторе: γ + γ · два фотона');
-  assert.equal(t[2], 'в детекторе: γ фотон + g глюон');
+  assert.equal(t[0], 'γ + …');
+  assert.equal(t[1], 'γ + γ');
+  assert.equal(t[2], 'γ + g');
 });
 
 // урок 227 (автор 05.12: «давай попробуем по твоему списку как ты предлагаешь с паузами»): неудача — надпись у места, без паузы, каждый раз
@@ -65,7 +65,7 @@ test('«Распады»: после первой вершины — стоп-к
   const T0 = g.ev('G.T'); g.play(60 * 30);
   assert.equal(g.ev('Spot.on && G.T'), T0, 'стоп-кадр ждёт игрока: время стоит');
   g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; Codex.open(); Codex.sel = "c"; Codex.draw()');
-  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /c-кварк[^<]*: как создать.*Столкни γ \+ g ударом в 2 ⚡, и родится c.*поле удержит его, пока он не распадётся/s); // урок 317: рецепт и распад в руке, законов нет
+  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /c-кварк[^<]*: как создать.*Столкни γ \+ g ударом в 2 ⚡, и родится c\. Потом зажми кнопку мыши у него, пока он не распадётся/s); // урок 317: рецепт и распад в руке, законов нет
   assert.doesNotMatch(g.ev(`document.getElementById('cxi').innerHTML`), /закон/);
   assert.equal(g.ev(`Known.has('guide:cx')`), true);
   g.ev('Codex.close()'); g.play(2);
@@ -98,15 +98,11 @@ test('«Свет II»: через NUDGE_T с шага — стрелка к кн
 
 // Просьба 28.11: «можно исследовать кварки I и II, хотя c ни разу не создал» — закон только из сделанного руками
 // Просьбы 28.11: полоса сообщения — 6,5 с; цель — строкой у детектора; квантов на треть меньше
-test('полоса сообщения держится 6,5 с; строка цели у детектора рисуется; квантов меньше (N_QUANTA 7,5: «слишком пестро», урок 287)', () => {
+test('полоса сообщения держится 6,5 с; квантов — по N_QUANTA; строки цели у детектора нет (урок 325)', () => {
   const g = lit();
   g.ev(`msg('проверка')`);
   assert.equal(g.ev('msgT'), 6.5);
-  assert.equal(g.ev('N_QUANTA'), 7.5);
-  const said = g.ev(`(() => { const S = G.stage, L = []; const f = label; globalThis.label = (t, ...r) => { L.push(t); return f(t, ...r); };
-    Spot.clear(); Cine.clear(); S.focus = null; S.drawGoal(200, 200, 40); globalThis.label = f; return L; })()`);
-  const cur = g.ev('G.stage.steps().find(s => !s.d).t');
-  assert.ok(said.some(t => t.startsWith('▸ ') && t.includes(cur.slice(0, 10))), said.join(' | '));
+  assert.equal(g.ev('N_QUANTA'), 9); assert.equal(g.ev('typeof G.stage.drawGoal'), 'undefined');
 });
 
 test('лестница «как»: шаг стоит 30 с — строка «как» и бывалому; 60 с — пауза «Как выполнить» один раз; продвинулся — заново', () => {

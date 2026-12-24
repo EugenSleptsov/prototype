@@ -31,8 +31,7 @@ const Codex = {
     Sfx.play('fresh');
     // строки «Открыто II поколение: теперь в столкновениях могут рождаться μ» нет (автор 07.12: «вот это можно убрать», урок 287):
     // поколение открывается само, что родится — игрок видит в столкновениях
-    const then = G.stage && G.stage.seeNext ? G.stage.seeNext(k) : ''; // уровень подсказывает, что дальше
-    showCard(k, first, then || '', rx);
+    showCard(k, first, rx);
 
     return first ? 'new' : 'run';
   },
@@ -137,16 +136,16 @@ const NUC_UNST = { '0,1': 'распадается: n → p + e⁻ + ν̄e', '1,2
 const NUC_FACT = {
   '1,0': 'Это ядро водорода. Когда оно поймает электрон, получится атом водорода H.',
   '0,1': 'Нейтрон вне ядра живёт около 15 минут, а потом распадается.',
-  '1,1': 'Дейтерий хрупкий: пока Вселенная горячая, свет разбивает его. Но без него не обойтись, потому что весь синтез ядер идёт через дейтерий.',
+  '1,1': 'Дейтерий хрупкий: горячий свет его разбивает. Но весь синтез ядер идёт через него.',
   '1,2': 'Тритий, сверхтяжёлый водород. Он радиоактивен и со временем распадается.',
   '2,1': 'Лёгкий гелий: два протона и один нейтрон.',
   '2,2': 'Очень прочное ядро. Гелий-4 составляет четверть массы обычного вещества.',
   '4,4': 'Бериллий-8 живёт лишь мгновения, но звезда успевает добавить к нему третье ядро гелия.',
   '6,6': 'Из трёх ядер гелия получается одно ядро углерода. Из углерода строится вся органика.',
   '6,7': 'Углерод-13 лежит на пути от углерода к азоту.',
-  '7,7': 'Азот получается, когда углерод ловит два протона и один из них становится нейтроном. Азота больше всего в воздухе.',
+  '7,7': 'Углерод поймал два протона, и один стал нейтроном. Азота больше всего в воздухе.',
   '8,8': 'Кислород получается из углерода и гелия. Это третий по количеству элемент во Вселенной.',
-  '15,16': 'Фосфор рождается, когда в самой горячей глубине звезды сливаются два ядра кислорода. Он держит остов РНК и ДНК.',
+  '15,16': 'Рождается из двух ядер кислорода в самой глубине звезды. Держит остов РНК и ДНК.',
   '16,16': 'Сера получается, когда фосфор ловит протон. Она есть почти в каждом белке.',
 };
 const ATOM_ORDER = [1, 2, 6, 7, 8, 15, 16];
@@ -165,7 +164,7 @@ const molHow = (/** @type {{c: Record<string, number>, mb?: number, cc?: number,
   return `${els.length > 1 ? 'Нужны ' + els.slice(0, -1).join(', ') + ' и ' + els[els.length - 1] : 'Только ' + els[0]}, всего ${n} ${w}.` +
     (c.mb ? ` Нужна ${c.mb === 3 ? 'тройная' : 'двойная'} связь, поэтому бросай атом сильнее, до засечки на дуге.` : '') +
     (c.cc === undefined ? '' : c.cc ? ' Углероды связаны между собой.' : ' Углероды не связаны между собой, оба держатся за кислород.') + // изомеры C₂H₆O
-    (c.ring ? ` Углероды замкнуты в кольцо из ${c.ring}. Чтобы замкнуть кольцо на экспериментальном столе, отпусти атом на другом атоме того же куска.` : ''); // урок 255
+    (c.ring ? ` Углероды замкнуты в кольцо из ${c.ring}: отпусти атом на другом атоме того же куска.` : ''); // урок 255
 };
 // строение по каркасу SK (chem.js): связи тяжёлых атомов — «–», «=», «≡»; водород — на остальных
 /** @param {string} f */
@@ -186,7 +185,7 @@ const MOL_FACT = {
   'N₂H₄': 'Гидразин со связью N–N. Его используют как ракетное топливо.',
   'NH₂OH': 'Азот и кислород в одной молекуле.',
   'C₂H₅OH': 'Этанол CH₃–CH₂–OH: углероды связаны между собой, на конце спиртовая группа.',
-  'CH₃OCH₃': 'Диметиловый эфир CH₃–O–CH₃: состав тот же, что у этанола, но оба углерода держатся за кислород. Найден в межзвёздных облаках.',
+  'CH₃OCH₃': 'Диметиловый эфир: состав как у этанола, но оба углерода держатся за кислород.',
   'O₂': 'Двойная связь O=O: кислород, которым дышат. В первичном бульоне его почти не было.',
   'N₂': 'Тройная связь N≡N одна из самых прочных, поэтому азот воздуха так неохотно вступает в реакции.',
   'CO₂': 'O=C=O: две двойные связи, поэтому молекула прямая. Из неё растения на свету делают сахар.',
@@ -194,12 +193,12 @@ const MOL_FACT = {
   'HCN': 'Циановодород H–C≡N с тройной связью. Из него могли собираться азотистые основания РНК.',
   'C₂H₄': 'Этилен, C=C: двойная связь между углеродами.',
   'C₂H₂': 'Ацетилен: между углеродами тройная связь C≡C. Его нашли в межзвёздных облаках.',
-  'HCONH₂': 'Формамид H–C(=O)–NH₂: углерод, азот и кислород в одной молекуле. Найден в межзвёздных облаках и кометах; при нагреве на минералах из него получаются азотистые основания.',
-  'HPO₃': 'Метафосфорная кислота: фосфор с тремя кислородами. Из фосфата строится остов РНК, звено к звену.',
+  'HCONH₂': 'Формамид: есть в кометах. При нагреве на минералах из него получаются основания.',
+  'HPO₃': 'Метафосфорная кислота. Из фосфата строится остов РНК.',
   'H₂S': 'Сероводород: сера держит два водорода, как кислород в воде. Пахнет тухлыми яйцами.',
-  'NH₂CH₂COOH': 'Глицин NH₂–CH₂–COOH: простейшая аминокислота, аминогруппа и карбоксил на одном углероде. Найден в пыли кометы Чурюмова–Герасименко.',
-  'C₆H₆': 'Бензол: шесть углеродов кольцом, у каждого один водород. Двойные связи через одну, а на деле электроны размазаны по всему кольцу поровну.',
-  'C₆H₁₂': 'Циклогексан: шесть углеродов кольцом, все связи одинарные. Кольцо не плоское, оно изогнуто креслом.',
+  'NH₂CH₂COOH': 'Глицин: простейшая аминокислота. Найден в пыли кометы Чурюмова–Герасименко.',
+  'C₆H₆': 'Бензол: шесть углеродов кольцом. Электроны размазаны по кольцу поровну.',
+  'C₆H₁₂': 'Циклогексан: шесть углеродов кольцом, изогнутым как кресло.',
 };
 const HAD_ORDER = ['p', 'n', 'delta', 'meson', 'lam', 'sig', 'xi', 'omega', 'lamc', 'lamb', 'tetra', 'penta', 'hexa'];
 const HAD_LIFE = { p: 'стабилен', n: 'в ядре стабилен', delta: 'мгновения → нуклон + пион', meson: 'π⁰ живёт миг, π± дольше',
@@ -215,11 +214,11 @@ const HAD_FACT = {
   n: 'Нейтрон не несёт заряда. Свободный нейтрон живёт около 15 минут, а в ядре может жить вечно.',
   delta: 'Тяжелее протона на треть и распадается за 10⁻²³ с.',
   meson: 'Пионы держат протоны и нейтроны вместе в ядре. π± перезаряжают нуклон: π⁺ + n → p.',
-  tetra: 'Два кварка и два антикварка. Первый такой адрон, X(3872), нашли в 2003 году.', penta: 'Четыре кварка и антикварк. Его увидели на Большом адронном коллайдере в 2015 году.', hexa: 'Шесть кварков вместе. В дейтроне, ядре тяжёлого водорода, тоже шесть кварков, но они разделены на два нуклона.',
-  lam: 'Один из первых «странных» адронов: найден в космических лучах в 1950 году. Живёт 2,6·10⁻¹⁰ с, долго для адрона: распад слабый.',
+  tetra: 'Два кварка и два антикварка. Первый такой адрон, X(3872), нашли в 2003 году.', penta: 'Четыре кварка и антикварк. Его увидели на Большом адронном коллайдере в 2015 году.', hexa: 'Шесть кварков вместе. В дейтроне их тоже шесть, но они разделены на два нуклона.',
+  lam: 'Один из первых «странных» адронов: найден в космических лучах в 1950 году.',
   sig: 'Σ⁰ того же состава, что Λ, но иначе сложены спины. Σ⁰ распадается в Λ и фотон.',
-  xi: 'Дважды странный адрон. Он распадается каскадом Ξ → Λ → нуклон, и на каждом шаге меняется один кварк.',
-  omega: 'Предсказан по симметрии кварков (Гелл-Манн, 1962) и найден в 1964. После этого в кварки поверили.',
+  xi: 'Дважды странный адрон. Распадается каскадом Ξ → Λ → нуклон.',
+  omega: 'Предсказан в 1962 году и найден в 1964. После этого в кварки поверили.',
   lamc: 'Самый лёгкий очарованный барион: почти в два с половиной раза тяжелее протона, живёт 2·10⁻¹³ с.',
   lamb: 'Прелестный кварк в нём распадается в очарованный, а тот в странный: каскад b → c → s → u.',
 };
@@ -229,8 +228,8 @@ const CX_TAB_OF = { particles: 'sm', quarks: 'h', nuclei: 'n', stars: 'n', atoms
 const smConv = k => {
   const lep = ['e', 'mu', 'ta'].includes(k), q = ['u', 'c', 't', 'd', 's', 'b'].includes(k);
   if (!lep && !q) return '';
-  const who = lep ? ' В игре лептоны рождаются только из γ + γ, а в природе их рождает любое столкновение, где хватает энергии.'
-    : ` В игре ${'uct'.includes(k) ? 'u, c, t рождаются из γ + g' : 'd, s, b рождаются из g + g'}, а в природе любое из этих столкновений рождает кварки любого аромата, если хватает энергии.`;
+  const who = lep ? ' В природе лептоны рождает любое столкновение, где хватает энергии.'
+    : ` В игре ${'uct'.includes(k) ? 'u, c, t рождаются из γ + g' : 'd, s, b рождаются из g + g'}, в природе подойдёт любое из этих столкновений.`;
   return who + (SM[k].gen > 1 ? ' Поколения в игре открываются по порядку, а в горячей Вселенной все они рождались сразу.' : '');
 };
 // Рецепт частицы для кодекса (просьба 28.11: «в кодекс — рецепты»): из чего и с какой силой удара она рождается.
@@ -238,7 +237,7 @@ const smConv = k => {
 /** @param {string} k @param {boolean} full */
 function smRecipe(k, full) {
   if (typeof MATRIX === 'undefined') return '';
-  if (k === 'ph') return 'раскачай поле рогаткой, и его затухающие колебания станут светом';
+  if (k === 'ph') return 'первый свет родила вспышка поля, дальше его рождает закон «Свет»';
   if (k === 'g') return 'γ + γ · 4 ⚡, глюон вылетает третьей струёй';
   if (k === 'W') return 'γ + γ · 4 ⚡, после поля Хиггса';
   if (k === 'Z') return 'частица + античастица (зажми и отпусти, когда шкала в золотой полосе)';
@@ -275,7 +274,7 @@ const CX = {
     }),
   },
   h: {
-    n: 'Адроны', title: 'Адронный зоопарк', cols: 4, empty: 'Выбери открытый адрон. Живут только белые адроны: три кварка трёх разных цветов или кварк и антикварк с цветом и его антицветом.',
+    n: 'Адроны', title: 'Адронный зоопарк', cols: 4, empty: 'Выбери открытый адрон. Живут только белые: три кварка разных цветов или пара «цвет и антицвет».',
     items: () => HAD_ORDER.map(k => {
       const [sym, name, comp] = HADRON[k];
       return {
@@ -296,11 +295,11 @@ const CX = {
     }),
   },
   a: {
-    n: 'Атомы', title: 'Атомы', cols: 5, empty: 'Выбери открытый атом. В игре у иона те же линия и энергия ионизации, что у нейтрального атома, хотя на деле они другие (у O⁵⁺ энергия выше).',
+    n: 'Атомы', title: 'Атомы', cols: 5, empty: 'Выбери открытый атом. Линия и энергия ионизации здесь от нейтрального атома.',
     items: () => ATOM_ORDER.map(Z => {
       const [name, val, fact] = ATOM_INFO[Z], sym = elemOf(Z)[0];
       return {
-        k: 'a:' + Z, sym, name, cls: 'atom', kind: 'атом', st: Codex.st('a:' + Z), sub: 'Z ' + Z, how: Z <= 2 ? 'Атом получается, когда ядро собирает все свои электроны. Первым целым атомом стал гелий, а водород только через 380 000 лет после Большого взрыва.' : 'Атом получается, когда ядро собирает электроны в остывающей туманности сверхновой.',
+        k: 'a:' + Z, sym, name, cls: 'atom', kind: 'атом', st: Codex.st('a:' + Z), sub: 'Z ' + Z, how: Z <= 2 ? 'Ядро собрало все свои электроны и стало атомом. Первым целым атомом стал гелий.' : 'Атом получается, когда ядро собирает электроны в остывающей туманности сверхновой.',
         rows: [['ядро', `Z = ${Z}`], ['электронов', Z], ['связей', val || 'нет']], fact,
       };
     }),
@@ -428,12 +427,12 @@ function sprImg(lk, cls = 'spr') {
   const u = lk && typeof spriteURL === 'function' ? spriteURL(lk) : '';
   return u ? `<img class="${cls}${lk && (lk.sp === 'ph' || lk.sp === 'g') ? ' q' : ''}" src="${u}" alt="">` : '';
 }
-// облик открытой частицы для строки имени: свет — созданного класса, остальное — как в мире по умолчанию
+// облик открытой частицы для строки имени: свет — мягкий, остальное — как в мире по умолчанию
 /** @param {string} k @returns {SprLook | undefined} */
 function sprOf(k) {
   const st = /** @type {any} */ (G.stage);
   if (!SM[k] || !st || st.key !== 'particles') return undefined;
-  return k === 'ph' ? { sp: 'ph', pc: st.madeCls ? Math.max(0, ...st.madeCls()) : 0 } : { sp: k, anti: false, col: 0, col2: 1 };
+  return k === 'ph' ? { sp: 'ph', pc: 0 } : { sp: k, anti: false, col: 0, col2: 1 };
 }
 const SCENE_READ = .075; // с на знак: ~13 знаков в секунду, медленное чтение (урок 192)
 // Сцена: крупно в нижней трети, игру не останавливает; slow — секунды замедления времени
@@ -449,16 +448,18 @@ function showScene(html, dur = SCENE_T, slow = 0) {
 // Закон сформирован: сцена стоит, пока игрок не закроет крестиком, игра идёт (игрок 03.12, урок 174: «либо продлить, либо
 // показывать, пока не нажат крестик, но игру не паузируем»). Новый закон сменяет прежнюю сцену, новый уровень её снимает
 const LawPop = {
-  on: false, /** @type {Stage | null} */ of: null,
+  on: false, /** @type {Stage | null} */ of: null, t: 0,
   /** @param {string} html */
   show(html) {
-    const el = byId('law'); this.on = true; this.of = G.stage;
+    const el = byId('law'); this.on = true; this.of = G.stage; this.t = Math.max(8, 3 + html.replace(/<[^>]*>/g, '').length * SCENE_READ * 1.5);
     el.innerHTML = gestBlock(html) + '<button class="lx" aria-label="Закрыть" title="Закрыть">✕</button>'; el.style.display = 'block'; sceneAbove(el);
     el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
     el.onclick = e => { if (/** @type {HTMLElement} */ (e.target).closest('.lx')) this.close(); };
   },
   close() { if (!this.on) return; this.on = false; byId('law').style.display = 'none'; },
-  tick() { if (!this.on) return; if (this.of !== G.stage || G.ended) this.close(); else sceneAbove(byId('law')); },
+  // уходит сама, когда прочитать хватило бы с запасом (автор 24.12: подсказки висят после того, к чему относились, урок 325)
+  /** @param {number} dt */
+  tick(dt) { if (!this.on) return; if ((this.t -= dt) <= 0 || this.of !== G.stage || G.ended) this.close(); else sceneAbove(byId('law')); },
 };
 // сцена — сразу над лавкой (её высота разная: ПК, телефон, свёрнута), чтобы не закрывать детектор
 function sceneAbove(el) {
@@ -475,26 +476,26 @@ function sceneAbove(el) {
 // идёт, ввод проходит в игру, полос и затемнения нет.
 // Лента без паузы (глава, закон) — про свой уровень: сменился уровень — недосмотренные снимаются (leave), иначе главы 14–15
 // «Адронов» шли поверх «Ядер» и откладывали их ленту (REVIEW_NEON_4, «Адроны» №7).
-// Экран «Проверка» перед финалом главы (урок 111, автор: «переход к экзамену (Ливень и прочее) не должен быть обычным
-// экраном паузы. Нужно обозначить, что сейчас будет проверка»): свой облик (золотая рамка, «ПРОВЕРКА» крупно), правила,
-// рекорд игрока и кнопка «Начать проверку» — пауза, как и прежде, снимается только явной кнопкой
+// Плашка вызова перед финалом главы (core.js Exam.offer): имя, что начнётся, рекорд игрока и кнопка «Принять вызов». Мир идёт (урок 325:
+// автор 24.12 «все вызовы делаем не паузой, а некой плашкой»; до него — пауза в золотой рамке, урок 111)
 /** @type {Record<string, string>} */
-const EXAM_U = { shower: 'γ', 'higgs.t': 'с', cascade: '✦', anti: 'отбитых', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
-/** @param {string} head «Глава M из K · имя» @param {string} name @param {string} line @param {string} key ключ рекорда ('' — без) */
-function examHtml(head, name, line, key) {
+const EXAM_U = { 'higgs.t': 'с', cascade: '✦', anti: 'отбитых', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
+/** @param {{ n: string, line: string, pic?: string }} C pic — строка картинок @param {string} key ключ рекорда ('' — без) */
+function examHtml(C, key) {
   const b = key ? LB.best(key) : null;
-  const rec = key ? (b ? `твой рекорд: ${b.s} ${EXAM_U[key] || ''}` : 'это первая попытка, рекорда ещё нет') : '';
-  return `<div class="exam"><div class="exk">Вызов</div><div class="ck">${head}</div><div class="cn">${name}</div><div class="cp">${symHtml(line)}</div>` +
-    (rec ? `<div class="exr">${rec.trim()}</div>` : '') + '</div>';
+  return `<div class="ck"><b>Вызов</b>${b ? `<span>твой рекорд: ${b.s} ${EXAM_U[key] || ''}</span>` : ''}</div><div class="cn">${C.n}</div>` +
+    `${C.pic || ''}<div class="cp">${symHtml(C.line)}</div><button>Принять вызов</button>`;
 }
 // Лента главы — всегда пауза, и в знакомом забеге (автор 03.12, урок 174: «вот такие есть ГЛАВА, надо обязательно паузу
 // показывать»). Сверху — сколько глав пройдено; новая глава называет пройденную (игрок: «между главами нет отклика»).
-// exam — ключ рекорда финала ('' — без рекорда), null — обычная глава; was — имя пройденной главы ('' — та же глава)
-/** @param {number} n @param {number} N @param {string} sub @param {{ n: string, line: string }} C @param {string | null} exam @param {string} [was] */
+// exam — ключ рекорда финала ('' — без рекорда): вместо ленты плашка с кнопкой (Exam.offer); null — обычная глава; was — имя
+// пройденной главы ('' — та же глава)
+/** @param {number} n @param {number} N @param {string} sub @param {{ n: string, line: string, pic?: string }} C @param {string | null} exam @param {string} [was] */
 function chapCine(n, N, sub, C, exam, was = '') {
+  if (exam !== null) { Exam.offer(/** @type {any} */ (G.stage).chap, C, exam); return; }
   const dots = `<div class="chn">${Array.from({ length: N }, (_, i) => `<i class="${i + 1 < n ? 'was' : i + 1 === n ? 'on' : ''}">${i + 1 < n ? '✓' : i + 1}</i>`).join('')}</div>`;
   const ok = was ? `<div class="chok">✓ ${was}</div>` : '', head = `Глава ${n} из ${N}${sub}`;
-  Cine.show(ok + dots + (exam !== null ? examHtml(head, C.n, C.line, exam) : `<div class="ck">${head}</div><div class="cn">${C.n}</div><div class="cp">${symHtml(C.line)}</div>`), CH_T + 2);
+  Cine.show(ok + dots + `<div class="ck">${head}</div><div class="cn">${C.n}</div><div class="cp">${symHtml(C.line)}</div>`, CH_T + 2);
 }
 const Cine = {
   on: false, free: false, t: 0, dur: 0, slow: 0, k: '', /** @type {{html: string, dur: number, slow: number, free: boolean, of: Stage}[]} */ q: [],
@@ -519,12 +520,11 @@ const Cine = {
     this.k = ((/class="cn">(.*?)<\/div>/.exec(it.html) || /class="ck">(.*?)<\/div>/.exec(it.html) || ['', ''])[1]).replace(/<[^>]*>/g, '').trim().slice(0, 60);
     const was = el.classList.contains('show'), chap = it.html.includes('class="chn"'); // экран главы проявляется по строкам (урок 241)
     el.classList.toggle('chap', chap);
-    el.classList.toggle('free', it.free); const exam = it.html.includes('class="exam"'); const exd = it.html.includes('class="exam exd"'); el.classList.toggle('exam', exam || exd); // exd — итог проверки, без кнопки старта (урок 193)
+    el.classList.toggle('free', it.free); el.classList.toggle('exam', it.html.includes('class="exam exd"')); // итог вызова (урок 193)
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
     document.getElementById('cinein').innerHTML = gestBlock(it.html) + // значки мыши, если лента велит действие (урок 185)
-      (it.free ? '' : '<button class="cx" aria-label="Закрыть" title="Закрыть">✕</button>') + // пауза закрывается только крестиком (автор 01.12: иначе пропускают не читая)
-      (exam ? '<button class="cx go">Принять вызов</button>' : ''); // проверка — ещё и явная кнопка старта (урок 111)
+      (it.free ? '' : '<button class="cx" aria-label="Закрыть" title="Закрыть">✕</button>'); // пауза закрывается только крестиком (автор 01.12: иначе пропускают не читая)
     document.getElementById('card').style.opacity = 0; cardT = 0; // маленькая сцена под лентой не нужна
     const inn = document.getElementById('cinein'); inn.classList.remove('fresh'); // экран вслед за экраном — не подмена, а новое проявление
     el.classList.add('on'); void el.offsetWidth; el.classList.add('show'); if (was) inn.classList.add('fresh');
@@ -545,46 +545,31 @@ const Cine = {
 };
 // открытия, ради которых игра встаёт: первый свет и поле Хиггса (остальные — сцена, игра идёт)
 const CINE_K = new Set(['ph', 'H']);
-function showCard(k, first, extra, rx) {
+function showCard(k, first, rx) {
   const s = SM[k], el = document.getElementById('card');
   const st = /** @type {any} */ (G.stage);
   if (st && st.teachCard && st.teachCard(k)) return; // уровень объясняет сам, стоп-кадрами (первый свет)
-  // впервые в жизни: первый свет и поле Хиггса — кадр-пауза на весь экран; остальное — сцена без остановки (с замедлением)
-  if (first && !CINE_K.has(k)) {
-    showScene(`<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${symHtml(SM_PLAIN[k] || SM_FACT[k])}</div>` +
-      (extra ? `<div class="cg">${extra}</div>` : ''), 6, SCENE_SLOW);
-    return;
-  }
-  if (first) { // снял — сначала мир живёт BEAT_T с (игрок видит снимок), потом пауза (урок 96)
-    const html = `<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${symHtml(SM_PLAIN[k] || SM_FACT[k])}</div>` +
-      (extra ? `<div class="cg">${extra}</div>` : '');
-    Beat.after(() => Cine.show(html, 6.5, SCENE_SLOW));
-    return;
-  }
-  // открытие в забеге — сцена: «это с тем столкнулось — появилось вот это» и одна строка простыми словами
-  if (rx) {
-    showScene(`<div class="ck">${first ? 'Новое открытие' : 'Открыто в этом забеге'}</div>` + (rx ? rxHtml(rx, s.sym) : '') +
-      `<div class="cn">${sprImg(sprOf(k), 'spr big')}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div><div class="cp">${symHtml(SM_PLAIN[k] || SM_FACT[k])}</div>` +
-      (extra ? `<div class="cg">${extra}</div>` : ''), extra ? SCENE_T : 3.2);
-    return;
-  }
-  // на широком экране — справа под сеткой Стандартной модели; на узком — под панелью задания
+  const nm = `<div class="cn">${sprImg(sprOf(k))}<span class="cs ${s.kind}">${s.sym}</span> ${s.name}</div>`;
+  // впервые в жизни — рецепт и одна строка о частице; в новом забеге — только облик и имя. Карточка маленькая, под кодексом: детектор
+  // она не закрывает (автор 24.12: «открыто в этом забеге — очень большая плашка и малопонятная», урок 325)
+  const html = first ? `<div class="ck">Новое знание</div>` + (rx ? rxHtml(rx, s.sym) : '') + nm + `<div class="cp">${symHtml(SM_PLAIN[k] || SM_FACT[k])}</div>` : nm;
+  // первый свет и поле Хиггса — кадр-пауза; снял — сначала мир живёт BEAT_T с (игрок видит снимок), потом пауза (урок 96)
+  if (first && CINE_K.has(k)) { Beat.after(() => Cine.show(html, 6.5, SCENE_SLOW)); return; }
   el.classList.remove('big'); cardBig = false; el.style.bottom = '';
-  const cx = document.getElementById('codex'), wide = G.W > 700 && cx.style.display !== 'none';
+  el.innerHTML = gestBlock(html); el.style.opacity = '1';
+  cardT = first ? Math.max(5, 2 + html.replace(/<[^>]*>/g, '').length * SCENE_READ) : 2.5;
+  placeCard(el); if (first) G.slowT = Math.max(G.slowT || 0, SCENE_SLOW);
+}
+/** место карточки открытия: на широком экране под сеткой кодекса, на узком — под карточкой задания @param {HTMLElement} el */
+function placeCard(el) {
+  const cx = byId('codex'), r = cx.getBoundingClientRect(), wide = G.W > 700 && cx.style.display !== 'none' && r.height > 0;
   el.classList.toggle('side', wide);
-  el.style.top = (wide ? cx.getBoundingClientRect().bottom + 10 : Math.max(60, (G.taskY || 0) + 10)) + 'px';
-  el.innerHTML = `<div class="cn"><span class="cs ${s.kind}">${s.sym}</span> ${s.name}${s.m ? ` · ${fmtMass(s.m)}` : ''}</div>` + (extra ? `<div class="cg">${extra}</div>` : '');
-  el.style.opacity = 1; cardT = extra ? 5.5 : 2.5;
+  el.style.top = (wide ? r.bottom + 10 : Math.max(60, (G.taskY || 0) + 10)) + 'px';
 }
 function tickCard(dt) {
   if (cardT <= 0) return;
   const el = document.getElementById('card');
   if ((cardT -= dt) <= 0) { el.style.opacity = 0; return; }
   if (cardBig) { sceneAbove(el); return; } // сцена стоит на месте, только держится над лавкой
-  // сетка может перерисоваться (или скрыться) — карточка держится под ней, иначе — под панелью задания
-  const cx = document.getElementById('codex'), r = cx.getBoundingClientRect(), wide = G.W > 700 && cx.style.display !== 'none' && r.height > 0;
-  el.classList.toggle('side', wide);
-  el.style.top = (wide ? r.bottom + 10 : Math.max(60, (G.taskY || 0) + 10)) + 'px';
+  placeCard(el); // сетка может перерисоваться (или скрыться) — карточка держится под ней
 }

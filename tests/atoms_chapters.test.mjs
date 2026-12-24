@@ -13,11 +13,14 @@ function toAtoms(seed = 3) {
   g.ev('Cine.clear(); Spot.clear()');
   return g;
 }
-const SKIP = 'if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); }';
+// паузы закрываются, как закрыл бы игрок; плашка вызова — кнопкой «Принять вызов» (урок 325)
+const SKIP = 'if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); } if (Exam.asking) Exam.accept();';
 // секунды игры через tick: ленты и стоп-кадры закрываются, как закрыл бы игрок
 const run = (g, s) => { for (let i = 0; i < s; i++) { g.ev(SKIP); g.play(60); } };
 // играть до ленты (стоп-кадры закрывая), вернуть её html
 const untilCine = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('Cine.on')) return g.ev(`document.getElementById('cinein').innerHTML`); g.ev('if (Spot.on) { Spot.t = 9; Spot.skip(); }'); g.play(15); } return ''; };
+// играть до плашки вызова, вернуть её html; мир при этом идёт, вызов — нет
+const untilAsk = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('Exam.asking')) return g.ev(`document.getElementById('chal').innerHTML`); g.ev('if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); }'); g.play(15); } return ''; };
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 // глава 1 сделана руками теста: улов, горсть, закон, H и He в счёте
 const CH1 = `(() => { const S = G.stage; S.st.scoop = 1; S.caps.hand = 1; S.rs.rec = 1; S.dressed[1] = S.need[1]; S.dressed[2] = S.need[2]; })()`;
@@ -27,18 +30,18 @@ const CH3 = `(() => { const S = G.stage; for (const Z of [15, 16]) S.dressed[Z] 
 const NET = n => `(() => { const S = G.stage; ${SKIP} for (let i = 0; i < ${n}; i++) S.el.push({ x: P.x + .4 + i * .05, y: P.y + .3, vx: 0, vy: 0, k: 0, slow: 0, brk: 0, by: null, age: 1 });
   mouse.down = true; for (let i = 0; i < 50; i++) { ${SKIP} tick(1 / 60); } mouse.down = false; for (let i = 0; i < 3; i++) { ${SKIP} tick(1 / 60); } })()`;
 
-test('атомы: глава 1 — лента главы, «Свободный полёт», экран «Улов», отсчёт, сеть подряд с комбо, пустая — с начала, итог с рекордом, глава 2', () => {
+test('атомы: глава 1 — лента главы, «Задание выполнено», плашка «Улов» с кнопкой, сеть подряд с комбо, пустая — с начала, итог с рекордом, глава 2', () => {
   const g = toAtoms();
   run(g, 3);
   assert.equal(g.ev('G.stage.chap'), 1);
   g.ev(SKIP); g.ev(CH1); g.play(60);
   assert.match(cur(g), /^Задание выполнено$/);
-  assert.equal(g.ev('G.stage.frozen()'), true, 'часы остывания стоят перед проверкой');
-  const screen = untilCine(g, 20);
-  assert.match(screen, /class="exam"/); assert.match(screen, /Улов/);
-  g.ev(SKIP); g.play(60); g.ev(SKIP);
-  assert.equal(g.ev('Exam.counting(G.stage)'), false, 'закрыл — без отсчёта: он был до экрана (урок 228)');
-  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'ul', 'проверка идёт сразу');
+  assert.equal(g.ev('G.stage.frozen()'), true, 'часы остывания стоят перед вызовом');
+  const ask = untilAsk(g, 20);
+  assert.match(ask, /Улов/); assert.match(ask, /Принять вызов/);
+  g.play(60 * 5); assert.equal(g.ev('G.stage.exRun'), null, 'без кнопки вызов не начинается'); assert.equal(g.ev('Cine.stop'), false, 'и паузы нет');
+  g.ev('Exam.accept()'); for (let i = 0; i < 6 && !g.ev('!!G.stage.exRun'); i++) { g.ev(SKIP); g.play(20); }
+  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'ul', 'нажал — вызов идёт сразу');
   assert.ok(g.ev('G.stage.clouds.some(c => c.res >= A_UL_RES - 20 && inView(c.x, c.y, 0))'), 'облако с запасом рядом');
   g.ev('G.stage.el = G.stage.el.filter(e => Math.hypot(e.x - P.x, e.y - P.y) > 8); G.stage.clouds = []; G.stage.vort = []');
   g.ev(NET(3)); g.ev(NET(3)); g.ev(NET(3));
@@ -73,7 +76,7 @@ test('атомы: своих волн у глав 2 и 3 нет, они толь
   g.ev('globalThis.__w = 0; { const f = G.stage.startWave; G.stage.startWave = function (n) { __w++; return f.call(this, n); }; }');
   run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 2 — без волн');
   assert.doesNotMatch(g.ev('A_CH[2].line + A_CH[3].line'), /волн/, 'лента о волнах не обещает');
-  assert.match(g.ev('A_CH[2.5].line'), /волна ультрафиолета[\s\S]*мигает фиолетовым[\s\S]*[Зз]акидывай сеть/, 'что такое волна и чем её гасить — на экране вызова');
+  assert.match(g.ev('A_CH[2.5].line'), /волны ультрафиолета[\s\S]*мигает фиолетовым[\s\S]*Лови лучи сетью/, 'что такое волна и чем её гасить — на экране вызова');
   g.ev('G.stage.st.cut = 0'); assert.equal(red(), false);
   g.ev('G.stage.st.cut = 1'); assert.equal(red(), true, 'после первого пойманного луча — в лавке');
   g.ev(CH2); g.ev('G.stage.exRes.wv = 0; Spot.gap = 99');

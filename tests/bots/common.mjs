@@ -14,7 +14,7 @@ globalThis.__txt = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z]
 globalThis.__lv = () => { const k = G.stage ? G.stage.key : '-', R = __R;
   if (!R.lv[k]) { R.lv[k] = { f: 0, play: 0, pauseF: 0, loreF: 0, cine: 0, spot: 0, chars: 0, exams: 0, loreChars: 0, lores: 0, clock: 0 }; R.order.push(k); }
   return R.lv[k]; };
-globalThis.__loreSeen = null;
+globalThis.__loreSeen = null; globalThis.__askT = 0;
 globalThis.__frame = () => {
   const L = __lv(); L.f++;
   if (Lore.run) {
@@ -25,11 +25,14 @@ globalThis.__frame = () => {
     if (__loreSeen !== Lore.run) { __loreSeen = Lore.run; LL.lores++; for (const f of Lore.run.fr) LL.loreChars += f.ln.join('').length; }
   } else if (Cine.stop) {
     L.pauseF++;
-    if (Cine.t > .6) { const h = document.getElementById('cinein').innerHTML; L.cine++; L.chars += __txt(h).length; if (/class="exam"/.test(h) || (/Проверка/.test(Cine.k) && !/class="exam exd"/.test(h) && !/пройден/.test(Cine.k))) L.exams++; /* экран правил, не итог */ Cine.skip(/class="exam"/.test(h)); } // вызов — «Принять вызов», как игрок (урок 263)
+    if (Cine.t > .6) { const h = document.getElementById('cinein').innerHTML; L.cine++; L.chars += __txt(h).length; Cine.skip(); }
   } else if (Spot.on) {
     L.pauseF++;
     if (Spot.t > .5) { L.spot++; L.chars += (Spot.txt + ' ' + Spot.sub).length; Spot.skip(); }
-  } else L.play++;
+  } else {
+    L.play++;
+    if (Exam.asking) { if (!__askT) { __askT = G.T; L.exams++; L.chars += __txt(document.getElementById('chal').innerHTML).length; } if (G.T - __askT > 1.5) { __askT = 0; Exam.accept(); } } else __askT = 0; // вызов — кнопкой «Принять вызов», как игрок (урок 325)
+  }
   tick(1 / 60);
   const S = G.stage; if (S) L.clock = +(S.clock ?? S.t ?? 0) || L.clock;
 };

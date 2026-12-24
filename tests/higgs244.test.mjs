@@ -35,7 +35,7 @@ test('круг поля — стоп-кадр «Поле Хиггса»: и кр
   let seen = null;
   for (let i = 0; i < 60 * 30 && !seen; i++) { g.play(1); if (g.ev('Spot.on')) seen = g.ev('Spot.txt'); if (g.ev('Cine.stop')) g.ev('Cine.skip()'); }
   assert.equal(seen, 'Поле Хиггса');
-  assert.match(g.ev('Spot.sub'), /растекается кругом[\s\S]*зажми у частицы и веди её за собой/);
+  assert.match(g.ev('Spot.sub'), /Внутри золотого круга[\s\S]*есть масса[\s\S]*зажми у частицы[\s\S]*веди её за собой/);
 });
 
 test('шагу нужно вещество, а детектор вне поля — надпись «вернись в золотой круг»', () => {
@@ -44,6 +44,6 @@ test('шагу нужно вещество, а детектор вне поля 
   g.ev(`(() => { Known.add('spot:Поле Хиггса'); const S = G.stage, c = S.hg.z[0]; P.x = c.x + c.r + 8; P.y = c.y; cam.x = P.x; cam.y = P.y; })()`);
   assert.equal(g.ev('(G.stage.steps().find(s => !s.d) || {}).t'), 'Удержать вещество');
   g.step(60 * (g.ev('HG_OUT') + 1));
-  assert.ok(g.ev(`G.stage.capts.some(c => /вне поля Хиггса/.test(c.txt))`), 'надпись есть');
+  assert.ok(g.ev(`G.stage.capts.some(c => /нет поля Хиггса/.test(c.txt))`), 'надпись есть');
   assert.ok(g.ev('!!G.stage.hgNear()'), 'ближайший круг известен: к нему — стрелка');
 });

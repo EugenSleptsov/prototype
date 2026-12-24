@@ -4,10 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
-test('спрайты: схема несёт облик частиц — свет обоих созданных классов, кварки цветом, глюон; без холста — значки как были', () => {
+test('спрайты: схема несёт облик частиц — свет обоих классов, кварки цветом, глюон; без холста — значки как были', () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump());
-  g.ev('G.stage.inf.made = [2, 1]');
   assert.equal(g.ev('JSON.stringify(G.stage.rxOf("ph").r.map(x => x[2].pc))'), '[0,1]', 'поле → мягкий и жёсткий γ');
   assert.equal(g.ev('JSON.stringify(G.stage.rxOf("u").l.map(x => x[2].sp))'), '["ph","g"]');
   assert.equal(g.ev('JSON.stringify(G.stage.rxOf("u").r.map(x => [x[2].sp, x[2].anti]))'), '[["u",false],["u",true]]');

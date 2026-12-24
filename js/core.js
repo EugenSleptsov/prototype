@@ -9,7 +9,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   /** электроны распадов в руке «Частиц» (урок 317) — ждут «Атомов»; снимаются на выходе из «Частиц», лежат в сохранении */
   eRes: 0,
   /** низ панели задания и когда она рисовалась (заголовки встают ниже) */
-  taskY: 0, taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskBar: /** @type {[number, number, number] | null} */ (null), taskCard: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
+  taskY: 0, laneAt: /** @type {number | undefined} */ (undefined), taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskBar: /** @type {[number, number, number] | null} */ (null), taskCard: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
   /** вся панель задания на экране [x, y, w, h], когда рисовалась (performance.now) и что в ней: курсор над ней карту не ведёт, клик — taskCard */
   taskRect: /** @type {[number, number, number, number] | null} */ (null), taskRectAt: 0, taskCur: /** @type {{ kicker: string, steps: Step[], stars: Star[], i: number, after?: string } | null} */ (null),
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
@@ -431,10 +431,9 @@ const TASK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => G.taskBox || [G.
 // лора). Автор 05.12: «в частицах прерывания происходят чуть ли не каждые 3 секунды», урок 226; с урока 321 — на всех уровнях.
 // Лента главы ждёт того же (Beat.held). Без ожидания — now: без этого кадра игрок не знает, что делать, или он сам нажал кнопку
 const SPOT_GAP = 8;
-// карточка стоп-кадра: пятно на цели, заголовок, объяснение, стрелка и ✕. dark — мир затемнён и стоит (Spot); без него —
-// живая карточка (Note): мир идёт, текст на подложке (автор 07.12 об «Адронах», урок 289)
-/** @param {{ o: SpotAt | null, txt: string, sub: string, r: number, t: number, hot: boolean, xb: [number, number, number] | null }} S @param {boolean} dark */
-function spotCard(S, dark) {
+// карточка стоп-кадра: мир затемнён и стоит, пятно на цели, заголовок, объяснение, стрелка и ✕
+/** @param {{ o: SpotAt | null, txt: string, sub: string, r: number, t: number, hot: boolean, xb: [number, number, number] | null }} S */
+function spotCard(S) {
     if (!S.o) return;
     const pt = Spot.at(S.o) || [G.W / 2, G.H / 2, 0]; // цель ушла с экрана — пятно посреди: кнопка ✕ всё равно видна
     const [x, y, Re] = pt, a = smooth(0, .25, S.t), R = Math.max(34, Re || Math.min(S.r * cam.z, Math.min(G.W, G.H) * .32)); // мировое пятно — не больше трети экрана (³¹P было 468 px на 800×600, урок 127)
@@ -443,8 +442,8 @@ function spotCard(S, dark) {
     const wrap = (/** @type {number} */ w) => symText(S.sub).split('\n').flatMap(s => s ? wrapText(s, 15, 700, w) : ['']);
     let L = wrap(Math.min(G.W - 24, 620)), ex = 19 * (L.length - 1);
     // темнота вокруг, светлое пятно на цели
-    if (dark) { ctx.save(); ctx.globalAlpha = .55 * a; ctx.fillStyle = '#04060d';
-    ctx.beginPath(); ctx.rect(0, 0, G.W, G.H); ctx.arc(x, y, R + 10, 0, TAU, true); ctx.fill('evenodd'); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha = .55 * a; ctx.fillStyle = '#04060d';
+    ctx.beginPath(); ctx.rect(0, 0, G.W, G.H); ctx.arc(x, y, R + 10, 0, TAU, true); ctx.fill('evenodd'); ctx.restore();
     const p = (S.t * 1.6) % 1;
     ring(x, y, R + 4 * Math.sin(S.t * 6), SPOT_C, .9 * a, 2.5);
     ring(x, y, R + 30 * p, SPOT_C, .5 * a * (1 - p), 2);
@@ -452,8 +451,7 @@ function spotCard(S, dark) {
     // строка — над целью (у верха экрана — под ней), стрелка от строки к цели «кивает»
     // не под панелью задания: сверху места нет — строка под целью
     const lo = Math.max(60, G.T - (G.taskAt ?? -9) < .3 ? G.taskY + 30 : 0), bot = Math.min(G.H - 65, aboveShop()) - 20, hi = bot - 15 - ex; // последняя строка (и «дальше» под ней) — над лавкой (на телефоне уходила под неё)
-    // живая карточка — от середины экрана наружу (там игра: нить «Адронов»), урок 289
-    const up = (dark ? y > G.H * .35 : y < G.H * .5) && !(y - R - 96 - ex < lo && y + R + 96 <= hi), bob = 6 * Math.sin(S.t * 7);
+    const up = y > G.H * .35 && !(y - R - 96 - ex < lo && y + R + 96 <= hi), bob = 6 * Math.sin(S.t * 7);
     // строка не уходит за край: середина — не ближе к краю, чем половина самой широкой строки (было 160 px — длинная уходила)
     ctx.font = '800 22px system-ui,sans-serif'; let hw = ctx.measureText(S.txt).width / 2; ctx.font = '700 15px system-ui,sans-serif';
     for (const s of L) hw = Math.max(hw, ctx.measureText(s).width / 2); hw = Math.min(G.W / 2, hw + 14);
@@ -474,8 +472,6 @@ function spotCard(S, dark) {
       ctx.fillStyle = rgb(SPOT_C, a); ctx.beginPath(); ctx.moveTo(ax1, ay1);
       ctx.lineTo(ax1 - Math.cos(an - .45) * 16, ay1 - Math.sin(an - .45) * 16); ctx.lineTo(ax1 - Math.cos(an + .45) * 16, ay1 - Math.sin(an + .45) * 16); ctx.fill();
     }
-    // живая карточка (без затемнения мира) — на тёмной подложке, иначе текст тонет в игре
-    if (!dark) { ctx.save(); ctx.globalAlpha = .88 * a; ctx.fillStyle = '#04060d'; ctx.beginPath(); ctx.roundRect(tx - hw - 6, ty - 34, 2 * hw + 12, 58 + 19 * (L.length - 1), 12); ctx.fill(); ctx.restore(); ring(x, y, R + 10, SPOT_C, .25 * a, 1.5); }
     labelR(S.txt, tx, ty - 9, 22, [255, 255, 255], a, 800); // заголовок тоже через labelR: ⚡ нарисованная, на iPhone эмодзи в холсте пропадал (урок 216)
     L.forEach((s, i) => labelR(s, tx, ty + 15 + 19 * i, 15, SPOT_C, a, 700));
     // строка велит действие — значки мыши слева от заголовка, а нет места — над ним (автор 04.12, урок 185)
@@ -583,15 +579,75 @@ const Spot = {
   },
   draw() {
     if (!this.on || !this.o || Cine.on) { this.xb = null; return; }
-    spotCard(this, true);
+    spotCard(this);
   },
 };
 
-// ---------- живая карточка: стоп-кадр без паузы (автор 07.12 об «Адронах»: «почти полностью убери паузы … там же некуда
+// ---------- полоса подсказки (автор 24.12: «очень мешают подсказки во всех уровнях когда они возле детектора и заслоняют
+// игру», урок 325) ----------
+// Одно место на всех уровнях: внизу экрана, над лавкой и строкой состояния. В полосе одна подсказка за раз: живая карточка (Note),
+// потом надпись (Capts), потом строка «как» (tipLine). Предмет, о котором она, отмечен кольцом (laneMark), текста у него нет.
+const LANE_PX = 15, LANE_W = 640, LANE_C = /** @type {RGB} */ ([255, 210, 122]);
+/** где полоса: середина, ширина строки и низ. Панели страницы на той же высоте её сдвигают или поднимают @returns {{ L: number, R: number, b: number }} */
+function laneRoom() {
+  const S = /** @type {any} */ (G.stage), vis = { law: LawPop.on, card: cardT > 0, controls: true, uni: true };
+  let L = 8, R = G.W - 8 - (isTouch() ? 84 : 0), b = Math.min(aboveShop() - (pointEl ? 42 : 18), S.laneB || 1e9); // над кнопкой лавки качается стрелка (pointAt)
+  for (const [id, on] of Object.entries(vis)) {
+    const el = byId(id); if (!on || el.style.display === 'none') continue;
+    const r = el.getBoundingClientRect(), m = r.left + r.width / 2; if (!r.width || r.bottom < b - 90 || r.top > b) continue;
+    if (m < G.W * .45 && R - r.right - 8 >= 380) L = Math.max(L, r.right + 8);
+    else if (m > G.W * .55 && r.left - 8 - L >= 380) R = Math.min(R, r.left - 8);
+    else b = Math.min(b, r.top - 8);
+  }
+  if (G.T - tagAt < .1) b = Math.min(b, tagTop - 8); // над ярлыком кнопки (телефон)
+  return { L, R, b };
+}
+/** строка в полосе; close — место под ✕, вернёт его точку; g — какой жест показать (hintIcons), без него — по словам строки
+ * @param {string} head @param {string} txt @param {RGB} c @param {number} a @param {boolean} [close] @param {string} [g] @param {boolean} [hot] @returns {[number, number, number] | null} */
+function laneDraw(head, txt, c, a, close = false, g = '', hot = undefined) {
+  G.laneAt = G.T; // полоса занята в этом кадре: соседние строки уровня уступают место
+  const { L, R, b } = laneRoom(), px = LANE_PX, lh = px + 5, t = symText(tr(txt)).replace(/\n/g, ' '), gk = g && g !== 'shop' && !isTouch(), gs = gk ? [] : gestOf(tr(head) + ' ' + t), gw = gk ? (g === 'holdrel' ? 76 : 40) : gs.length ? gestW(gs, 30) + 12 : 0, xw = close ? 38 : 0;
+  const mw = Math.min(LANE_W, R - L) - 28 - gw - xw, T = wrapText(t, px, 700, mw); // отступы, значки мыши и ✕ — внутри полосы
+  ctx.font = `700 ${px}px system-ui,sans-serif`; let w = Math.max(...T.map(s => ctx.measureText(s).width));
+  if (head) { ctx.font = `800 ${px + 2}px system-ui,sans-serif`; w = Math.max(w, ctx.measureText(tr(head)).width); }
+  w = Math.min(w, mw) + 28 + gw + xw;
+  const h = lh * T.length + (head ? lh + 4 : 0) + 16, x = clamp(G.W / 2, L + w / 2, R - w / 2), y = b - h, tx = x + (gw - xw) / 2;
+  ctx.save(); ctx.globalAlpha = .88 * a; ctx.fillStyle = '#04060d'; ctx.strokeStyle = rgb(LANE_C, .4); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, h, 10); ctx.fill(); ctx.stroke(); ctx.restore();
+  let ty = y + 8 + lh / 2;
+  if (head) { labelR(head, tx, ty, px + 2, [255, 255, 255], a, 800); ty += lh + 4; }
+  T.forEach((s, i) => labelR(s, tx, ty + lh * i, px, c, a, 700));
+  if (g) hintIcons(g, x - w / 2 + 14 + (gw - 12) / 2, y + h / 2 + 30, hot, 30);
+  if (gs.length) gestRow(gs, x - w / 2 + 14 + (gw - 12) / 2, y + h / 2, 30, a);
+  ctx.globalAlpha = 1;
+  return close ? [x + w / 2 - 20, y + h / 2, 14] : null;
+}
+/** шаг сделан — подсказки о нём уходят (автор 24.12, урок 325) */
+function hintCut() { Note.cut(); const S = /** @type {any} */ (G.stage); if (S.capCut && S.capts) S.capCut(); }
+/** занята ли полоса (строка «как» ждёт) */
+function laneBusy() { const S = /** @type {any} */ (G.stage); return Note.on || !!(S.capShown && S.capShown()); }
+/** отметка предмета, о котором подсказка: рамка у кнопки, кольцо у тела; у своего тела и у точки экрана отметки нет
+ * @param {any} o @param {number} t @param {number} a */
+function laneMark(o, t, a) {
+  const S = /** @type {any} */ (G.stage), k = a * (t < 4 ? .95 : .5), p = 4 * Math.sin(G.T * 5);
+  if (o.box) { const b = o.box, q = 5 + p / 2; ctx.strokeStyle = rgb(LANE_C, k); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(b[0] - q, b[1] - q, b[2] + 2 * q, b[3] + 2 * q, 12); ctx.stroke(); return; }
+  if (o.sel) {
+    const el = document.querySelector(o.sel), r = el && el.getBoundingClientRect(); if (!r || !r.width) return;
+    ctx.strokeStyle = rgb(LANE_C, k); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(r.left - 7 - p / 2, r.top - 7 - p / 2, r.width + 14 + p, r.height + 14 + p, 12); ctx.stroke(); return;
+  }
+  if (o.scr) { const q = o.scr(); if (q[2] > 0 && q[2] <= 80) ring(q[0], q[1], q[2] + p / 2, LANE_C, k * .8, 2); return; }
+  if (o === S.me || (S.key === 'particles' && Math.hypot(o.x - P.x, o.y - P.y) < .05)) return;
+  const [x, y] = W2S(o.x, o.y), R = Math.max(18, (o.r || o.rad || .6) * cam.z + 8) + p; if (x < -R || y < -R || x > G.W + R || y > G.H + R) return;
+  ring(x, y, R, LANE_C, k, 2.5);
+}
+
+// ---------- живая карточка: понятие без паузы (автор 07.12 об «Адронах»: «почти полностью убери паузы … там же некуда
 // спешить, можно просто ставить там крестики и/или закрывать позднее если уже неактуально», урок 289) ----------
-// Тот же вид, что у Spot, но мир идёт и клики уходят в игру. Закрывает ✕, ok() стал false, цель исчезла, уровень сменился или прошло
-// NOTE_MAX с. Следующая в очереди сменяет нынешнюю, когда та провисела NOTE_MIN с. Ключ памяти — как у Spot: Spot.had() видит и её.
-const NOTE_MIN = 6, NOTE_MAX = 40;
+// Мир идёт, карточка стоит в полосе подсказки. Закрывает ✕, ok() стал false, цель исчезла, шаг сделан, уровень сменился или прошло
+// NOTE_MAX с. Следующая в очереди сменяет нынешнюю, когда та провисела NOTE_MIN с. Повод прошёл, а очередь не дошла за NOTE_WAIT с —
+// карточка не встаёт: про сделанное не рассказывают (автор 24.12: «показали пентакварк, а он уже давно сделан», урок 325); понятие не
+// усвоено и покажется в другой раз. Ключ памяти — как у Spot: Spot.had() видит и её.
+const NOTE_MIN = 5, NOTE_MAX = 14, NOTE_WAIT = 5;
 const Note = {
   on: false, t: 0,
   /** @type {SpotAt | null} */ o: null,
@@ -603,7 +659,8 @@ const Note = {
   /** @param {SpotAt} o @param {string} txt @param {string} sub @param {number} [r] @param {(() => boolean) | null} [ok] ещё нужна? */
   show(o, txt, sub, r = 0, ok = null) {
     const k = Spot.key(txt);
-    if (Known.has(k) || Known.has(learntK(k)) || this.q.some(s => s.k === k) || Spot.q.some(s => s.k === k)) return;
+    if (Known.has(k) || Known.has(learntK(k)) || Spot.q.some(s => s.k === k)) return;
+    const s = this.q.find(s => s.k === k); if (s) { s.o = o; s.sub = sub; s.r = r; s.ok = ok; s.at = G.T; return; } // повод ещё есть
     this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now: true, at: G.T, n: 0 });
     this.pump();
   },
@@ -612,7 +669,7 @@ const Note = {
   pump() {
     if (this.on && this.cur && (!this.live(this.cur) || this.t > NOTE_MAX)) this.end(); // уже неактуальна
     for (const s of this.q) for (let n = 0; s.o.dead && s.o.into && n < 8; n++) s.o = s.o.into;
-    this.q = this.q.filter(s => this.live(s) && !Known.has(s.k));
+    this.q = this.q.filter(s => this.live(s) && !Known.has(s.k) && G.T - s.at < NOTE_WAIT);
     if (this.on && (this.t < NOTE_MIN || !this.q.length)) return;
     const S = /** @type {any} */ (G.stage);
     if (!G.started || G.paused || G.prev || Cine.on || Spot.on || (S && S.spotOk && !S.spotOk())) return;
@@ -624,18 +681,25 @@ const Note = {
   tick(dt) { if (this.on && !Cine.on && !Spot.on && !G.paused) this.t += dt; this.pump(); },
   /** нажатие в ✕ (с запасом под палец) @param {number} x @param {number} y */
   hitX(x, y) { const b = this.xb; return this.on && !!b && Math.hypot(x - b[0], y - b[1]) < b[2] + 12; },
+  /** шаг сделан: карточка про него доживает секунду, ждущие в очереди уходят */
+  cut() { this.q = this.q.filter(s => G.T - s.at < .5); if (this.on) this.t = Math.max(this.t, Math.min(NOTE_MAX - 1, this.t + NOTE_MAX - NOTE_MIN)); },
   end() { if (!this.on) return; Tel.ev('note', { k: this.txt, held: telR(this.t) }); this.on = false; this.o = this.cur = null; this.xb = null; this.hot = false; },
   clear() { this.q = []; this.end(); },
   draw() {
-    if (!this.on || !this.o || Cine.on || Spot.on) { this.xb = null; return; }
-    spotCard(this, false);
+    if (!this.on || !this.o || Cine.stop || Spot.on) { this.xb = null; return; }
+    const a = clamp(Math.min(this.t * 5, NOTE_MAX - this.t), 0, 1), b = laneDraw(this.txt, this.sub, LANE_C, a, true); laneMark(this.o, this.t, a);
+    this.xb = this.t > .4 ? b : null; if (!b) return;
+    const [x, y, r] = b, c = /** @type {RGB} */ (this.hot ? [4, 6, 13] : LANE_C); // ✕: под мышью заливается золотом
+    if (this.hot) { ctx.fillStyle = rgb(LANE_C, a); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+    ring(x, y, r, LANE_C, a, 1.5); line(x - 5, y - 5, x + 5, y + 5, c, a, 2.2); line(x + 5, y - 5, x - 5, y + 5, c, a, 2.2);
   },
 };
 
-// ---------- надпись без паузы: строка у цели, игра идёт (урок 227 «Частицы»; общая с урока 286 — «Ядра») ----------
+// ---------- надпись без паузы: строка в полосе подсказки, игра идёт (урок 227 «Частицы»; общая с урока 286 — «Ядра») ----------
 // Пауза — только новому понятию и опасности; повтор, неудача, отклик на сделанное — надпись. Уровень берёт `...Capts`,
-// держит capts: [] и captAt: {} (в enter), зовёт tickCaps(dt) в update и drawCaptions() поверх мира.
-const CAP_T = 9, CAP_LONG = 16, CAP_CD = 10, CAP_PX = 16, CAP_C = /** @type {RGB} */ ([255, 225, 150]), CAP_BAD = /** @type {RGB} */ ([255, 175, 145]);
+// держит capts: [] и captAt: {} (в enter), зовёт tickCaps(dt) в update и drawCaptions() поверх мира. Видна одна: новая сменяет
+// прежнюю; урок (once), который ещё не прочли, новая ждёт до CAP_READ с. Сменилась глава или сделан шаг — прежняя уходит (урок 325).
+const CAP_T = 7, CAP_LONG = 11, CAP_CD = 10, CAP_READ = 3.5, CAP_C = /** @type {RGB} */ ([255, 225, 150]), CAP_BAD = /** @type {RGB} */ ([255, 175, 145]);
 const Capts = {
   /** надписи на экране (уровень заводит свой массив в enter) @type {Capt[]} */ capts: [], /** когда строка была в последний раз @type {Record<string, number>} */ captAt: {},
   // надпись без паузы у цели (точка мира, живой предмет или scr — точка экрана); once — раз за жизнь имени (ключ памяти)
@@ -647,7 +711,9 @@ const Capts = {
     const at = /** @type {Record<string, number>} */ (this.captAt);
     if (G.T - (at[txt] ?? -99) < CAP_CD && G.T >= (at[txt] ?? -99)) return false;
     at[txt] = G.T; if (once) Known.add('note:' + once);
-    this.capts = this.capts.filter(q => q.txt !== txt); this.capts.push({ o, txt, c, t: 0, L: life }); this.capFit();
+    this.capts = this.capts.filter(q => q.txt !== txt);
+    const was = this.capts.filter(q => !q.keep).pop(), hold = was && was.once && c !== CAP_BAD ? Math.max(0, CAP_READ - was.t) : 0;
+    this.capts.push({ o, txt, c, t: -hold, L: life, once: !!once }); this.capFit();
     return true;
   },
   // надпись висит, пока keep() верно (автор 05.12, урок 230: «пусть подсказка висит пока игрок не купит свет»); зовут каждый кадр
@@ -659,39 +725,43 @@ const Capts = {
   // не больше двух: уходит старая, а висящая (pin) — последней
   capFit() { while (this.capts.length > 2) { const i = this.capts.findIndex(q => !q.keep); this.capts.splice(i < 0 ? 0 : i, 1); } },
   // точка у элемента страницы (кнопка, панель): над ним; элемента нет — посреди верха
-  // pad — запас над элементом: у кнопок лавки над ней встаёт пузырь «лавка: …» (урок 231: закрывал строку надписи)
-  /** @param {string} sel @param {number} [pad] */
-  elAt(sel, pad = 0) { return { x: 0, y: 0, scr: () => { const el = document.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top - pad, 0] : [G.W / 2, G.H * .3, 0]; } }; },
+  /** @param {string} sel */
+  elAt(sel) { return { x: 0, y: 0, sel, scr: () => { const el = document.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top, 0] : [G.W / 2, G.H * .3, 0]; } }; },
   // надпись у элемента страницы (кнопка, панель)
   /** @param {string} sel @param {string} txt @param {RGB} [c] @param {string} [once] */
   captionEl(sel, txt, c = CAP_C, once = '', life = CAP_T) { return this.caption(this.elAt(sel), txt, c, once, life); },
+  /** какая надпись в полосе: новая из прошедших, без неё — висящая (pin) */
+  capShown() { const L = [...this.capts].reverse(); return L.find(q => !q.keep && q.t >= 0) || L.find(q => q.keep && !q.o.near) || null; },
+  /** шаг сделан: надпись о нём доживает секунду */
+  capCut() { for (const q of this.capts) if (!q.keep) q.L = Math.min(q.L ?? CAP_T, Math.max(CAP_READ, q.t + 1)); },
   /** @param {number} dt */
-  tickCaps(dt) { for (const q of this.capts) q.t += dt; this.capts = this.capts.filter(q => q.t < (q.L ?? CAP_T) && !q.o.dead && (!q.keep || q.keep())); },
+  tickCaps(dt) {
+    const S = /** @type {any} */ (this); if (S.capCh !== S.chap) { S.capCh = S.chap; this.capCut(); } // новая глава — прежние слова уходят
+    for (const q of this.capts) q.t += dt;
+    const top = [...this.capts].reverse().find(q => !q.keep && q.t >= 0);
+    this.capts = this.capts.filter(q => q.t < (q.L ?? CAP_T) && !q.o.dead && (q.keep ? q.keep() : q.t < 0 || q === top));
+  },
   drawCaptions() {
-    const boxes = /** @type {number[][]} */ ([]); // уже поставленные: вторая надпись не ложится на первую (урок 231)
-    for (const q of this.capts) {
-      const o = q.o, p = o.scr ? o.scr() : [...W2S(o.x, o.y), (o.r || o.rad || (typeof (/** @type {any} */ (this)).hr === 'function' ? (/** @type {any} */ (this)).hr() : .6)) * cam.z], a = clamp(Math.min(q.t * 5, ((q.L ?? CAP_T) - q.t) * 1.5), 0, 1);
-      ctx.font = `700 ${CAP_PX}px system-ui,sans-serif`;
-      // узкий экран: длинная строка переносится по словам
-      const mw = Math.min(560, G.W - 70), L = /** @type {string[]} */ ([]);
-      for (const ln of tr(q.txt).split('\n')) {
-        let cur = '';
-        for (const wd of ln.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(t).width > mw) { L.push(cur); cur = wd; } else cur = t; }
-        L.push(cur);
-      }
-      const lw = (/** @type {string} */ t) => { const gs = gestOf(t); return ctx.measureText(t).width + (gs.length ? gestW(gs, Math.round(CAP_PX * 1.9)) + 8 : 0); }; // строка и её значки мыши, как в labelIn
-      const lh = CAP_PX + 5, h = lh * L.length, w = Math.min(G.W - 16, Math.max(...L.map(lw)) + 36);
-      // не на карточку задания: и под целью — не выше низа карточки (урок 231: «знания ✦» у счётчика вверху уходила под карточку)
-      let y = p[1] - (p[2] || 0) - 16 - h; if (y < Math.max(150, (G.taskY || 0) + 10)) y = Math.max(p[1] + (p[2] || 0) + 22, (G.taskY || 0) + 10);
-      const x = clamp(p[0], w / 2 + 8, G.W - w / 2 - 8);
-      for (let k = 0; k < 4; k++) { const b = boxes.find(([bx, by, bw, bh]) => Math.abs(bx - x) < (bw + w) / 2 && y < by + bh + 6 && y + h + 8 > by - 6); if (!b) break; y = b[1] + b[3] + 14; }
-      boxes.push([x, y, w, h]);
-      ctx.save(); ctx.globalAlpha = .82 * a; ctx.fillStyle = '#04060d'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 6, w, h + 8, 8); ctx.fill(); ctx.restore();
-      L.forEach((t, i) => labelIn(t, x, y + lh * i + CAP_PX * .5, CAP_PX, q.c, a, 700));
-    }
+    if (Note.on || Cine.stop || Spot.on) return;
+    const q = this.capShown();
+    if (q) { const a = clamp(Math.min(q.t * 5, ((q.L ?? CAP_T) - q.t) * 1.5), 0, 1); laneDraw('', q.txt, q.c, a); laneMark(q.o, q.t, a); }
+    for (const q of this.capts) if (q.o.near) nearTag(q.o, q.txt, clamp(q.t * 3, 0, 1)); // у кнопки на краю экрана: висит, пока её не нажмут
     ctx.globalAlpha = 1;
   },
 };
+let tagTop = 0, tagAt = -9; // верх ярлыка сбоку от кнопки и когда он рисовался: полоса встаёт над ним
+/** короткая плашка у кнопки или панели на краю экрана (кодекс), полосу не занимает @param {any} o @param {string} txt @param {number} a */
+function nearTag(o, txt, a) {
+  if (cardT > 0) return; // под кодексом стоит карточка открытия
+  const [x, y] = o.scr(), t = tr(txt), gs = gestOf(t), gw = gs.length ? gestW(gs, 22) + 6 : 0; ctx.font = '700 13px system-ui,sans-serif';
+  // телефон: кнопки стоят столбцом, ярлык — сбоку от своей, иначе он лежит на соседней
+  const el = isTouch() && o.sel ? document.querySelector(o.sel) : null, r = el && el.getBoundingClientRect(), side = !!r && r.width > 0 && r.left > G.W / 2;
+  const w = ctx.measureText(t).width + gw + 20, bx = side ? r.left - 18 - w / 2 : clamp(x, w / 2 + 8, G.W - w / 2 - 8), ty = side ? r.top + r.height / 2 - 13 : y + 8;
+  if (side) { tagTop = ty; tagAt = G.T; }
+  ctx.save(); ctx.globalAlpha = .9 * a; ctx.fillStyle = '#04060d'; ctx.strokeStyle = rgb(LANE_C, .7); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(bx - w / 2, ty, w, 26, 8); ctx.fill(); ctx.stroke(); ctx.restore();
+  if (gw) gestRow(gs, bx - w / 2 + 10 + (gw - 6) / 2, ty + 13, 22, a);
+  label(t, bx + gw / 2, ty + 13, 13, CAP_C, a, 700); laneMark(o, 0, a);
+}
 
 // ---------- Пауза после успеха (просьба автора 01.12, урок 96) ----------
 // «Собрал свет — и сразу пауза „ты всё собрал!“, а игрок ещё не осознал»: сделал шаг — мир живёт ещё BEAT_T с, игрок
@@ -699,8 +769,6 @@ const Capts = {
 // под лентой и стоп-кадром оно стоит. Отложенное — про свой уровень: сменился уровень — снимается.
 // Не откладываются стоп-кадры понятия в миг его появления (правило «новое понятие — пауза»): за 3 с оно уходит из кадра.
 const BEAT_T = 3.5;
-// «Проверка» (финал главы) — через EXAM_T с: игрок успевает понять, что задание выполнено (автор 02.12, урок 143)
-const EXAM_T = 7;
 const Beat = {
   /** @type {{ at: number, fn: () => void, of: Stage }[]} */ q: [],
   /** @type {Record<string, number>} */ since: {}, /** когда лента главы ждала в последний раз (G.T) и сколько секунд ей осталось */ tape: -9, tapeIn: 0,
@@ -732,61 +800,59 @@ const Beat = {
   clear() { this.q = []; this.since = {}; },
 };
 
-// ---------- Проверка главы: общий поток (урок 193, общий для уровней с урока С1) ----------
-// Автор 04.12: «перед проверкой надо дать игроку полетать, поиграть, пощёлкать, затем ненавязчивый отсчёт 5 секунд»,
-// «заголовок оставался, а все динамические вещи были в другом месте», «проверка завершена, это надо указать и не сразу
-// стартовать главу следующую». Поток одинаковый на всех уровнях:
-// 1. глава сделана — похвала, потом EX_FREE с свободной игры: карточка — «Задание выполнено», о проверке ни слова (Exam.wait, Exam.free);
-// 2. последние EX_GO с свободной игры — отсчёт 5 · 4 · 3 · 2 · 1 крупной цифрой посреди кадра, мир живёт (Exam.preLeft, Exam.drawPre);
-// 3. экран «Вызов» (на экране «Вызов», в коде — проверка): правила с рекордом и кнопкой (chapCine с ключом рекорда, codex.js) — пауза; закрыл — проверка сразу (Exam.go).
-//    Автор 05.12: «убираем упоминание что сейчас free play и скоро проверка», «сперва делаем отсчет 5 - 4 - 3 - 2 - 1, потом
-//    показываем ПРОВЕРКА, а не как сейчас наоборот» (урок 228; было: «Свободный полёт: скоро проверка», экран, потом отсчёт);
-// 4. проверка: строка задания не меняется, время и счёт — плашкой над целью (Exam.draw), с 10 с оранжевые, с 5 красные;
-// 5. конец — лента «Вызов пройден» (без очка — «Время вышло») с итогом и рекордом, EXD_T с без паузы (Exam.done, урок 230),
+// ---------- Вызов главы: общий поток (урок 193, общий для уровней с урока С1; без паузы — урок 325) ----------
+// Автор 24.12: «все вызовы делаем не паузой, а некой плашкой с тем что начнет происходить плюс кнопка "Принять вызов" -- запускаем
+// вызов только по нажатию». Поток одинаковый на всех уровнях (на экране «Вызов», в коде — проверка, exam):
+// 1. глава сделана — похвала, мир живёт BEAT_T с (Exam.wait), карточка задания — «Задание выполнено» (Exam.free);
+// 2. на месте карточки задания — плашка (Exam.offer): имя, что начнётся, рекорд, кнопка «Принять вызов». Мир идёт, срока нет; часы
+//    уровня, если они есть, стоят (frozen, coolHold), иначе плашка торопила бы;
+// 3. нажал — вызов сразу (Exam.go). Время и счёт — под карточкой задания (Exam.draw), а не у детектора: там идёт игра;
+// 4. конец — на том же месте «Вызов пройден» (без очка — «Время вышло») с итогом и рекордом, EXD_T с без паузы (Exam.done, урок 230),
 //    следующая глава — через BEAT_T живого мира.
-// Состояние — в уровне (ExamStage): exCh — глава-проверка, чей экран закрыт, exT — не меньше EX_GO, когда экран закрыт, exRun — идущая
-// проверка, exRes — итоги по ключам, exShow — экран итога, отложенный уровнем, exPreAt — когда уровень последний раз ждал проверку
-// (Exam.wait). Уровень отдаёт описание ExamSpec: что считается (hud, sum, pay) и как идёт (start, tick, over, T); дальше Exam.tick
-// сам ведёт старт, конец, рекорд и экран итога.
-// Нижний слой (wait, free, go, tickGo, done, record, draw, hit) — для уровня, который ведёт проверки сам («Частицы»).
-const EX_FREE = 15, EX_GO = 5, EXD_T = 6; // EXD_T — сколько висит лента «Вызов пройден» (без паузы, урок 230)
-/** @type {RGB} */ const EX_C = [255, 226, 106];
+// Состояние — в уровне (ExamStage): exCh — глава-проверка, чья кнопка нажата, exRun — идущая проверка, exRes — итоги по ключам,
+// exShow — экран итога, отложенный уровнем. Уровень отдаёт описание ExamSpec: что считается (hud, sum, pay) и как идёт (start,
+// tick, over, T); дальше Exam.tick сам ведёт старт, конец, рекорд и экран итога.
+// Нижний слой (wait, free, offer, ready, go, done, record, draw, hit) — для уровня, который ведёт проверки сам («Частицы», «Адроны», «Ядра»).
+const EXD_T = 6; // сколько висит «Вызов пройден» (без паузы, урок 230)
 const Exam = {
-  /** сколько живому миру ждать до ленты главы ch: перед проверкой — свободная игра (в её конце отсчёт), иначе — пауза после успеха
-   * @param {ExamStage} S @param {number} ch */
-  wait(S, ch) { if (!S.examCh(ch)) return BEAT_T; S.exPreAt = G.T; return EX_FREE; },
-  /** до экрана «Проверка»: сколько секунд отсчёта осталось (последние EX_GO с свободной игры), 0 — отсчёта нет. Свободная игра —
-   * ожидание Beat.held('chap') уровня, Exam.wait его срок; уровень его зовёт каждый кадр, пока ждёт @param {ExamStage} S */
-  preLeft(S) {
-    if (!S || S.exPreAt == null || G.T - S.exPreAt > .25 || Beat.of !== G.stage || !('chap' in Beat.since)) return 0;
-    const left = EX_FREE - (G.T - Beat.since.chap);
-    return left > 0 && left <= EX_GO ? left : 0;
-  },
-  /** текущий шаг — проверка, а её экран ещё не показан: шаг «Задание выполнено», о проверке и свободной игре — ни слова (урок 228)
-   * @param {ExamStage} S @param {Step[]} L @param {(ch: number) => string} [_name] @param {string} [_h] @returns {Step[]} */
-  free(S, L, _name, _h) {
+  /** плашка с кнопкой: чей вызов, его глава и когда уровень последний раз его ждал (G.T) @type {{ of: Stage, ch: number, n: string, at: number, t0: number } | null} */ ask: null,
+  /** сколько живому миру ждать до ленты или плашки главы ch @param {ExamStage} _S @param {number} _ch */
+  wait(_S, _ch) { return BEAT_T; },
+  /** текущий шаг — проверка, а её плашки ещё нет: шаг «Задание выполнено» (урок 228)
+   * @param {ExamStage} S @param {Step[]} L @returns {Step[]} */
+  free(S, L) {
     const i = L.findIndex(s => !s.d), cur = L[i];
     if (cur && cur.ch && S.examCh(cur.ch) && S.chap < cur.ch) L[i] = { ...cur, t: 'Задание выполнено', h: undefined, hx: undefined, p: undefined, rx: undefined, items: undefined, wait: true };
     return L;
   },
-  /** экран правил закрыт — проверке стартовать (отсчёт был до экрана, урок 228) @param {ExamStage} S @param {number} ch */
-  go(S, ch) {
+  /** предложить вызов главы ch: плашка на месте карточки задания @param {number} ch @param {{ n: string, line: string, pic?: string }} C @param {string} key ключ рекорда ('' — без) */
+  offer(ch, C, key) {
+    this.ask = { of: G.stage, ch, n: C.n, at: G.T, t0: G.T };
+    const el = byId('chal'); el.innerHTML = examHtml(C, key); Sfx.play('fresh');
+    if (!el.onclick) el.onclick = e => { if (/** @type {HTMLElement} */ (e.target).closest('button')) this.accept(); };
+  },
+  /** можно ли начинать вызов главы ch: ни ленты, ни стоп-кадра, кнопка нажата. Уровень спрашивает каждый кадр, пока вызов его очередной:
+   * перестал — плашка уходит (звезда сгорела, шаг снова другой) @param {number} ch */
+  ready(ch) {
     if (Cine.on || Spot.on) return false;
-    if (S.exCh !== ch) { S.exCh = ch; S.exT = EX_GO; }
-    return true;
+    const A = this.ask; if (!A || A.of !== G.stage || A.ch !== ch) return true;
+    A.at = G.T; return false;
   },
-  /** прежний отсчёт после экрана — его нет (урок 228); оставлен, чтобы exT дотягивал до EX_GO @param {ExamStage} S @param {number} dt */
-  tickGo(S, dt) { if (S.exCh && S.exT < EX_GO && !Cine.on && !Spot.on) S.exT += dt; },
-  /** идёт отсчёт перед экраном «Проверка» @param {ExamStage} S */
-  counting(S) { return this.preLeft(S) > 0; },
-  /** отсчёт 5…1 крупной цифрой посреди кадра (main.js render, поверх уровня); тихо пульсирует, мир живёт @param {ExamStage | null} S */
-  drawPre(S) {
-    const left = S ? this.preLeft(S) : 0; if (!left || Spot.on || Cine.stop || G.paused) return;
-    const n = Math.ceil(left), f = left - Math.floor(left), y = Math.max(G.H * .42, (G.taskY || 0) + 70);
-    ctx.save(); ctx.globalAlpha = .55 * f; ring(G.W / 2, y, 46 + 14 * (1 - f), EX_C, 1, 3); ctx.restore();
-    label(String(n), G.W / 2, y + 2, 64 * (.92 + .12 * f), EX_C, .45 + .5 * f, 800);
+  /** плашка на экране @returns {boolean} */
+  get asking() { const A = this.ask; return !!A && A.of === G.stage && G.T - A.at < .3 && !G.prev && !G.ended; },
+  /** «Принять вызов» */
+  accept() { const A = this.ask; if (!A) return; Tel.ev('cine', { k: A.n, held: telR(G.T - A.t0) }); this.ask = null; this.tickAsk(); },
+  // плашка — элемент страницы на месте карточки задания; карточка под ней не рисуется (hudTask)
+  tickAsk() {
+    const el = byId('chal'), on = this.asking; if (on === (el.style.display === 'block')) return;
+    el.style.display = on ? 'block' : 'none'; el.classList.remove('in'); if (on) { void el.offsetWidth; el.classList.add('in'); }
   },
-  /** экран итога до крестика: игрок видит, что прошёл, и собирается с мыслями @param {ExamStage} S @param {string} name @param {string} main @param {string} rec */
+  /** кнопка нажата — проверке стартовать @param {ExamStage} S @param {number} ch */
+  go(S, ch) {
+    if (!this.ready(ch)) return false;
+    S.exCh = ch; return true;
+  },
+  /** итог вызова: на месте карточки задания, EXD_T с без паузы @param {ExamStage} S @param {string} name @param {string} main @param {string} rec */
   done(S, name, main, rec, out = false) {
     S.exCh = 0;
     // лента без паузы: «Проверка пройдена — давай не будем делать это паузой» (автор 05.12, урок 230); без очка — «Время вышло»
@@ -800,22 +866,19 @@ const Exam = {
     // без очков и без прошлого рекорда строки нет: «рекорд: 0» — не рекорд (урок 213)
     return { rec, best, line: rec ? (best ? `новый рекорд, было ${best.s}` : 'твой первый рекорд') : best ? `рекорд: ${best.s}` : s > 0 ? `рекорд: ${s}` : '' };
   },
-  /** плашка идущей проверки (H) над целью (sx, sy, r) на высоте py; без H — ничего
-   * @param {ExamStage} S @param {ExamHud | null} H @param {string} name @param {number} sx @param {number} sy @param {number} r @param {number} [py] */
-  draw(S, H, name, sx, sy, r, py = sy - r - 34) {
-    if (H) {
-      const left = H.left, hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1;
-      const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : H.up != null ? `${Math.floor(H.up)} с` : ''; // up — часы с нуля (урок 248)
-      const st = H.items.join('  ·  ');
-      ctx.font = '800 24px system-ui,sans-serif'; const w1 = tt ? ctx.measureText(tt).width + 16 : 0;
-      ctx.font = '700 14px system-ui,sans-serif'; const w2 = ctx.measureText(st).width, w = w1 + w2 + 24;
-      ctx.fillStyle = rgb([14, 12, 26], .78); ctx.beginPath(); ctx.roundRect(sx - w / 2, py - 18, w, 36, 18); ctx.fill();
-      ctx.strokeStyle = rgb(c, .55 * pu); ctx.lineWidth = red ? 2 : 1.2; ctx.stroke();
-      if (tt) labelL(tt, sx - w / 2 + 12, py + 1, 24, c, pu, 800);
-      labelL(st, sx - w / 2 + 12 + w1, py + 1, 14, [235, 235, 245], .95, 700);
-      return;
-    }
-    // отсчёт — до экрана «Проверка», посреди кадра: drawPre (урок 228)
+  /** плашка идущей проверки: время и счёт под карточкой задания, одинаково на всех уровнях (автор 24.12: у детектора она заслоняла игру)
+   * @param {ExamHud | null} H @param {number} [sx] @param {number} [py] */
+  draw(H, sx = G.W / 2, py = (G.taskY || 150) + 20) {
+    if (!H || G.prev || Spot.on || Cine.stop) return;
+    const left = H.left, hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1;
+    const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : H.up != null ? `${Math.floor(H.up)} с` : ''; // up — часы с нуля (урок 248)
+    const st = H.items.join('  ·  ');
+    ctx.font = '800 24px system-ui,sans-serif'; const w1 = tt ? ctx.measureText(tt).width + 16 : 0;
+    ctx.font = '700 14px system-ui,sans-serif'; const w2 = ctx.measureText(st).width, w = w1 + w2 + 24;
+    ctx.fillStyle = rgb([14, 12, 26], .78); ctx.beginPath(); ctx.roundRect(sx - w / 2, py - 18, w, 36, 18); ctx.fill();
+    ctx.strokeStyle = rgb(c, .55 * pu); ctx.lineWidth = red ? 2 : 1.2; ctx.stroke();
+    if (tt) labelL(tt, sx - w / 2 + 12, py + 1, 24, c, pu, 800);
+    labelL(st, sx - w / 2 + 12 + w1, py + 1, 14, [235, 235, 245], .95, 700);
   },
   /** удача на проверке с комбо: следующая не позже gap с — цепочка растёт, каждые step подряд множитель +1 (до top).
    * Возвращает очки этой удачи (они же прибавлены к R.s) @param {ExamRun} R @param {number} gap @param {number} step @param {number} top */
@@ -827,12 +890,11 @@ const Exam = {
   mul(R, gap, step, top) { return !R || !R.c || R.t - R.at > gap ? 1 : Math.min(top, 1 + Math.floor((R.c - 1) / step)); },
   /** промах рукой: комбо с начала @param {ExamRun | null | undefined} R */
   miss(R) { if (R) R.c = 0; },
-  /** Проверка по описанию. ch — глава-проверка, если сейчас её время (экран правил показан, шаг текущий), иначе 0: отсчёт,
+  /** Проверка по описанию. ch — глава-проверка, если сейчас её время (плашка показана, шаг текущий), иначе 0: кнопка,
    * старт, ход, конец с рекордом и экраном итога. Возвращает идущую проверку
    * @param {ExamStage} S @param {number} dt @param {number} ch @param {ExamSpec | null} sp @returns {ExamRun | null} */
   tick(S, dt, ch, sp) {
-    if (!S.exRun && !ch) { if (S.exCh) S.exCh = 0; return null; } // время проверки ушло (звезда сгорела, шаг снова другой) — отсчёт снят
-    this.tickGo(S, dt);
+    if (!S.exRun && !ch) { if (S.exCh) S.exCh = 0; return null; } // время проверки ушло (звезда сгорела, шаг снова другой)
     const R = S.exRun;
     if (!R) {
       if (!sp || !this.go(S, ch)) return null;
@@ -872,7 +934,7 @@ const Exam = {
 /** лавка: на покупку не хватает ✦ @param {number} cost @param {number} bal */
 function noFunds(cost, bal) {
   Tel.ev('nofunds', { cost, bal: Math.floor(bal) });
-  tipMsg('nofunds', `Не хватает знаний ✦: это стоит ${cost} ✦, а у тебя только ${Math.max(0, Math.floor(bal))} ✦. Знания ✦ приносят открытия и сделанные шаги задания.`);
+  tipMsg('nofunds', `Не хватает ✦: нужно ${cost}, есть ${Math.max(0, Math.floor(bal))}. Их приносят открытия и шаги задания.`);
 }
 
 // ---------- ✦ летят в копилку: заработанное — искрами от места к счётчику «знания» ----------
@@ -914,8 +976,8 @@ const Fly = {
   // первое знание в жизни долетело — стоп-кадр на счётчике: что это и почему важно (игрок 03.12, урок 174)
   first() {
     // надпись, не пауза: «знания тоже можно не паузировать, просто показываем подольше» (автор 05.12, урок 230)
-    const S = /** @type {any} */ (G.stage); if (S.key !== 'particles' || Spot.had('Знания ✦')) return;
-    S.caption({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'Знания ✦. Их приносят свет и открытия.\nЗа них покупаются законы Вселенной.', undefined, 'knowledge', CAP_LONG);
+    const S = /** @type {any} */ (G.stage); if (S.key !== 'particles' || S.rs.ph || Spot.had('Знания ✦')) return;
+    S.caption({ x: 0, y: 0, scr: () => [G.W / 2, 26, 58] }, 'Это знания ✦: за них покупают законы Вселенной.', undefined, 'knowledge');
   },
   /** что показать на счётчике: баланс без того, что ещё летит @param {number} b */
   shown(b) { return Math.max(0, Math.round(b - this.lag)); },
@@ -1194,8 +1256,7 @@ function taskHelp(tk, cur) {
   if (Cine.on || Spot.on || Spot.q.length || mouse.down) return;
   tk.help.push(k); Tel.ev('help2', { t: cur.t });
   const its = cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
-  Cine.show(`<div class="ck">Задание · как выполнить</div><div class="cn">${symHtml(cur.t)}</div>${cur.rx ? rxHtml(cur.rx) : ''}` +
-    `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>${its}<div class="cg">Эта подсказка останется в карточке под шагом. Подсказки уровня можно снова вызвать кнопкой «?»${isTouch() ? '' : ' или H'}.</div>`);
+  Cine.show(`<div class="ck">Задание</div><div class="cn">${symHtml(cur.t)}</div>${cur.rx ? rxHtml(cur.rx) : ''}` + `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>${its}`);
 }
 // панель задания под точкой экрана (рисовалась только что, игра идёт): курсор над ней детектор не ведёт, как над лавкой
 /** @param {number} x @param {number} y */
@@ -1235,7 +1296,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const pd = tk.ds, ps = tk.ss || [];
   if (pd) {
     const j = ds.findIndex((d, k) => d && !pd[k]);
-    if (j >= 0) { Talk.say({ k: 'flash', t: '✓ ' + steps[j].s, c: [140, 235, 170], d: FLASH_T, s: 0 }); tk.doneAt = G.T; Sfx.play('goal'); Known.add(stepKey(steps[j])); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
+    if (j >= 0) { Talk.say({ k: 'flash', t: '✓ ' + steps[j].s, c: [140, 235, 170], d: FLASH_T, s: 0 }); tk.doneAt = G.T; hintCut(); Sfx.play('goal'); Known.add(stepKey(steps[j])); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
     const w = ss.findIndex((v, k) => v === 1 && ps[k] !== 1);
     if (w >= 0) { Talk.say({ k: 'flash', t: '★ ' + stars[w].t, c: [255, 215, 110], d: FLASH_T, s: 0 }); Sfx.play('star'); }
   }
@@ -1245,6 +1306,10 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   // TASK_Y: ниже плашки часов (её низ на 46) с зазором — строка уровня не липнет к часам и знаниям (автор 04.12, урок 188)
   let y = TASK_Y;
   ctx.globalAlpha = 1;
+  if (Exam.asking) { // здесь плашка вызова с кнопкой (урок 325)
+    const r = byId('chal').getBoundingClientRect(); const b = r.height ? r.bottom : y + 150;
+    G.taskY = b + 5; G.taskAt = G.T; G.taskRect = [r.left || (G.W - 440) / 2, y, r.width || 440, b - y]; G.taskRectAt = performance.now(); G.taskCur = null; return;
+  }
   // шапка: эпоха и полоска шагов
   labelL(cur ? `${kicker} · ШАГ ${i + 1}/${n}` : `${kicker} · ✓ ВЫПОЛНЕНО`, x0 + 4, y + 8, 12, cur ? GOLD : GREEN, .9 * a, 800);
   const sw = Math.min(18, (W * .4) / n - 3);
@@ -1496,9 +1561,8 @@ const Uni = {
     // первое выключение за жизнь имени — стоп-кадр: что выключилось, что из этого следует и зачем (автор 04.12, урок 191).
     // Уровень с надписями без паузы (captionEl, «Частицы») — надпись у строки закона, раз за жизнь (урок 227)
     const Sc = /** @type {any} */ (S);
-    if (!on && Sc.captionEl) Sc.captionEl(`#uni .ur[data-k="${k}"]`, `Закон «${r.name}» выключен: Вселенная\nбольше этого не делает, и ✦ он не приносит.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз, и закон снова включится.`, undefined, 'lawoff');
-    else if (!on) Spot.show({ x: 0, y: 0, sel: `#uni .ur[data-k="${k}"]` }, 'Закон выключен', `Закон «${r.name}» больше не действует:\nВселенная перестала это делать, и знания ✦ он не приносит.\n` +
-      `Так ты сам решаешь, что происходит в мире. Например,\nможно выключить лишнее, чтобы оно не мешало заданию.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'} ещё раз, и закон снова включится.`, 0, null, true); // сам нажал — сразу
+    if (!on && Sc.captionEl) Sc.captionEl(`#uni .ur[data-k="${k}"]`, `Закон «${r.name}» выключен, ✦ он не приносит.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'}, чтобы включить снова.`, undefined, 'lawoff');
+    else if (!on) Spot.show({ x: 0, y: 0, sel: `#uni .ur[data-k="${k}"]` }, 'Закон выключен', `Закон «${r.name}» выключен, ✦ он не приносит.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'}, чтобы включить снова.`, 0, null, true); // сам нажал — сразу
   },
   /** уровень завершён — все законы снова работают @param {Stage} S */
   allOn(S) {
@@ -1646,14 +1710,8 @@ const Pin = {
   /** @param {string} k @param {(o: any) => boolean} keep прежняя цель ещё годится? @param {() => any} find новая цель */
   get(k, keep, find) { const o = this.m[k]; if (o && !o.dead && keep(o)) return o; return (this.m[k] = find() || null); },
 };
-/** строка подсказки: на месте, над лавкой по центру @param {string} t @param {number} al */
-function tipLine(t, al) {
-  if (Hint.cur || cardT > 0) return; // место над лавкой занято плашкой «зачем это» или карточкой открытия
-  // в ширину экрана; на сенсоре справа столбец кнопок — строка левее и уже
-  const side = isTouch() ? 92 : 0, w = Math.min(560, G.W - 32 - side), x = (G.W - side) / 2, L = wrapText(t, 14, 700, w), y = Math.min(G.H * .7, aboveShop() - 40) - 18 * (L.length - 1);
-  L.forEach((s, i) => label(s, x, y + 18 * i, 14, [255, 255, 255], (.8 + .15 * Math.sin(G.T * 4)) * al, 700));
-  const gs = gestOf(t); if (gs.length) gestRow(gs, x, y - 30, 30, (.85 + .15 * Math.sin(G.T * 6)) * al); // какой кнопкой (урок 185)
-}
+/** строка подсказки «как»: в полосе, когда она свободна @param {string} t @param {number} al @param {string} [g] жест (hintIcons) @param {boolean} [hot] */
+function tipLine(t, al, g = '', hot = undefined) { if (!laneBusy()) laneDraw('', t, [255, 255, 255], al, false, g, hot); }
 /** сообщение-урок: раз за забег; длинное висит, пока читают (15 знаков в секунду) @param {string} key @param {string} text @param {number} [dur] */
 function tipMsg(key, text, dur = Math.max(MSG_T, text.length / 15)) { if (Known.first('msg:' + key)) msg(text, dur); }
 
@@ -1689,6 +1747,8 @@ const MSG_Q = 3.5, TALK_GAP = .3, FLASH_T = 1.8;
 // Похвала за главу или её часть (игрок 03.12, урок 174): крупно, с лучами; строка «✓ шаг» встаёт под неё, а не в очередь
 const PRAISE_T = 2.8;
 /** @typedef {{ k: 'msg' | 'flash' | 'praise', t: string, d: number, s: number, c?: RGB, sub?: string, big?: boolean }} TalkItem */
+/** где вспышка шага и похвала: сразу под карточкой задания, а не на детекторе (урок 325) */
+const talkY = () => Exam.asking ? (G.taskY || 0) + 34 : Math.min((G.T - (G.taskAt ?? -9) < .3 ? G.taskY || 0 : 110) + 34, G.H * .33);
 const Talk = {
   q: /** @type {TalkItem[]} */ ([]), cur: /** @type {TalkItem | null} */ (null), gap: 0,
   blocked() { return Spot.on || Cine.on; },
@@ -1724,23 +1784,23 @@ const Talk = {
     const it = this.cur; if (!it || it.k === 'msg' || this.blocked() || !G.started) return;
     const k = it.s / it.d;
     if (it.k === 'praise') { this.drawPraise(it, k); return; }
-    label(it.t, G.W / 2, G.H * .4 - 20 * k, 26, it.c || [255, 255, 255], (1 - smooth(.6, 1, k)) * smooth(0, .08, k), 800);
+    label(it.t, G.W / 2, talkY() - 8 * k, 20, it.c || [255, 255, 255], (1 - smooth(.6, 1, k)) * smooth(0, .08, k), 800);
     ctx.globalAlpha = 1;
   },
   /** @param {TalkItem} it @param {number} k */
   drawPraise(it, k) {
-    const x = G.W / 2, y = G.H * .4, a = smooth(0, .08, k) * (1 - smooth(.8, 1, k)), R = Math.min(G.W, G.H) * (it.big ? .34 : .22), w = smooth(0, .5, k);
-    glow(x, y, R * 1.3, FLY_C, .22 * a);
+    const x = G.W / 2, y = talkY() + 8, a = smooth(0, .08, k) * (1 - smooth(.8, 1, k)), R = Math.min(G.W, G.H) * (it.big ? .2 : .12), w = smooth(0, .5, k);
+    glow(x, y, R * 1.3, FLY_C, .16 * a);
     for (let i = 0; i < (it.big ? 28 : 16); i++) { // лучи и искры от центра
       const an = i * 2.399963 + .2, r1 = R * w * (.55 + .45 * ((i * 37) % 10) / 10), q = 1 - smooth(.35, .75, k);
       line(x + Math.cos(an) * r1 * .7, y + Math.sin(an) * r1 * .7, x + Math.cos(an) * r1, y + Math.sin(an) * r1, FLY_C, .8 * q, 2.5);
       if (it.big && i % 4 === 0) label('★', x + Math.cos(an) * r1 * 1.12, y + Math.sin(an) * r1 * 1.12, 16, FLY_C, q, 800);
     }
     ring(x, y, R * w, FLY_C, .6 * (1 - w), 3);
-    let px = (it.big ? 40 : 34) * (1 + .25 * (1 - smooth(0, .12, k))); ctx.font = `800 ${px}px system-ui,sans-serif`;
+    let px = (it.big ? 30 : 24) * (1 + .25 * (1 - smooth(0, .12, k))); ctx.font = `800 ${px}px system-ui,sans-serif`;
     px = Math.min(px, px * (G.W - 32) / ctx.measureText(it.t).width);
     label(it.t, x, y - 6, px, FLY_C, a, 800);
-    if (it.sub) label(fitText(it.sub, 20, 700, G.W - 32), x, y + 32, 20, [140, 235, 170], a, 700);
+    if (it.sub) label(fitText(it.sub, 16, 700, G.W - 32), x, y + 24, 16, [140, 235, 170], a, 700);
     ctx.globalAlpha = 1;
   },
   clear() { this.q = []; this.cur = null; this.gap = 0; msgT = 0; byId('msg').style.opacity = '0'; },

@@ -1,51 +1,46 @@
-// Урок 193: поток проверки — свободная игра, экран, отсчёт, плашка времени и счёта, экран итога; лавка тускнеет в волну
+// Поток вызова (урок 193, без паузы — урок 325): «Задание выполнено», плашка с кнопкой, плашка счёта, итог без паузы; лавка тускнеет в волну
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
-const toShower = () => {
-  const g = loadGame({ seed: 5 });
-  g.ev(PREP.start); g.ev(PREP.pump());
-  g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; const ph = () => S.shopItems().findIndex(it => it.r && it.r.k === 'ph');
-    S.buy(ph()); for (const c of S.madeCls()) S.measure(c); S.buy(ph()); S.hzCaught = HZ_CATCH; S.lawCaught = LAW_CATCH; })()`);
-  g.step(2);
+// «Ложный вакуум»: шаги главы 2 сделаны, его плашки ещё нет
+const toWall = () => {
+  const g = loadGame({ seed: 7 });
+  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
+  g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); for (const k of ['e', 'mu', 'ta']) Codex.see(k); Known.add('done:light'); S.chap = 5.5; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
   return g;
 };
-const run = (g, n) => { for (let k = 0; k < n; k++) { g.ev('Spot.clear(); Cine.clear()'); g.step(1); } }; // стоп-кадры и ленты отсчёт держат — здесь их снимаем
+const run = (g, n, ok = 'false') => { for (let k = 0; k < n && !g.ev(ok); k++) { g.ev('Spot.clear(); if (Cine.stop) Cine.clear()'); g.step(1); } };
 
-// урок 228 (автор 05.12: «убираем упоминание что сейчас free play и скоро проверка», «сперва делаем отсчет 5 - 4 - 3 - 2 - 1,
-// потом показываем ПРОВЕРКА, а не как сейчас наоборот»)
-test('урок 228: перед «Ливнем» — «Задание выполнено», о проверке ни слова; последние EX_GO с — отсчёт, потом экран; закрыл — сразу ливень', () => {
-  const g = toShower();
-  const cur = () => g.ev('(G.stage.steps().find(s => !s.d) || {})');
-  assert.equal(cur().t, 'Задание выполнено');
-  assert.ok(!cur().free && !cur().h, 'ни «свободного полёта», ни «скоро проверка»');
-  const t0 = g.ev('G.T'); let cnt = -1, n0 = 0;
-  for (let k = 0; k < 60 * 25 && g.ev('G.stage.chap') < 4.5; k++) {
-    g.step(1); g.ev('Spot.clear(); if (Cine.on && G.stage.chap < 4.5) Cine.clear()');
-    if (cnt < 0 && g.ev('Exam.counting(G.stage)')) { cnt = g.ev('G.T') - t0; n0 = Math.ceil(g.ev('Exam.preLeft(G.stage)')); g.ev('render()'); }
-  }
-  const scr = g.ev('G.T') - t0, FREE = g.ev('EX_FREE'), GO = g.ev('EX_GO');
-  assert.ok(Math.abs(scr - cnt - GO) < .3, `отсчёт с ${cnt.toFixed(1)} с, экран на ${scr.toFixed(1)} с`); assert.equal(n0, GO, 'с пяти');
-  assert.ok(scr >= FREE - .5, `экран через ${scr.toFixed(1)} с: сначала свободная игра`);
-  assert.equal(g.ev('Cine.on'), true); assert.match(g.ev(`document.getElementById('cinein').innerHTML`), /Вызов/, 'после отсчёта — экран «Вызов»');
-  assert.equal(g.ev('Exam.counting(G.stage)'), false, 'на экране отсчёта нет');
-  g.ev('Cine.clear()'); run(g, 2);
-  assert.equal(g.ev('G.stage.fc.st'), 1, 'закрыл экран — ливень сразу, без второго отсчёта');
-  assert.equal(cur().t, 'Ливень', 'заголовок — имя вызова, не меняется (урок 280)');
-  const H = g.ev('G.stage.exHud()');
-  assert.ok(H.left > 25 && H.left <= 30); assert.equal(H.items.join(), 'γ 0,счёт 0');
+test('урок 325: до плашки — «Задание выполнено», на её месте — имя, что начнётся и кнопка; карточка задания не рисуется; нажал — вызов сразу', () => {
+  const g = toWall(), cur = () => g.ev('(G.stage.steps().find(s => !s.d) || {})');
+  assert.equal(cur().t, 'Задание выполнено'); assert.ok(!cur().h, 'о вызове ни слова (урок 228)');
+  run(g, 60 * 12, 'Exam.asking');
+  assert.equal(g.ev('Exam.asking'), true); assert.equal(g.ev('Cine.stop'), false, 'паузы нет');
+  const h = g.ev(`document.getElementById('chal').innerHTML`);
+  assert.match(h, /Вызов/); assert.match(h, /Ложный вакуум/); assert.match(h, /<button>Принять вызов<\/button>/);
+  for (const [n, d] of [['электрон', 1], ['мюон', 3], ['тау-лептон', 6]]) assert.match(h, new RegExp(n + '</b><i>−' + d + '<'), n + ' — картинкой с уроном');
+  assert.equal(g.ev('G.stage.exHud()'), null, 'счёта ещё нет');
+  g.ev('Exam.accept()'); g.step(2);
+  assert.equal(g.ev('G.stage.wall.st'), .5); assert.equal(g.ev(`document.getElementById('chal').style.display`), 'none');
 });
 
-test('урок 230: конец проверки — лента «Проверка пройдена» с итогом, без паузы и без кнопки старта', () => {
-  const g = toShower();
-  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
-  g.ev('Spot.clear(); G.stage.fc.t = FC_T'); g.step(1);
-  assert.equal(g.ev('G.stage.fc.st'), 2);
+test('урок 325: уровень перестал ждать вызова — плашка уходит сама', () => {
+  const g = toWall(); run(g, 60 * 12, 'Exam.asking');
+  g.ev('G.stage.finOn = () => false'); g.step(40); g.ev('Exam.tickAsk()');
+  assert.equal(g.ev('Exam.asking'), false); assert.equal(g.ev(`document.getElementById('chal').style.display`), 'none');
+});
+
+test('урок 230: конец вызова — «Вызов пройден» без паузы и без кнопки', () => {
+  const g = toWall(); run(g, 60 * 12, 'Exam.asking'); g.ev('Exam.accept()'); g.step(110);
+  g.ev('G.stage.wall.hp = 1'); assert.equal(g.ev('G.stage.wall.st'), 1);
+  g.ev(`(() => { const S = G.stage, W = S.wall, o = S.mk('e', false, W.x + W.r + .1, W.y, Math.PI, 1); o.born = 1; o.own = true; P.x = W.x - W.r - 3; P.y = W.y; })()`);
+  run(g, 120, 'G.stage.wall.st === 2');
+  assert.equal(g.ev('G.stage.wall.st'), 2); g.step(1);
   assert.equal(g.ev('Cine.on && Cine.free'), true, 'лента без паузы (автор 05.12: «давай не будем делать это паузой»)');
   const h = g.ev(`document.getElementById('cinein').innerHTML`);
-  assert.match(h, /Вызов пройден/); assert.match(h, /Ливень/); assert.doesNotMatch(h, /Принять вызов/);
-  assert.equal(g.ev(`document.getElementById('cine').classList.contains('exam')`), true, 'рамка проверки');
+  assert.match(h, /Вызов пройден/); assert.match(h, /Ложный вакуум/); assert.doesNotMatch(h, /Принять вызов/);
+  assert.equal(g.ev(`document.getElementById('cine').classList.contains('exam')`), true, 'рамка вызова');
 });
 
 test('урок 193: волна антивещества — лавка тускнеет (shopBusy), между волнами — нет', () => {

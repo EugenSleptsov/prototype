@@ -31,7 +31,7 @@ const Ctl = {
     /** @type {HTMLElement} */ (document.getElementById('ctlb')).innerHTML =
       (rows ? `<h4>Сейчас: ${S.name}</h4><div class="lv">${rows}</div>` : '') +
       (det ? `<h4>Детектор (уровень «Частицы»)</h4><div class="mo gests">${GDESK}</div><ul class="to gl">${GTOUCH.map(l => `<li>${l}</li>`).join('')}</ul>` : '') +
-      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b><span>${gestHtml('зажать, отпустить')}зажми, оттяни и отпусти, как рогатку. В «Адронах» так ведут линию через соседние кварки, а в «Ядрах» так летишь ты сам</span></div><div><b>по пустому</b>тяни, чтобы сдвинуть карту</div></div>`) +
+      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b><span>${gestHtml('зажать, отпустить')}зажми, оттяни и отпусти, как рогатку. В «Адронах» так ведут линию, в «Ядрах» летишь ты сам</span></div><div><b>по пустому</b>тяни, чтобы сдвинуть карту</div></div>`) +
       `<h4>Всегда</h4><ul class="gl">${keysL.filter(l => !det || t || !/^(M|Колесо|X или)/.test(l)).map(l => `<li>${gestHtml(l)}${l}</li>`).join('')}</ul>`; // у детектора M, колесо и X уже есть
     /** @type {HTMLElement} */ (document.getElementById('ctlm')).style.display = 'flex';
   },
@@ -283,7 +283,7 @@ addEventListener('pointerup', e => ptrUp(e)); addEventListener('pointercancel', 
 // окно потеряло фокус (Alt+Tab, уведомление) — отпустить всё: иначе кнопка и клавиши «залипают» до следующего нажатия;
 // тело в рогатке — отмена, а не бросок в никуда
 addEventListener('blur', () => {
-  if ((G.stage.sling || G.stage.act) && mouse.down) mouse.cancel = true;
+  if ((G.stage.sling || G.stage.finger || G.stage.act) && mouse.down) mouse.cancel = true;
   mouse.down = false; keys.clear(); ptrs.clear(); steerId = null; pinch0 = null; mpan = null; mouse.idle = true;
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -320,7 +320,7 @@ function touchBar() {
   if (!isTouch()) return;
   const s = G.stage, on = (id, v) => { const el = document.getElementById(id); if (el) el.style.display = v ? '' : 'none'; };
   const hold = s.key === 'particles' || s.key === 'atoms' || !!s.act;
-  on('act', G.started && hold && !G.paused && !s.finger); // пролог — рогатка шарика пальцем, ◉ не нужна
+  on('act', G.started && hold && !G.paused);
   actBtn.querySelector('small').textContent = s.act ? s.act : s.key === 'atoms' ? 'тап: горсть · держать: сеть' : s.key === 'particles' ? (!s.lit && !s.ep ? 'держать' : s.ep === 3 ? 'держать: щит' : 'тап: снимок · держать: поле') : '';
   on('t-ff', G.started && s.enterKey && !(G.started && !G.paused && stCanDrop())); on('t-dash', G.started && s.dash); { const d = document.getElementById('t-dash'); if (d) d.textContent = s.dashIc || '⇢'; }
   // «✕ разжать» — пока держишь взятое (частицы): раньше это было касание вторым пальцем поверх ◉ — третий палец
@@ -504,7 +504,7 @@ function update(dt) {
     G.prev.update(dt, false);
     if (G.trans >= 1) { G.prev = null; G.trans = 1; G.ladEnd = G.T; } // путь всей игры повисит ещё LAD_HOLD с
   }
-  tickCard(dt); LawPop.tick();
+  tickCard(dt); LawPop.tick(dt); Exam.tickAsk();
   for (const f of G.fx) f.t += dt;
   G.fx = G.fx.filter(f => f.t < f.dur);
   const tz = zoomFor(G.stage);
@@ -594,7 +594,6 @@ function render() {
   if (pv && pv.overlay) withPrevCam(() => pv.overlay && pv.overlay(1 - k));
   if (G.stage.overlay) G.stage.overlay(k);
   ctx.globalAlpha = 1;
-  if (!pv) Exam.drawPre(/** @type {any} */ (G.stage)); // отсчёт 5…1 до экрана «Проверка» (урок 228)
   if (!G.stage.showLadder || G.stage.showLadder()) drawLadder(k); // путь Вселенной — когда он уже что-то значит
   Talk.draw(); // вспышка шага — в очереди реплик, не поверх стоп-кадра и сообщения
   if (!Spot.on) Hint.draw(); // под стоп-кадром плашка подсказки не просвечивает сквозь его текст
@@ -617,13 +616,14 @@ function hud() {
   // словарь жестов — один на всю игру (разбор дизайна: 8 схем на 6 уровней): по предмету · по пустому · карта;
   // уровень меняет только смысл, строки и порядок те же
   const ctlHtml = S.gest ? gestRows(S) : [S.controls, pan].filter(Boolean).map(s => gestHtml(s) + s).join(' · ');
-  // строка управления внизу — только при первом визите на уровень и первые CTL_T секунд (потом игрок знает сам)
-  const ctlOn = G.started && (!Known.has('ctl:' + S.key) && (S.clock ?? S.t ?? 0) < CTL_T || G.T < (G.ctlT || 0)); // ctlT — «?» вернул строку; до старта — пусто (лежала бы на уровнях заставки)
+  // строка управления внизу — только при первом визите на уровень и первые CTL_T секунд (потом игрок знает сам); у «Частиц» — лишь по «?»: их жесты
+  // учат по одному, а в пустоте строка говорила об ударах и снимках, которых ещё нет (урок 325)
+  const ctlOn = G.started && (S.key !== 'particles' && !Known.has('ctl:' + S.key) && (S.clock ?? S.t ?? 0) < CTL_T || G.T < (G.ctlT || 0)); // ctlT — «?» вернул строку; до старта — пусто (лежала бы на уровнях заставки)
   const hb = document.getElementById('help'); if (hb) hb.style.display = G.started && !G.ended && !G.paused ? '' : 'none';
   const mb = document.getElementById('menu'); if (mb) mb.style.display = G.started && !G.ended && !G.paused ? '' : 'none';
   if (G.started && !ctlOn && (S.clock ?? S.t ?? 0) >= CTL_T) Known.add('ctl:' + S.key);
   // уровень сам прячет строку, когда её место занято (пролог «Частиц»: шкала разогрева; автор 04.12, урок 190)
-  put('controls', ctlOn && !(S.ctlOff && S.ctlOff()) ? ctlHtml : '', true);
+  put('controls', ctlOn ? ctlHtml : '', true);
   document.getElementById('laws').style.display = h.laws.length ? '' : 'none';
   document.getElementById('codex').style.top = h.laws.length ? '190px' : '12px';
   const key = G.stage.key;

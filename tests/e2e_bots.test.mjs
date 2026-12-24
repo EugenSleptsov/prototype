@@ -13,7 +13,7 @@ function to(key, seed) {
   return g;
 }
 // пауза — «клик дальше», как у человека (не раньше, чем пауза позволит)
-const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip();';
+const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip(); if (Exam.asking) Exam.accept();';
 
 // бот «Адронов» (урок 115 — струна): раз в gap с выбирает, что с чем свести (белое, мезон, пару; Δ — если больше нечего),
 // зажимает мышью цветное и ведёт к цели, как рука (6 ед/с); сложилась пара — ведёт её к третьему цвету. Нуклон-шар

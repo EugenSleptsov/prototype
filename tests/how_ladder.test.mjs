@@ -30,15 +30,15 @@ test('таймер: упало и снова выросло — сброс; па
   assert.deepEqual(r, [10, 10, 0, 0]);
 });
 
-test('«Частицы»: финалы с ключом; «Ливень», «Хиггс», «Каскад» в бою — wait', () => {
+test('«Частицы»: финалы с ключом; «Хиггс», «Каскад» в бою — wait', () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start);
   const r = JSON.parse(g.ev(`(() => { const S = G.stage, out = {};
-    S.ep = 0; S.fc.st = 1; let L = S.steps(); out.fc = L.find(s => s.k === 'Ливень').wait; out.bar = !!L.find(s => s.k === 'Ложный вакуум');
+    S.ep = 0; out.bar = !!S.steps().find(s => s.k === 'Ложный вакуум');
     S.ep = 1; S.hg.st = 1; S.hg.t = 1; out.frt = S.steps().find(s => s.k === 'Хиггс').wait;
     S.ep = 2; S.cs.st = 1; S.cs.t = 1; out.cs = S.steps().find(s => s.k === 'Каскад').wait;
     return JSON.stringify(out); })()`));
-  assert.deepEqual(r, { fc: true, bar: true, frt: true, cs: true });
+  assert.deepEqual(r, { bar: true, frt: true, cs: true });
 });
 
 test('«Ядра»: у шагов hx — пауза «Как выполнить» не повторяет строку карточки', () => {

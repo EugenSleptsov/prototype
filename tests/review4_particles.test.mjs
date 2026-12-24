@@ -1,4 +1,4 @@
-// REVIEW_NEON_4 §4 п. 10, «Частицы»: ★, решённые прологом до показа, заменяются (№5); шаг «соединить: электрон»
+// REVIEW_NEON_4 §4 п. 10, «Частицы»: ★ не про пролог (№5); шаг «соединить: электрон»
 // закрывает только электрон (№8); тройка щита — нуклон, не uuu, «+12 %» — правда (№9); в эпохе 4 поднятый щит —
 // всегда щит, мёртвой зоны 0,35–0,43 с нет (упущено).
 import test from 'node:test';
@@ -14,21 +14,16 @@ function ep4() {
   return g;
 }
 
-test('№5: ★ эпохи 1, решённые прологом до показа (разогрев, жёсткий γ), заменяются нерешёнными', () => {
-  const g = lit();
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, pool = S.starPool(0);
-    S.stars = ['отличный разогрев', 'создать и поймать жёсткий γ', '6 столкновений'].map(t => ({ ...pool.find(s => s.t === t), st: 0 }));
-    S.inf.pick = { i: 2 }; S.phSeen.add(PH_TOP); S.starsShown = false; S.rs.ph = 1; S.tickStars(false);
-    return JSON.stringify(S.stars.map(s => s.t)); })()`));
-  assert.equal(r.length, 3);
-  assert.ok(!r.includes('отличный разогрев') && !r.includes('создать и поймать жёсткий γ'), `решённые заменены: ${r}`);
-  assert.ok(r.includes('6 столкновений'));
+test('№5: ★ эпохи 1 — без разогрева и без «поймать жёсткий γ»: их решал пролог (урок 325)', () => {
+  const pool = JSON.parse(lit().ev('JSON.stringify(G.stage.starPool(0).filter(s => !s.off).map(s => s.t))'));
+  assert.ok(pool.length >= 3, `из чего выбрать три: ${pool}`);
+  assert.ok(!pool.some(t => /разогрев|жёсткий/.test(t)), String(pool));
 });
 
-test('№8: шаг «Соединить два фотона: электрон» — до снимка электрона удар не дотянуть до 4 ⚡: родится электрон (30.11)', () => {
+test('№8: шаг «Столкнуть два фотона» — до снимка электрона удар не дотянуть до 4 ⚡: родится электрон (30.11)', () => {
   const g = lit();
   g.ev(PREP.light); g.ev(PREP.hit); g.ev('Cine.clear(); Spot.clear()');
-  const step = () => g.ev(`G.stage.steps().find(s => s.t.startsWith('Соединить два фотона')).d`);
+  const step = () => g.ev(`G.stage.steps().find(s => s.t === 'Столкнуть два фотона').d`);
   assert.equal(step(), false);
   const r = g.ev(`__hit('ph', 'ph', LV_N)`);
   assert.ok(r.born.includes('e') && !r.born.includes('g'), `родилось: ${r.born}`);

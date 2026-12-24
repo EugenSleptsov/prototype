@@ -11,7 +11,7 @@ function inZone(L = 40) {
   const g = loadGame({ seed: 5 });
   g.ev(PREP.start); g.ev(PREP.pump());
   g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; const ph = () => S.shopItems().findIndex(it => it.r && it.r.k === 'ph');
-    S.buy(ph()); for (const c of S.madeCls()) S.measure(c); S.buy(ph()); })()`);
+    S.buy(ph()); PH_CLS.forEach((_, c) => S.measure(c)); S.buy(ph()); })()`);
   g.step(2);
   g.ev(`(() => { const S = G.stage; Cine.clear(); Spot.clear(); Beat.clear(); S.p = []; S.tracks = []; S.hz = []; S.cz = []; S.en = 5; S.shotCd = 0;
     S.hz.push(globalThis.__z = { x: P.x + .3, y: P.y, r: HZ_R, t: 10, L: ${L} }); })()`);

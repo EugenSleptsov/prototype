@@ -72,17 +72,17 @@ test('кадр-пауза: начало нового уровня — один �
   if (g.ev('Cine.on')) assert.match(html(g), /Глава 1 из 5/, 'за ним — лента первой главы «Адронов» (нумерация — своя у уровня)');
 });
 
-test('закон глюонов: окно до крестика с тем, что теперь сталкивать: g + γ и g + g', () => {
+test('закон глюонов: карточка сбоку, уходит сама, с тем, что теперь сталкивать: g + γ и g + g', () => {
   const g = lit({ protoCodex: JSON.stringify(['ph', 'g']) });
   g.ev(`Codex.see('ph'); G.stage.kn += 500; G.stage.buy(G.stage.shopItems().findIndex(it => it.r && it.r.k === 'ph')); Cine.clear(); Cine.tick(99)`);
   g.ev(`Codex.see('g'); Cine.clear(); Cine.tick(99); document.getElementById('card').style.opacity = 0`);
   g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.r && it.r.k === 'g'))`);
-  assert.equal(g.ev('LawPop.on'), true, 'закон глюонов — окно до крестика (урок 174)');
+  assert.equal(g.ev('LawPop.on'), true, 'закон глюонов — карточка сбоку');
   assert.equal(g.ev('Cine.stop'), false, '…игра идёт');
   const h = g.ev(`document.getElementById('law').innerHTML`);
   assert.match(h, /Закон сформирован/);
   assert.doesNotMatch(h, /Их можно сталкивать/, 'строка не повторяет текст закона (урок 192: «перегружено»)');
-  g.step(60 * 30); assert.equal(g.ev('LawPop.on'), true, 'само не уходит');
+  g.step(60 * 5); assert.equal(g.ev('LawPop.on'), true, 'время прочесть есть'); g.step(60 * 25); assert.equal(g.ev('LawPop.on'), false, 'потом уходит сама (урок 325)');
   assert.equal((h.match(/class="rx"/g) || []).length, 3, 'значок закона и две схемы');
   assert.match(h, />γ<\/span><i>\+<\/i><span class="cs boson">g</, 'g + γ');
   assert.match(h, />g<\/span><i>\+<\/i><span class="cs boson">g</, 'g + g');
@@ -92,8 +92,8 @@ test('закон глюонов: окно до крестика с тем, чт�
 test('карточка открытия глюона: закон глюонов можно и позже (урок 242)', () => {
   const g = lit({ protoCodex: JSON.stringify(['ph']) });
   g.ev(`Codex.see('ph'); Cine.clear(); Cine.tick(99); Codex.see('g')`);
-  assert.match(card(g), /Закон глюонов наполнит ими мир. Спешить с ним не нужно/);
-  assert.equal(g.ev(`G.stage.seeNext('e')`), '', 'у других — без этой строки');
+  assert.match(card(g), /Держит кварки вместе, как клей/);
+  assert.doesNotMatch(card(g), /[Зз]акон/, 'закон глюонов карточка не навязывает');
 });
 
 // автор 01.12: «закрытие паузы по КРЕСТИКУ, ЯВНО! И ничем другим. Иначе люди просто могут пропустить»

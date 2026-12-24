@@ -45,19 +45,19 @@ const O_FLY_V = 20;
 // «Сахар»: раз в O_SUGAR с остов к свободной букве; в лавке после первого нуклеотида, когда букв на O_SUGAR_GAP больше остовов
 const O_SUGAR = 2, O_SUGAR_GAP = 4, O_SUGAR_D = 4; // O_SUGAR_D — на сколько от буквы рождается остов
 // предупреждение до застывания (с); цены «Самосборки» и «Сахара»; ✦ за ровный рукой
-const S_WARN = 20, S_COST = [20, 30], S_KN = 2;
+const S_WARN = 20, S_COST = [40, 40], S_KN = 2;
 // ровных рогаткой в ★; нуклеотидов в бульоне (шаг главы 3); итог на экране после застывания (с), клик раньше — дальше
-const S_HAND = 30, S_POOL_N = 60, S_FREEZE = 9;
+const S_HAND = 30, S_POOL_N = 40, S_FREEZE = 9;
 // «Ровно», проверка главы 1: S_EVEN_T с; ровный рукой — очко, подряд (не дольше S_EVEN_GAP с между ними) каждые S_EVEN_STEP —
 // множитель +1 до ×S_EVEN_MUL; кривой рукой — комбо с начала; ✦ = счёт
 const S_EVEN_T = 30, S_EVEN_GAP = 6, S_EVEN_STEP = 3, S_EVEN_MUL = 4;
 // Главы: глава — новая вещь, .5 — проверка главы тем же умением на счёт (экран «Проверка», рекорд LB по ключу exam, поток core.js Exam)
 /** @type {Record<number, { n: string, line: string, k?: string, exam?: string }>} */
 const O_CH = {
-  1: { n: 'Буквы', line: 'В луже плавают буквы A, U, G и C, их называют основаниями. Рядом плавают остовы, пятиугольники с точкой: это сахар с фосфатом. Сами по себе буквы друг к другу не цепляются, поэтому каждой нужен остов.\n\nОттяни букву и отпусти так, чтобы она попала в светлую дугу остова, и они соединятся в ровный нуклеотид. Собери ровный нуклеотид из каждой из четырёх букв.' },
-  1.5: { n: 'Ровно', line: `${S_EVEN_T} секунд собирай как можно больше ровных нуклеотидов, попадая буквой точно в светлую дугу остова. Если собирать ровные один за другим и между ними проходит не больше ${S_EVEN_GAP} секунд, растёт комбо, и очков за каждый становится больше. Кривой нуклеотид, собранный мимо дуги, сбрасывает комбо.`, k: 'even', exam: 'o.even' },
-  2: { n: 'Законы', line: 'Теперь в лавке есть законы Вселенной, и их можно купить за ✦. «Самосборка» сама соединяет с остовами те буквы, из которых ты уже собирал ровные нуклеотиды. «Сахар» варит новые остовы для букв, которым остовов не хватает. А если кликнуть по остову, его светлая дуга повернётся на четверть оборота. Поворот стоит немного ✦, зато не придётся ждать, пока остов сам повернётся к букве.' },
-  3: { n: 'Засуха', line: 'Лужа высыхает, и берег наступает с краёв. Скоро бульон застынет совсем, а всё, что окажется у берега, вмерзает в лёд и в итог уровня не попадает. Зажми вмёрзшую часть, оттяни и отпусти к середине лужи, и она вернётся в бульон. Ещё её можно выбить изо льда, если попасть в неё буквой или остовом.' },
+  1: { n: 'Буквы', line: 'В луже плавают буквы A, U, G, C и остовы с точкой. Оттяни букву и отпусти в светлую дугу остова: получится ровный нуклеотид. Собери по одному из каждой буквы.' },
+  1.5: { n: 'Ровно', line: `Собери за ${S_EVEN_T} секунд как можно больше ровных нуклеотидов. Не реже раза в ${S_EVEN_GAP} с, и растёт комбо. Кривой его сбивает.`, k: 'even', exam: 'o.even' },
+  2: { n: 'Законы', line: 'В лавке появились законы. «Самосборка» сама соединяет буквы с остовами, «Сахар» варит новые остовы. Клик по остову повернёт его дугу.' },
+  3: { n: 'Засуха', line: 'Лужа высыхает, и берег сдвигается. Что вмёрзло в лёд, в итог не попадёт. Зажми вмёрзшее, оттяни и отпусти к середине.' },
 };
 const O_CHN = 3;
 // на проверке (правило игры) берег подносит к тебе: раз в S_FEED_CD с часть с края кадра, пока свободных в кадре остовов меньше
@@ -93,8 +93,8 @@ const Orgs = {
     this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.res = new Set(); this.tk = {}; this.banner = -1.5; this.dripT = O_DRIP;
     this.st = { ntHand: 0, ntAuto: 0, crook: 0, crookAuto: 0, sugar: 0, turn: 0, saved: 0, iced: 0 }; this.made = new Set(); this.nAutoT = O_NAUTO; this.sugarT = O_SUGAR; this.sugarSeen = false;
     this.fullShown = false; this.warned = false; this.life = Infinity; this.dryAt = null; this.frozen = null; this.iceT = 0; this.rec = null;
-    // главы и проверки (core.js Exam): глава, когда была лента; отсчёт, идущая проверка, итоги
-    this.chap = 0; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exT = 0; this.exRun = null; this.exRes = {}; this.exShow = null; this.poolDone = false;
+    // главы и проверки (core.js Exam): глава, когда была лента; идущая проверка, итоги
+    this.chap = 0; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exRun = null; this.exRes = {}; this.exShow = null; this.poolDone = false;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
     // сырьё из «Молекул» — их шкалы интенсивности на конце уровня (урок 254), списком soupList: каждая единица — горсть частей
@@ -159,7 +159,7 @@ const Orgs = {
     if (this.sunAt !== null) return;
     this.sunAt = this.clock; Sfx.play('ignite');
     const me = this, at = { get x() { return me.uvSpot()[0]; }, get y() { return me.uvSpot()[1]; } };
-    Spot.show(at, 'Ультрафиолет', 'над лужей взошла молодая звезда. Озона в воздухе ещё нет, поэтому её ультрафиолет доходит до воды и разрушает основания. Ровный нуклеотид, который долго лежит на свету, выцветает и становится кривым, а в тени камня свет до него не достаёт. Оттяни ровный нуклеотид и отпусти в тень камня, чтобы сберечь его.', 7, () => this.doneAt === null);
+    Spot.show(at, 'Ультрафиолет', 'взошла молодая звезда, и её свет портит ровные нуклеотиды. Оттяни нуклеотид и отпусти в тень камня.', 7, () => this.doneAt === null);
   },
   // куда смотрит стоп-кадр «Ультрафиолет»: тень камня в кадре, иначе ровный нуклеотид в кадре, иначе середина кадра
   uvSpot() {
@@ -217,7 +217,7 @@ const Orgs = {
     else if (me) {
       const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += S_KN; Tips.did('organics:nt:' + l); Tips.did('organics:nt');
       this.float(x, y - 1.5, fresh ? `нуклеотид ${l}: новая буква` : `нуклеотид ${l} · +${S_KN} ✦`, NT[l], 13);
-      tipMsg('org:nt', 'Буква соединилась с остовом, и получился нуклеотид. Собирай нуклеотиды, пока лужа не застыла: чем больше их будет в бульоне, тем больше цепочек из них потом вырастет.');
+      tipMsg('org:nt', 'Буква с остовом стали нуклеотидом. Собери их побольше: из них вырастут цепочки.');
     } else this.st.ntAuto++;
     return n;
   },
@@ -231,7 +231,7 @@ const Orgs = {
       if (s.dead || b.dead || s.ice) return;
       const n = this.assemble(b, s, false, !sg && Math.random() < O_CROOK);
       Uni.pay(this, 'self', 1); // на прилёте: недолетевшее не платит (урок 124)
-      tipMsg('org:self', 'Теперь лужа сама соединяет буквы с остовами, но вслепую, поэтому половина нуклеотидов выходит кривой. Так она собирает только те буквы, из которых ты уже сам собрал ровный нуклеотид.');
+      tipMsg('org:self', 'Лужа теперь соединяет буквы сама, но вслепую: половина выходит кривой. Берёт только те буквы, что ты собрал ровно.');
     });
   },
   // «Сахар»: букв больше, чем остовов, — рядом со свободной буквой рождается остов, дугой к ней; соединяет рука или «Самосборка»
@@ -241,7 +241,7 @@ const Orgs = {
     const b = B[Math.floor(Math.random() * B.length)], a = Math.random() * TAU;
     const s = this.addPart('s', '', b.x + Math.cos(a) * O_SUGAR_D, b.y + Math.sin(a) * O_SUGAR_D); s.age = 0; s.sg = b; s.w = 0; s.a = a + Math.PI; s.vx = s.vy = 0;
     this.st.sugar++; fxRing(s.x, s.y, 2.5, [235, 220, 180], 4, .5);
-    tipMsg('org:sugar', 'Теперь Вселенная сама варит остовы для букв, которым их не хватает. Новый остов появляется рядом с буквой, стоит к ней светлой дугой и не крутится, но сам с буквой не соединяется. Когда эту букву соединишь с ним ты или «Самосборка», нуклеотид выйдет ровным.');
+    tipMsg('org:sugar', 'Вселенная варит остовы сама. Новый стоит дугой к букве, и нуклеотид с ним выходит ровным.');
   },
   // на сколько свободных букв больше, чем свободных остовов
   sugarGap() { let d = 0; for (const o of this.n) if (!o.dead && !o.held) d += o.k === 'b' ? 1 : o.k === 's' ? -1 : 0; return d; },
@@ -359,7 +359,7 @@ const Orgs = {
     if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) this.clock += dt; }
     // первый стоп-кадр — после ленты главы 1 (она первая)
     if (live && !this.shown && !G.prev && this.chap >= 1) { this.shown = true; msg(this.startMsg[0].toUpperCase() + this.startMsg.slice(1), 6); }
-    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && !o.uvd && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'буква попала в остов мимо светлой дуги, и нуклеотид вышел кривым. Кривой тоже остаётся в бульоне, но он с изъяном, поэтому в итоге уровня ровные и кривые посчитают отдельно. Чтобы нуклеотид вышел ровным, целься буквой в светлую дугу.'); } }
+    if (live && !Spot.had('Кривой нуклеотид') && !Spot.on && (this.st.crook > 0 || this.st.ntHand >= 2)) { const o = this.n.find(o => !o.dead && o.k === 'nt' && o.cr && !o.uvd && o.age > .4 && inView(o.x, o.y, 0)); if (o) { this.spot(o, 'Кривой нуклеотид', 'буква попала мимо дуги, и нуклеотид вышел кривым. Он тоже пойдёт в бульон, но с изъяном'); } }
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter(f => f.t < 1.8);
     if (this.doneAt !== null) { // застыл: ничего не движется, итог на экране; клик — дальше
@@ -441,7 +441,7 @@ const Orgs = {
   endNow() { if (G.stageI < STAGES.length - 1) { this.advanced = true; advance(); return; } Tally.show(this); endGame(this.endText()); },
   endText() {
     const f = this.frozen || this.count();
-    return `Бульон застыл: нуклеотидов ${f.done}, из них кривых ${f.crn} · остаток ${f.left} частей. Следующий уровень, мир РНК, ещё в разработке.`;
+    return `Бульон застыл: нуклеотидов ${f.done}, из них кривых ${f.crn} · остаток ${f.left} частей.`;
   },
 
   // ---------- лавка: законы (с главы 2) ----------
@@ -450,9 +450,9 @@ const Orgs = {
     if (this.doneAt !== null) return [];
     const L = /** @type {any[]} */ ([]);
     if (this.chap < 2) return L; // глава 1 — только буквы: законы приходят с главой «Законы»
-    if (!this.res.has('self') && this.made.size > 0) L.push({ k: 'self', ic: '♻', name: 'Самосборка', about: 'лужа сама собирает нуклеотиды из букв, которые ты уже собрал ровно, но вслепую, и половина выходит кривой', c: S_COST[0], law: true });
+    if (!this.res.has('self') && this.made.size > 0) L.push({ k: 'self', ic: '♻', name: 'Самосборка', about: 'лужа сама собирает буквы, которые ты уже собрал ровно, но половина выходит кривой', c: S_COST[0], law: true });
     // «Сахар» — когда букв без остовов много; появился — не пропадает
-    if (!this.res.has('sugar') && this.made.size > 0 && (this.sugarSeen || (this.sugarSeen = this.sugarGap() >= O_SUGAR_GAP))) L.push({ k: 'sugar', ic: '⬠', name: 'Сахар', about: 'Вселенная варит остовы для букв, которым их не хватает. Остов стоит дугой к букве, и нуклеотид выходит ровным', c: S_COST[1], law: true });
+    if (!this.res.has('sugar') && this.made.size > 0 && (this.sugarSeen || (this.sugarSeen = this.sugarGap() >= O_SUGAR_GAP))) L.push({ k: 'sugar', ic: '⬠', name: 'Сахар', about: 'Вселенная варит остовы дугой к букве: нуклеотид выходит ровным', c: S_COST[1], law: true });
     return L;
   },
   keyOf() { return this.shopItems().length ? 1 : null; },
@@ -475,7 +475,7 @@ const Orgs = {
   chapOf() { const cur = this.steps0().find(s => !s.d); return cur && cur.ch || O_CHN; },
   /** глава-проверка: перед ней свободная игра и экран «Проверка» @param {number} ch */
   examCh(ch) { return !!O_CH[ch] && !!O_CH[ch].exam; },
-  // Глава приходит по сделанному шагу: похвала, мир живёт BEAT_T с (перед проверкой — EX_FREE с свободной игры), потом лента-пауза
+  // Глава приходит по сделанному шагу: похвала, мир живёт BEAT_T с, потом лента-пауза
   tickChapter() {
     if (this.doneAt !== null || this.advanced || this.exRun || this.banner < .5) return;
     const ch = this.chapOf(), n0 = Math.floor(this.chap), was = this.chap && Math.floor(ch) > n0 ? `Глава ${n0} «${O_CH[n0].n}»` : '';
@@ -494,7 +494,7 @@ const Orgs = {
   },
   /** @param {number} dt */
   tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = O_CH[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null); },
-  // что считается и как идёт проверка — всё остальное (отсчёт, плашка, рекорд, экран итога) у core.js Exam
+  // что считается и как идёт проверка — всё остальное (плашка с кнопкой, рекорд, итог) у core.js Exam
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
     return { k, n: 'Ровно', lb: 'o.even', T: S_EVEN_T,
@@ -525,19 +525,19 @@ const Orgs = {
 
   // ---------- задание ----------
   // глава сделана, впереди проверка, а её экран ещё не показан: шаг «Задание выполнено» (core.js Exam.free, урок 228)
-  steps() { return Exam.free(this, this.steps0(), ch => O_CH[ch].n, 'глава пройдена. До вызова собирай нуклеотиды и пробуй разные броски'); },
+  steps() { return Exam.free(this, this.steps0()); },
   // Шаги по главам (ch): 1 буквы, 1.5 «Ровно», 2 закон, поворот, тень, 3 засуха: лёд и полный бульон
   steps0() {
     const X = this.exRes, c = this.count(); if (c.done >= S_POOL_N) this.poolDone = true;
     return [
       { t: 'Собрать нуклеотид из буквы и остова', h: 'оттяни букву и отпусти в светлую дугу остова', s: 'первый нуклеотид', d: this.st.ntHand + this.st.crook > 0, ch: 1 },
       { t: 'Все четыре буквы: A, U, G, C', h: 'из каждой буквы собери сам ровный нуклеотид: оттяни букву и отпусти точно в светлую дугу остова', p: [this.made.size, 4], s: 'четыре буквы', d: this.made.size >= 4, ch: 1 },
-      { t: `Ровно: ровные подряд за ${S_EVEN_T} с`, h: 'попадай буквой в светлую дугу остова. Ровные, собранные один за другим, идут с комбо, а кривой сбрасывает его', s: `«Ровно»: счёт ${X.even ?? 0}`, d: X.even !== undefined, ch: 1.5, wait: true },
+      { t: `Ровно: ровные подряд за ${S_EVEN_T} с`, h: 'попадай буквой в светлую дугу. Ровные подряд дают комбо, кривой его сбивает', s: `«Ровно»: счёт ${X.even ?? 0}`, d: X.even !== undefined, ch: 1.5, wait: true },
       { t: 'Сформировать закон «Самосборка»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'}: «Самосборка» за ${S_COST[0]} ✦`, s: 'закон самосборки', d: this.res.has('self'), ch: 2 },
       { t: 'Повернуть остов кликом', h: `кликни по остову, и его светлая дуга повернётся на четверть оборота. Поворот стоит ${S_TURN} ✦`, s: 'поворот остова', d: this.st.turn > 0, ch: 2 },
-      { t: `В тень камня: ${S_SHADE} ${ruN(S_SHADE, 'нуклеотид', 'нуклеотида', 'нуклеотидов')}`, h: 'на свету ровный нуклеотид выцветает и становится кривым. Оттяни ровный нуклеотид и отпусти в тень камня, там он сохранится', p: [Math.min(this.st.shaded, S_SHADE), S_SHADE], s: 'нуклеотиды в тени', d: this.st.shaded >= S_SHADE, ch: 2, uv: true },
+      { t: `В тень камня: ${S_SHADE} ${ruN(S_SHADE, 'нуклеотид', 'нуклеотида', 'нуклеотидов')}`, h: 'свет портит ровные нуклеотиды. Оттяни нуклеотид и отпусти в тень камня', p: [Math.min(this.st.shaded, S_SHADE), S_SHADE], s: 'нуклеотиды в тени', d: this.st.shaded >= S_SHADE, ch: 2, uv: true },
       { t: `Отбить изо льда к середине: ${S_SAVE}`, h: 'зажми вмёрзшую часть у берега, оттяни и отпусти к середине лужи, и она вернётся в бульон', p: [Math.min(this.st.saved, S_SAVE), S_SAVE], s: 'отбито изо льда', d: this.st.saved >= S_SAVE, ch: 3 },
-      { t: `Нуклеотидов в бульоне: ${S_POOL_N}`, h: 'собирай нуклеотиды сам и с помощью законов, пока бульон не застыл. Вмёрзшие у берега не считаются', p: [Math.min(c.done, S_POOL_N), S_POOL_N], s: 'полный бульон', d: !!this.poolDone, ch: 3 },
+      { t: `Нуклеотидов в бульоне: ${S_POOL_N}`, h: 'собирай сам и законами, пока бульон не застыл. Вмёрзшие не в счёт', p: [Math.min(c.done, S_POOL_N), S_POOL_N], s: 'полный бульон', d: !!this.poolDone, ch: 3 },
     ];
   },
   starPool() {
@@ -680,13 +680,14 @@ const Orgs = {
     hudClock(al, left, this.doneAt === null ? [255, 255, 255] : [170, 215, 255], this.bal(), []);
     if (!G.prev && this.doneAt === null) {
       hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 7 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${O_CHN}`, this.steps(), this.stars, 'Береги бульон до застывания');
-      // проверка: время и счёт плашкой под карточкой задания, отсчёт — цифрой посреди кадра (core.js Exam, урок 193)
+      // проверка: время и счёт плашкой под карточкой задания (core.js Exam)
       const EC = O_CH[this.exRun ? this.exRun.ch : this.exCh];
-      if (EC && EC.k && !Spot.on && !Cine.stop) Exam.draw(this, Exam.hud(this, this.exSpec(EC.k)), EC.n, G.W / 2, G.H / 2, 70, Math.max(G.H * .2, (G.taskY || 150) + 28));
+      if (EC && EC.k && !Spot.on && !Cine.stop) Exam.draw(Exam.hud(this, this.exSpec(EC.k)));
       const x0 = (G.W - Math.min(440, G.W - 24)) / 2, under = x0 < 170 && G.T - (G.taskAt ?? -9) < .2;
       if (this.st.ntHand + this.st.crook > 0) Counts.draw('ВО ВСЕЛЕННОЙ', this.countRows(), 16, under ? G.taskY + 14 : 56, al);
       // над лавкой: в засуху — сколько до застывания (полоса) и что во льду; свободные основания по буквам и остовы
       const y = aboveShop() - 6, w = Math.min(240, G.W * .5), r = Math.max(0, this.rest()), hot = r < S_WARN, dry = this.dryAt !== null;
+      this.laneB = dry ? y - 32 : 1e9; // в засуху строк две — полоса подсказки над ними
       if (dry) {
         const c = this.count();
         label(`засуха: бульон застынет через ${fmtClock(r)}${c.lost ? ` · во льду ${c.lost}` : ''}`, G.W / 2, y, hot ? 15 : 13, hot ? [150, 215, 255] : [200, 225, 240], .9 * al, 700);

@@ -1,5 +1,5 @@
-// Замечания автора 02.12 по «Частицам» (урок 143): закон «Свет» сперва показан, потом счёт нового света; «Проверка» — через
-// EXAM_T с; комбо «Ливня»; лептонный закон — шанс двойного рождения; «Барьер» с историей; цены после «Ливня».
+// Замечания автора 02.12 по «Частицам» (урок 143): закон «Свет» сперва показан, потом счёт нового света;
+// цены законов; «Ложный вакуум» — плашка с кнопкой, до неё пузыря нет (урок 325).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -24,59 +24,23 @@ test('закон «Свет»: пока его не показали, новый
   assert.equal(g.ev('G.stage.lawCaught'), n + 3);
 });
 
-const toShower = () => {
-  const g = loadGame({ seed: 5 });
-  g.ev(PREP.start); g.ev(PREP.pump());
-  g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; const ph = () => S.shopItems().findIndex(it => it.r && it.r.k === 'ph');
-    S.buy(ph()); for (const c of S.madeCls()) S.measure(c); S.buy(ph()); S.hzCaught = HZ_CATCH; S.lawCaught = LAW_CATCH; S.litT = 9; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
-  return g;
-};
-
-test('«Проверка» — через EX_FREE свободной игры после последнего задания, не раньше (уроки 143, 193)', () => {
-  const g = toShower();
-  assert.ok(g.ev('EX_FREE') >= 10 && g.ev('EX_FREE') <= 20);
-  assert.equal(g.ev('(G.stage.steps().find(s => !s.d) || {}).t'), 'Задание выполнено', 'о проверке ни слова (урок 228)');
-  const t0 = g.ev('G.T');
-  for (let k = 0; k < 60 * 25 && g.ev('G.stage.chap') < 4.5; k++) { g.step(1); g.ev('Spot.clear(); if (Cine.on && G.stage.chap < 4.5) Cine.clear()'); }
-  const dt = g.ev('G.T') - t0;
-  assert.ok(dt >= g.ev('EX_FREE') - .5 && dt <= g.ev('EX_FREE') + 2, `проверка встала через ${dt.toFixed(1)} с`);
-  // экран закрыт — ливень сразу: отсчёт был до экрана (урок 228)
-  const run = n => { for (let k = 0; k < n; k++) { g.ev('Cine.clear(); Spot.clear()'); g.step(1); } };
-  run(2); assert.equal(g.ev('G.stage.fc.st'), 1, 'закрыл — ливень');
-  assert.equal(g.ev('G.stage.examCh(4.5)'), true);
-  assert.equal(g.ev('G.stage.examCh(5)'), false);
-});
-
-test('комбо «Ливня»: зазор не больше секунды — цепочка и множитель; зазор вышел — снова ×1', () => {
-  const g = toShower();
-  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99'); for (let k = 0; k < 3; k++) { g.ev('Cine.clear(); Spot.clear()'); g.step(1); } assert.equal(g.ev('G.stage.fc.st'), 1);
-  g.ev('G.stage.p = G.stage.p.filter(o => o.sp !== "ph")');
-  catchPh(g, 5); assert.equal(g.ev('G.stage.fc.s'), 5, 'первые пять — по одному');
-  catchPh(g, 1); assert.equal(g.ev('G.stage.fc.s'), 7, 'шестой подряд — ×2');
-  assert.equal(g.ev('G.stage.fcMul()'), 2);
-  g.ev('G.stage.fc.t += FC_GAP + .1'); assert.equal(g.ev('G.stage.fcMul()'), 1);
-  const s = g.ev('G.stage.fc.s'); catchPh(g, 1); assert.equal(g.ev('G.stage.fc.s'), s + 1);
-  assert.equal(g.ev('G.stage.fc.c'), 1); assert.equal(g.ev('G.stage.fc.best'), 6);
-  catchPh(g, 60); assert.equal(g.ev('G.stage.fcMul()'), g.ev('FC_MUL'), 'потолок множителя');
-});
-
-test('«Ложный вакуум» (бывший «Барьер»): сперва отсчёт и экран «Вызов» через EX_FREE, потом вздувается пузырь; рассказа о ней дважды нет, лептон до неё не бьёт (урок 162)', () => {
+test('«Ложный вакуум» (урок 325): плашка с кнопкой, мир идёт; пузыря нет, пока не нажал «Принять вызов»; нажал — вздувается', () => {
   const g = start(7); g.ev(PREP.light); g.ev(PREP.hit);
-  g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; G.stage.exCh = 5.5; G.stage.exT = 99; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
-  let up = -1, exam = -1, live = -1, spot = false;
-  for (let k = 0; k < 60 * 32 && live < 0; k++) {
-    g.step(1);
-    if (exam < 0 && g.ev('G.stage.chap') === 5.7) { exam = k / 60; assert.equal(g.ev('G.stage.wall.st'), 0, 'до «Вызова» пузыря нет'); assert.equal(g.ev('Cine.on'), true); }
-    if (up < 0 && g.ev('G.stage.wall.st') === .5) up = k / 60;
-    if (g.ev('G.stage.wall.st') === 1) live = k / 60;
-    if (up >= 0 && /узыр|акуум/.test(g.ev('Spot.txt') || '') && g.ev('Spot.on')) spot = true;
-    g.ev('Spot.clear(); Cine.clear()');
-  }
-  assert.ok(exam >= 13 && up >= exam && live >= up + 1.5, `вызов ${exam}, пузырь ${up}, живой ${live}`);
-  assert.equal(spot, false, 'стоп-кадра с тем же текстом нет');
+  g.ev(`(() => { const S = G.stage; S.pairs = 1; S.handSp.add('e'); Codex.see('e'); Codex.see('mu'); Codex.see('ta'); Known.add('done:light'); S.chap = 5.5; Beat.clear(); Cine.clear(); Spot.clear(); })()`);
+  let ask = -1;
+  for (let k = 0; k < 60 * 12 && ask < 0; k++) { g.step(1); g.ev('Spot.clear(); if (Cine.stop) Cine.clear()'); if (g.ev('Exam.asking')) ask = k / 60; }
+  assert.ok(ask >= g.ev('BEAT_T') - .5 && ask < 8, `плашка через ${ask} с после последнего шага`);
+  assert.equal(g.ev('G.stage.chap'), 5.7); assert.equal(g.ev('Cine.stop || Spot.on'), false, 'паузы нет');
+  assert.match(g.ev(`document.getElementById('chal').innerHTML`), /Принять вызов/);
+  const t = g.ev('G.stage.t'); g.step(60 * 20); g.ev('Spot.clear()');
+  assert.ok(g.ev('G.stage.t') > t + 15, 'мир идёт'); assert.equal(g.ev('G.stage.wall.st'), 0, 'без кнопки пузыря нет');
+  assert.equal(g.ev('Exam.asking'), true, 'плашка ждёт сколько угодно');
+  g.ev('Exam.accept()'); g.step(2);
+  assert.equal(g.ev('G.stage.wall.st'), .5, 'нажал — пузырь вздувается'); assert.equal(g.ev('Exam.asking'), false);
+  g.step(110); assert.equal(g.ev('G.stage.wall.st'), 1);
 });
 
-test('цены после «Ливня» выше «Света»: «Глюоны» дороже «Света II» (законы вещества убраны, урок 317)', () => {
+test('цены законов после главы 1 выше «Света»: «Глюоны» дороже «Света II» (законы вещества убраны, урок 317)', () => {
   const g = loadGame();
   assert.ok(g.ev('RES_COST.g[0] > RES_COST.ph[1]'));
   assert.equal(g.ev('typeof LAW_COST'), 'undefined');

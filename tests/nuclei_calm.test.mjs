@@ -53,5 +53,5 @@ test('яма проглотила частицу — сперва тлеет EV_
   g.ev('eat(1, 0)'); assert.ok(g.ev('W.erGo == null'), 'вторая подряд — без кольца');
   g.ev('S.t += EV_ERCD + .1; { const e = { x: W.x + .3, y: W.y, vx: 0, vy: 0 }; S.es.push(e); S.orbit(e, 1 / 60); }'); assert.ok(g.ev('W.erGo == null'), 'электрон — не повод');
   g.ev('eat(0, 1)'); assert.ok(g.ev('W.erGo != null'), 'после перерыва — снова');
-  assert.match(readFileSync(new URL('../js/s1_evo.js', import.meta.url), 'utf8'), /'Яма', '[^']*кольцо жёсткого фиолетового света/, 'пауза «Яма» говорит об опасности');
+  assert.match(readFileSync(new URL('../js/s1_evo.js', import.meta.url), 'utf8'), /'Яма', '[^']*сейчас выбросит жёсткий свет, отойди/, 'пауза «Яма» говорит об опасности');
 });

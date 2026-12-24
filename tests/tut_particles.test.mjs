@@ -62,14 +62,9 @@ test('обучение: закон «Свет» генерирует свет п
     const o = S.mk('ph', false, z.x, z.y, 0, S.T); o.born = 1; S.absorb(o); })()`);
   g.step(2);
   assert.ok(g.ev('G.stage.hzCaught') >= g.ev('HZ_CATCH'), 'фотон у источника засчитан');
-  // урок 97: финал главы 1 — «Ливень»; соединение открывает его конец
-  assert.equal(first(g), 'Задание выполнено', 'перед вызовом — свободная игра (урок 228)');
-  assert.equal(g.ev('G.stage.fieldOn()'), false, 'сначала ливень');
-  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
-  g.ev('G.stage.fc.t = FC_T'); g.step(2);
-  assert.equal(g.ev('G.stage.joinOk'), true);
+  // вызова у главы 1 нет (урок 325): соединение открывается сразу
   assert.equal(g.ev('G.stage.fieldOn()'), true, 'соединение открыто');
-  assert.equal(first(g), 'Соединить два фотона: электрон');
+  assert.equal(first(g), 'Столкнуть два фотона');
 });
 
 test('обучение: зарядка тратит ⚡ по ступени и подсвечивает трату на шкале; разжал без удара — ⚡ вернулись', () => {
@@ -124,7 +119,7 @@ test('источник (урок 66): шаг стоит HZ_HELP с — надп�
 test('электрон аннигилировал до снимка — шаг сам говорит, что случилось, и метит 1 ⚡ на круге заряда', () => {
   const g = toHz();
   g.ev(`(() => { const S = G.stage; S.joinOk = true; S.pairs = 1; S.handSp.add('e'); for (const o of S.p) if (o.sp === 'e') o.dead = true; })()`);
-  assert.equal(first(g), 'Электрон исчез: создать снова и снять');
+  assert.equal(first(g), 'Электрон улетел: создать новый и снять');
   assert.equal(g.ev(`G.stage.tgtLv('phph')`), 1);
   g.ev(`(() => { const S = G.stage, o = S.mk('e', false, P.x + 3, P.y, 0, 1); o.born = 1; })()`);
   assert.equal(first(g), 'Снять электрон', 'электрон есть — снимать');
@@ -145,15 +140,11 @@ test('стоп-кадр приглушает панели страницы (кр
   assert.equal(g.ev(`document.body.classList.contains('spotting')`), false);
 });
 
-test('обучение: не раскачал вовсе — вспышка всё равно даёт свет, «Собрать весь свет» не засчитывается сам (урок 105)', () => {
+test('обучение: вспышка даёт свет, «Собрать весь свет» не засчитывается сам (урок 105)', () => {
   const g = loadGame({ seed: 3 });
-  g.ev(PREP.start);
-  // раскачки не было: света нет; вспышка (поле распалось само)
-  g.ev('(() => { const S = G.stage; for (const o of S.p) if (o.sp === "ph") o.dead = true; S.inf.made = S.inf.made.map(() => 0); S.ignite(); })()');
-  g.ev(`Cine.clear(); Spot.clear()`);
-  assert.ok(g.ev('G.stage.stashN') > 0 && g.ev("G.stage.stashN") === g.ev("STASH_E"), 'вспышка дала мягкий свет');
-  assert.equal(nPh(g), g.ev('G.stage.stashN'));
-  g.step(60 * 5);
+  g.ev(PREP.start); g.ev(PREP.pump()); g.ev(`Cine.clear(); Spot.clear()`);
+  assert.ok(g.ev('G.stage.stashN') > 0); assert.equal(nPh(g), g.ev('G.stage.stashN'));
+  g.ev('P.x = P.y = 60'); g.step(60 * 5); // круг в стороне: свет сам к нему не прилетит
   assert.equal(g.ev('G.stage.outAt'), -1, 'свет ещё не собран');
   assert.equal(first(g), 'Собрать весь свет');
   assert.doesNotMatch(g.ev('JSON.stringify(G.stage.steps().find(s => s.t === "Собрать весь свет").p)'), /\[0,0\]/);

@@ -92,10 +92,10 @@ const decay = (g, sp, anti = false) => g.ev(`(() => { const S = G.stage, o = S.m
 test('асимметрия: в эпохе 4 лестница «Генерация» до b не нужна — сразу «⚖ Асимметрия», задание без «научи»', () => {
   const g = toStage('particles'); field(g);
   g.ev(`(() => { const S = G.stage; S.startEpoch(3); S.stockQ = [0, 1, 2, 0, 1, 2].map(col => ({ fl: col ? 'u' : 'd', col })); S.kn += 9999; })()`);
-  assert.equal(g.ev('G.stage.resList().map(r => r.k).join()'), 'cp', 'ни одной «Генерации» не куплено — всё равно сразу асимметрия');
+  assert.equal(g.ev('G.stage.resList().filter(r => r.k !== "det").map(r => r.k).join()'), 'cp', 'ни одной «Генерации» не куплено — всё равно сразу асимметрия');
   assert.equal(g.ev('G.stage.steps()[1].res'), 'cp');
   assert.doesNotMatch(g.ev('G.stage.steps()[1].h'), /[Нн]ауч|учи/);
-  assert.match(g.ev(`G.stage.resList()[0].about(0)`), /чуть больше, чем антивещества/);
+  assert.match(g.ev(`G.stage.resList()[0].about(0)`), /Первая тройка кварков сбережена сразу/);
 });
 
 test('эпоха 3: цепочка b — в задании всегда', () => {
@@ -161,7 +161,7 @@ test('слева одна панель: пока меряешь свет — п�
     try { G.stage.drawCaught(1); G.stage.drawMeter(1); } finally { ctx.fillText = f; } return L.join('|'); })()`);
   assert.equal(g.ev('G.stage.caughtOn()'), true, 'свет ещё не измерен');
   assert.doesNotMatch(drawn(), /ПОЙМАНО γ/, 'трекер выключен (урок 191)'); assert.doesNotMatch(drawn(), /ВО ВСЕЛЕННОЙ/);
-  g.ev(`for (const c of G.stage.madeCls()) G.stage.measure(c)`);
+  g.ev(`PH_CLS.forEach((_, c) => G.stage.measure(c))`);
   assert.doesNotMatch(drawn(), /ПОЙМАНО γ/); assert.match(drawn(), /ВО ВСЕЛЕННОЙ/);
 });
 

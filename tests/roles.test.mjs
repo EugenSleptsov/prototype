@@ -22,7 +22,7 @@ test('случайный удар: вещество, созданное тобо
   const g = toField(); g.ev(`Codex.see('e'); G.stage.collSelf(P.x, P.y)`);
   assert.equal(meet(g), true, 'пара e⁻e⁺ из случайной встречи');
   let n = 0; for (let i = 0; i < 20; i++) if (meet(g)) n++;
-  const have = g.ev(`G.stage.p.filter(o => o.sp === 'e' && !o.dead).length`), cap = g.ev('MAT_CAP');
+  const have = g.ev(`G.stage.p.filter(o => o.sp === 'e' && !o.dead && !(o.fade >= 0)).length`), cap = g.ev('MAT_CAP');
   assert.ok(have >= cap && have <= cap + 1, `в мире ${have} при потолке ${cap}`);
   assert.ok(n < 20, 'дальше кванты просто разлетаются');
 });

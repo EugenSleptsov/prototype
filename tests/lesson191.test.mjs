@@ -23,7 +23,7 @@ test('урок 191: пойманы мягкий и жёсткий свет — �
   catchCls(g, 'PH_TOP');
   assert.equal(has(), true, 'оба вида — надпись');
   assert.equal(g.ev('Spot.on'), false, 'без паузы');
-  assert.match(g.ev(`PH_DIFF[1]`), /Жёсткий фотон даёт 3 ⚡ и 2 ✦, а мягкий по 1/);
+  assert.match(g.ev(`PH_DIFF[1]`), /Жёсткий фотон даёт 3 ⚡ и 2 ✦, мягкий по 1/);
 });
 
 test('урок 191: стоп-кадры «Мягкий и жёсткий свет» и «Во Вселенной» — без длинного тире; тексты на месте', () => {
@@ -42,7 +42,7 @@ test('урок 191: первое выключение закона — объя�
   g.ev(`Uni.toggle(G.stage, 'ph')`);
   assert.equal(g.ev(`Uni.off(G.stage, 'ph')`), true);
   const q = () => g.ev(`G.stage.capts.map(c => c.txt).join('|')`);
-  assert.match(q(), /«Свет» выключен[\s\S]*снова включится/);
+  assert.match(q(), /«Свет» выключен[\s\S]*включить снова/);
   assert.equal(g.ev('Spot.on || Spot.q.length > 0'), false, 'без паузы');
   g.ev('G.stage.capts = []'); g.ev(`Uni.toggle(G.stage, 'ph')`);
   assert.equal(q(), '', 'включил — без надписи');

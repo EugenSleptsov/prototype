@@ -16,13 +16,13 @@ test('страница, забег, уровень, шаг и стоп-кадр:
   g.ev(`document.getElementById('go').onclick()`); g.step(110);
   assert.equal(evs(g, 'run').length, 1);
   const lv = evs(g, 'level'); assert.equal(lv.length, 1); assert.equal(lv[0].lvl, 'particles'); assert.equal(lv[0].d.how, 'start');
-  // первое нажатие — поле проявилось, сразу кадр «Рогатка» (урок 318: школы жестов нет)
+  // первое нажатие — вспышка света, потом кадр круга (урок 325: разогрева нет)
   g.ev('mouse.clicked = true; mouse.down = true'); g.step(1); g.ev('mouse.down = false'); g.step(1);
-  g.play(30);
-  assert.equal(g.ev('Spot.txt'), 'Рогатка');
+  for (let i = 0; i < 20 && !g.ev('Spot.on'); i++) { g.play(30); g.ev('if (Cine.stop) { Cine.t = 9; Cine.skip(); }'); }
+  assert.equal(g.ev('Spot.txt'), 'Круг: это ты');
   assert.ok(g.ev('Spot.on'));
   g.ev('Spot.t = 2.4; Spot.skip()');
-  const sp = evs(g, 'spot'); assert.equal(sp.length, 1); assert.equal(sp[0].d.k, 'Рогатка'); assert.equal(sp[0].d.held, 2.4);
+  const sp = evs(g, 'spot'); assert.equal(sp.length, 1); assert.equal(sp[0].d.k, 'Круг: это ты'); assert.equal(sp[0].d.held, 2.4);
   assert.doesNotMatch(g.ev('JSON.stringify(Tel.q)'), /Аня|аня/, 'имени в событиях нет');
   assert.match(g.ev('Tel.pid'), /^[a-z0-9]{16}$/); assert.equal(g.store.get('proto.tid'), g.ev('Tel.pid'), 'id браузера запомнен');
 });

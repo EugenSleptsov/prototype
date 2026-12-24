@@ -85,7 +85,7 @@ test('атомы: «Одеть ядра» — счётчики; C, N, O — ск
   assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×6, N ×2, O ×10\. За атомы из этих ядер ты получишь вдвое больше ✦\. P, S она не выковала/);
   // счётчики по главам (REVIEW_LEVELS_4_8 А1): H и He — глава 1, C, N, O — 2, P и S — 3
   assert.deepEqual(J(g, 'G.stage.steps0().filter(s => s.items).flatMap(s => s.items)'), [['H 0/10', false], ['He 0/5', false], ['C 0/6', false], ['N 0/3', false], ['O 0/8', false], ['P 0/1', false], ['S 0/1', false]]);
-  assert.match(g.ev('G.stage.steps0().find(s => s.s === "углерод, азот и кислород").h'), /сколько ядер выковала твоя звезда, и ещё несколько из пыли соседних сверхновых/);
+  assert.match(g.ev('G.stage.steps0().find(s => s.s === "углерод, азот и кислород").h'), /[Сс]только ядер выковала твоя звезда, и ещё несколько принесла пыль соседних/);
   // голых H и He на счёт — в зоне счёта с запасом: из-за края ион приходит одетым, как туманность
   for (const Z of [1, 2]) assert.ok(g.ev(`G.stage.ions.filter(i => i.Z === ${Z} && i.ne === 0 && G.stage.inNeb(i.x, i.y)).length`) >= g.ev(`G.stage.need[${Z}] + AT_SPARE`), `Z ${Z}`);
 });

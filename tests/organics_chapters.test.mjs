@@ -13,26 +13,29 @@ function toOrg(seed = 3) {
   g.ev('Cine.clear(); Spot.clear()');
   return g;
 }
-const SKIP = 'if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); }';
+// паузы закрываются, как закрыл бы игрок; плашка вызова — кнопкой «Принять вызов» (урок 325)
+const SKIP = 'if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); } if (Exam.asking) Exam.accept();';
 // секунды игры через tick: ленты и стоп-кадры закрываются, как закрыл бы игрок
 const run = (g, s) => { for (let i = 0; i < s; i++) { g.ev(SKIP); g.play(60); } };
 // играть до ленты (стоп-кадры закрывая), вернуть её html
 const untilCine = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('Cine.on')) return g.ev(`document.getElementById('cinein').innerHTML`); g.ev('if (Spot.on) { Spot.t = 9; Spot.skip(); }'); g.play(15); } return ''; };
+// играть до плашки вызова, вернуть её html; мир при этом идёт, вызов — нет
+const untilAsk = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('Exam.asking')) return g.ev(`document.getElementById('chal').innerHTML`); g.ev('if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); }'); g.play(15); } return ''; };
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 // буква l рукой в остов: дуга к букве — ровный, от неё — кривой
 const HIT = (l, cr = false) => `(() => { const S = G.stage, x = P.x + 3, y = P.y, a = S.addPart('b', '${l}', x - 3, y), s = S.addPart('s', '', x, y);
   s.a = ${cr ? 0 : 'Math.PI'}; s.w = 0; a.vx = 30; S.hit(a, { t: 'nt', o: s, x, y, bx: x - 3, by: y, tt: 0 }); })()`;
-// дойти до проверки главы ch (отсчёт прошёл до экрана, экран закрыт, урок 228): проверка идёт
+// дойти до плашки вызова и нажать кнопку: вызов идёт
 function toExam(g, k) {
-  const screen = untilCine(g, 25);
-  assert.match(screen, /class="exam"/, 'экран правил проверки');
-  g.ev(SKIP); g.play(2); g.ev(SKIP);
-  assert.equal(g.ev('Exam.counting(G.stage)'), false, 'закрыл — без отсчёта');
-  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), k, 'проверка идёт сразу');
-  return screen;
+  const ask = untilAsk(g, 25);
+  assert.match(ask, /Принять вызов/, 'плашка вызова');
+  assert.equal(g.ev('G.stage.exRun'), null, 'без кнопки вызов не начинается');
+  g.ev('Exam.accept()'); g.play(2); g.ev(SKIP);
+  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), k, 'нажал — вызов идёт сразу');
+  return ask;
 }
 
-test('органика: глава 1 «Буквы» — шапка главы, лавка пуста, свободный полёт, «Ровно»: ровные подряд с комбо, кривой сбрасывает, итог с рекордом', () => {
+test('органика: глава 1 «Буквы» — шапка главы, лавка пуста, «Задание выполнено», «Ровно»: ровные подряд с комбо, кривой сбрасывает, итог с рекордом', () => {
   const g = toOrg();
   run(g, 5);
   assert.equal(g.ev('G.stage.chap'), 1);

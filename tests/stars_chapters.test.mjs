@@ -12,7 +12,8 @@ function toStars(seed = 3) {
   g.ev('Cine.clear(); Spot.clear()');
   return g;
 }
-const SKIP = 'if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); }';
+// паузы закрываются, как закрыл бы игрок; плашка вызова — кнопкой «Принять вызов» (урок 325)
+const SKIP = 'if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); } if (Exam.asking) Exam.accept();';
 // секунды игры через tick: ленты и стоп-кадры закрываются, как закрыл бы игрок
 const run = (g, s) => { for (let i = 0; i < s; i++) { g.ev(SKIP); g.play(60); } };
 // комок массы mu посреди экрана и отпускание
@@ -22,6 +23,8 @@ const LUMP = mu => `(() => { ${SKIP} const S = G.stage, n = Math.round(lerp(S.lo
   mouse.x = 400; mouse.y = 300; mouse.has = true; mouse.down = true; tick(1 / 60); tick(1 / 60); mouse.down = false; tick(1 / 60); })()`;
 // играть до ленты (стоп-кадры закрывая), вернуть её html
 const untilCine = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('Cine.on')) return g.ev(`document.getElementById('cinein').innerHTML`); g.ev('if (Spot.on) { Spot.t = 9; Spot.skip(); }'); g.play(15); } return ''; };
+// играть до плашки вызова, вернуть её html; мир при этом идёт, вызов — нет
+const untilAsk = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('Exam.asking')) return g.ev(`document.getElementById('chal').innerHTML`); g.ev('if (Cine.on) { Cine.t = 9; Cine.skip(); } if (Spot.on) { Spot.t = 9; Spot.skip(); }'); g.play(15); } return ''; };
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 // дойти до главы 2 со своей звездой массы mu (глава 1 и «Коллапс» засчитаны)
 function toCore(g, mu) {
@@ -30,7 +33,7 @@ function toCore(g, mu) {
   g.ev(LUMP(mu)); assert.equal(g.ev('G.stage.phase'), 'core');
 }
 
-test('звёзды: глава 1 — звезда облака, свободный полёт, экран «Коллапс», отсчёт, проверка на счёт, итог с рекордом, глава 2', () => {
+test('звёзды: глава 1 — звезда облака, «Задание выполнено», плашка «Коллапс» с кнопкой, вызов на счёт, итог с рекордом, глава 2', () => {
   const g = toStars();
   run(g, 3);
   assert.equal(g.ev('G.stage.chap'), 1);
@@ -39,12 +42,11 @@ test('звёзды: глава 1 — звезда облака, свободны
   g.play(60);
   assert.match(cur(g), /^Задание выполнено$/, 'глава сделана — свободная игра перед проверкой');
   assert.equal(g.ev('G.stage.ignAt'), null, 'своей звезды ещё нет: часам звезды нечего держать');
-  const screen = untilCine(g, 20);
-  assert.match(screen, /class="exam"/, 'экран правил проверки');
-  assert.match(screen, /Коллапс/);
-  g.ev(SKIP); g.play(60);
-  assert.equal(g.ev('Exam.counting(G.stage)'), false, 'закрыл — без отсчёта: он был до экрана (урок 228)');
-  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'col', 'проверка идёт сразу');
+  const ask = untilAsk(g, 20);
+  assert.match(ask, /Коллапс/); assert.match(ask, /Принять вызов/);
+  g.play(60 * 5); assert.equal(g.ev('G.stage.exRun'), null, 'без кнопки вызов не начинается');
+  g.ev('Exam.accept()'); g.play(60);
+  assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'col', 'нажал — вызов идёт сразу');
   g.ev(SKIP);
   for (let k = 0; k < 4; k++) { g.ev(LUMP(k % 2 ? .5 : .05)); g.ev(SKIP); g.play(30); }
   const R = g.ev('JSON.stringify(G.stage.exRun)');

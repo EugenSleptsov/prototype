@@ -1,9 +1,9 @@
 // Бот уровня 1 «Частицы» для сквозного прогона (автор 04.12: «Пусть бот пройдет игру от и до и скажите среднее время которое
-// потратит новичок»). Весь путь новичка с новым именем: пустота, школа жестов (пять жестов и «Рогатка»), раскачка поля, шесть
+// потратит новичок»). Весь путь новичка с новым именем: пустота, вспышка, пять
 // глав с проверками — до перехода в «Адроны». Каждый кадр — __frame() из common.mjs; действия только как у игрока: мышь
 // (mouse.x/y, down, clicked), кнопка лавки S.buy(i) по видимой кнопке, клавиша X (разжать) событием окна.
 // Состояние читается (G.stage, шаги задания), не меняется. Возврат: { ok, why, secs, chapters: [{ ch, secs }], log }:
-// ch — глава по шапке задания (1–6) или кусок до глав ('лор', 'пустота', 'школа', 'раскачка'), secs — секунды кадров (с паузами);
+// ch — глава по шапке задания (1–5) или кусок до глав ('лор', 'пустота'), secs — секунды кадров (с паузами);
 // log.marks — смены шага, log.slow — шаги дольше 90 с игры, log.buys — законы, log.end — итог эпохи 4.
 // Запуск: с экрана «Начать» (сам кликнет «Начать», если игра не начата) с новым именем и лором: loadGame({ seed, lore: true }).
 // Что бот знает сверх карточки: силу удара для частиц поколений II–III берёт из матрицы (cellOf), новичок подбирает её сам.
@@ -22,27 +22,10 @@ globalThis.__bot_particles = (maxSec = 3600) => {
   const up = () => { if (mouse.down) tr('up'); mouse.down = false; rel = 0; };
   const keyX = () => { tr('X'); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX', key: 'x' })); };
   const aim = (x, y) => { __aimW(x, y); mouse.idle = false; };
-  // учёт времени по главам — как шапка задания (chOf части); до глав — лор пролога, пустота, школа жестов, раскачка
-  const chT = {}, part = () => S.inVoid ? (Lore.run ? 'лор' : 'пустота') : !S.lit && !S.ep ? 'раскачка' : chOf(S.ep ? S.chapOf() : S.chap || 1);
+  // учёт времени по главам — как шапка задания (chOf части); до глав — лор пролога и пустота
+  const chT = {}, part = () => S.inVoid ? (Lore.run ? 'лор' : 'пустота') : chOf(S.ep ? S.chapOf() : S.chap || 1);
   // marks — [секунда, глава, шаг] при смене шага; slow — шаги дольше SLOW с (тупики и затыки); buys — законы
   const SLOW = 90, log = { buys: [], marks: [], slow: [] };
-  // ---------- рогатка чаши: школа и пролог ----------
-  // резинка по горизонтали: доля r мыши от точки захвата → pull (в школе тугая за kS); прицел aimAt — то, что игрок видит пунктиром
-  const pullOf = (B, raw) => raw;
-  const aimOf = (B, raw) => { const p = pullOf(B, raw), k = Math.abs(p); return k < SLING_MIN ? 0 : S.aimAt(B.u, -Math.sign(p), k); };
-  let slHold = 0;
-  // качнуть шарик до размаха tgt: шарик у края хода (или на дне) и размах ниже 0,8·tgt — поймать, оттянуть, отпустить
-  const pump = (B, tgt) => {
-    if (B.hold) {
-      if (++slHold < 15) return;
-      const sg = B.u > 0 ? 1 : -1; let lo = SLING_MIN, hi = 1; // тянуть наружу: шарик летит к другому краю через дно
-      for (let j = 0; j < 18; j++) { const k = (lo + hi) / 2; if (aimOf(B, sg * k) < tgt) lo = k; else hi = k; }
-      mouse.x = B.p0[0] + sg * (tgt > 1 ? hi : lo) * slingFullPx(); up(); slHold = 0; return;
-    }
-    if (!(B.out > 0) && B.A < tgt * .8 && Math.abs(B.v) < .12 * INF.w) { mouse.x = G.W / 2; mouse.y = G.H / 2; mouse.has = true; tap(); rel = 0; slHold = 0; }
-  };
-  // ---------- школа жестов ----------
-  let schI = -1, schT = 0;
   const live = o => !o.dead && !o.cap && !(o.fade >= 0) && !(o.flung > 0) && o.born >= .5;
   const near = (L, c = P) => { let b = null, bd = Infinity; for (const o of L) { const d = D(o, c); if (d < bd) { bd = d; b = o; } } return b; };
   // скорость частицы (направление dx, dy и скорость вида) и прицел с упреждением на k с
@@ -204,14 +187,14 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     const st = cur(); if (!st) return S.ep === 3 ? ep4(null) : catchLight();
     const t = st.t;
     if (st.res && !st.d) { if (buyRes(st.res)) return; }
+    else if (!mouse.down && buyRes('det')) return; // детектор растёт, когда закон для шага не нужен
     if (/^Задание выполнено$/.test(t)) return catchLight();
     if (S.ep === 0) {
       if (/^Собрать весь свет|^Поймать \\d+ γ нового|^Закон «Свет» работает|^Сформировать закон «Свет»|^Ещё больше света/.test(t)) return catchLight();
       if (/у горячего источника/.test(t)) return hotLight();
-      if (st.k === 'Ливень') return catchLight();
-      if (/^Соединить два фотона/.test(t)) return collide('ph', 'ph', 1);
+      if (/^Столкнуть два фотона/.test(t)) return collide('ph', 'ph', 1);
       if (/^Снять электрон/.test(t)) { const o = findSp('e'); return o ? snapAt(o) : catchLight(); }
-      if (/^Электрон исчез/.test(t)) { const o = findSp('e'); return o ? snapAt(o) : collide('ph', 'ph', 1); }
+      if (/^Электрон улетел/.test(t)) { const o = findSp('e'); return o ? snapAt(o) : collide('ph', 'ph', 1); }
       if (/^Исследовать удары посильнее/.test(t)) return !(S.handSp.has('mu') || Codex.has('mu')) ? makeAndSnap('mu') : !(S.handSp.has('ta') || Codex.has('ta')) ? makeAndSnap('ta') : catchLight();
       if (st.k === 'Ложный вакуум') return barrier();
       if (/^Исследовать максимальный удар/.test(t)) return makeAndSnap('g');
@@ -292,7 +275,6 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     const pt = part(); chT[pt] = (chT[pt] || 0) + dt;
     if (!busy()) {
       if (S.inVoid) { if (S.voidT > VOID_MIN + VOID_TXT.length * VOID_STEP + 1 && cd <= 0) { mouse.x = G.W / 2; mouse.y = G.H / 2; mouse.has = true; tap(); cd = 1; } }
-      else if (!S.lit && !S.ep) pump(S.inf, .92);
       else play();
     }
     const s = cur(), t = s ? s.t : '';
@@ -305,6 +287,6 @@ globalThis.__bot_particles = (maxSec = 3600) => {
   log.end = { failed: !!S.failed, epDone: !!S.epDone, ep: S.ep, aw: S.aw && S.aw.st, safe: S.safe && S.safe.length, trios: S.handTrios(), stockOut: !!S.stockOut, next: G.stage && G.stage.key };
   const ok = (G.stage !== S || G.ended) && !S.failed;
   return { ok, why: ok ? '' : 'застрял: ' + part() + ' · ' + lastSt, secs: f / 60,
-    chapters: ['лор', 'пустота', 'школа', 'раскачка', 1, 2, 3, 4, 5, 6].filter(k => chT[k]).map(ch => ({ ch, secs: Math.round(chT[ch]) })), log };
+    chapters: ['лор', 'пустота', 1, 2, 3, 4, 5].filter(k => chT[k]).map(ch => ({ ch, secs: Math.round(chT[ch]) })), log };
 };
 `;

@@ -1,4 +1,4 @@
-// Финалы глав «Частиц» (урок 97): глава 1 «Свет» кончается «Ливнем» (лови сколько успеешь за FC_T с, рекорд в браузере),
+// Финалы глав «Частиц» (урок 97): у главы 1 «Свет» вызова нет («Ливень» убран, урок 325),
 // глава 2 «Лептоны» — «Ложным вакуумом» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него),
 // глава 3 — «Белым» (урок 98), глава 4 «Масса» — «Хиггсом» (урок 244), глава 5 «Распады» — «Каскадом» (урок 99)
 import test from 'node:test';
@@ -9,51 +9,15 @@ const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 const exText = g => g.ev(`[...Cine.q.map(x => x.html), document.getElementById('cinein').innerHTML].join(' ')`); // итог проверки — экраном (урок 193)
 const hud = g => g.ev(`(() => { const H = G.stage.exHud(); return H ? (H.left != null ? Math.ceil(H.left) + ' с · ' : H.up != null ? Math.floor(H.up) + ' с · ' : '') + H.items.join(' · ') : ''; })()`);
 
-// до «Ливня»: «Свет II» куплен, свет источника пойман
-const toShower = (storage) => {
-  const g = loadGame({ seed: 5, storage });
+test('глава 1 «Свет»: вызова нет, после источника сразу глава 2 (урок 325)', () => {
+  const g = loadGame({ seed: 5 });
   g.ev(PREP.start); g.ev(PREP.pump());
   g.ev(`(() => { const S = G.stage; S.kn += 500; S.chap = 4; const ph = () => S.shopItems().findIndex(it => it.r && it.r.k === 'ph');
-    S.buy(ph()); for (const c of S.madeCls()) S.measure(c); S.buy(ph()); S.hzCaught = HZ_CATCH; S.lawCaught = LAW_CATCH; })()`);
+    S.buy(ph()); PH_CLS.forEach((_, c) => S.measure(c)); S.buy(ph()); S.hzCaught = HZ_CATCH; S.joinOk = true; S.lawCaught = LAW_CATCH; })()`);
   g.step(2);
-  return g;
-};
-
-test('«Ливень»: шаг после света источника; идёт, когда прошла лента главы; вспышки кольцом в кадре', () => {
-  const g = toShower();
-  assert.equal(cur(g), 'Задание выполнено', 'перед проверкой — свободная игра (урок 193)');
-  assert.equal(g.ev('G.stage.fc.st'), 0, 'лента главы ещё не прошла — ливня нет');
-  assert.equal(g.ev('G.stage.fieldOn()'), false);
-  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
-  assert.equal(g.ev('G.stage.fc.st'), 1);
-  assert.equal(g.ev('G.stage.p.filter(o => o.fcB != null).length'), g.ev('FC_N'), 'первая вспышка — кольцо из FC_N фотонов');
-  g.step(60 * 3);
-  assert.ok(g.ev('G.stage.p.filter(o => o.fcB != null && !o.dead).length') > g.ev('FC_N') * 2, 'вспышки идут раз в FC_CD с');
-  assert.ok(g.ev('G.stage.p.filter(o => o.fcB != null && !o.dead).every(o => G.stage.t - o.fcB <= FC_LIFE + 1)'), 'кольцо живёт FC_LIFE с, не копится');
-  assert.match(cur(g), /^Ливень$/, 'строка задания — имя вызова (уроки 193, 280)');
-  assert.match(hud(g), /^2[67] с · γ \d+ · счёт \d+$/, 'время и счёт — плашкой');
-});
-
-test('«Ливень»: пойманное считается; в конце ✦ за каждые FC_PAY γ, рекорд в браузере, открывается соединение', () => {
-  const g = toShower();
-  g.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(2);
-  g.ev(`(() => { const S = G.stage; for (let i = 0; i < 10; i++) { const o = S.mk('ph', false, P.x, P.y, 0, S.T); o.born = 1; S.absorb(o); } })()`);
-  assert.equal(g.ev('G.stage.fc.n'), 10);
-  const kn = g.ev('G.stage.kn');
-  const said = g.ev(`(() => { const S = G.stage, out = [], f = S.float; S.float = (x, y, t, ...r) => { out.push(t); return f.call(S, x, y, t, ...r); };
-    S.fc.t = FC_T; update(1 / 60); S.float = f; return out; })()`);
-  assert.equal(g.ev('G.stage.fc.st'), 2);
-  assert.ok(g.ev('G.stage.kn') - kn >= 3, '10 γ подряд — счёт 15, не меньше 3 ✦ сверху');
-  const ex = exText(g); assert.match(ex, /Вызов пройден/); assert.match(ex, /поймано 10 γ, счёт 15: \+3 ✦/); assert.match(ex, /первый рекорд/); void said;
-  assert.equal(g.ev(`LB.best('shower').s`), 15);
-  assert.equal(g.ev('G.stage.fieldOn()'), true);
-  assert.equal(cur(g), 'Соединить два фотона: электрон');
-  // следующий забег: меньше — рекорд прежний, больше — новый
-  const h = toShower(Object.fromEntries(g.store));
-  h.ev('G.stage.chap = 4.5; G.stage.exCh = 4.5; G.stage.exT = 99; Cine.clear(); Spot.clear()'); h.step(2);
-  h.ev('G.stage.fc.n = 14; G.stage.fc.s = 20'); const s2 = h.ev(`(() => { const S = G.stage, out = [], f = S.float; S.float = (x, y, t, ...r) => { out.push(t); return f.call(S, x, y, t, ...r); }; S.fc.t = FC_T; update(1 / 60); S.float = f; return out; })()`);
-  void s2; assert.match(exText(h), /новый рекорд, было 15/);
-  assert.doesNotMatch(exText(h).replace(/<[^>]*>/g, ''), /—/, 'без длинного тире');
+  assert.equal(g.ev('CHAPTERS[4.5]'), undefined); assert.equal(g.ev('G.stage.chapOf()'), 5);
+  g.step(60); g.ev('Cine.clear(); Spot.clear()'); g.step(1);
+  assert.equal(cur(g), 'Столкнуть два фотона'); assert.equal(g.ev('G.stage.fieldOn()'), true);
 });
 
 // до «Ложного вакуума»: электрон, мюон и тау сняты
@@ -84,21 +48,21 @@ test('глава 2: нашёл одно из двух — через STRONG_T с
   const g = toWall();
   g.ev(`Codex.run.delete('mu'); Codex.known.delete('mu'); G.stage.handSp.add('ta')`);
   assert.equal(cur(g), 'Исследовать удары посильнее');
-  assert.match(g.ev('G.stage.steps().find(s => !s.d).h'), /Через \d+ с задание пойдёт дальше/);
+  assert.match(g.ev('G.stage.steps().find(s => !s.d).h'), /Через \d+ с можно и без неё/);
   assert.equal(g.ev('G.stage.steps().find(s => !s.d).rx.k'), 2, 'тау есть — пульсирует вторая ступень');
   const T = g.ev('STRONG_T'); assert.ok(T >= 30 && T <= 40);
   g.ev('G.stage.t += STRONG_T - 1'); assert.equal(cur(g), 'Исследовать удары посильнее');
   g.ev('G.stage.t += 1.5'); assert.equal(cur(g), 'Задание выполнено');
 });
 
-const toFv = g => { g.ev(`Codex.see('ta')`); g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); };
+const toFv = g => { g.ev(`Codex.see('ta')`); g.ev('G.stage.chap = 5.7; Cine.clear(); Spot.clear()'); };
 
-test('«Ложный вакуум» (урок 247): пузырь вздувается после экрана «Вызов» и растёт к детектору; лептон у края летит в него; урон e 1, μ 3, τ 6; удар его съёживает', () => {
+test('«Ложный вакуум» (урок 247): пузырь вздувается после кнопки вызова и растёт к детектору; лептон у края летит в него; урон e 1, μ 3, τ 6; удар его съёживает', () => {
   const g = toWall(); g.ev(`Codex.see('ta')`);
   g.step(2); assert.equal(g.ev('G.stage.wall.st'), 0, 'лента главы ещё не прошла');
   assert.match(g.ev('CHAPTERS[5.7].n'), /^Ложный вакуум$/);
   assert.doesNotMatch(g.ev('CHAPTERS[5.7].line + CHAPTERS[6].line'), /—|справа|внизу|арьер/);
-  g.ev('G.stage.chap = 5.7; G.stage.exCh = 5.7; G.stage.exT = 99; Cine.clear(); Spot.clear()'); g.step(1);
+  g.ev('G.stage.chap = 5.7; Cine.clear(); Spot.clear()'); g.step(1);
   assert.equal(g.ev('G.stage.wall.st'), .5);
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'пузырь в кадре');
   assert.ok(Math.abs(g.ev('Math.hypot(P.x - G.stage.wall.x, P.y - G.stage.wall.y)') - g.ev('FV_D')) < .01, 'на FV_D от детектора');
@@ -114,7 +78,7 @@ test('«Ложный вакуум» (урок 247): пузырь вздувае�
     assert.equal(g.ev(`G.stage.wall.hits.${sp}`), 1, `${sp} повернул в пузырь и ударил`);
     assert.ok(g.ev('G.T - G.stage.wall.hitT') < 7 && g.ev('G.stage.wall.idle') < 7, 'удар: вспышка пузыря и подсказка не нужна (урок 126)');
     assert.equal(before - g.ev('G.stage.wall.hp'), dmg, `${sp}: урон ${dmg}`);
-    assert.ok(rb - g.ev('G.stage.wall.r') > dmg * g.ev('FV_PUSH') * .9, `${sp}: пузырь съёжился`);
+    assert.ok(rb - g.ev('G.stage.wall.r') > Math.min(dmg * g.ev('FV_PUSH'), rb - g.ev('FV_R0') * .6) * .9, `${sp}: пузырь съёжился`); // меньше .6·FV_R0 не бывает
   }
   const hp = g.ev('G.stage.wall.hp'); g.step(60 * 10);
   assert.equal(g.ev('G.stage.wall.hp'), hp, 'не зарастает');
@@ -194,7 +158,7 @@ const toEp = ep => {
   g.step(1);
   return g;
 };
-const startFin = (g, ch) => { g.ev(`G.stage.chap = ${ch}; G.stage.exCh = ${ch}; G.stage.exT = 99; Cine.clear(); Spot.clear()`); g.step(1); }; // отсчёт проверки прошёл (урок 193)
+const startFin = (g, ch) => { g.ev(`G.stage.chap = ${ch}; Cine.clear(); Spot.clear(); Exam.accept()`); g.step(1); }; // кнопка вызова нажата
 // вещество у детектора: в круге поля и вне его (урок 244)
 const mass = g => JSON.parse(g.ev(`JSON.stringify(G.stage.p.filter(o => !o.dead && !o.cap && !(o.flung > 0) && !(o.fade >= 0) && ['quark', 'lepton'].includes(SM[o.sp].kind)).map(o => ({ in: G.stage.hgIn(o.x, o.y), fz: !!o.fzF, calm: !!o.calm, v: G.stage.speed(o), grab: G.stage.grabbable(o), bg: G.stage.isBg(o) })))`));
 

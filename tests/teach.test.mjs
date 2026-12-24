@@ -102,22 +102,20 @@ test('жест не вышел (зажал — пары нет): подсказ�
 
 // что показывает подсказка у детектора (а не только пишет): шпион на hintIcons
 const spy = `globalThis.__g = []; hintIcons = (k) => { __g.push(k); };`;
-const shown = g => g.ev(`(() => { __g.length = 0; G.stage.coach.kind = null; G.stage.coach.idle = 0; render(); return __g.join(); })()`);
+const shown = g => g.ev(`(() => { __g.length = 0; G.stage.capts = []; G.stage.coach.kind = null; G.stage.coach.idle = 0; render(); return __g.join(); })()`);
 
-test('показ, а не текст: раскачка — «зажми → отпусти» в такт шарику, закон по карману — стрелка к лавке', () => {
+test('показ, а не текст: закон по карману — стрелка к лавке', () => {
   const g = loadGame({ seed: 7 });
   g.ev(PREP.start); g.ev(spy);
-  g.ev('G.stage.inf.go = true; G.stage.inf.hold = false; G.stage.inf.good = 0');
-  assert.equal(shown(g), 'holdrel', 'раскачка');
-  g.ev(PREP.pump()); g.ev(`Cine.clear(); Cine.tick(99); Spot.clear(); G.stage.kn += 50`); // первый свет — стоп-кадры «Разогрева» (урок 189)
+  g.ev(PREP.pump()); g.ev(`Cine.clear(); Cine.tick(99); Spot.clear(); G.stage.capts = []; G.stage.kn += 50`);
   assert.notEqual(shown(g), 'shop', 'до главы «Закон» лавки нет — и стрелки к ней');
-  g.ev(`G.stage.chap = 4`);
+  g.ev(`G.stage.chap = 4; G.stage.capts = []`);
   assert.equal(shown(g), 'shop', 'глава «Закон», хватает на закон света — стрелка к кнопке');
 });
 
 test('показ, а не текст: снимка ещё не было — значок клика; жест не вышел — «зажми → отпусти»', () => {
   const g = lit(); g.ev(spy);
-  g.ev(`G.stage.learn.snap = false; G.stage.en = E_CAP; G.stage.full = true; for (const c of G.stage.madeCls()) G.stage.measure(c); G.stage.learn.buy = true`);
+  g.ev(`Codex.see('ph'); Cine.clear(); Beat.clear(); Spot.clear(); G.stage.learn.snap = false; G.stage.en = E_CAP; G.stage.full = true; PH_CLS.forEach((_, c) => G.stage.measure(c)); G.stage.learn.buy = true`);
   g.ev(clear); // два кванта у круга — это уже подсказка удара (зерно: какие кванты рядом, урок 287)
   assert.equal(shown(g), 'click');
   g.ev(`G.stage.learn.snap = true; G.stage.learn.smash = false; G.stage.missT = G.stage.t`);
