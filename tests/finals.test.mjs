@@ -1,5 +1,5 @@
 // Финалы глав «Частиц» (урок 97): у главы 1 «Свет» вызова нет («Ливень» убран, урок 325),
-// глава 2 «Лептоны» — «Ложным вакуумом» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него),
+// глава 2 «Удары» — «Ложным вакуумом» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него),
 // глава 3 — «Белым» (урок 98), глава 4 «Масса» — «Хиггсом» (урок 244), глава 5 «Распады» — «Каскадом» (урок 99)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,7 +67,7 @@ test('«Ложный вакуум» (урок 247): пузырь вздувае�
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'пузырь в кадре');
   assert.ok(Math.abs(g.ev('Math.hypot(P.x - G.stage.wall.x, P.y - G.stage.wall.y)') - g.ev('FV_D')) < .01, 'на FV_D от детектора');
   g.step(100); assert.equal(g.ev('G.stage.wall.st'), 1, 'вырос: пузырь живой');
-  assert.equal(cur(g), 'Разрушить пузырь лептонами');
+  assert.equal(cur(g), 'Разрушить пузырь');
   const r0 = g.ev('G.stage.wall.r'); g.step(120);
   assert.ok(Math.abs(g.ev('G.stage.wall.r') - r0 - 2 * g.ev('FV_V')) < 1e-6, 'растёт на FV_V');
   g.ev('G.stage.wall.idle = 0');

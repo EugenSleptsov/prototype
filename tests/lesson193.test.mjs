@@ -1,4 +1,5 @@
 // Поток вызова (урок 193, без паузы — урок 325): «Задание выполнено», плашка с кнопкой, плашка счёта, итог без паузы; лавка тускнеет в волну
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -19,10 +20,17 @@ test('урок 325: до плашки — «Задание выполнено»,
   assert.equal(g.ev('Exam.asking'), true); assert.equal(g.ev('Cine.stop'), false, 'паузы нет');
   const h = g.ev(`document.getElementById('chal').innerHTML`);
   assert.match(h, /Вызов/); assert.match(h, /Ложный вакуум/); assert.match(h, /<button>Принять вызов<\/button>/);
-  for (const [n, d] of [['электрон', 1], ['мюон', 3], ['тау-лептон', 6]]) assert.match(h, new RegExp(n + '</b><i>−' + d + '<'), n + ' — картинкой с уроном');
+  for (const [n, d] of [['электрон', 1], ['мюон', 3], ['тау', 6]]) assert.match(h, new RegExp(n + '</b><i>−' + d + '<'), n + ' — картинкой с уроном');
   assert.equal(g.ev('G.stage.exHud()'), null, 'счёта ещё нет');
   g.ev('Exam.accept()'); g.step(2);
   assert.equal(g.ev('G.stage.wall.st'), .5); assert.equal(g.ev(`document.getElementById('chal').style.display`), 'none');
+});
+
+test('урок 327: «лептоны» игроку не говорим — на плашке частицы; во всех строках игры слово только меткой вида в кодексе', () => {
+  const line = toWall().ev('CHAPTERS[5.7].line');
+  assert.match(line, /Создавай частицы/); assert.doesNotMatch(line, /лептон|К тебе/);
+  const dir = new URL('../i18n/en/', import.meta.url), keys = fs.readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(f => Object.keys(JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'))));
+  assert.deepEqual([...new Set(keys.filter(k => /лептон/i.test(k)))], ['лептон']);
 });
 
 test('урок 325: уровень перестал ждать вызова — плашка уходит сама', () => {
