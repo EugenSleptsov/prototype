@@ -90,9 +90,9 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   // собрать nm последним жестом, даже если такое уже лежит (вызов считает только сделанное рукой)
   // атома нигде нет — разорвать правой кнопкой лишнюю молекулу ленты, где он есть (O₂ → O + O), как игрок; нужное мискам и глицину не трогать
   const KEEP = new Set(['W', 'OH', 'HCN', 'H2CO', 'HPO3', 'FA', 'GLY', 'CH2N', 'COOH', 'NH2', 'CHO'].map(n => R[n].p.k));
-  // «Венец»: миски уже полны, берегут только куски глицина. Готовый глицин с ленты не в счёт (нужен новый), но его можно разобрать
+  // «Венец»: миски уже полны, берегут только куски глицина. Готовый глицин не в счёт, и его куски тоже (урок 326): его не рвать
   const cutFor = e => {
-    const keep = S.exRun && S.exRun.k === 'crown' ? new Set([...GLY_P].filter(k => k !== R.GLY.p.k)) : KEEP;
+    const keep = S.exRun && S.exRun.k === 'crown' ? GLY_P : KEEP;
     const s = S.slots.findIndex(q => q && q.p.b.length && !keep.has(q.p.k) && q.p.el.includes(e) && seen(S.slots.indexOf(q)));
     if (s < 0) return 'wait';
     const p = S.slots[s].p, C = S.cardPts(s), bi = Math.max(0, p.b.findIndex(([i, j]) => p.el[i] === e || p.el[j] === e)), [i, j] = p.b[bi];

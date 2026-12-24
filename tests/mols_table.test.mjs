@@ -394,7 +394,7 @@ test('вызов «Венец» (уроки 263, 271): глицин за TB_CROW
     g.ev(`Object.assign(Table.st, { multi: 1, born: 1, spread: 2, bowls: true }); Table.found.push('H₂O', 'CH₄'); Object.assign(Table.exRes, { shop: 0 });
       for (const f of ['H₂O', 'CH₄']) Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`);
     return g; };
-  assert.match(TB(table(), 'TB_CH[3.5].line'), /один N, два C, два O и пять H\. Готовые куски на ленте ускорят дело\./, 'на экране вызова — что нужно (урок 271)');
+  assert.match(TB(table(), 'TB_CH[3.5].line'), /один N, два C, два O и пять H\. Готовые куски на ленте ускорят дело, но куски разобранного глицина не в счёт\./, 'на экране вызова — что нужно (урок 271)');
   const g = ready();
   assert.equal(toEx(g, 'crown'), 'crown', 'глава «Рецепт» закрыта — «Венец» сам');
   run(g, 60 * (g.ev('TB_CROWN_T') + 1));
@@ -412,6 +412,71 @@ test('вызов «Венец» (уроки 263, 271): глицин за TB_CROW
   assert.equal(h.ev(`LB.best('m.crown').s`), t1);
   assert.equal(h.ev('Exam.record("m.crown", 12, false, true).rec'), true, 'меньше — новый рекорд');
   assert.equal(h.ev(`LB.best('m.crown').s`), 12);
+});
+
+test('«Венец» (урок 326): собранный обратно из разобранного глицин не в счёт, куски из других рук и отдельные атомы — в счёт', () => {
+  const GLY = 'NH₂CH₂COOH';
+  // вызов идёт, на ленте один готовый глицин; cutB(связь) — разорвать её у куска стопки, где она есть
+  const ready = () => { const g = table(); run(g, 400);
+    g.ev(`Object.assign(Table.st, { multi: 1, born: 1, spread: 2, bowls: true }); Table.found.push('H₂O', 'CH₄', '${GLY}'); Object.assign(Table.exRes, { shop: 0 });
+      for (const f of ['H₂O', 'CH₄']) Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL));
+      Table.slots.forEach((s, i) => { if (s && s.p.el.length > 1) Table.slots[i] = null; }); Table.bench.length = 0; Table.cloud.length = 0; Table.putN(tbComp('${GLY}'), 1, 0);
+      globalThis.cutB = (s, a, b) => Table.cut(s, Table.slots[s].p.b.findIndex(([i, j]) => [Table.slots[s].p.el[i], Table.slots[s].p.el[j]].sort().join('') === a + b), 1, 1);
+      globalThis.big = () => Table.slots.findIndex(s => s && tbHeavyN(s.p) > 1 && tbFreeAll(s.p) > 0);`);
+    return g; };
+  const won = g => g.ev('Table.exRun ? Table.exRun.m > 0 : Table.exRes.crown > 0');
+  const inEx = g => { assert.equal(toEx(g, 'crown'), 'crown'); g.ev('Table.cloud.length = 0'); };
+  // отщипнул H и вернул: на ленте
+  let g = ready(); inEx(g);
+  g.ev(`cutB(fk('${GLY}'), 'H', 'O')`); assert.equal(g.ev(`fk('${GLY}')`), -1, 'глицин разорван');
+  g.ev(`Table.join(fk('H'), 0, big(), at(big(), 'O'), 1, 1)`);
+  assert.ok(g.ev(`fk('${GLY}')`) >= 0, 'снова целый'); assert.equal(won(g), false, 'не в счёт');
+  assert.match(g.ev('Table.floats.map(f => f.txt).join()'), /разобранный глицин не в счёт/, 'у места — почему');
+  const hud = () => g.ev("Exam.hud(Table, Table.exSpec('crown')).items.join()");
+  assert.match(hud(), /другие куски или отдельные атомы/, 'на плашке времени — что делать'); run(g, 60 * 9); assert.match(hud(), /руками или из облака/, 'и уходит');
+  // то же на столе и через облако
+  g = ready(); inEx(g);
+  g.ev(`Table.place(fk('${GLY}'), 1, 1); (() => { const o = Table.bench[0], bi = o.p.b.findIndex(([i, j]) => o.p.el[i] === 'C' && o.p.el[j] === 'C'); Table.benchCut(0, bi, 1, 1); })()`);
+  assert.equal(g.ev('Table.bench.length'), 2, 'две половины');
+  g.ev(`Table.benchOut(1, 640, 200); (() => { const o = Table.cloud.find(q => q.own); Table.grab(o, 1, 1); })(); Table.joinIn(big(), at(big(), 'C'), 0, Table.bench[0].p.el.findIndex((e, i) => e === 'C' && tbFree(Table.bench[0].p, i) > 0), 1, 1)`);
+  assert.equal(g.ev('tbFormula(Table.bench[0].p)'), GLY, 'целый на столе'); assert.equal(won(g), false, 'и на столе, и через облако — не в счёт');
+  // разорвал ещё до вызова
+  g = ready(); g.ev(`cutB(fk('${GLY}'), 'H', 'O')`); inEx(g);
+  g.ev(`Table.join(fk('H'), 0, big(), at(big(), 'O'), 1, 1)`); assert.equal(won(g), false, 'разорвал до вызова — тоже не в счёт');
+  // такой же кусок не из глицина рядом с помеченным — в счёт
+  g = ready(); inEx(g);
+  g.ev(`cutB(fk('${GLY}'), 'H', 'O'); Table.putN(Table.slots[big()].p, 1, 0); Table.join(fk('H'), 0, big(), at(big(), 'O'), 1, 1)`);
+  assert.equal(won(g), true, 'есть непомеченный — тратится он');
+  // разобран до атомов и собран заново — честная сборка
+  g = ready(); inEx(g);
+  g.ev(`for (let k = 0; k < 20; k++) { const s = Table.slots.findIndex(q => q && q.p.el.length > 1); if (s < 0) break; Table.cut(s, 0, 1, 1); }`);
+  assert.equal(g.ev('Table.slots.some(q => q && q.p.el.length > 1)'), false, 'одни атомы');
+  g.ev(`J('N', 'N', 'H', 'H'); J('·NH', 'N', 'H', 'H'); J('C', 'C', 'H', 'H'); J('·CH', 'C', 'H', 'H'); J('·NH₂', 'N', '·CH₂', 'C')`);
+  g.ev(`J('C', 'C', 'O', 'O'); U('·CO', 'C', 'O'); J('O', 'O', 'H', 'H'); J('·CO', 'C', '·OH', 'O'); Table.join(big(), at(big(), 'C'), Table.slots.findIndex((s, i) => s && i !== big() && tbHeavyN(s.p) === 3), 0, 1, 1)`);
+  assert.ok(g.ev(`fk('${GLY}')`) >= 0, 'глицин из атомов'); assert.equal(won(g), true, 'из отдельных атомов — в счёт');
+  // помеченный кусок ушёл насовсем — метка не достаётся такому же новому
+  g = ready(); inEx(g);
+  g.ev(`cutB(fk('${GLY}'), 'H', 'O'); globalThis.pc = Table.slots[big()].p; Table.toCloud(big(), 640, 200); Table.cloud.length = 0; Table.oldFix(pc.k); Table.putN(pc, 1, 0); Table.join(fk('H'), 0, big(), at(big(), 'O'), 1, 1)`);
+  assert.equal(won(g), true, 'метка ушла вместе с куском');
+});
+
+test('урок 326: в идущем вызове сообщение и вспышка «✓ шаг» стоят под плашкой времени, без вызова — на прежнем месте', () => {
+  const g = table(); run(g, 400);
+  const top = () => { g.ev(`Talk.clear(); msg('Проверка места', 6)`); for (let i = 0; i < 6; i++) { g.ev('render()'); run(g, 1); } return parseFloat(g.ev(`document.getElementById('msg').style.top`)); };
+  const free = top(), y0 = g.ev('talkY()');
+  g.ev(`Object.assign(Table.st, { multi: 1, born: 1, spread: 2, bowls: true }); Table.found.push('H₂O', 'CH₄'); Object.assign(Table.exRes, { shop: 0 });
+    for (const f of ['H₂O', 'CH₄']) Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`);
+  assert.equal(toEx(g, 'crown'), 'crown');
+  const t = top(), b = g.ev('Exam.hudB');
+  assert.ok(b > 0 && t >= b + 8, `сообщение ${t} ниже плашки ${b}`); assert.ok(g.ev('talkY()') >= b + 20, 'вспышка тоже ниже');
+  g.ev('G.T += 1'); assert.ok(g.ev('talkY()') <= Math.max(y0, g.ev('G.H * .33')) && free > 0, 'плашки нет — прежнее место');
+});
+
+test('урок 326: связь порвалась под курсором — кадр рисуется, наведение на неё не роняет стол', () => {
+  const g = table(); run(g, 200);
+  g.ev(`Table.putN(tbComp('CH₃OH'), 1, 0); Table.place(fk('CH₃OH'), 300, 300); Table.putN(tbComp('CH₃OH'), 1, 0); Spot.clear(); Cine.clear()`);
+  g.ev(`(() => { const s = fk('CH₃OH'), n = Table.slots[s].p.b.length - 1; Table.hov = { k: 'card', s, b: -1, i: 0, bi: n }; Table.cut(s, n, 1, 1); render(); })()`);
+  g.ev(`(() => { const n = Table.bench[0].p.b.length - 1; Table.hov = { k: 'bat', s: -1, b: 0, i: 0, bi: n }; Table.benchCut(0, n, 1, 1); render(); })()`);
 });
 
 test('урок 263, плейтест: рождённое — целые молекулы, «крупнее» из его куска; на время вызова лестница «как» и стоп-кадры ждут', () => {

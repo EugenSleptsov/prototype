@@ -816,6 +816,7 @@ const Beat = {
 const EXD_T = 6; // сколько висит «Вызов пройден» (без паузы, урок 230)
 const Exam = {
   /** плашка с кнопкой: чей вызов, его глава и когда уровень последний раз его ждал (G.T) @type {{ of: Stage, ch: number, n: string, at: number, t0: number } | null} */ ask: null,
+  /** низ плашки времени и когда она рисовалась: сообщения встают под неё */ hudB: 0, hudAt: -9,
   /** сколько живому миру ждать до ленты или плашки главы ch @param {ExamStage} _S @param {number} _ch */
   wait(_S, _ch) { return BEAT_T; },
   /** текущий шаг — проверка, а её плашки ещё нет: шаг «Задание выполнено» (урок 228)
@@ -870,15 +871,17 @@ const Exam = {
    * @param {ExamHud | null} H @param {number} [sx] @param {number} [py] */
   draw(H, sx = G.W / 2, py = (G.taskY || 150) + 20) {
     if (!H || G.prev || Spot.on || Cine.stop) return;
+    this.hudB = py + 18; this.hudAt = G.T;
     const left = H.left, hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1;
     const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : H.up != null ? `${Math.floor(H.up)} с` : ''; // up — часы с нуля (урок 248)
     const st = H.items.join('  ·  ');
     ctx.font = '800 24px system-ui,sans-serif'; const w1 = tt ? ctx.measureText(tt).width + 16 : 0;
     ctx.font = '700 14px system-ui,sans-serif'; const w2 = ctx.measureText(st).width, w = w1 + w2 + 24;
-    ctx.fillStyle = rgb([14, 12, 26], .78); ctx.beginPath(); ctx.roundRect(sx - w / 2, py - 18, w, 36, 18); ctx.fill();
+    const x0 = w > G.W - 16 ? (G.W - w) / 2 : clamp(sx - w / 2, 8, G.W - w - 8); // телефон: длинная строка не уходит за край
+    ctx.fillStyle = rgb([14, 12, 26], .78); ctx.beginPath(); ctx.roundRect(x0, py - 18, w, 36, 18); ctx.fill();
     ctx.strokeStyle = rgb(c, .55 * pu); ctx.lineWidth = red ? 2 : 1.2; ctx.stroke();
-    if (tt) labelL(tt, sx - w / 2 + 12, py + 1, 24, c, pu, 800);
-    labelL(st, sx - w / 2 + 12 + w1, py + 1, 14, [235, 235, 245], .95, 700);
+    if (tt) labelL(tt, x0 + 12, py + 1, 24, c, pu, 800);
+    labelL(st, x0 + 12 + w1, py + 1, 14, [235, 235, 245], .95, 700);
   },
   /** удача на проверке с комбо: следующая не позже gap с — цепочка растёт, каждые step подряд множитель +1 (до top).
    * Возвращает очки этой удачи (они же прибавлены к R.s) @param {ExamRun} R @param {number} gap @param {number} step @param {number} top */
@@ -1735,8 +1738,13 @@ function chapPraise(S, ch, was) {
 function showMsg(t) {
   const el = byId('msg');
   const gi = gestHtml(t); if (gi) el.innerHTML = gi + t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); else el.textContent = t; el.style.opacity = '1'; // значки мыши (урок 185)
-  el.style.top = Math.max(G.H * .2, (G.taskY || 0) + 14) + 'px'; // под панелью задания, не поверх
-  if (G.W <= 700 && Tally.t > 0) { const r = byId('tally').getBoundingClientRect(); if (r.height) el.style.top = Math.round(r.bottom + 8) + 'px'; } // и не поверх итогов
+  msgPlace(el);
+}
+/** место сообщения: под карточкой задания, а в идущем вызове — и под плашкой времени (урок 326) @param {HTMLElement} el */
+function msgPlace(el) {
+  let y = Math.max(G.H * .2, (G.taskY || 0) + 14, hudLow() && hudLow() + 8);
+  if (G.W <= 700 && Tally.t > 0) { const r = byId('tally').getBoundingClientRect(); if (r.height) y = r.bottom + 8; } // и не поверх итогов
+  const t = Math.round(y) + 'px'; if (el.style.top !== t) el.style.top = t;
 }
 // ---------- Голос игры: посреди экрана одна реплика за раз (автор 30.11: «два типа подсказок не должны закрывать друг друга,
 // машина подсказок строго последовательная с очередью») ----------
@@ -1747,8 +1755,10 @@ const MSG_Q = 3.5, TALK_GAP = .3, FLASH_T = 1.8;
 // Похвала за главу или её часть (игрок 03.12, урок 174): крупно, с лучами; строка «✓ шаг» встаёт под неё, а не в очередь
 const PRAISE_T = 2.8;
 /** @typedef {{ k: 'msg' | 'flash' | 'praise', t: string, d: number, s: number, c?: RGB, sub?: string, big?: boolean }} TalkItem */
-/** где вспышка шага и похвала: сразу под карточкой задания, а не на детекторе (урок 325) */
-const talkY = () => Exam.asking ? (G.taskY || 0) + 34 : Math.min((G.T - (G.taskAt ?? -9) < .3 ? G.taskY || 0 : 110) + 34, G.H * .33);
+/** плашка времени вызова сейчас на экране: её низ, иначе 0 */
+const hudLow = () => Math.abs(G.T - Exam.hudAt) < .3 ? Exam.hudB : 0;
+/** где вспышка шага и похвала: сразу под карточкой задания, а не на детекторе (урок 325); в идущем вызове — под плашкой времени (урок 326) */
+const talkY = () => Exam.asking ? (G.taskY || 0) + 34 : Math.max(Math.min((G.T - (G.taskAt ?? -9) < .3 ? G.taskY || 0 : 110) + 34, G.H * .33), hudLow() && hudLow() + 28);
 const Talk = {
   q: /** @type {TalkItem[]} */ ([]), cur: /** @type {TalkItem | null} */ (null), gap: 0,
   blocked() { return Spot.on || Cine.on; },
@@ -1776,7 +1786,7 @@ const Talk = {
     if (!it) { if ((this.gap -= dt) <= 0) this.next(); return; }
     if (it.k === 'msg' && el.style.opacity !== '1') showMsg(it.t); // стоп-кадр снят — договаривает
     const lim = this.q.length ? Math.min(it.d, Math.max(it.d > MSG_T ? it.d * .6 : MSG_Q, it.s)) : it.d; // длинная в очереди — всё равно дольше короткой
-    it.s += dt; if (it.k === 'msg') msgT = Math.max(0, lim - it.s);
+    it.s += dt; if (it.k === 'msg') { msgT = Math.max(0, lim - it.s); msgPlace(el); }
     if (it.s >= lim) { if (it.k === 'msg') el.style.opacity = '0'; this.cur = null; this.gap = TALK_GAP; }
   },
   // вспышка шага: крупно посреди экрана, всплывает и гаснет

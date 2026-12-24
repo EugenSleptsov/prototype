@@ -303,7 +303,7 @@ interface Step { t: string; /** значки мыши у заголовка че
 // ---------- проверка главы (core.js Exam, урок 193 и С1) ----------
 
 /** Идущая проверка: ключ, глава, секунды; счёт s, удач n, цепочка комбо c (лучшая best, последняя удача в at); cd, m — для уровня */
-interface ExamRun { k: string; ch: number; t: number; s: number; n: number; c: number; best: number; at: number; cd: number; m: number }
+interface ExamRun { /** когда вызов отказал в последний раз (R.t), «Венец» */ no?: number; k: string; ch: number; t: number; s: number; n: number; c: number; best: number; at: number; cd: number; m: number }
 /** Плашка проверки: сколько осталось (null — без срока) и счёт */
 interface ExamHud { left: number | null; /** часы с нуля вместо отсчёта (урок 248) */ up?: number; items: string[] }
 /** Описание проверки уровня: имя, ключ рекорда LB, срок T (null — без срока: тогда left), что считается (hud, sum, pay) и как идёт

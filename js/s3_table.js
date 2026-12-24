@@ -51,15 +51,15 @@ const TB_RIB_MIN = 62, TB_BENCH = 4, TB_BS = 56, TB_RING = 3;
 // (в мире есть, ударила, родилось), путь любой: руками, распространением, молнией. За главами 1 и 3 — свой вызов (TB_CH[n + .5]), обязательный,
 // общим потоком core.js Exam, как на уровнях 1–5, 7, 8 (урок 271): похвала, плашка с кнопкой «Принять вызов», старт. «Мастерская» — TB_EX_T с разные молекулы, очко за
 // тяжёлый атом; «Венец» — глицин за
-// TB_CROWN_T с любым путём, рекорд — время (меньше лучше). Каталог — на экране с TB_CAT_AT открытий
-const TB_CHN = 3, TB_POOL_N = 3, TB_BOWL_N = 3, TB_EX_T = 60, TB_CROWN_T = 90, TB_CAT_AT = 3;
+// TB_CROWN_T с любым путём, рекорд — время (меньше лучше); TB_NO_T — сколько плашка времени говорит, почему глицин не засчитан. Каталог — на экране с TB_CAT_AT открытий
+const TB_CHN = 3, TB_POOL_N = 3, TB_BOWL_N = 3, TB_EX_T = 60, TB_CROWN_T = 90, TB_NO_T = 8, TB_CAT_AT = 3;
 /** @type {Record<number, { n: string, line: string, k?: string, exam?: string }>} */
 const TB_CH = {
   1: { n: 'Руки', line: 'Собирай молекулы на столе. Кликни атом на ленте, чтобы взять его, и кликни по столу, чтобы поставить. По другому атому: между ними будет связь.\n\nВыполни любые три цели из пяти.' },
   1.5: { n: 'Мастерская', line: `Собери за ${TB_EX_T} секунд как можно больше разных молекул из каталога. Чем больше атомов в молекуле, тем больше очков. Повтор очков не даёт.`, k: 'shop', exam: 'm.shop' },
   2: { n: 'Мир', line: 'Облако может само рождать твои молекулы. Отпусти в нём три одинаковые и купи в лавке «в мир». Забирай рождённое кликом: каждая приносит ✦.\n\nВыполни любые три цели из пяти.' },
   3: { n: 'Рецепт', line: 'Для жизни нужны четыре части: основания (HCN), сахар (H₂CO), фосфат (HPO₃) и вода (H₂O). Пусти эти молекулы в мир, и они наполнят миски.\n\nНаполни любые три из четырёх.' },
-  3.5: { n: 'Венец', line: `Собери новый глицин за ${TB_CROWN_T} секунд: один N, два C, два O и пять H. Готовые куски на ленте ускорят дело. Чем быстрее, тем лучше рекорд.`, k: 'crown', exam: 'm.crown' },
+  3.5: { n: 'Венец', line: `Собери новый глицин за ${TB_CROWN_T} секунд: один N, два C, два O и пять H. Готовые куски на ленте ускорят дело, но куски разобранного глицина не в счёт. Чем быстрее, тем лучше рекорд.`, k: 'crown', exam: 'm.crown' },
 };
 Object.assign(EXAM_U, { 'm.shop': 'очков', 'm.crown': 'с' }); // единица рекорда на экране «Вызов»
 // сырьё «Органики» — шкалы интенсивности на конце уровня (автор 06.12, урок 254): шкала тяжёлого атома по полной — TB_RAW единиц,
@@ -218,7 +218,7 @@ const Table = {
 
   enter(prev) {
     Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
-      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exRun: null, exRes: {}, exShow: null, hand: null, exMade: new Set(), gl: {}, last3: [], bornK: new Set(), catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
+      floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exRun: null, exRes: {}, exShow: null, hand: null, exMade: new Set(), gl: {}, last3: [], bornK: new Set(), glyOld: {}, catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
       st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, held: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, zap: 0, gly: 0, life: /** @type {Record<string, boolean>} */ ({}), bowls: false, ring: 0, placed: 0, multi: 0, grew: 0, born: 0, paid: 0 }, ptsN: null });
     // карточка — пул целей: подсказка в ней только при застревании (лестница 30/60 с), не с первой секунды (урок 263)
     for (const k of ['tb.pool1', 'tb.pool2', 'tb.bowls']) Known.add('step:' + k);
@@ -297,11 +297,11 @@ const Table = {
     const R = tbJoin(A, i, B, j);
     if (tbUnstable(R)) { this.no(sx, sy, 'так не держится'); return; }
     if (!this.fits([R], [sa, sb])) { this.full(sx, sy); return; }
-    const s1 = this.take(sa), s2 = this.take(sb), star = s1 || s2;
+    const old = this.reuse([A, B], [R]), s1 = this.take(sa), s2 = this.take(sb), star = s1 || s2;
     this.putN(R, 1, star ? 1 : 0, this.slots[sb] ? -1 : sb);
     this.st.bonds++; if (A.el.length > 1 && B.el.length > 1) this.st.frag++; this.grew(A, B);
     Sfx.play('snap'); const o = this.wo(sx, sy); fxFlash(o.x, o.y, 6, [190, 230, 255], .35);
-    this.made(R, star, sx, sy);
+    this.made(R, star, sx, sy, old);
   },
   // клик по связи: кратнее, если у обоих концов есть свободные связи
   /** @param {number} s @param {number} bi @param {number} sx @param {number} sy */
@@ -312,10 +312,10 @@ const Table = {
     if (tbFree(p, i) < 1 || tbFree(p, j) < 1) { this.no(sx, sy, `нужны свободные связи у ${p.el[i]} и у ${p.el[j]}`); return; }
     const R = tbMk(p.el.slice(), p.b.map((x, k) => k === bi ? [i, j, o + 1] : x.slice()));
     if (!this.fits([R], [s])) { this.full(sx, sy); return; }
-    const star = this.take(s); this.putN(R, 1, star ? 1 : 0, this.slots[s] ? -1 : s);
+    const old = this.reuse([p], [R]), star = this.take(s); this.putN(R, 1, star ? 1 : 0, this.slots[s] ? -1 : s);
     if (o + 1 === 2) this.st.dbl++; else this.st.tri++;
     Sfx.play('snap'); const w = this.wo(sx, sy); fxRing(w.x, w.y, 3, [190, 230, 255], 14, .4);
-    this.made(R, star, sx, sy);
+    this.made(R, star, sx, sy, old);
   },
   // правая кнопка по связи: кратная — слабее, одинарная — два куска
   /** @param {number} s @param {number} bi @param {number} sx @param {number} sy */
@@ -323,7 +323,7 @@ const Table = {
     const S = this.slots[s]; if (!S) return;
     const parts = tbCut(S.p, bi);
     if (!this.fits(parts, [s])) { this.full(sx, sy); return; }
-    this.bornOf(S.p, parts);
+    this.bornOf(S.p, parts); this.reuse([S.p], parts);
     const star = this.take(s), big = parts.length > 1 && tbHeavyN(parts[1]) > tbHeavyN(parts[0]) ? 1 : 0; // искра — с тяжёлым куском
     parts.forEach((q, k) => this.putN(q, 1, star && k === big ? 1 : 0, k === 0 && !this.slots[s] ? s : -1));
     this.st.broke++; Sfx.play('decay');
@@ -365,25 +365,44 @@ const Table = {
   joinIn(s, i, b, j, sx, sy) {
     const S = this.slots[s], o = this.bench[b]; if (!S || !o) return;
     const A = o.p, B = S.p, why = this.joinNo(B, i, A, j); if (why) { this.no(sx, sy, why); return; }
-    const R = tbJoin(A, j, B, i), star = this.take(s); o.p = R; o.star = o.star || star;
+    const R = tbJoin(A, j, B, i), old = this.reuse([A, B], [R]), star = this.take(s); o.p = R; o.star = o.star || star;
     this.st.bonds++; if (A.el.length > 1 && B.el.length > 1) this.st.frag++; this.grew(A, B);
     Sfx.play('snap'); const w = this.wo(sx, sy); fxFlash(w.x, w.y, 6, [190, 230, 255], .35);
-    this.made(R, o.star, sx, sy);
+    this.made(R, o.star, sx, sy, old);
   },
   /** кусок a стола (атом i) — к куску b (атом j); новое — на месте b @param {number} a @param {number} i @param {number} b @param {number} j @param {number} sx @param {number} sy */
   joinBench(a, i, b, j, sx, sy) {
     const P = this.bench[a], Q = this.bench[b]; if (!P || !Q || a === b) return;
     const why = this.joinNo(P.p, i, Q.p, j); if (why) { this.no(sx, sy, why); return; }
-    const R = tbJoin(Q.p, j, P.p, i), two = P.p.el.length > 1 && Q.p.el.length > 1;
+    const R = tbJoin(Q.p, j, P.p, i), two = P.p.el.length > 1 && Q.p.el.length > 1, old = this.reuse([P.p, Q.p], [R]);
     this.grew(P.p, Q.p); Q.p = R; Q.star = Q.star || P.star; this.bench.splice(a, 1);
     this.st.bonds++; if (two) this.st.frag++;
     Sfx.play('snap'); const w = this.wo(sx, sy); fxFlash(w.x, w.y, 6, [190, 230, 255], .35);
-    this.made(R, Q.star, sx, sy);
+    this.made(R, Q.star, sx, sy, old);
   },
   /** цель «из рождённого крупнее» (урок 263): к куску, который облако родило, а ты забрал, прицепил ещё @param {TbPiece} A @param {TbPiece} B */
   grew(A, B) { if (this.bornK.has(A.k) || this.bornK.has(B.k)) this.st.grew++; },
   /** части разорванного рождённого — тоже рождённое: облако рождает целые молекулы, прицепить к ним можно, только разорвав связь @param {TbPiece} p @param {TbPiece[]} parts */
   bornOf(p, parts) { if (this.bornK.has(p.k)) for (const q of parts) this.bornK.add(q.k); },
+  /** сколько кусков строения k у игрока: лента, стол и выброшенное в облако @param {string} k */
+  haveN(k) { const S = this.slots.find(s => s && s.p.k === k); return (S ? S.n : 0) + this.bench.filter(o => o.p.k === k).length + this.cloud.filter(o => !o.dead && o.own && o.p.k === k).length; },
+  /** помеченных не больше, чем есть: ушедшие в мир или уплывшие метку не оставляют. Звать до прибавки куска @param {string} k */
+  oldFix(k) { const G0 = this.glyOld; if (G0[k]) G0[k] = Math.min(G0[k], this.haveN(k)); },
+  /** «Венец» просит новый глицин (урок 326): куски разобранного глицина и всё, что из них сцеплено, помечены счётом по строению
+   * (glyOld). Одинаковые куски не различить, поэтому первым тратится непомеченный; голый атом метки не несёт. Звать до траты кусков
+   * used; true — вышло из помеченного @param {TbPiece[]} used @param {TbPiece[]} parts */
+  reuse(used, parts) {
+    /** @type {Record<string, number>} */ const G0 = this.glyOld, spent = {}; let old = false;
+    for (const u of used) {
+      if (u.el.length < 2) continue;
+      if (tbFormula(u) === CROWN) { old = true; continue; }
+      const n = this.haveN(u.k) - (spent[u.k] || 0); spent[u.k] = (spent[u.k] || 0) + 1;
+      if ((G0[u.k] || 0) >= n) { old = true; G0[u.k] = Math.max(0, n - 1); }
+    }
+    for (const q of parts) this.oldFix(q.k);
+    if (old) for (const q of parts) if (q.el.length > 1) G0[q.k] = (G0[q.k] || 0) + 1;
+    return old;
+  },
   /** кусок p с замкнутой связью i–j @param {TbPiece} p @param {number} i @param {number} j */
   ringed(p, i, j) { return tbMk(p.el.slice(), [...p.b.map(x => x.slice()), [i, j, 1]]); },
   /** почему не замкнуть кольцо i–j в куске p: '' — можно @param {TbPiece} p @param {number} i @param {number} j */
@@ -401,12 +420,12 @@ const Table = {
     const o = this.bench[b]; if (!o) return;
     const why = this.ringNo(o.p, i, j); if (why) { this.no(sx, sy, why); return; }
     const n = tbDist(o.p, i, j) + 1, R = this.ringed(o.p, i, j);
-    o.p = R; this.st.bonds++; this.st.ring++;
+    const old = this.reuse([o.p], [R]); o.p = R; this.st.bonds++; this.st.ring++;
     Sfx.play('snap'); const w = this.wo(sx, sy); fxRing(w.x, w.y, 4, [190, 230, 255], 22, .5);
     const C = this.benchPts(b), cyc = tbRing(R);
     if (C && cyc.length) { const cx = cyc.reduce((t, k) => t + C.pts[k][0], 0) / cyc.length, cy = cyc.reduce((t, k) => t + C.pts[k][1], 0) / cyc.length;
       this.spot(this.wo(cx, cy, C.F.s * 1.2), 'Кольцо', `Цепочка замкнулась в кольцо из ${n} атомов. В каталоге есть кольца из шести C.`, R); }
-    this.made(R, o.star, sx, sy);
+    this.made(R, o.star, sx, sy, old);
   },
   /** клик по связи на столе: кратнее @param {number} b @param {number} bi @param {number} sx @param {number} sy */
   benchUp(b, bi, sx, sy) {
@@ -414,21 +433,22 @@ const Table = {
     const p = o.p, [i, j, k] = p.b[bi];
     if (k >= 3) { this.no(sx, sy, 'связь уже тройная: крепче не бывает'); return; }
     if (tbFree(p, i) < 1 || tbFree(p, j) < 1) { this.no(sx, sy, `нужны свободные связи у ${p.el[i]} и у ${p.el[j]}`); return; }
-    o.p = tbMk(p.el.slice(), p.b.map((x, n) => n === bi ? [i, j, k + 1] : x.slice()));
+    const R = tbMk(p.el.slice(), p.b.map((x, n) => n === bi ? [i, j, k + 1] : x.slice())), old = this.reuse([p], [R]); o.p = R;
     if (k + 1 === 2) this.st.dbl++; else this.st.tri++;
     Sfx.play('snap'); const w = this.wo(sx, sy); fxRing(w.x, w.y, 3, [190, 230, 255], 14, .4);
-    this.made(o.p, o.star, sx, sy);
+    this.made(R, o.star, sx, sy, old);
   },
   /** правая кнопка по связи на столе: кратная — слабее, одинарная — два куска (тесно — меньший на ленту), в кольце — кольцо раскрылось @param {number} b @param {number} bi @param {number} sx @param {number} sy */
   benchCut(b, bi, sx, sy) {
     const o = this.bench[b]; if (!o) return;
-    const parts = tbCut(o.p, bi); this.bornOf(o.p, parts);
-    if (parts.length > 1) {
-      const big = tbHeavyN(parts[1]) > tbHeavyN(parts[0]) ? 1 : 0, sm = parts[1 - big];
-      if (this.bench.length >= TB_BENCH) { if (!this.fits([sm], [])) { this.full(sx, sy); return; } this.ribShow(this.putN(sm, 1, 0)); }
+    const parts = tbCut(o.p, bi), big = parts.length > 1 && tbHeavyN(parts[1]) > tbHeavyN(parts[0]) ? 1 : 0, sm = parts[1 - big], off = !!sm && this.bench.length >= TB_BENCH;
+    if (off && !this.fits([sm], [])) { this.full(sx, sy); return; }
+    this.bornOf(o.p, parts); this.reuse([o.p], parts);
+    if (sm) {
+      if (off) this.ribShow(this.putN(sm, 1, 0));
       else this.bench.push({ p: sm, star: false, x: clamp(o.x + .2, .08, .92), y: clamp(o.y + .12, .12, .88) });
-      o.p = parts[big];
-    } else o.p = parts[0];
+    }
+    o.p = parts[big];
     this.st.broke++; Sfx.play('decay');
   },
   /** кусок b со стола — на ленту @param {number} b @param {number} sx @param {number} sy */
@@ -451,8 +471,8 @@ const Table = {
   ribArrow(d) { const g = this.geo(); return !g.over ? null : d < 0 ? [g.x, g.y, 20, g.ch] : [g.x + g.w - 20, g.y, 20, g.ch]; },
 
   // новое на столе: насыщенное из каталога — открытие (+15 ✦), венец — сцена; обрывок — стоп-кадр понятия
-  /** @param {TbPiece} p @param {boolean} star @param {number} sx @param {number} sy */
-  made(p, star, sx, sy) {
+  /** @param {TbPiece} p @param {boolean} star @param {number} sx @param {number} sy @param {boolean} [old] вышло из кусков разобранного глицина */
+  made(p, star, sx, sy, old = false) {
     const o = this.wo(sx, sy);
     if (tbFreeAll(p) > 0) { if (p.el.length > 1 && tbHeavyN(p)) this.spot(o, 'Обрывок', 'Точки на куске: это свободные связи. Прицепи к ним атомы, и получится целая молекула.', p); return; }
     const cp = tbIdent(p);
@@ -461,7 +481,7 @@ const Table = {
     if (p.b.some(b => b[2] > 1)) this.st.multi++; // цель «кратная связь»: молекула, в которой она есть
     this.last3 = [...this.last3, cp.f].slice(-3); // цель «три разных подряд»
     const R = this.exRun; // вызов «Мастерская»: разная молекула рукой — очко за тяжёлый атом (одна и та же — не в счёт)
-    if (cp.f === CROWN) this.gotGly(o.x, o.y);
+    if (cp.f === CROWN) this.gotGly(o.x, o.y, old);
     if (R && R.k === 'shop') {
       if (this.exMade.has(cp.f)) this.float(o.x, o.y - 6, `${cp.f}: уже в счёте`, [200, 210, 225], 13);
       else { const m = Math.max(1, tbHeavyN(p)); this.exMade.add(cp.f); R.n++; R.s += m; this.float(o.x, o.y - 6, `+${m} · ${cp.f}`, GOLD, 15 + m); fxRing(o.x, o.y, 5, GOLD, 30, .6); Sfx.play('star'); }
@@ -589,6 +609,7 @@ const Table = {
   /** кусок облака — на стол: место или -1 (стол полон) @param {any} o @param {number} sx @param {number} sy */
   grab(o, sx, sy) {
     if (!this.fits([o.p], [])) { this.full(sx, sy); return -1; }
+    if (!o.own) this.oldFix(o.p.k); // чужое из облака — прибавка к своим
     o.dead = true; const s = this.putN(o.p, 1, o.star ? 1 : 0);
     this.st.mined++; if (o.sp) { this.st.took++; this.bornK.add(o.p.k); } Sfx.play('grab');
     if (o.sp && this.bar(o.sp)) { this.kn += TB_SPAY; this.st.paid += TB_SPAY; this.float(o.x, o.y - 6, `+${TB_SPAY} ✦`, GOLD, 13); } // рождённое шкалой — +TB_SPAY ✦, искры к счётчику (урок 267)
@@ -925,6 +946,7 @@ const Table = {
   },
   canDrop() { return !!this.drag || !!this.hand; }, // в руке — на сенсоре кнопка ✕ (урок 269)
   // правая кнопка (X, ✕ на сенсоре): тащишь — отмена; в руке — рука пуста, остаток на ленте, связь не рвётся; над связью — разорвать
+  // связь под курсором могла только что порваться: рисунок берёт её, только пока она есть (урок 326)
   drop() {
     if (this.drag) { this.drag = null; this.press = null; return true; }
     if (this.hand) { this.hand = null; Sfx.play('pop'); return true; }
@@ -1037,9 +1059,11 @@ const Table = {
     const C = TB_CH[this.chap]; if (!C || !C.k || this.exRes[C.k] !== undefined || this.doneAt !== null) return 0;
     const cur = this.steps0().find(s => !s.d); return cur && cur.ch === this.chap ? this.chap : 0;
   },
-  /** глицин в идущем «Венце» (руками или из облака): счёт — секунды @param {number} x @param {number} y */
-  gotGly(x, y) {
+  /** глицин в идущем «Венце» (руками или из облака): счёт — секунды; old — собран из кусков разобранного глицина, не в счёт (урок 326)
+   * @param {number} x @param {number} y @param {boolean} [old] */
+  gotGly(x, y, old = false) {
     const R = this.exRun; if (!R || R.k !== 'crown' || R.m) return;
+    if (old) { this.float(x, y - 14, 'разобранный глицин не в счёт', [255, 170, 140], 14); Sfx.play('fizzle'); R.no = R.t; return; } // что делать — на плашке времени (hud), не сообщением поверх стола
     R.m = 1; R.s = Math.max(1, Math.ceil(R.t)); this.float(x, y - 14, `глицин за ${R.s} с`, GOLD, 18);
   },
   /** @param {number} dt */
@@ -1060,7 +1084,7 @@ const Table = {
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
     if (k === 'crown') return { k, n: 'Венец', lb: 'm.crown', T: null, low: true, hold: true, left: R => Math.max(0, TB_CROWN_T - R.t),
-      over: R => R.m > 0 || R.t >= TB_CROWN_T, hud: R => [R.m ? 'глицин!' : 'глицин: руками или из облака'],
+      over: R => R.m > 0 || R.t >= TB_CROWN_T, hud: R => [R.m ? 'глицин!' : R.no != null && R.t - R.no < TB_NO_T ? 'нужны другие куски или отдельные атомы' : 'глицин: руками или из облака'],
       pay: R => R.m ? Math.max(5, Math.round((TB_CROWN_T - R.t) / 3)) : 0, sum: (R, pay) => `глицин за ${R.s} с: +${pay} ✦` };
     return { k: 'shop', n: 'Мастерская', lb: 'm.shop', T: null, hold: true, left: R => Math.max(0, TB_EX_T - R.t), over: R => R.t >= TB_EX_T, start: () => { this.exMade.clear(); this.catOpen = false; },
       hud: R => [`разных ${R.n}`, `счёт ${R.s}`], pay: R => R.s, sum: (R, pay) => `разных молекул ${R.n}: счёт ${R.s}, +${pay} ✦` };
@@ -1338,7 +1362,7 @@ const Table = {
       const C = /** @type {{ F: any, pts: number[][] }} */ (this.benchPts(b)), mine = !!D && D.o === o, hb = !!h && h.k === 'bat' && h.b === b;
       const hi = mine ? D.i : hb && (h.bi < 0 || !!D) ? h.i : -1, hiC = /** @type {RGB} */ (mine ? GOLD : D ? okC : [255, 255, 255]);
       this.drawPiece(o.p, C.F, a * (mine && h && h.k === 'bench' ? .45 : 1), { hi: D || !isTouch() ? hi : -1, hiC, star: o.star, big: true });
-      if (hb && h.bi >= 0 && !D) { const [u, v] = o.p.b[h.bi]; ring((C.pts[u][0] + C.pts[v][0]) / 2, (C.pts[u][1] + C.pts[v][1]) / 2, Math.max(7, C.F.s * .25), GOLD, .9 * a, 2); }
+      if (hb && h.bi >= 0 && !D && o.p.b[h.bi]) { const [u, v] = o.p.b[h.bi]; ring((C.pts[u][0] + C.pts[v][0]) / 2, (C.pts[u][1] + C.pts[v][1]) / 2, Math.max(7, C.F.s * .25), GOLD, .9 * a, 2); }
       const sat = !tbFreeAll(o.p), cp = sat ? tbIdent(o.p) : null, xs = C.pts.reduce((t, q) => t + q[0], 0) / C.pts.length, ys = Math.max(...C.pts.map(q => q[1]));
       label(cp ? `${cp.f} · ${cp.n}` : tbFormula(o.p), xs, Math.min(by + bh - 8, ys + C.F.s * .3 + 10), 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .9 * a, 800);
       if (hb && h.bi < 0 && !D && !isTouch()) labelIn('кликни, чтобы убрать на ленту', xs, Math.max(by + 14, Math.min(...C.pts.map(q => q[1])) - C.F.s * .3 - 12), 12, [200, 225, 255], .9 * a, 700); // урок 265
@@ -1364,7 +1388,7 @@ const Table = {
       if (inH) { ctx.strokeStyle = rgb(GOLD, .9 * a); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(c[0] - 2, c[1] - 2, g.cw + 4, g.ch + 4, 10); ctx.stroke(); labelL('в руке', c[0] + (S.ns > 0 ? 24 : 5), c[1] + 9, 10, GOLD, .95 * a, 800); } // внутри карточки: над ней шапка ленты // вещество в руке (урок 269)
       const hi = h && h.k === 'card' && h.s === s && h.bi < 0 ? h.i : -1;
       this.drawPiece(S.p, C.F, a * ka, { hi: D || !isTouch() ? hi : -1, hiC: D ? okC : [255, 255, 255], star: S.ns > 0 });
-      if (h && h.k === 'card' && h.s === s && h.bi >= 0 && !D) { const [u, v] = S.p.b[h.bi], mx = (C.pts[u][0] + C.pts[v][0]) / 2, my = (C.pts[u][1] + C.pts[v][1]) / 2; ring(mx, my, Math.max(6, C.F.s * .25), GOLD, .9 * a, 1.8); }
+      if (h && h.k === 'card' && h.s === s && h.bi >= 0 && !D && S.p.b[h.bi]) { const [u, v] = S.p.b[h.bi], mx = (C.pts[u][0] + C.pts[v][0]) / 2, my = (C.pts[u][1] + C.pts[v][1]) / 2; ring(mx, my, Math.max(6, C.F.s * .25), GOLD, .9 * a, 1.8); }
       label(tbFormula(S.p), c[0] + g.cw / 2, c[1] + g.ch - 9, g.cw < 70 ? 11 : 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .95 * a * ka, 800);
       labelL(`×${left}`, c[0] + g.cw - 4, c[1] + 9, 11, [220, 225, 240], .9 * a * ka, 800, 'right');
       if (S.ns > 0) { glow(c[0] + 9, c[1] + 9, 6, GOLD, .5 * a); ball(c[0] + 9, c[1] + 9, 2.4, [255, 235, 160], a); labelL(String(S.ns), c[0] + 15, c[1] + 9, 10, GOLD, .9 * a, 800); }
