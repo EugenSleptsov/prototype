@@ -156,6 +156,7 @@ interface Q {
   /** антикварк волны эпохи 4 */
   wave?: boolean;
   wv?: number;
+  /** тяжёлый антикварк (урок 339): сколько ударов щита ещё нужно и сколько было */ hv?: number; hv0?: number;
   /** как родилась — схема для сцены открытия */
   rx?: Rx;
 }
@@ -199,7 +200,7 @@ interface HotZone { x: number; y: number; r: number; t: number; L: number; em?: 
 interface Pert { z: HotZone; sp: string; x: number; y: number; t: number; done?: boolean }
 /** Эпоха 4: волна антивещества (cur — летящая сейчас) */
 /** edu — впервые первая волна учебная (две медленные античастицы) */
-interface Wave { n: number; cd: number; dir: number | null; /** вторая сторона (урок 332) */ dir2?: number | null; cur: { list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number } | null; edu?: boolean }
+interface Wave { n: number; cd: number; dir: number | null; /** вторая сторона (урок 332) */ dir2?: number | null; /** тяжёлые антикварки идущей следом волны (урок 339) */ hv?: string[]; cur: { list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number } | null; edu?: boolean }
 /** Тройка, сбережённая Вселенной */
 interface Safe { a: number; r: number; w: number; t0: number; q: string[] }
 interface Stored { fl: string; col: number; res?: boolean }
@@ -267,7 +268,8 @@ interface ParticlesState {
   /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
   /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number, /** рождён на самом вызове: на нём растут только такие (урок 324) */ own?: boolean }[] };
   /** финал главы 4 «Каскад»: расколов n, длиннейшая цепочка k, осталось кликов left, в запас кварков q и электронов e */ cs: { st: number, t: number, n: number, k: number, left: number, q: number, e: number }; dk: Decays;
-  /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean };
+  /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку; k — сколько волн вызова уже вышло */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean, k: number };
+  /** кварки, сожжённые тяжёлым антикварком: разлетаются и гаснут (урок 339) */ burns: { x: number, y: number, vx: number, vy: number, fl: string, col: number, t: number }[];
   /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, /** когда поглотил фотон (урок 329) */ healT?: number, /** выбитые бусины: место и когда */ lost?: { i: number, t: number }[], idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
   spendFx: { k: number, t: number, c?: RGB }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;

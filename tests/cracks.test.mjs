@@ -136,6 +136,47 @@ test('волны антивещества: каждая больше прежн�
   for (let k = 1; k < 20; k++) assert.ok(L[k].n >= L[k - 1].n && L[k].v >= L[k - 1].v);
   assert.equal(L[0].n, 4); assert.equal(L[19].n, g.ev('WAVE_N_MAX')); assert.equal(L[19].v, g.ev('WAVE_UP_MAX'));
   const next = () => js(g, `(() => { const S = G.stage, W = S.wave; W.cur = null; W.cd = 0; W.dir = null; S.tickWave(1 / 60); const N = S.waveHard(W.n).n;
-    const a = W.cur.all.map(o => Math.atan2(o.y - P.y, o.x - P.x)); return { n: a.length, N, spread: Math.max(...a.map(v => Math.cos(v - a[0]))) - Math.min(...a.map(v => Math.cos(v - a[0]))) }; })()`);
+    const a = W.cur.all.filter(o => !o.hv0).map(o => Math.atan2(o.y - P.y, o.x - P.x)); return { n: a.length, N, spread: Math.max(...a.map(v => Math.cos(v - a[0]))) - Math.min(...a.map(v => Math.cos(v - a[0]))) }; })()`);
   for (let k = 1; k <= 6; k++) { const w = next(); assert.equal(w.n, w.N); assert.equal(w.spread > .8, k >= g.ev('WAVE_TWO'), `волна ${k}: разброс ${w.spread.toFixed(2)}`); }
+});
+
+// ------------------------------------------------------------------ тяжёлые антикварки (урок 339)
+const hvIn = (g, sp, d = 3) => g.ev(`(() => { const S = G.stage; S.p = []; S.wave.cur = null; S.wave.cd = 99; const o = S.mk('${sp}', true, P.x + ${d}, P.y, Math.PI, .2);
+  o.wave = true; o.hv = o.hv0 = AH['${sp}'].hits; o.wv = 1; o.cd = 1.5; o.born = 1; window.HV = o; return S.p.length; })()`);
+
+test('тяжёлые антикварки: c с третьей волны, b с пятой, дальше больше; t — только в последней волне вызова', () => {
+  const g = toEp(3), hv = k => js(g, `G.stage.waveHv(${k})`).join('');
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 9, 20].map(hv), ['', '', 'c', 'c', 'ccb', 'ccb', 'cccbb', 'cccbbb', 'cccbbb']);
+  g.ev(`G.stage.aw.st = 1; G.stage.aw.k = AW_N - 1`); assert.equal(hv(7), 'cct');
+  g.ev(`G.stage.aw.k = 0`); assert.equal(hv(7), 'cccbb');
+});
+
+test('тяжёлого антикварка одним ударом не прогнать: отлетает и возвращается, удар вдогонку не в счёт', () => {
+  for (const sp of ['c', 'b', 't']) {
+    const g = toEp(3), N = g.ev(`AH.${sp}.hits`); hvIn(g, sp); g.ev('G.stage.aw.st = 1; G.stage.aw.n = 0');
+    for (let k = 1; k <= N; k++) {
+      g.ev(`HV.rep = 0; HV.x = P.x + 3; HV.y = P.y; G.stage.shield = 1; G.stage.shieldPulse()`);
+      assert.equal(g.ev('HV.hv'), N - k, `${sp}: удар ${k}`); assert.equal(g.ev('G.stage.aw.n'), k);
+      if (k < N) { g.ev('G.stage.shield = 1; G.stage.shieldPulse()'); assert.equal(g.ev('HV.hv'), N - k, 'вдогонку — не в счёт'); assert.equal(g.ev('G.stage.aw.n'), k); }
+    }
+  }
+});
+
+test('тяжёлый антикварк долетел: сгорает несколько кварков сразу, в вызове гаснут кружки; пустой запас — без минуса', () => {
+  const g = toEp(3);
+  const burn = (sp, stock, n) => js(g, `(() => { const S = G.stage; S.stockQ = Array.from({ length: ${stock} }, (_, i) => ({ fl: 'u', col: i % 3 })); S.stock = ${stock}; S.aw.st = 1; S.aw.n = ${n}; S.aw.lost = 0; S.burns = [];
+    const o = S.mk('${sp}', true, P.x, P.y, 0, .2); o.hv = o.hv0 = 2; S.burnHv(o); return [S.stock, S.stockQ.length, S.aw.n, S.aw.lost, S.burns.length, !!o.dead]; })()`);
+  assert.deepEqual(burn('c', 20, 30), [17, 17, 27, 3, 3, true]);
+  assert.deepEqual(burn('b', 20, 30), [15, 15, 25, 5, 5, true]);
+  assert.deepEqual(burn('t', 20, 30), [11, 11, 21, 9, 9, true]);
+  assert.deepEqual(burn('t', 4, 5), [0, 0, 0, 4, 4, true]);
+});
+
+test('вызов «Волны»: AW_N волн, и конец; без рук не пройден, дальше антивещество не приходит', () => {
+  const g = toEp(3);
+  g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.wave.n = 4; S.aw = { st: 1, t: 0, n: 0, w: 0, lost: 0, go: true, k: 0 }; S.wave.cur = null; S.wave.cd = .1; S.wave.dir = null; })()`);
+  let t = 0; for (; t < 120 && g.ev('G.stage.aw.st') === 1; t++) { g.ev('Cine.stop && Cine.skip(); Spot.on && Spot.skip();'); g.step(60); }
+  assert.equal(g.ev('G.stage.aw.st'), 2, `кончился за ${t} с`); assert.equal(g.ev('G.stage.aw.k'), g.ev('AW_N'));
+  assert.ok(g.ev('G.stage.aw.n < AW_NEED')); assert.equal(g.ev(`Exam.lost(G.stage, 'anti')`), true);
+  const n = g.ev('G.stage.wave.n'); g.step(900); assert.equal(g.ev('G.stage.wave.n'), n);
 });
