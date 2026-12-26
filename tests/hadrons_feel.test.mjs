@@ -95,6 +95,33 @@ test('урок 328: антинить — новая тройка дрожит д
   const h = thr(); set(h); h.ev('S.anTurn(); globalThis.q1 = S.anRdy[0].q[1]; q1.col = S.anRdy[0].q[0].col; S.anTurn(); S.anTurn()'); assert.ok(!h.ev('S.mrg.some(m => m.q.includes(q1))'), 'двух одного цвета рядом не сложить');
 });
 
+const A337 = `for (const k of ['delta', 'row2', 'row3', 'link', 'anti']) S.buys.add(k); S.inf = true; S.st.sw3 = 1; S.anRdy = []; S.anT = 0;
+  globalThis.A = () => S.bd.rows[S.antiRow()].q; globalThis.anti = s => { board('0u1d2u0d1u2d0u1d2u0d1u2d', '1u2d0u1d2u0d1u2d0u1d2u0d', '2u0d1u2d0u1d2u0d1u2d0u1d', s); S.anRdy = []; S.anT = 0; S.st.anSw = 0; }`;
+
+test('урок 337: готовой тройки нет — антинить меняет местами два антикварка, и тройка дрожит два хода; есть — не меняет', () => {
+  const g = thr(); g.ev(A337); g.ev(`S.chap = 5; anti('0U0D0U0D1U1D1U1D2U2D2U2D')`); // троек нет и после сдвига
+  g.ev('globalThis.set0 = new Set(A()); globalThis.next = S.anNext(A()); S.anTurn()');
+  assert.equal(g.ev('S.st.anSw'), 1); assert.ok(g.ev('A().every((q, i) => q === next[i])'), 'anNext знал заранее'); assert.ok(g.ev('A().every(q => set0.has(q))'), 'те же антикварки, только местами');
+  assert.equal(g.ev('A().filter(q => q.hop).length'), 2, 'обмен виден'); assert.deepEqual(J(g, 'S.anRdy.map(t => t.n)'), [2]); assert.equal(g.ev('S.anLive().length'), 1); g.ev('render()');
+  g.step(90); assert.equal(g.ev('A().filter(q => q.hop).length'), 0); assert.ok(g.ev('Math.max(...A().map(q => Math.hypot(q.x - q.gx, q.y - q.gy)))') < .3, 'долетели');
+  g.ev('S.anTurn()'); assert.equal(g.ev('S.st.anSw'), 1, 'тройка уже дрожит — не меняет'); assert.equal(g.ev('S.anLive()[0].n'), 1);
+  const h = thr(4); h.ev(A337); h.ev(`S.chap = 5; anti('0U0D0U0D1U1D1U1D0U0D1U1D'); S.anTurn(); S.anTurn()`); // синих нет
+  assert.equal(h.ev('S.st.anSw'), 0); assert.equal(h.ev('S.anRdy.length'), 0); assert.equal(h.ev('S.st.anDry'), 1, 'сказано один раз'); assert.ok(h.ev(`S.floats.some(f => f.txt.includes('синих'))`));
+  const c = thr(5); c.ev(A337); c.ev(`S.chap = 6; anti('2U0D0U0D1U1D1U1D0U0D1U1D'); A()[0].ice = 1`); assert.equal(c.ev('S.anPlan(A())'), null, 'застывшего не взять');
+});
+
+test('урок 337: большие антикварки — с главы «Антинить», когда погашены три; первый вырастает на глазах, ⬢ — в «Холоде»', () => {
+  const g = thr(); g.ev(A337); g.ev(`S.chap = 5; S.st.am = 0; anti('0U0D0U0D1U1D1U1D2U2D2U2D')`); const big = () => J(g, `A().filter(q => TH_AH[q.fl]).map(q => q.fl)`);
+  assert.deepEqual(J(g, 'S.anHeavy()'), []); g.ev('S.anTurn()'); assert.deepEqual(big(), [], 'до трёх погашенных — нет');
+  g.ev('S.st.am = TH_AM; S.anTurn()'); assert.deepEqual(J(g, 'S.anHeavy()'), ['c', 's']); assert.deepEqual(big(), ['s'], '▲ вырос'); assert.ok(!g.ev(`S.anRdy.some(t => t.q.some(q => q.fl === 's'))`), 'не в дрожащей тройке');
+  g.ev('S.anTurn()'); assert.ok(!big().includes('b')); g.ev('S.chap = 6; S.anTurn()'); assert.ok(big().includes('b'), '⬢ — в «Холоде»'); assert.deepEqual(J(g, 'S.anG'), ['s', 'b']); g.ev('render()');
+});
+
+test('урок 337: подсказка хода сперва гасит тройку, которой остался один ход', () => {
+  const g = thr(); g.ev(A337); g.ev(`S.chap = 6; S.fin = null; anti('0U0D0U0D1U1D1U1D2U2D2U2D'); S.anTurn(); S.anTurn()`); assert.equal(g.ev('S.anLive()[0].n'), 1);
+  assert.ok(g.ev(`(() => { const T = S.anLive()[0].q, mv = S.moves(S.bd.rows); if (!mv.some(m => m.length === 2 && m.some(c => T.includes(c.q)))) return 'нет пиона'; const m = S.wantMove(mv); return !!m && m.length === 2 && m.some(c => T.includes(c.q)); })()`) === true);
+});
+
 test('уроки 328, 335: антинуклон сжигает TH_ANB нуклона, с большим антикварком — больше; ▲ сдвигает твою нить, ■ и ⬢ выжигают её кварки', () => {
   for (const [fl, n, sp] of [['U', 2, 0], ['S', 3, 0], ['C', 4, 2], ['B', 6, 4]]) {
     const g = thr(); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.inf = true; S.tickRuns = S.anTurn = () => {}; S.steps = () => [{ s: 'x', t: 'x', d: false }]; S.chap = 6; S.white = []`); fill(g, 10, 0); g.step(240); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d', '0U1U2D0D1U2D'); S.bd.rows[1].anti = true`);
