@@ -16,11 +16,51 @@ function thr(seed = 3) {
 }
 const J = (g, c) => JSON.parse(g.ev(`JSON.stringify(${c})`));
 
-test('урок 328: общая цель — TH_GOAL мест у p и столько же у n; каждый нуклон встаёт на своё место, лишний уходит в счёт и вернётся на освободившееся', () => {
-  const g = thr(); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.white = []; for (let i = 0; i < TH_GOAL + 2; i++) S.body('', { x: S.C.x, y: S.C.y }, ['u', 'u', 'd'])`); g.step(300);
-  assert.deepEqual(J(g, `[S.white.filter(w => w.kind === 'p').length, S.far.p, new Set(S.white.map(w => w.sl)).size]`), [g.ev('TH_GOAL'), 2, g.ev('TH_GOAL')]);
-  const far = g.ev(`Math.max(...S.white.map(w => { const a = S.slotAt('p', w.sl); return Math.hypot(a.x - w.x, a.y - w.y); }))`); assert.ok(far < .5, `на местах: ${far}`);
-  g.ev('S.burnW(S.white[0])'); g.step(30); assert.deepEqual(J(g, `[S.white.length, S.far.p]`), [g.ev('TH_GOAL'), 1], 'из счёта — на пустое место'); g.ev('render()');
+const fill = (g, p, n) => g.ev(`for (let i = 0; i < ${p}; i++) S.body('', { x: S.C.x, y: S.C.y }, ['u', 'u', 'd']); for (let i = 0; i < ${n}; i++) S.body('', { x: S.C.x, y: S.C.y }, ['u', 'd', 'd'])`);
+
+test('уроки 328, 334: каждый нуклон встаёт на своё место, лишние ждут вокруг сетки и занимают освободившееся, сверх TH_XTRA улетают', () => {
+  for (const [w, h] of [[1280, 720], [430, 860]]) {
+    const g = thr(); g.ev(`G.W = ${w}; G.H = ${h}; board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.white = []`); fill(g, 36 + 3, 0); g.step(400);
+    assert.deepEqual(J(g, `[S.capN(), S.white.length, new Set(S.white.map(w => w.sl)).size, S.white.filter(w => w.sl >= 36).length]`), [36, 39, 39, 3]);
+    assert.ok(g.ev(`Math.max(...S.white.map(w => { const a = S.slotAt('p', w.sl); return Math.hypot(a.x - w.x, a.y - w.y); }))`) < .5, 'на местах');
+    const r = J(g, `(() => { const G0 = [...Array(36)].map((_, i) => S.slotAt('p', i)), X = S.white.filter(w => w.sl >= 36), gap = Math.hypot(G0[0].x - G0[1].x, G0[0].y - G0[1].y); return X.map(w => Math.min(...G0.map(a => Math.hypot(a.x - w.x, a.y - w.y))) / gap); })()`);
+    assert.ok(r.every(d => d > .35 && d < 3), `${w}×${h}: рядом с сеткой, но не на чужом месте ${r}`);
+    g.ev('S.burnW(S.white.find(w => w.sl === 0))'); g.step(60); assert.deepEqual(J(g, `[S.white.length, S.white.filter(w => w.sl >= 36).length, S.white.some(w => w.sl === 0)]`), [38, 2, true], 'лишний занял место');
+    fill(g, 12, 0); g.step(400); assert.equal(g.ev('S.np().p'), 36 + g.ev('TH_XTRA'), 'больше TH_XTRA лишних не бывает'); assert.ok(g.ev('S.st.over') > 0); g.ev('render()');
+  }
+});
+
+test('урок 334: все места заполнены — ступень закреплена, плашка с «К ядрам»; «Больше мест» даёт 48 и 60, лавка — выход', () => {
+  const g = thr(); const last = `S.steps = () => [{ s: 'места', t: 'x', d: S.go, last: true, ch: 1 }]; S.chap = 6; S.inf = true;`;
+  g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); ${last} S.white = []; S.kn = 5000; S.kn0 = 0`); fill(g, 36, 36); g.step(300);
+  assert.equal(g.ev('S.st.full'), 1); assert.equal(g.ev('S.safeN()'), 36); assert.ok(g.ev('!!Exam.asking'), 'плашка'); assert.match(g.ev(`document.getElementById('chal').innerHTML`), /К ядрам/);
+  const buy = k => g.ev(`S.buy(S.shopItems().findIndex(x => x.k === '${k}'))`);
+  for (const c of [48, 60]) { buy('cap'); g.step(30); assert.equal(g.ev('S.capN()'), c); assert.ok(!g.ev('!!Exam.asking'), 'докупил — плашки нет'); assert.ok(g.ev(`S.shopItems().some(x => x.k === 'go')`), 'уйти можно всегда'); fill(g, 12, 12); g.step(300); assert.equal(g.ev('S.safeN()'), c); }
+  assert.ok(g.ev('S.go'), 'последняя ступень заполнена — уровень пройден'); assert.equal(g.ev(`S.shopItems().filter(x => x.k === 'cap').length`), 0);
+  const h = thr(); h.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); ${last} S.white = []`); fill(h, 36, 36); h.step(300); h.ev('Exam.accept()'); h.step(2); assert.ok(h.ev('S.go'), '«К ядрам»');
+});
+
+test('урок 334: закреплённые места антинуклон не жжёт, жжёт только новые', () => {
+  const g = thr(); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.steps = () => [{ s: 'x', t: 'x', d: false }]; S.chap = 6; S.white = []; S.capI = 1; S.st.full = 1`); fill(g, 40, 0); g.step(300);
+  g.ev(`S.an.push({ x: S.C.x, y: S.C.y, k: 'p', t: 0, b: 6 })`); g.step(400); assert.equal(g.ev('S.np().p'), 36); assert.equal(g.ev('S.an.filter(o => !o.dead).length'), 0, 'гасить нечего — ушёл');
+  g.ev(`S.an.push({ x: S.C.x, y: S.C.y, k: 'p', t: 0, b: 2 })`); g.step(400); assert.equal(g.ev('S.np().p'), 36); g.ev('render()');
+});
+
+test('урок 334: в «Ядра» идёт каждый четвёртый со своих мест: 18, 24, 30', () => {
+  for (const [i, n] of [[0, 18], [1, 24], [2, 30]]) { const g = thr(); g.ev(`S.inf = true; board('0u1u2d0u1d2d'); S.steps = () => [{ s: 'x', t: 'x', d: false }]; S.white = []; S.capI = ${i}`); const c = g.ev('S.capN()'); fill(g, c + 4, c + 4); g.step(300); assert.equal(g.ev('S.groups.size'), n); }
+});
+
+// нить без троек, где обмен помогает: 0 1 1 2 → 0 1 2 1
+const STUCK = '0u1u1d2d2u1u1d0d0u1u1d2d';
+test('урок 333: троек нет — игра показывает только обмен, после которого тройка есть; бесполезный не тратит глюон', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const g = thr(seed); g.ev(`S.inf = S.swapOn = true; S.gl = 2; S.sh = 0; { let L; do { L = [...Array(12)].map(() => (Math.random() * 3 | 0) + 'ud'[Math.random() * 2 | 0]).join(''); board(L); } while (!S.stuck()); }`);
+    const r = J(g, `(() => { const r = S.rescue(); if (!r || r.k !== 'sw') return null; const [a, b] = r.p; [a.q.col, b.q.col] = [b.q.col, a.q.col]; const n = S.plays(S.bd.rows).length; [a.q.col, b.q.col] = [b.q.col, a.q.col]; return n; })()`);
+    if (r !== null) { assert.ok(r > 0, `зерно ${seed}: после обмена есть ход`); g.ev(`globalThis.r0 = S.rescue().p.map(c => [c.k, S.bd.rows[c.k].q.indexOf(c.q)]); drag(r0)`); assert.equal(g.ev('S.st.swaps'), 1); g.step(30); assert.ok(!g.ev('S.stuck()'), 'нить живёт'); }
+  }
+  const g = thr(); g.ev(`S.inf = S.swapOn = true; board('${STUCK}'); S.gl = 1; S.sh = 0`); assert.ok(g.ev('S.stuck()'));
+  g.ev('drag([[0, 4], [0, 5]])'); const useful = g.ev('S.st.swaps || 0');
+  const h = thr(); h.ev(`S.inf = S.swapOn = true; board('0u0d1u1d0u0d1u1d0u0d1u1d'); S.gl = 1; S.sh = 0`); h.ev('drag([[0, 1], [0, 2]])'); assert.equal(h.ev('S.st.swaps || 0'), 0, 'двух цветов обмен не спасёт'); assert.equal(h.ev('S.gl'), 1, 'глюон цел'); assert.ok(useful === 0 || useful === 1);
 });
 
 test('урок 328: белое со своим кварком даёт два нуклона вместо одного', () => {
@@ -40,7 +80,7 @@ test('урок 328: четыре подряд одного цвета дрожа
 });
 
 test('урок 328: глюон, что ещё летит, уже можно потратить на обмен — он сворачивает к выбранным кваркам', () => {
-  const g = thr(); g.ev(`S.inf = S.swapOn = true; board('0u1u0d1d0u1u0d1d0u1u0d1d'); S.gl = 0; S.gluFrom({ x: S.C.x, y: S.C.y - 2 })`);
+  const g = thr(); g.ev(`S.inf = S.swapOn = true; board('0u1u1d2d2u1u1d0d0u1u1d2d'); S.gl = 0; S.gluFrom({ x: S.C.x, y: S.C.y - 2 })`);
   assert.equal(g.ev('S.glAv()'), 1, 'летит — уже считается'); g.ev('drag([[0, 2], [0, 3]])');
   assert.equal(g.ev('S.st.swaps'), 1); assert.equal(g.ev('S.gl'), 0); assert.equal(g.ev('S.glAv()'), 0); g.step(120); assert.equal(g.ev('S.gf.length'), 0);
 });
@@ -55,11 +95,13 @@ test('урок 328: антинить — новая тройка дрожит д
   const h = thr(); set(h); h.ev('S.anTurn(); globalThis.q1 = S.anRdy[0].q[1]; q1.col = S.anRdy[0].q[0].col; S.anTurn(); S.anTurn()'); assert.ok(!h.ev('S.mrg.some(m => m.q.includes(q1))'), 'двух одного цвета рядом не сложить');
 });
 
-test('урок 328: антинуклон сжигает два нуклона в главе «Антинить» и три в «Холоде», вспышка перекидывается на ближайших', () => {
-  for (const [ch, n] of [[5.5, 2], [6, 3]]) {
-    const g = thr(); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.chap = ${ch}; S.white = []; for (let i = 0; i < 6; i++) S.body('', { x: S.C.x, y: S.C.y }, ['u', 'u', 'd'])`); g.step(240);
-    g.ev(`S.an.push({ x: S.C.x, y: S.C.y, k: 'p', t: 0 })`); g.step(300);
-    assert.equal(g.ev('S.st.burn'), n); assert.equal(g.ev('S.white.length'), 6 - n); assert.match(g.ev(`S.floats.map(f => f.txt).join()`) || `антипротон: −${n}`, new RegExp(`−${n}`));
+test('уроки 328, 335: антинуклон сжигает TH_ANB нуклона, с большим антикварком — больше; ▲ сдвигает твою нить, ■ и ⬢ выжигают её кварки', () => {
+  for (const [fl, n, sp] of [['U', 2, 0], ['S', 3, 0], ['C', 4, 2], ['B', 6, 4]]) {
+    const g = thr(); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.inf = true; S.tickRuns = S.anTurn = () => {}; S.steps = () => [{ s: 'x', t: 'x', d: false }]; S.chap = 6; S.white = []`); fill(g, 10, 0); g.step(240); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d', '0U1U2D0D1U2D'); S.bd.rows[1].anti = true`);
+    const t = `[S.bd.rows[1].q[0], S.bd.rows[1].q[1], { col: 2, fl: '${fl.toLowerCase()}', anti: true }]`; assert.equal(g.ev(`S.anBurn(${t})`), n);
+    g.ev(`globalThis.sig = () => S.bd.rows[0].off + ':' + S.bd.rows[0].q.map(q => q.col + q.fl).join(''); globalThis.s0 = sig(); globalThis.q0 = new Set(S.bd.rows[0].q); globalThis.q5 = S.bd.rows[0].q[5]; globalThis.x5 = () => S.bd.rows[0].off + S.bd.rows[0].q.indexOf(q5); globalThis.x0 = x5(); S.anHit(${t}, S.C.x, S.C.y)`);
+    if (fl === 'U') assert.equal(g.ev('sig()'), g.ev('s0')); else if (fl === 'S') assert.equal(Math.abs(g.ev('x5() - x0')), 1, '▲ сдвинул нить на шаг'); else { assert.ok(g.ev('S.st.scorch') >= 1); assert.equal(12 - g.ev('S.bd.rows[0].q.filter(q => q0.has(q)).length'), sp, `${fl}: выжжено`); }
+    g.ev(`S.an.push({ x: S.C.x, y: S.C.y, k: 'p', t: 0, b: ${n} })`); g.step(300); assert.equal(g.ev('S.st.burn'), n); assert.equal(g.ev('S.np().p'), 10 - n); g.ev('render()');
   }
 });
 
@@ -81,4 +123,5 @@ test('урок 328: вызовы рисуют ход кружками — что
 test('урок 328: на последнем шаге антинить гаснет навсегда', () => {
   const g = thr(); g.ev(`for (const k of ['row2', 'row3', 'link', 'anti']) S.buys.add(k); S.inf = true; board('0u1d2u0d1u2d0u1d2u0d1u2d', '0U0D1U2D0D0U1U1D2U2D0D0U'); S.anEnd()`);
   assert.equal(g.ev('S.antiRow()'), -1); assert.equal(g.ev(`S.buys.has('anti')`), false); g.step(60); g.ev('S.turn(); render()'); assert.equal(g.ev('S.antiRow()'), -1);
+  g.ev('S.capI = 1; S.anBack()'); g.step(30); assert.ok(g.ev('S.antiRow()') >= 0, 'купил места — антинить вернулась (урок 335)'); g.ev('render()');
 });

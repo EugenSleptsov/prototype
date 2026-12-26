@@ -833,7 +833,7 @@ const Exam = {
     if (cur && cur.ch && S.examCh(cur.ch) && S.chap < cur.ch) L[i] = { ...cur, t: 'Задание выполнено', h: undefined, hx: undefined, p: undefined, rx: undefined, items: undefined, wait: true };
     return L;
   },
-  /** предложить вызов главы ch: плашка на месте карточки задания @param {number} ch @param {{ n: string, line: string, pic?: string }} C @param {string} key ключ рекорда ('' — без) */
+  /** предложить вызов главы ch: плашка на месте карточки задания @param {number} ch @param {{ n: string, line: string, pic?: string, hd?: string, go?: string }} C @param {string} key ключ рекорда ('' — без) */
   offer(ch, C, key) {
     this.ask = { of: G.stage, ch, n: C.n, at: G.T, t0: G.T };
     const el = byId('chal'); el.innerHTML = examHtml(C, key); Sfx.play('fresh');

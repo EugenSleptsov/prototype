@@ -52,6 +52,7 @@ const EV_V = 6.5, EV_NLIFE = 90; // скорость ведения; жизнь 
 const EV_K = 13, EV_R = 4.5;
 // рядом с чужим плюсом энергия уходит на отталкивание (урок 166): в секунду за заряд вплотную, дальность, потолок
 const EV_QD = 1.8, EV_QR = 2, EV_QM = 5;
+const EV_OWN = 3; // «Адроны» заполнили больше первых мест (урок 334): столько энергии на старте за каждый нуклон сверх TH_HAND
 const EV_CAP = 100, EV_E0 = 10, EV_GET = 2, EV_GETE = 4; // энергия: потолок, запас на старте, сгусток и сгусток у электрона
 // сколько энергии нужно для шага вверх (по числу нуклонов): меньше — отскок. Без порога схема проходилась за 7 секунд
 // (проба ботом 03.12): встреч вокруг много. Упрощение: в природе слияние энергию отдаёт, здесь запас — это твой разгон
@@ -122,10 +123,11 @@ const Evo = {
     }
     this.nFrac = !prev || !prev.groups ? .25 : mp + mn >= 2 ? clamp(mn / (mp + mn), N_FRAC[0], N_FRAC[1]) : N_FRAC[0];
     this.nWant = Math.round(EV_N * this.nFrac / .25);
+    const more = Math.max(0, mp + mn - TH_HAND); this.E = Math.min(EV_CAP, EV_E0 + EV_OWN * more);
     // чем «Адроны» отозвались здесь: скажем, когда игрок уже выбрал, кем быть
     if (prev && prev.groups) {
       const pc = Math.round(this.nFrac * 100), few = this.nFrac < .23 ? ', поэтому искать их придётся дольше' : this.nFrac > .27 ? ', поэтому искать их легче' : '';
-      this.npMsg = mp + mn ? `Из «Адронов» с тобой пришли протоны и нейтроны: ${CARRY_K.nuclei * (mp + mn)}. Нейтронов в твоей Вселенной ${pc} %, а в нашей около 13 %${few}.` : `Из «Адронов» с тобой никто не пришёл. Нейтронов мало (${pc} %), искать их придётся дольше.`;
+      this.npMsg = mp + mn ? `Из «Адронов» с тобой пришли протоны и нейтроны: ${CARRY_K.nuclei * (mp + mn)}. Нейтронов в твоей Вселенной ${pc} %, а в нашей около 13 %${few}.${more ? ' Ты собрал больше обычного, поэтому начинаешь с запасом энергии.' : ''}` : `Из «Адронов» с тобой никто не пришёл. Нейтронов мало (${pc} %), искать их придётся дольше.`;
     }
     const far = (m = 6) => { let p = torPos(0, true); for (let i = 0; i < 20 && Math.hypot(torD(p[0] - P.x), torD(p[1] - P.y)) < m; i++) p = torPos(0, true); return p; };
     // ямы: не у старта и не впритык друг к другу
@@ -758,7 +760,9 @@ const Evo = {
     const cnt = k => this.o.reduce((s, o) => s + (o !== this.me && nkey(o) === k ? 1 : 0), 0);
     const put = (Z, N) => { const [x, y] = torPos(2), o = this.mk(Z, N, x, y); o.age = 1; if (!Z) o.life = rnd(80, 200); };
     if (cnt('0,1') < Math.max(this.chap >= 4 ? 14 : 8, this.nWant * Math.exp(-this.t / 500))) put(0, 1);
-    if (cnt('1,0') < EV_P * .7) put(1, 0);
+    const np = cnt('1,0'); if (np < EV_P * .7) put(1, 0);
+    // каждый распавшийся нейтрон прибавляет протон: без предела их за 8 минут становилось 200, и отталкивание съедало всю энергию (урок 334)
+    if (np > EV_P) for (const o of this.o.filter(o => o !== this.me && o !== this.cargo && !o.dead && nkey(o) === '1,0' && !inView(o.x, o.y, 2)).sort((a, b) => (a.mine ? 1 : 0) - (b.mine ? 1 : 0)).slice(0, Math.min(3, np - EV_P))) o.dead = true;
     for (const [k, top, per] of [['1,1', 8, 12], ['1,2', 4, 20], ['2,1', 5, 18]]) if (this.seen.has(k) && cnt(k) < Math.min(top, 1 + (this.t - this.seenAt[k]) / per)) { const [Z, N] = k.split(',').map(Number); put(Z, N); }
   },
   // новое понятие — стоп-кадр, по одному (очередь Spot)

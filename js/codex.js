@@ -477,11 +477,11 @@ function sceneAbove(el) {
 // автор 24.12 «все вызовы делаем не паузой, а некой плашкой»; до него — пауза в золотой рамке, урок 111)
 /** @type {Record<string, string>} */
 const EXAM_U = { 'higgs.t': 'с', crack: 'расколов', anti: 'отбитых', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
-/** @param {{ n: string, line: string, pic?: string }} C pic — строка картинок @param {string} key ключ рекорда ('' — без) */
+/** @param {{ n: string, line: string, pic?: string, hd?: string, go?: string }} C pic — строка картинок; hd и go — своя шапка и кнопка (конец «Адронов») @param {string} key ключ рекорда ('' — без) */
 function examHtml(C, key) {
   const b = key ? LB.best(key) : null;
-  return `<div class="ck"><b>Вызов</b>${b ? `<span>твой рекорд: ${b.s} ${EXAM_U[key] || ''}</span>` : ''}</div><div class="cn">${C.n}</div>` +
-    `${C.pic || ''}<div class="cp">${symHtml(C.line)}</div><button>Принять вызов</button>`;
+  return `<div class="ck"><b>${C.hd || 'Вызов'}</b>${b ? `<span>твой рекорд: ${b.s} ${EXAM_U[key] || ''}</span>` : ''}</div><div class="cn">${C.n}</div>` +
+    `${C.pic || ''}<div class="cp">${symHtml(C.line)}</div><button>${C.go || 'Принять вызов'}</button>`;
 }
 // Лента главы — всегда пауза, и в знакомом забеге (автор 03.12, урок 174: «вот такие есть ГЛАВА, надо обязательно паузу
 // показывать»). Сверху — сколько глав пройдено; новая глава называет пройденную (игрок: «между главами нет отклика»).
