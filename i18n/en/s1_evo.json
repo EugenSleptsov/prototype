@@ -179,8 +179,6 @@
  "Врежься в протон рывком. Слишком сильный удар разобьёт ядро: цвет прицела подскажет.": "Dash into a proton. Too strong a hit breaks the nucleus: the colour of the aim tells you.",
  "У нейтрона нет заряда, поэтому рывок не нужен.": "A neutron has no charge, so no dash is needed.",
  "Гелий-4 прочнее всех лёгких ядер, и свет его не разбивает.": "Helium-4 is stronger than all light nuclei, and light does not break it.",
- "волна {}/{}": "wave {}/{}",
- "мимо {}": "dodged {}",
  "Выбрать, кем быть": "Choose what to be",
  "Протон живёт вечно, но заряды его тянут и толкают. Нейтрон летит прямо, но распадается через полторы минуты. {}, которой хочешь стать.": "A proton lives forever, but charges pull and push it. A neutron flies straight, but decays in a minute and a half. {} you want to become.",
  "Коснись той частицы": "Touch that particle",

@@ -321,7 +321,7 @@ function touchBar() {
   const s = G.stage, on = (id, v) => { const el = document.getElementById(id); if (el) el.style.display = v ? '' : 'none'; };
   const hold = s.key === 'particles' || s.key === 'atoms' || !!s.act;
   on('act', G.started && hold && !G.paused);
-  actBtn.querySelector('small').textContent = s.act ? s.act : s.key === 'atoms' ? 'тап: горсть · держать: сеть' : s.key === 'particles' ? (!s.lit && !s.ep ? 'держать' : s.ep === 3 ? 'держать: щит' : 'тап: снимок · держать: поле') : '';
+  actBtn.querySelector('small').textContent = s.act ? s.act : s.key === 'atoms' ? 'тап: горсть · держать: сеть' : s.key === 'particles' ? (!s.lit && !s.ep ? 'держать' : s.ep === 3 ? 'держать: щит' : s.ep === 2 ? 'тап: раскол' : 'тап: снимок · держать: поле') : '';
   on('t-ff', G.started && s.enterKey && !(G.started && !G.paused && stCanDrop())); on('t-dash', G.started && s.dash); { const d = document.getElementById('t-dash'); if (d) d.textContent = s.dashIc || '⇢'; }
   // «✕ разжать» — пока держишь взятое (частицы): раньше это было касание вторым пальцем поверх ◉ — третий палец
   const busy = G.started && !G.paused && stCanDrop(); // что-то в руке: ✕ — внизу у пальца, звук и ×4 прячутся (не задеть)

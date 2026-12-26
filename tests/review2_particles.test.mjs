@@ -38,18 +38,11 @@ test('№7a свет регистрируется сам, клик по свет
   assert.equal(g.ev(`G.stage.steps().find(s => /^Снять электрон/.test(s.t)).d`), true, "шаг «Снять электрон» засчитан");
 });
 
-test('№7c эпоха 3: у шагов нет плашки «для задания» — покупка не обязательна (и когда руками уже не родить)', () => {
+test('№7c эпоха 3: у шагов нет плашки «для задания» — покупка не обязательна; рецептов и видов задание не называет (урок 330)', () => {
   const g = field();
-  g.ev(`(() => { ['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 'mu', 'ta'].forEach(k => { Codex.see(k); Codex.run.add(k); G.stage.handSp?.add(k); }); const S = G.stage; S.rs.coll = 1;
-    S.startEpoch(2); S.hig = 1; S.T = 40; S.need2 = ['c', 'mu', 'b']; S.hot = []; Cine.clear(); Cine.tick(99); })()`);
-  assert.equal(g.ev('JSON.stringify(G.stage.steps().map(s => s.res))'), '[null,null]'); // разные распады одним шагом (урок 242), второй — финал «Каскад» (урок 99)
-  assert.equal(g.ev('G.stage.taskRes()'), null);
-  assert.match(g.ev('G.stage.steps()[0].h'), /держи, пока он не распадётся/, 'совет — родить и держать в поле (урок 316: распад в руке, закон не обязателен)');
-  // t создан, но остыло: удару не хватает — горячая точка родит его и без закона, поэтому плашки нет и тут
-  g.ev(`(() => { Codex.see('t'); const S = G.stage; S.need2 = ['t', 'b', 'c']; S.T = 5; })()`);
-  assert.ok(g.ev(`2 * G.stage.mThr('t') > G.stage.Emax()`), 'руками t уже не родить');
-  assert.equal(g.ev('G.stage.hotTarget()'), 't', 'Вселенная родит t у горячей точки сама');
-  assert.equal(g.ev('G.stage.taskRes()'), null);
+  g.ev(`(() => { ['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 'mu', 'ta'].forEach(k => Codex.see(k)); const S = G.stage; S.startEpoch(2); S.hig = 1; Cine.clear(); Cine.tick(99); })()`);
+  assert.ok(g.ev('G.stage.steps().every(s => !s.res)')); assert.ok(!g.ev('G.stage.taskRes()'));
+  assert.equal(g.ev('G.stage.steps().map(s => s.t).join()'), 'Расколоть тяжёлую частицу,Расколоть 6 частиц одним кликом,Набрать лёгкие частицы,Каскад');
 });
 
 test('№11 эпоха 4: Вселенная остывает за ~81 с без «пола»; не успел — сбережённое уходит дальше без бонуса', () => {
@@ -60,7 +53,7 @@ test('№11 эпоха 4: Вселенная остывает за ~81 с без
   assert.ok(left > 75 && left < 90, `остынет через ${left.toFixed(1)} с`);
   const clock = drawn(g, 'G.stage.drawClock(1)');
   assert.ok(clock.some(t => /^⏳ 1:[12]\d$/.test(t)), `часы — обратный отсчёт: ${clock}`);
-  assert.ok(clock.some(t => /остынет через 1:[12]\d/.test(t)), `строка внизу: ${clock}`);
+  assert.ok(!clock.some(t => /тройки|сбережено|остынет/.test(t)), `нижней строки со счётчиками нет (автор 26.12): ${clock}`);
   // ничего не делаем: Вселенная не застывает на 0,5 ГэВ, а догорает
   const r = g.ev(`(() => { const S = G.stage; let t = 0, minT = 9; while (!S.advanced && t < 120) { update(1 / 60); t += 1 / 60; minT = Math.min(minT, S.T); } return { t, minT, failed: S.failed, done: S.epDone }; })()`);
   assert.equal(r.done, false);

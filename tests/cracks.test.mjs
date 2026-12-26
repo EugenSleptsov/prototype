@@ -1,0 +1,129 @@
+// «Распады» и «Каскад» (автор 26.12, урок 330): тяжёлые частицы заполняют Вселенную, клик раскалывает одну, волна — соседей;
+// детектор V–VI (урок 331); переход к антивеществу и волны, которые растут (урок 332)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame, PREP } from './harness.mjs';
+
+const toEp = (ep, seed = 3, see = ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 't', 'mu', 'ta']) => {
+  const g = loadGame({ seed });
+  g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
+  g.ev(`(() => { ${JSON.stringify(see)}.forEach(k => Codex.see(k)); const S = G.stage;
+    S.startEpoch(${ep}); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[${ep}].startT; S.epT = 9; Cine.clear(); Spot.clear(); Beat.clear(); })()`);
+  g.step(1);
+  return g;
+};
+const js = (g, c) => JSON.parse(g.ev(`JSON.stringify(${c})`));
+const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
+// пустая Вселенная и ряд тяжёлых через d единиц: [вид, анти]
+const row = (g, L, d = .8) => g.ev(`(() => { const S = G.stage; S.p = []; S.dk.w = []; S.dk.ch = []; S.dk.cd = 1e9; S.shotCd = 0; S.en = 5; S.focus = null; P.vx = P.vy = 0; mouse.x = G.W / 2; mouse.y = G.H / 2; cam.x = P.x; cam.y = P.y;
+  ${JSON.stringify(L)}.forEach(([sp, an], i) => { const o = S.mk(sp, an, P.x + i * ${d}, P.y, 0, .1, i % 3); o.born = 1; o.v = 0; o.cd = 9; }); })()`);
+
+test('«Распады»: тяжёлые частицы заполняют Вселенную и сами не распадаются; глюонов и вихрей на экране нет', () => {
+  const g = toEp(2), n = () => g.ev('G.stage.p.filter(o => !o.dead && HEAVY.includes(o.sp)).length');
+  g.step(60 * 4); const a = n(); g.step(60 * 8);
+  assert.ok(n() > a && n() >= g.ev('DK_N') * .8, `тяжёлых: ${a} → ${n()}`);
+  assert.equal(g.ev('G.stage.decSeen.size'), 0, 'без клика ничего не раскололось');
+  assert.equal(g.ev('G.stage.czOn()'), false);
+  assert.equal(g.ev(`G.stage.p.filter(o => !o.dead && o.sp === 'g').length`), 0);
+  assert.equal(cur(g), 'Расколоть тяжёлую частицу');
+});
+
+test('клик раскалывает тяжёлую в круге за 1 ⚡: осколки u, d и e⁻ летят в запас, вид засчитан; новый вид открыт', () => {
+  const g = toEp(2, 3, ['ph', 'e', 'u', 'd', 'g', 'H']);
+  row(g, [['s', false]]);
+  const kn = g.ev('G.stage.kn');
+  g.ev('G.stage.snapshot()');
+  assert.equal(g.ev('G.stage.en'), 4);
+  assert.equal(g.ev('G.stage.dk.n'), 1);
+  assert.equal(g.ev(`Codex.has('s') && G.stage.decSeen.has('s')`), true);
+  assert.ok(g.ev('G.stage.kn') - kn >= 15, '+10 за новое и +5 за первый раскол вида');
+  assert.ok(g.ev('G.stage.dk.fly.length') >= 1, 'осколки летят');
+  assert.equal(g.ev('G.stage.udRes.length + G.stage.eRes'), 0, 'ещё не долетели');
+  g.step(60);
+  assert.ok(g.ev(`G.stage.udRes.includes('u') && G.stage.eRes >= 1`), 's → u + e⁻: оба в запасе');
+  // пустой клик ничего не тратит и ничего не раскалывает
+  row(g, []); g.ev('G.stage.snapshot()');
+  assert.equal(g.ev('G.stage.dk.n'), 1); assert.equal(g.ev('G.stage.en'), 5);
+  // без ⚡ раскола нет
+  row(g, [['s', false]]); g.ev('G.stage.en = 0; G.stage.snapshot()');
+  assert.equal(g.ev('G.stage.dk.n'), 1);
+});
+
+test('волна раскола идёт по соседям: шесть частиц тесно — цепочка из шести; редко — только одна', () => {
+  const g = toEp(2), six = Array.from({ length: 6 }, () => ['mu', false]);
+  row(g, six, .8); g.ev('G.stage.snapshot()'); g.step(60 * 5);
+  assert.equal(g.ev('G.stage.dk.best'), 6);
+  assert.match(cur(g), /Набрать лёгкие частицы/, 'шаг с цепочкой сделан');
+  const h = toEp(2); row(h, six, 2); h.ev('G.stage.snapshot()'); h.step(60 * 3);
+  assert.equal(h.ev('G.stage.dk.best'), 1, 'дальше DK_R волна не достаёт');
+  // детектор V: волна дальше
+  h.ev('G.stage.rs.det = 4'); assert.equal(h.ev('G.stage.dkR()'), h.ev('DK_R * DK_DET'));
+});
+
+test('тяжёлое тяжелее звена: t раскалывается на глазах до самых лёгких', () => {
+  const g = toEp(2); row(g, [['t', false]]); g.ev('G.stage.snapshot()'); g.step(60 * 6);
+  assert.ok(g.ev('G.stage.dk.best') >= 3, `t → b и W → … : ${g.ev('G.stage.dk.best')}`);
+  assert.equal(g.ev('G.stage.p.filter(o => !o.dead && HEAVY.includes(o.sp)).length'), 0, 'тяжёлых не осталось');
+});
+
+test('запас виден дугой: по DK_GET u, d и e⁻; полный запас — вызов; лишнего не берёт', () => {
+  const g = toEp(2);
+  g.ev(`G.stage.dk.n = 9; G.stage.dk.best = 9`);
+  for (let k = 0; k < 40; k++) { row(g, [['s', false], ['c', false], ['mu', false]], .6); g.ev('G.stage.snapshot()'); g.step(70); g.ev('Spot.clear()'); }
+  const n = js(g, `['u', 'd', 'e'].map(k => G.stage.dkHave(k))`);
+  assert.ok(n.every(k => k >= g.ev('DK_GET')), `в запасе ${n}`);
+  assert.ok(n[2] <= g.ev('E_FORGE') && n[0] + n[1] <= g.ev('G.stage.udCap()'), `не сверх потолка: ${n}`);
+  assert.match(cur(g), /^(Задание выполнено|Каскад)$/);
+});
+
+test('«Каскад»: шесть кликов без ⚡, в счёт каждый раскол; кликов нет и волны улеглись — итог, рекорд и конец главы', () => {
+  const g = toEp(2);
+  g.ev(`G.stage.dk.n = 9; G.stage.dk.best = 9; for (let k = 0; k < DK_GET; k++) { G.stage.dkTake('u'); G.stage.dkTake('d'); G.stage.dkTake('e'); }`); g.step(1);
+  g.ev('G.stage.chap = 8.5; Cine.clear(); Spot.clear(); Exam.accept()'); g.step(1);
+  assert.equal(g.ev('G.stage.cs.st'), 1); assert.equal(g.ev('G.stage.cs.left'), 6);
+  const en0 = g.ev('(G.stage.en = 3)');
+  for (let k = 0; k < 6; k++) {
+    row(g, [['mu', false], ['mu', true]], .8); g.ev('G.stage.en = 3; G.stage.snapshot()');
+    assert.equal(g.ev('G.stage.en'), en0, 'клик вызова ⚡ не тратит'); assert.equal(g.ev('G.stage.cs.left'), 5 - k);
+    g.step(k < 5 ? 90 : 1);
+  }
+  assert.equal(g.ev('G.stage.cs.st'), 1, 'последняя волна ещё идёт');
+  g.step(60 * 2);
+  assert.equal(g.ev('G.stage.cs.st'), 2);
+  assert.equal(g.ev('G.stage.cs.n'), 12, 'шесть пар');
+  assert.equal(g.ev(`LB.best('crack').s`), 12);
+  assert.ok(g.ev('G.stage.epDone'), 'глава сделана');
+});
+
+test('конец «Распадов»: тяжёлое распадается само, остаются кварки и антикварки, пары гаснут на глазах — и только потом глава 5', () => {
+  const g = toEp(2); g.step(60 * 8);
+  g.ev('G.stage.epDone = true; G.stage.epGap = OUT_GAP; G.stage.dk.cd = 0');
+  const n0 = g.ev('G.stage.dk.n'); g.step(60 * 4);
+  assert.equal(g.ev('G.stage.p.filter(o => !o.dead && HEAVY.includes(o.sp)).length'), 0, 'тяжёлых нет');
+  assert.equal(g.ev('G.stage.dk.n'), n0, 'само распавшееся — не твой раскол');
+  assert.ok(g.ev(`G.stage.p.some(o => !o.dead && o.anti && SM[o.sp].kind === 'quark')`), 'антикварки остались');
+  g.step(60 * 2); assert.ok(g.ev('G.stage.dk.duel') > 0, 'пары встречаются');
+  assert.ok(g.ev(`Known.has('capt:') || G.stage.capts.some(c => /оба погасли/.test(c.txt))`), 'надпись говорит, зачем беречь вещество');
+});
+
+test('детектор V — с «Распадов», VI — после «Асимметрии»: щит держится вдвое дольше', () => {
+  const g = toEp(1), det = () => js(g, `G.stage.resList().filter(r => r.k === 'det').map(r => r.name)`);
+  g.ev('G.stage.rs.ph = 2; G.stage.rs.det = 3'); assert.deepEqual(det(), [], 'в «Массе» IV — последняя');
+  g.ev('G.stage.startEpoch(2)'); assert.deepEqual(det(), ['Детектор V']);
+  g.ev('G.stage.rs.det = 4'); assert.deepEqual(det(), [], 'VI ещё не время');
+  g.ev('G.stage.startEpoch(3); G.stage.rs.cp = 1'); assert.deepEqual(det(), ['Детектор VI']);
+  const spent = l => g.ev(`(() => { const S = G.stage; S.rs.det = ${l}; S.shield = 1; S.focus = { cap: [], q: 0, E: 0, lv: 0, ang: 0, t: .1 }; S.tickShield(.5); S.focus = null; return 1 - S.shield; })()`);
+  const a = spent(4), b = spent(5);
+  assert.ok(a > .05 && Math.abs(a / b - g.ev('DET_SH')) < .35, `заряд за секунду: ${a.toFixed(3)} и ${b.toFixed(3)}`);
+  assert.ok(g.ev('G.stage.up("r")') > g.ev('DET_UP[3].r') - .2, 'круг шире');
+});
+
+test('волны антивещества: каждая больше прежней, с WAVE_TWO — с двух сторон; предупреждение знает, сколько придёт', () => {
+  const g = toEp(3); g.ev(`G.stage.wave.edu = false`);
+  const L = js(g, `Array.from({ length: 20 }, (_, k) => G.stage.waveHard(k + 1))`);
+  for (let k = 1; k < 20; k++) assert.ok(L[k].n >= L[k - 1].n && L[k].v >= L[k - 1].v);
+  assert.equal(L[0].n, 4); assert.equal(L[19].n, g.ev('WAVE_N_MAX')); assert.equal(L[19].v, g.ev('WAVE_UP_MAX'));
+  const next = () => js(g, `(() => { const S = G.stage, W = S.wave; W.cur = null; W.cd = 0; W.dir = null; S.tickWave(1 / 60); const N = S.waveHard(W.n).n;
+    const a = W.cur.all.map(o => Math.atan2(o.y - P.y, o.x - P.x)); return { n: a.length, N, spread: Math.max(...a.map(v => Math.cos(v - a[0]))) - Math.min(...a.map(v => Math.cos(v - a[0]))) }; })()`);
+  for (let k = 1; k <= 6; k++) { const w = next(); assert.equal(w.n, w.N); assert.equal(w.spread > .8, k >= g.ev('WAVE_TWO'), `волна ${k}: разброс ${w.spread.toFixed(2)}`); }
+});

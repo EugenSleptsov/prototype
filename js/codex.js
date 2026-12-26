@@ -48,12 +48,11 @@ const Codex = {
   render(show) {
     const el = document.getElementById('codex');
     if (show === null) { el.style.display = 'none'; this.mode = 'none'; return; } // пока ничего не открыто — кодекса нет
-    el.style.display = 'block'; el.classList.toggle('want', !!this.want && !this.isOpen); // ведут в кодекс — панель пульсирует
-    const tb = document.getElementById('t-cx'); if (tb) tb.classList.toggle('want', !!this.want && !this.isOpen); // на телефоне — кнопка ⚛
+    el.style.display = 'block';
     const mode = show ? 'grid' : 'chip';
     if (!this.dirty && this.mode === mode) return;
     this.dirty = false; this.mode = mode;
-    el.className = mode + (this.want ? ' want' : '');
+    el.className = mode;
     if (!el.onclick) el.onclick = () => this.open();
     if (mode === 'chip') {
       el.innerHTML = '<b>Кодекс <i>C</i></b>';
@@ -65,7 +64,7 @@ const Codex = {
       const s = SM[k], lock = !this.run.has(k) && !genOpen(k), st = this.run.has(k) ? 'on' : lock ? 'lock' : this.known.has(k) ? 'old' : 'off';
       if (st === 'on') n++;
       const tip = lock ? `откроется после ${genNeed(k).map(x => SM[x].sym).join(' и ')}` : st === 'off' ? '?' : s.name;
-      return `<div class="cx ${s.kind} ${st}${st === 'on' && this.auto && this.auto.has(k) ? ' auto' : ''}${this.want === k ? ' want' : ''}" title="${tip}">${lock ? '·' : st === 'off' ? '?' : s.sym}</div>`;
+      return `<div class="cx ${s.kind} ${st}${st === 'on' && this.auto && this.auto.has(k) ? ' auto' : ''}" title="${tip}">${lock ? '·' : st === 'off' ? '?' : s.sym}</div>`;
     }).join('');
     const gc = genCur(), head = [1, 2, 3].map(g => `<div class="gh ${g < gc ? 'done' : g === gc ? 'cur' : ''}">${g < gc ? '✓' : GEN_N[g]}</div>`).join('') + '<div></div><div></div>';
     el.innerHTML = `<b>Кодекс · ${n}/17 <i>C</i></b><div class="cxg">${head}${cells}</div>`;
@@ -73,13 +72,12 @@ const Codex = {
 
   // ---------- окно кодекса ----------
   isOpen: false, tab: 'sm', sel: null,
-  /** @type {string | null} — уровень ведёт игрока: выбрать в кодексе эту частицу (золотая клетка) */ want: null,
   open(tab) {
     if (this.isOpen) return;
     if (G.stage && G.stage.sling && mouse.down) mouse.cancel = true; // посреди зажатия — отмена, а не бросок («Звёзды» №5)
     Known.add('cx:open'); // открыл сам — надпись «Кодекс» у кнопки уходит (урок 319)
     this.isOpen = true; this.wasPaused = G.paused; G.paused = true; mouse.down = false; Tel.ev('codex');
-    this.tab = this.want ? 'sm' : tab || (G.stage && CX_TAB_OF[G.stage.key]) || 'sm'; this.sel = null;
+    this.tab = tab || (G.stage && CX_TAB_OF[G.stage.key]) || 'sm'; this.sel = null;
     const m = document.getElementById('cxm');
     if (!m.onclick) m.onclick = e => {
       if (e.target === m || e.target.id === 'cxx') return this.close();
@@ -105,13 +103,9 @@ const Codex = {
     const grid = document.getElementById('cxgrid');
     grid.style.gridTemplateColumns = `repeat(${T.cols}, minmax(0,1fr))`;
     grid.innerHTML = (T.head ? T.head() : '') + items.map(it => it.gap ? '<div></div>' :
-      `<button data-k="${it.k}" class="cc ${it.cls || ''} ${it.st}${this.sel === it.k ? ' sel' : ''}${this.want === it.k && this.tab === 'sm' ? ' want' : ''}"><b>${it.st === 'off' ? '?' : it.sym}</b><small>${it.st === 'off' ? (it.hint || '') : it.sub || ''}</small></button>`).join('');
-    const it = items.find(x => x.k === this.sel), w = this.want && this.tab === 'sm' ? this.want : null;
-    // клетка, к которой вели: сверху — «как создать» и рецепт словами уровня, а не «Ещё не открыто» (урок 283)
-    const guide = it && it.k === w && G.stage.cxNote ? `<div class="ch"><span class="cb ${it.cls || ''}">${SM[w].sym}</span><div><b>${SM[w].name}: как создать</b><small>${it.kind || ''}</small></div></div><div class="cfx cgd">${G.stage.cxNote(w)}</div>` : '';
-    document.getElementById('cxi').innerHTML = it ? (guide || this.card(it))
-      : `<div class="ce">${w ? `<b class="cgd">Выбери ${SM[w].sym}: его клетка подсвечена золотом. В ней написано, как создать ${SM[w].sym} самому</b><br>` : ''}${T.empty}</div>`;
-    if (it && it.k === w && G.stage.onCxPick) G.stage.onCxPick(w); // выбрал то, к чему вели
+      `<button data-k="${it.k}" class="cc ${it.cls || ''} ${it.st}${this.sel === it.k ? ' sel' : ''}"><b>${it.st === 'off' ? '?' : it.sym}</b><small>${it.st === 'off' ? (it.hint || '') : it.sub || ''}</small></button>`).join('');
+    const it = items.find(x => x.k === this.sel);
+    document.getElementById('cxi').innerHTML = it ? this.card(it) : `<div class="ce">${T.empty}</div>`;
   },
   card(it) {
     if (it.st === 'off') return `<div class="ch"><span class="cb off">?</span><div><b>Ещё не открыто</b><small>${gestHtml(it.how || '')}${it.how || ''}</small></div></div>`;
@@ -267,7 +261,7 @@ const CX = {
       return {
         k, sym: s.sym, name: s.name, cls: s.kind, kind: SM_KIND[s.kind] + (s.gen ? ` · ${GEN_N[s.gen]} поколение` : ''),
         st: Codex.st(k), sub: s.kind === 'nu' ? 'почти 0' : s.m ? fmtMass(s.m) : '0', hint: lock ? '🔒' : '',
-        how: (lock ? `Откроется после ${genNeed(k).map(x => SM[x].sym).join(' и ')}.` : smRecipe(k, Codex.known.has(k) || Codex.want === k) ? `Как создать: ${smRecipe(k, Codex.known.has(k) || Codex.want === k)}. Потом сними частицу в круге детектора.` : 'Поймай частицу в круг детектора.') + smConv(k),
+        how: (lock ? `Откроется после ${genNeed(k).map(x => SM[x].sym).join(' и ')}.` : smRecipe(k, Codex.known.has(k)) ? `Как создать: ${smRecipe(k, Codex.known.has(k))}. Потом сними частицу в круге детектора.` : 'Поймай частицу в круг детектора.') + smConv(k),
         rows: [['создать', smRecipe(k, true)], ['масса', s.kind === 'nu' ? 'меньше 1 эВ, но не ноль' : fmtMass(s.m)], ['заряд', fmtQ(s.q)], ['живёт', s.life ? 'недолго, распадается' : 'стабильна'], ['распад', SM_DEC[k] || '']],
         fact: SM_FACT[k],
       };
@@ -421,6 +415,9 @@ function rxHtml(rx, me) {
   const lv = rx.k ? `<span class="lv" title="сила удара"><small>${rx.k > 0 ? zap(rx.k) : '? ⚡'}</small></span>` : ''; // молнии числом ступеней (урок 192)
   return `<div class="rx">${rx.l.map(ic).join('<i>+</i>')}${lv}<i>→</i>${rx.r.map(ic).join(' ')}</div>`;
 }
+// рецепт картинками (PicRx, урок 329)
+/** @param {PicRx} p */
+const picHtml = p => { const one = (/** @type {PicIc} */ [lk]) => `<span class="ic">${sprImg(lk)}<span class="cs ${SM[lk.sp].kind}">${SM[lk.sp].sym}</span></span>`; return `<div class="rx">${p.l.map(one).join('<i>+</i>')}<i>→</i>${p.r.map(one).join(`<i>${p.and ? '+' : '/'}</i>`)}</div>`; };
 // спрайт частицы, как она выглядит в мире (урок 106); нет облика или холста — ничего
 /** @param {SprLook} [lk] @param {string} [cls] */
 function sprImg(lk, cls = 'spr') {
@@ -479,7 +476,7 @@ function sceneAbove(el) {
 // Плашка вызова перед финалом главы (core.js Exam.offer): имя, что начнётся, рекорд игрока и кнопка «Принять вызов». Мир идёт (урок 325:
 // автор 24.12 «все вызовы делаем не паузой, а некой плашкой»; до него — пауза в золотой рамке, урок 111)
 /** @type {Record<string, string>} */
-const EXAM_U = { 'higgs.t': 'с', cascade: '✦', anti: 'отбитых', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
+const EXAM_U = { 'higgs.t': 'с', crack: 'расколов', anti: 'отбитых', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
 /** @param {{ n: string, line: string, pic?: string }} C pic — строка картинок @param {string} key ключ рекорда ('' — без) */
 function examHtml(C, key) {
   const b = key ? LB.best(key) : null;

@@ -148,10 +148,7 @@ interface Q {
   /** летит в пузырь «Ложного вакуума» (calm поставил пузырь) */ wallC?: boolean;
   /** рождён твоим ударом: только такие бьют барьер (урок 194) */ own?: boolean;
   /** вне круга поля Хиггса: без массы, летит со скоростью света (calm поставило поле, урок 244) */ fzF?: boolean;
-  /** осколок распада в руке: поле не берёт его до этого времени (урок 316) */ nog?: number;
-  /** звено цепочки в руке: k — у взятой, dk0 и dkT — у осколка (звено и когда родился) */ dk?: number; dk0?: number; dkT?: number;
-  /** «Каскад»: звено цепочки, рождённой финалом (осколки медленнее) */ csL?: boolean;
-  /** след, в котором родился (звено цепочки распадов) */ trk?: Track;
+  /** «Распады» (урок 330): через сколько секунд расколется сам и в какой цепочке */ fuse?: number; ch?: Chain | null;
   /** струя первого глюона, которую не исследовать: гаснет */
   veil?: boolean;
   /** гаснет (−1 — нет); «твоё» на виду, секунды; отброшен щитом; втягивается щитом */
@@ -188,20 +185,21 @@ interface Track {
   angs: number[]; dsp: [string, boolean, number, number | undefined][];
   rec?: boolean;
   rx?: Rx;
-  /** след, где родился распавшийся (звено цепочки) */ src?: Track;
-  /** номер звена снятой вершины: 1 + звено снятого родителя */ dep?: number;
 }
 /** надпись без паузы (урок 227): цель, текст, цвет, возраст */
 interface Capt { o: { x: number; y: number; r?: number; rad?: number; dead?: boolean; scr?: () => number[]; /** элемент страницы: рамка вокруг него */ sel?: string; /** короткая плашка у самого элемента, не в полосе */ near?: boolean }; /** урок: пока не прочли, новая надпись ждёт */ once?: boolean; txt: string; c: RGB; t: number; /** сколько живёт, с (Infinity — пока keep) */ L?: number; /** урок 230: висит, пока верно */ keep?: () => boolean }
 interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: number }
-interface Hot { x: number; y: number; t: number; sp: string; done?: boolean }
+/** цепочка расколов от одного клика (урок 330): длина n, где и когда последний, fin — в счёт «Каскада», end — когда кончилась (−1 — идёт) */
+interface Chain { n: number; x: number; y: number; t: number; fin: boolean; end: number }
+/** «Распады»: до рождения тяжёлого cd, мир полон full, всего расколов n, лучшая цепочка best, волны w, цепочки ch, осколки в запас fly, конец главы out, встреч duel */
+interface Decays { cd: number; full: boolean; n: number; best: number; w: { x: number, y: number, t: number, ch: Chain, x0: number, y0: number }[]; ch: Chain[]; fly: { sp: string, x: number, y: number, t: number, col: number }[]; out: number; duel: number }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */
 interface HotZone { x: number; y: number; r: number; t: number; L: number; em?: number; /** первая жизнь: доля остатка — кольцом (урок 191) */ L0?: number }
 /** возмущение в источнике (урок 108): зона, вид квантов отклика, точка клика, возраст */
 interface Pert { z: HotZone; sp: string; x: number; y: number; t: number; done?: boolean }
 /** Эпоха 4: волна антивещества (cur — летящая сейчас) */
 /** edu — впервые первая волна учебная (две медленные античастицы) */
-interface Wave { n: number; cd: number; dir: number | null; cur: { list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number } | null; edu?: boolean }
+interface Wave { n: number; cd: number; dir: number | null; /** вторая сторона (урок 332) */ dir2?: number | null; cur: { list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number } | null; edu?: boolean }
 /** Тройка, сбережённая Вселенной */
 interface Safe { a: number; r: number; w: number; t0: number; q: string[] }
 interface Stored { fl: string; col: number; res?: boolean }
@@ -211,7 +209,7 @@ interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2
 /** Освоенные жесты (подсказки гаснут) */
 interface Learn {
   absorb?: boolean; pert?: boolean; snap?: boolean; snapNew?: boolean; hold?: boolean; smash?: boolean; lv?: boolean; throw?: boolean; drop?: boolean;
-  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean; vtx?: boolean; dh?: boolean; /** кадр карточки задания поставлен (урок 318) */ card?: boolean;
+  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean; /** кадр карточки задания поставлен (урок 318) */ card?: boolean;
   /** первая покупка в лавке показана сценой обучения */
   taught?: boolean;
 }
@@ -268,49 +266,54 @@ interface ParticlesState {
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
   /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
   /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number, /** рождён на самом вызове: на нём растут только такие (урок 324) */ own?: boolean }[] };
-  /** финал главы 5 «Каскад»: ✦ n, снятых вершин v, длиннейшее звено k */ cs: { st: number, t: number, n: number, k: number, v: number, cd: number, idle: number };
+  /** финал главы 4 «Каскад»: расколов n, длиннейшая цепочка k, осталось кликов left */ cs: { st: number, t: number, n: number, k: number, left: number }; dk: Decays;
   /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean };
-  /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
+  /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, /** когда поглотил фотон (урок 329) */ healT?: number, /** выбитые бусины: место и когда */ lost?: { i: number, t: number }[], idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
   spendFx: { k: number, t: number, c?: RGB }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
-  pairs: number; handSp: Set<string>; strongAt: number | null; decSeen: Set<string>; tries: Record<string, number>;
-  hot: Hot[]; hotCd: number; hz: HotZone[]; hzCd: number; hzSeen: boolean; /** глава вызова, который сейчас начинается */ exCh: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
+  pairs: number; handSp: Set<string>; strongAt: number | null; decSeen: Set<string>;
+  hz: HotZone[]; hzCd: number; hzSeen: boolean; /** глава вызова, который сейчас начинается */ exCh: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */
-  udRes: string[]; /** из них пойманы в распаде в руке (урок 316): в эпохе 4 — тройки «вручную» */ udOwn: number; eRes: number; forgedQ: string[];
+  udRes: string[]; /** из них получены расколом (урок 330): в эпохе 4 — тройки «вручную» */ udOwn: number; eRes: number; forgedQ: string[];
   /** таймер запаса u/d; когда t Вселенной последний раз зарядил ⚡ (время уровня) */
   handoff: Handoff[] | null; stockOut: boolean; finale: number;
   /** эпоха 4 остыла, а цели нет — уровень дальше без бонуса */
   failed: boolean;
-  /** цели забега: эпоха 1 — что открыть, эпоха 3 — чьи распады снять */
-  need0: string[]; need2: string[];
+  /** цели забега: эпоха 1 — что открыть */
+  need0: string[];
   st: EpochStat;
   /** состояние карточек задания (hudTask) */
   tk: TaskPanel;
   stars: Star[];
   wave?: Wave;
   /** исследование для текущего шага задания (кэш на кадр) */
-  _pk: string | null | undefined; cxg: { sp: string, st: number } | null; starsShown: boolean; /** «Асимметрия» уже была в лавке эпохи 4 */ cpOpen: boolean;
+  _pk: string | null | undefined; starsShown: boolean; /** «Асимметрия» уже была в лавке эпохи 4 */ cpOpen: boolean;
 }
 
 /** Шаг задания эпохи (hudTask в core.js): t — заголовок, h — подсказка, d — выполнен, res — нужное исследование,
  *  items — галочки, p — [сколько, из скольких], s — что написать по выполнении */
 /** Шаг задания; rx — рецепт значками (что с чем столкнуть и с какой силой) */
 /** аннигиляция в кадре: где и кто с кем (повтор в стоп-кадре) */
-interface Step { t: string; /** значки мыши у заголовка через пробел: 'hold release' */ g?: string; /** ключ шага, когда заголовок живой (счёт, заказ, время): лестница «как» и Known не по заголовку */ k?: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; /** свободная игра перед проверкой: карточка показывает шаг, а не «Задание выполнено» (урок 193) */ free?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** какую частицу ждёт шаг (стоп-кадр новой частицы: «шаг пока другой») */ sp?: string; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean][]; p?: [number, number]; /** продвижение без полоски (счётчики, связи, доля): рост сбрасывает лестницу «как» */ pr?: number; /** свои пороги лестницы [строка, пауза] — шаг под часами */ ht?: [number, number]; rx?: Rx }
+interface Step { t: string; /** счёт шага уровень рисует на поле сам */ on?: boolean; /** значки мыши у заголовка через пробел: 'hold release' */ g?: string; /** ключ шага, когда заголовок живой (счёт, заказ, время): лестница «как» и Known не по заголовку */ k?: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; /** свободная игра перед проверкой: карточка показывает шаг, а не «Задание выполнено» (урок 193) */ free?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** какую частицу ждёт шаг (стоп-кадр новой частицы: «шаг пока другой») */ sp?: string; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean, number?][]; p?: [number, number]; /** продвижение без полоски (счётчики, связи, доля): рост сбрасывает лестницу «как» */ pr?: number; /** свои пороги лестницы [строка, пауза] — шаг под часами */ ht?: [number, number]; rx?: Rx; /** рецепт картинками (урок 329) */ pic?: PicRx }
+/** Рецепт картинками: l сталкиваются, r — что может родиться; у каждого облик, размер и сколько точек под ним */
+interface PicRx { l: PicIc[]; r: PicIc[]; c: RGB; /** родится всё сразу («+»), а не что-то одно («/») */ and?: boolean }
+type PicIc = [SprLook, number, number?];
 
 // ---------- проверка главы (core.js Exam, урок 193 и С1) ----------
 
 /** Идущая проверка: ключ, глава, секунды; счёт s, удач n, цепочка комбо c (лучшая best, последняя удача в at); cd, m — для уровня */
-interface ExamRun { /** когда вызов отказал в последний раз (R.t), «Венец» */ no?: number; k: string; ch: number; t: number; s: number; n: number; c: number; best: number; at: number; cd: number; m: number }
+interface ExamRun { /** рекорд на начало вызова */ rec?: number; /** когда вызов отказал в последний раз (R.t), «Венец» */ no?: number; k: string; ch: number; t: number; s: number; n: number; c: number; best: number; at: number; cd: number; m: number }
 /** Плашка проверки: сколько осталось (null — без срока) и счёт */
-interface ExamHud { left: number | null; /** часы с нуля вместо отсчёта (урок 248) */ up?: number; items: string[] }
+interface ExamHud { left: number | null; /** часы с нуля вместо отсчёта (урок 248) */ up?: number; /** весь срок: доля полосы */ T?: number; /** ключ счёта (Pips) */ key?: string; marks: Mark[] }
+/** Знак счёта вызова (core.js marksDraw): кружки n из of, шкала k с меткой at, множитель mul или слова t; score — главный счёт: на нём отмечен рекорд rec */
+interface Mark { ic?: string; n?: number; of?: number; k?: number; at?: number; mul?: number; t?: string; c?: RGB; score?: boolean; rec?: number }
 /** Описание проверки уровня: имя, ключ рекорда LB, срок T (null — без срока: тогда left), что считается (hud, sum, pay) и как идёт
  *  (start, tick, over); hold — экран итога уровень покажет сам (exShow) */
 interface ExamSpec { k: string; n: string; lb: string; T: number | null; left?: (R: ExamRun) => number | null;
   start?: (R: ExamRun) => void; tick?: (dt: number, R: ExamRun) => void; over?: (R: ExamRun) => boolean;
-  hud: (R: ExamRun) => string[]; sum: (R: ExamRun, pay: number) => string; pay?: (R: ExamRun) => number; hold?: boolean; /** рекорд — меньше лучше (время, урок 263) */ low?: boolean }
+  hud: (R: ExamRun) => Mark[]; sum: (R: ExamRun, pay: number) => string; pay?: (R: ExamRun) => number; hold?: boolean; /** рекорд — меньше лучше (время, урок 263) */ low?: boolean }
 /** Уровень с проверками глав: какая глава — проверка, текущая глава и состояние потока (core.js Exam) */
 interface ExamStage { chap: number; exCh: number; exRun?: ExamRun | null; exRes?: Record<string, number>;
   exShow?: (() => void) | null; examCh(ch: number): boolean; kn?: number; cheated?: boolean }

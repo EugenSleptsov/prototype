@@ -1254,7 +1254,7 @@ const Rna = {
   exSpec(k) {
     return { k, n: 'Охота за пищей', lb: 'r1.hunt', T: RV_HUNT_T,
       start: R => { R.cd = 0; }, tick: (dt, R) => this.exFeed(dt, R),
-      hud: R => [`съедено ${R.n}`, `комбо ×${Exam.mul(R, RV_HUNT_GAP, RV_HUNT_STEP, RV_HUNT_MUL)}`, `счёт ${R.s}`], pay: R => Math.round(R.s * RV_EX_PAY),
+      hud: R => [{ ic: '●', n: R.s, score: true, c: [170, 235, 150] }, { mul: Exam.mul(R, RV_HUNT_GAP, RV_HUNT_STEP, RV_HUNT_MUL) }], pay: R => Math.round(R.s * RV_EX_PAY),
       sum: (R, pay) => `съедено ${R.n}, подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
   },
   /** на «Охоте» пища не кончается: рядом встаёт новая @param {number} dt @param {ExamRun} R */

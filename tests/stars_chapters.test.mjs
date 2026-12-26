@@ -53,7 +53,7 @@ test('звёзды: глава 1 — звезда облака, «Задание
   assert.ok(g.ev('G.stage.exRun.n') === 4, R);
   assert.ok(g.ev('G.stage.exRun.s') >= 6, `середина за две: ${R}`);
   const hud = g.ev('JSON.stringify(Exam.hud(G.stage, G.stage.exSpec("col")))');
-  assert.match(hud, /звёзд 4/);
+  assert.match(hud, /"ic":"★","n":\d+,"score":true/);
   const kn0 = g.ev('G.stage.kn'), s = g.ev('G.stage.exRun.s');
   const done = untilCine(g, 35);
   assert.match(done, /exam exd/); assert.match(done, /Вызов пройден/); assert.match(done, /твой первый рекорд/);

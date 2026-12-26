@@ -685,16 +685,16 @@ const Stars = {
     if (k === 'col') return { k, n: 'Коллапс', lb: 's.col', T: ST_COL_T,
       start: R => { R.cd = ST_COL_CD; this.clump(); }, // правила вызова — на его экране, второго кадра нет (урок 321)
       tick: (dt, R) => { if ((R.cd -= dt) <= 0 && R.t < ST_COL_T - 2) { R.cd = ST_COL_CD; this.clump(); } },
-      hud: R => [`звёзд ${R.n}`, `счёт ${R.s}`], pay: R => R.s * ST_COL_PAY,
+      hud: R => [{ ic: '★', n: R.s, score: true }], pay: R => R.s * ST_COL_PAY,
       sum: (R, pay) => `звёзд ${R.n}, из середины полосы ${R.m}: счёт ${R.s}, +${pay} ✦` };
     if (k === 'be') return { k, n: 'Бериллий', lb: 's.be', T: ST_BEX_T,
       start: R => { R.cd = 0; this.beFeed(0, R); },
       tick: (dt, R) => this.beFeed(dt, R),
-      hud: R => [`¹²C ${R.n}`, `комбо ×${Exam.mul(R, ST_BEX_GAP, ST_BEX_STEP, ST_BEX_MUL)}`, `счёт ${R.s}`], pay: R => R.s,
+      hud: R => [{ ic: '¹²C', n: R.s, score: true }, { mul: Exam.mul(R, ST_BEX_GAP, ST_BEX_STEP, ST_BEX_MUL) }], pay: R => R.s,
       sum: (R, pay) => `углерод из бериллия ${R.n}, подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
     return { k, n: 'Сверхновая', lb: 's.nova', T: null, hold: true, left: () => Math.max(0, this.rest()),
       over: () => this.doneAt !== null,
-      hud: () => [`сверх цели ${this.extra()}`, this.ready() ? 'можно взрывать' : 'цель не держится'],
+      hud: () => [this.ready() ? { ic: '+', n: this.extra(), score: true } : { t: 'сначала верни ядра цели', c: [255, 190, 130] }],
       sum: R => `сверх цели ${R.s} ${R.s % 10 === 1 && R.s % 100 !== 11 ? 'ядро ушло' : 'ядер ушли'} в «Атомы»` + (R.n > 0 ? `. Взорвана за ${R.n} с до срока: +${R.n * ST_NOVA_PTS} очков` : '. Срок кончился, звезда взорвалась сама') };
   },
   // «Бериллий»: ⁸Be рождается в кадре часто (из двух ⁴He кадра, нет их — из глубины), гелия для бросков не меньше ST_BEX_HE
@@ -768,7 +768,7 @@ const Stars = {
       // закон до фосфора (design/4_stars.md §5: закон освобождает руки к O, N и P; REVIEW_NEON_6 «Звёзды» №6, урок 128)
       { t: 'Сформировать закон «Звёздный синтез»', h: `${isTouch() ? 'нажми кнопку закона в лавке' : 'нажми клавишу 1 или кнопку закона в лавке'}. Закон стоит ${ST_COST} ✦, и с ним звезда сама делает углерод из бериллия и гелия`, s: 'звёздный синтез', d: this.rs.syn > 0, res: 'syn', ch: 3 },
       { t: 'Сделать фосфор', h: 'с силой брось кислород ¹⁶O в другой кислород: получится фосфор ³¹P. Береги его от протонов, иначе станет серой ³²S', s: 'фосфор', d: s.has('15,16'), ch: 3 },
-      { t: 'Накопить ядра до взрыва звезды', h: `накопи ${ST_GOAL}, пока звезда горит${this.rs.syn ? ': углерод делает закон, а кислород, азот и фосфор делаешь ты' : ''}. Когда всё будет готово, звезду взорвёшь ты`, items: Object.entries(ST_NEED).map(([k, m]) => [`${NUC_NAME[k][0]} ${Math.min(n(k), m)}/${m}`, n(k) >= m]), pr: Object.entries(ST_NEED).reduce((a, [k, m]) => a + Math.min(n(k), m), 0), s: 'цель звезды', d: Object.keys(ST_NEED).every(k => n(k) >= ST_NEED[k]), ch: 3 },
+      { t: 'Накопить ядра до взрыва звезды', h: `накопи ${ST_GOAL}, пока звезда горит${this.rs.syn ? ': углерод делает закон, а кислород, азот и фосфор делаешь ты' : ''}. Когда всё будет готово, звезду взорвёшь ты`, items: Object.entries(ST_NEED).map(([k, m]) => [NUC_NAME[k][0], n(k) >= m, Math.min(n(k), m) / m]), pr: Object.entries(ST_NEED).reduce((a, [k, m]) => a + Math.min(n(k), m), 0), s: 'цель звезды', d: Object.keys(ST_NEED).every(k => n(k) >= ST_NEED[k]), ch: 3 },
       { t: 'Сверхновая: взорвать звезду', h: `${isTouch() ? 'нажми «Взорвать звезду» в лавке' : `нажми клавишу ${bi >= 0 ? bi + 1 : 1} или кнопку «Взорвать звезду» в лавке`}. Раньше: больше очков. Позже: больше ядер для «Атомов»`, s: 'сверхновая', d: X.nova !== undefined || (this.doneAt !== null && !this.failed), ch: 3.5, wait: true },
     ];
   },

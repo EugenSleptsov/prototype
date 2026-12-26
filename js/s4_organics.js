@@ -499,7 +499,7 @@ const Orgs = {
   exSpec(k) {
     return { k, n: 'Ровно', lb: 'o.even', T: S_EVEN_T,
       tick: (dt, R) => this.exFeed(dt, R),
-      hud: R => [`ровных ${R.n}`, `комбо ×${Exam.mul(R, S_EVEN_GAP, S_EVEN_STEP, S_EVEN_MUL)}`, `счёт ${R.s}`], pay: R => R.s,
+      hud: R => [{ ic: '⬡', n: R.s, score: true }, { mul: Exam.mul(R, S_EVEN_GAP, S_EVEN_STEP, S_EVEN_MUL) }], pay: R => R.s,
       sum: (R, pay) => `ровных ${R.n}, подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
   },
   // на проверке берег подносит части в кадр: остовы и буквы, с края кадра к середине

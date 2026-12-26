@@ -803,7 +803,7 @@ const Evo = {
   // таймеры вызовов прямо в карточке задания, мы договорились что везде это будет рядом с тобой», урок 286)
   finT(k, idle) { return idle; },
   /** плашка идущего вызова: часы (у «Грозы» их нет — там волны) и счёт @returns {ExamHud | null} */
-  finHud() { const F = this.fin; if (!F || Cine.on) return null; return F.k === 'storm' ? { left: null, items: [`волна ${Math.min(EV_WAVES, Math.max(1, F.wn))}/${EV_WAVES}`, `мимо ${F.pass}`] } : { left: F.t, items: [evN(F.n, EV_FN[F.k])] }; },
+  finHud() { const F = this.fin; if (!F || Cine.on) return null; return F.k === 'storm' ? { left: null, key: 'storm', marks: [{ ic: '≋', n: F.pass, of: EV_WAVES }] } : { left: F.t, key: F.k, marks: [{ ic: '⁴He', n: F.n }] }; }, // кружок — волна, что прошла мимо
   steps() {
     const s = this.seen, h = this.how(), hX = this.howX(), has3 = s.has('1,2') || s.has('2,1') || s.has('2,2'), f = this.fins, run = k => !!this.fin && this.fin.k === k, dash = isTouch() ? 'держи ◉ и отпусти' : 'зажми кнопку мыши и отпусти';
     return [

@@ -55,24 +55,6 @@ test('кодекс: у частицы — рецепт; у поколения II
   assert.equal(g.ev(`CX.sm.items().find(it => it.k === 'c').rows.find(r => r[0] === 'создать')[1]`), 'γ + g · ⚡⚡');
 });
 
-test('«Распады»: после первой вершины — стоп-кадр на кодексе, выбрать c, рецепт «создай сам»; законов вещества нет (урок 317)', () => {
-  const g = lit(); els(g);
-  g.ev(`['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'mu'].forEach(k => Codex.see(k)); Cine.clear(); Spot.clear();
-    const S = G.stage; ['e', 'u', 'd', 'mu'].forEach(k => S.handSp.add(k)); S.rs.coll = 1; S.ep = 2; S.chap = 8; S.hig = 1; S.T = 40; S.epT = 50; S.need2 = ['c', 'ta', 't']; S.epDone = false; S.learn.dh = true`); // первый распад пойман в поле (урок 316)
-  g.play(2);
-  assert.equal(g.ev('Spot.on && Spot.txt'), 'Кодекс');
-  assert.equal(g.ev('Codex.want'), 'c');
-  const T0 = g.ev('G.T'); g.play(60 * 30);
-  assert.equal(g.ev('Spot.on && G.T'), T0, 'стоп-кадр ждёт игрока: время стоит');
-  g.ev('Spot.t = 1; Spot.skip(); Spot.gap = 99; Codex.open(); Codex.sel = "c"; Codex.draw()');
-  assert.match(g.ev(`document.getElementById('cxi').innerHTML`), /c-кварк[^<]*: как создать.*Столкни γ \+ g ударом в 2 ⚡, и родится c\. Потом зажми кнопку мыши у него, пока он не распадётся/s); // урок 317: рецепт и распад в руке, законов нет
-  assert.doesNotMatch(g.ev(`document.getElementById('cxi').innerHTML`), /закон/);
-  assert.equal(g.ev(`Known.has('guide:cx')`), true);
-  g.ev('Codex.close()'); g.play(2);
-  assert.equal(g.ev('Codex.want'), null);
-  assert.equal(g.ev('G.stage.cxg.st'), 9, 'выбрал и закрыл — проводка закончена');
-});
-
 // Просьба 28.11: «Свет II» не куплен NUDGE_T с, хотя ✦ хватает, — стрелка к кнопке и просьба нажать, без паузы (урок 107: 4 с, было 10)
 test('«Свет II»: через NUDGE_T с шага — стрелка к кнопке и пульс, время идёт; купил — пропала', () => {
   const g = lit();

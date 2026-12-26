@@ -26,11 +26,11 @@ test('звёзды: цель сверхновой — ¹²C 5 · ¹⁶O 5 · ¹�
   assert.deepEqual(J(g, 'ST_NEED'), { '6,6': 5, '8,8': 5, '7,7': 3, '15,16': 1 });
   g.ev(IGN(.5));
   const row = () => J(g, 'G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").items');
-  assert.deepEqual(row(), [['¹²C 0/5', false], ['¹⁶O 0/5', false], ['¹⁴N 0/3', false], ['³¹P 0/1', false]]);
+  assert.deepEqual(row(), [['¹²C', false, 0], ['¹⁶O', false, 0], ['¹⁴N', false, 0], ['³¹P', false, 0]]);
   g.ev(give('6,6', 6)); g.ev(give('7,7', 3));
-  assert.deepEqual(row().slice(0, 3), [['¹²C 5/5', true], ['¹⁶O 0/5', false], ['¹⁴N 3/3', true]], 'сверх цели — не больше цели');
+  assert.deepEqual(row().slice(0, 3), [['¹²C', true, 1], ['¹⁶O', false, 0], ['¹⁴N', true, 1]], 'сверх цели — не больше цели');
   g.ev("ST_NEED['7,7'] = 4");
-  assert.deepEqual(row()[2], ['¹⁴N 3/4', false], 'числа — из ST_NEED, а не вписаны');
+  assert.deepEqual(row()[2], ['¹⁴N', false, .75], 'числа — из ST_NEED, а не вписаны');
   g.ev("ST_NEED['7,7'] = 3");
   assert.equal(g.ev('G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").d'), false);
   g.ev(give('8,8', 5));
@@ -84,7 +84,7 @@ test('атомы: «Одеть ядра» — счётчики; C, N, O — ск
   assert.deepEqual(J(g, 'G.stage.need'), { 1: 10, 2: 5, 6: 6, 7: 3, 8: 8, 15: 1, 16: 1 }, 'C — свои 6; N — не меньше цели «Звёзд» 3; O — не больше AT_HMAX; P, S — цель «Звёзд»');
   assert.match(g.ev('G.stage.origin'), /^Из твоей звезды: C ×6, N ×2, O ×10\. За атомы из этих ядер ты получишь вдвое больше ✦\. P, S она не выковала/);
   // счётчики по главам (REVIEW_LEVELS_4_8 А1): H и He — глава 1, C, N, O — 2, P и S — 3
-  assert.deepEqual(J(g, 'G.stage.steps0().filter(s => s.items).flatMap(s => s.items)'), [['H 0/10', false], ['He 0/5', false], ['C 0/6', false], ['N 0/3', false], ['O 0/8', false], ['P 0/1', false], ['S 0/1', false]]);
+  assert.deepEqual(J(g, 'G.stage.steps0().filter(s => s.items).flatMap(s => s.items)'), ['H', 'He', 'C', 'N', 'O', 'P', 'S'].map(s => [s, false, 0]), 'символ и доля сделанного: цифр нет (урок 329)');
   assert.match(g.ev('G.stage.steps0().find(s => s.s === "углерод, азот и кислород").h'), /[Сс]только ядер выковала твоя звезда, и ещё несколько принесла пыль соседних/);
   // голых H и He на счёт — в зоне счёта с запасом: из-за края ион приходит одетым, как туманность
   for (const Z of [1, 2]) assert.ok(g.ev(`G.stage.ions.filter(i => i.Z === ${Z} && i.ne === 0 && G.stage.inNeb(i.x, i.y)).length`) >= g.ev(`G.stage.need[${Z}] + AT_SPARE`), `Z ${Z}`);

@@ -1084,10 +1084,10 @@ const Table = {
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
     if (k === 'crown') return { k, n: 'Венец', lb: 'm.crown', T: null, low: true, hold: true, left: R => Math.max(0, TB_CROWN_T - R.t),
-      over: R => R.m > 0 || R.t >= TB_CROWN_T, hud: R => [R.m ? 'глицин!' : R.no != null && R.t - R.no < TB_NO_T ? 'нужны другие куски или отдельные атомы' : 'глицин: руками или из облака'],
+      over: R => R.m > 0 || R.t >= TB_CROWN_T, hud: R => R.no != null && !R.m && R.t - R.no < TB_NO_T ? [{ t: 'нужны другие куски или отдельные атомы', c: [255, 190, 130] }] : [{ ic: 'глицин', n: R.m ? 1 : 0, of: 1 }],
       pay: R => R.m ? Math.max(5, Math.round((TB_CROWN_T - R.t) / 3)) : 0, sum: (R, pay) => `глицин за ${R.s} с: +${pay} ✦` };
     return { k: 'shop', n: 'Мастерская', lb: 'm.shop', T: null, hold: true, left: R => Math.max(0, TB_EX_T - R.t), over: R => R.t >= TB_EX_T, start: () => { this.exMade.clear(); this.catOpen = false; },
-      hud: R => [`разных ${R.n}`, `счёт ${R.s}`], pay: R => R.s, sum: (R, pay) => `разных молекул ${R.n}: счёт ${R.s}, +${pay} ✦` };
+      hud: R => [{ ic: '⚗', n: R.s, score: true }], pay: R => R.s, sum: (R, pay) => `разных молекул ${R.n}: счёт ${R.s}, +${pay} ✦` };
   },
   // вызов впереди, а его экран ещё не показан: шаг «Задание выполнено» (core.js Exam.free, урок 228)
   steps() { return Exam.free(this, this.steps0()); },
@@ -1105,7 +1105,7 @@ const Table = {
     const bw = this.bowls(), full = this.st.bowls ? TB_BOWL_N : bw.filter(x => x.full).length, nx = bw.find(x => !x.full);
     const how = /** @type {Record<string, string>} */ ({ b: 'собери HCN, отпусти три в облаке и купи в лавке «HCN в мир»', s: 'собери H₂CO, отпусти три в облаке и купи в лавке «H₂CO в мир»', p: 'собери HPO₃: к P два O двойными связями и ·OH. Отпусти три в облаке и купи «HPO₃ в мир»', w: 'отпусти в облаке три молекулы воды H₂O и купи в лавке «H₂O в мир»: шкала воды наполнит её миску' });
     L.push({ k: 'tb.bowls', t: `Миски жизни: любые ${TB_BOWL_N} из 4`, h: nx ? how[nx.k] : undefined,
-      items: bw.map(x => /** @type {[string, boolean]} */ ([x.free ? `${x.t}: даст «Органика»` : x.full ? x.t : `${x.t} ${Math.min(x.n, TB_RAW_PART)}/${TB_RAW_PART}`, x.full])),
+      items: bw.map(x => /** @type {[string, boolean, number]} */ ([x.free ? `${x.t}: даст «Органика»` : x.t, x.full, Math.min(x.n, TB_RAW_PART) / TB_RAW_PART])),
       p: [Math.min(full, TB_BOWL_N), TB_BOWL_N], s: 'глава «Рецепт»', d: full >= TB_BOWL_N, ch: 3 });
     L.push(ex(3.5, `Венец: глицин за ${TB_CROWN_T} с`, 'собери новый глицин из одного N, двух C, двух O и пяти H или забери готовый из облака', X.crown ? `«Венец»: глицин за ${X.crown} с` : '«Венец»'));
     if (this.exRun) for (const x of L) if (!x.d) x.wait = true; // идёт вызов: шаг главы стоит не от застревания — без лестницы «как», её счёт пойдёт заново после

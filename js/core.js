@@ -8,6 +8,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   started: false, ended: false, paused: false, /** замедление времени (сцена открытия), с */ slowT: 0, fx: /** @type {Fx[]} */ ([]), score: 0,
   /** электроны распадов в руке «Частиц» (урок 317) — ждут «Атомов»; снимаются на выходе из «Частиц», лежат в сохранении */
   eRes: 0,
+  /** последняя вспышка fxRing / fxFlash: x, y в мире и когда: оттуда летят искры счёта (pipState) */ fxAt: /** @type {[number, number, number] | null} */ (null),
   /** низ панели задания и когда она рисовалась (заголовки встают ниже) */
   taskY: 0, laneAt: /** @type {number | undefined} */ (undefined), taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskBar: /** @type {[number, number, number] | null} */ (null), taskCard: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
   /** вся панель задания на экране [x, y, w, h], когда рисовалась (performance.now) и что в ней: курсор над ней карту не ведёт, клик — taskCard */
@@ -233,9 +234,9 @@ function withPrevCam(fn) {
 
 // ---------- эффекты ----------
 /** @param {number} x @param {number} y @param {number} r0 @param {RGB} c @param {number} [r1] @param {number} [dur] */
-function fxRing(x, y, r0, c, r1 = r0 * 3, dur = .6) { G.fx.push({ x, y, r0, r1, t: 0, dur, c, kind: 'ring' }); }
+function fxRing(x, y, r0, c, r1 = r0 * 3, dur = .6) { G.fxAt = [x, y, G.T]; G.fx.push({ x, y, r0, r1, t: 0, dur, c, kind: 'ring' }); }
 /** @param {number} x @param {number} y @param {number} r @param {RGB} c @param {number} [dur] */
-function fxFlash(x, y, r, c, dur = .5) { G.fx.push({ x, y, r0: r, r1: r * 1.8, t: 0, dur, c, kind: 'flash' }); }
+function fxFlash(x, y, r, c, dur = .5) { G.fxAt = [x, y, G.T]; G.fx.push({ x, y, r0: r, r1: r * 1.8, t: 0, dur, c, kind: 'flash' }); }
 function drawFx() {
   for (const f of G.fx) {
     const k = f.t / f.dur, [sx, sy] = W2S(f.x, f.y), r = lerp(f.r0, f.r1, k) * cam.z;
@@ -426,7 +427,7 @@ const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - Math
 const REST_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2, aboveShop() - 2, Math.min(140, G.W * .3)] });
 // карточка текущего шага (hudTask): цель стоп-кадра, когда тело, о котором он, за экраном (REVIEW_FABLE_5, «Ядра» №6)
 const TASK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => G.taskBox || [G.W / 2, 120, 80] });
-/** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null, now: boolean, at: number, n: number }} SpotItem */
+/** @typedef {{ o: SpotAt, txt: string, sub: string, r: number, k: string, of: Stage, ok: (() => boolean) | null, now: boolean, at: number, n: number, how?: boolean }} SpotItem */
 // между паузами — не меньше SPOT_GAP с идущего мира: стоп-кадр ждёт, пока игрок поиграет после прошлой паузы (стоп-кадра, ленты,
 // лора). Автор 05.12: «в частицах прерывания происходят чуть ли не каждые 3 секунды», урок 226; с урока 321 — на всех уровнях.
 // Лента главы ждёт того же (Beat.held). Без ожидания — now: без этого кадра игрок не знает, что делать, или он сам нажал кнопку
@@ -647,6 +648,9 @@ function laneMark(o, t, a) {
 // NOTE_MAX с. Следующая в очереди сменяет нынешнюю, когда та провисела NOTE_MIN с. Повод прошёл, а очередь не дошла за NOTE_WAIT с —
 // карточка не встаёт: про сделанное не рассказывают (автор 24.12: «показали пентакварк, а он уже давно сделан», урок 325); понятие не
 // усвоено и покажется в другой раз. Ключ памяти — как у Spot: Spot.had() видит и её.
+// Два класса (автор 26.12: «пока я её читал, её закрыла подсказка про гиперон. Я думаю, есть класс подсказок, которые помогают
+// игроку»): how — «как играть»: держится до ✕, дела или NOTE_MAX с, другая её не сменяет, и встаёт она раньше прочих; show — «что это
+// такое»: уступает место через NOTE_MIN с, как раньше, а не дождалась — покажется в другой раз.
 const NOTE_MIN = 5, NOTE_MAX = 14, NOTE_WAIT = 5;
 const Note = {
   on: false, t: 0,
@@ -656,12 +660,14 @@ const Note = {
   /** @type {SpotItem | null} */ cur: null,
   /** @type {[number, number, number] | null} */ xb: null,
   hot: false,
-  /** @param {SpotAt} o @param {string} txt @param {string} sub @param {number} [r] @param {(() => boolean) | null} [ok] ещё нужна? */
-  show(o, txt, sub, r = 0, ok = null) {
+  /** подсказка «как играть»: её не сменит справочная @param {SpotAt} o @param {string} txt @param {string} sub @param {number} [r] @param {(() => boolean) | null} [ok] */
+  how(o, txt, sub, r = 0, ok = null) { this.show(o, txt, sub, r, ok, true); },
+  /** @param {SpotAt} o @param {string} txt @param {string} sub @param {number} [r] @param {(() => boolean) | null} [ok] ещё нужна? @param {boolean} [how] */
+  show(o, txt, sub, r = 0, ok = null, how = false) {
     const k = Spot.key(txt);
     if (Known.has(k) || Known.has(learntK(k)) || Spot.q.some(s => s.k === k)) return;
     const s = this.q.find(s => s.k === k); if (s) { s.o = o; s.sub = sub; s.r = r; s.ok = ok; s.at = G.T; return; } // повод ещё есть
-    this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now: true, at: G.T, n: 0 });
+    this.q.push({ o, txt, sub, r, k, of: G.stage, ok, now: true, at: G.T, n: 0, how });
     this.pump();
   },
   /** @param {SpotItem} s */
@@ -669,11 +675,11 @@ const Note = {
   pump() {
     if (this.on && this.cur && (!this.live(this.cur) || this.t > NOTE_MAX)) this.end(); // уже неактуальна
     for (const s of this.q) for (let n = 0; s.o.dead && s.o.into && n < 8; n++) s.o = s.o.into;
-    this.q = this.q.filter(s => this.live(s) && !Known.has(s.k) && G.T - s.at < NOTE_WAIT);
-    if (this.on && (this.t < NOTE_MIN || !this.q.length)) return;
+    this.q = this.q.filter(s => this.live(s) && !Known.has(s.k) && (s.how || G.T - s.at < NOTE_WAIT));
+    if (this.on && (this.t < NOTE_MIN || !this.q.length || this.cur && this.cur.how)) return;
     const S = /** @type {any} */ (G.stage);
     if (!G.started || G.paused || G.prev || Cine.on || Spot.on || (S && S.spotOk && !S.spotOk())) return;
-    const i = this.q.findIndex(s => Spot.seen(s.o)); if (i < 0) return;
+    const h = this.q.findIndex(s => s.how && Spot.seen(s.o)), i = h >= 0 ? h : this.q.findIndex(s => Spot.seen(s.o)); if (i < 0) return;
     const s = this.q.splice(i, 1)[0]; Known.add(s.k); G.taught.push(learntK(s.k)); Tel.ev('note', { k: s.txt });
     this.cur = s; this.on = true; this.t = 0; this.o = s.o; this.txt = s.txt; this.sub = s.sub; this.r = s.r; this.hot = false;
   },
@@ -682,7 +688,7 @@ const Note = {
   /** нажатие в ✕ (с запасом под палец) @param {number} x @param {number} y */
   hitX(x, y) { const b = this.xb; return this.on && !!b && Math.hypot(x - b[0], y - b[1]) < b[2] + 12; },
   /** шаг сделан: карточка про него доживает секунду, ждущие в очереди уходят */
-  cut() { this.q = this.q.filter(s => G.T - s.at < .5); if (this.on) this.t = Math.max(this.t, Math.min(NOTE_MAX - 1, this.t + NOTE_MAX - NOTE_MIN)); },
+  cut() { this.q = this.q.filter(s => s.how || G.T - s.at < .5); if (this.on && !(this.cur && this.cur.how)) this.t = Math.max(this.t, Math.min(NOTE_MAX - 1, this.t + NOTE_MAX - NOTE_MIN)); },
   end() { if (!this.on) return; Tel.ev('note', { k: this.txt, held: telR(this.t) }); this.on = false; this.o = this.cur = null; this.xb = null; this.hot = false; },
   clear() { this.q = []; this.end(); },
   draw() {
@@ -817,6 +823,7 @@ const EXD_T = 6; // сколько висит «Вызов пройден» (б�
 const Exam = {
   /** плашка с кнопкой: чей вызов, его глава и когда уровень последний раз его ждал (G.T) @type {{ of: Stage, ch: number, n: string, at: number, t0: number } | null} */ ask: null,
   /** низ плашки времени и когда она рисовалась: сообщения встают под неё */ hudB: 0, hudAt: -9,
+  /** полный срок вызова, который его не назвал: самый большой остаток */ tm: 0, tmAt: -9,
   /** сколько живому миру ждать до ленты или плашки главы ch @param {ExamStage} _S @param {number} _ch */
   wait(_S, _ch) { return BEAT_T; },
   /** текущий шаг — проверка, а её плашки ещё нет: шаг «Задание выполнено» (урок 228)
@@ -871,17 +878,15 @@ const Exam = {
    * @param {ExamHud | null} H @param {number} [sx] @param {number} [py] */
   draw(H, sx = G.W / 2, py = (G.taskY || 150) + 20) {
     if (!H || G.prev || Spot.on || Cine.stop) return;
-    this.hudB = py + 18; this.hudAt = G.T;
-    const left = H.left, hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1;
-    const c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170], tt = left != null ? `${Math.ceil(Math.max(0, left))} с` : H.up != null ? `${Math.floor(H.up)} с` : ''; // up — часы с нуля (урок 248)
-    const st = H.items.join('  ·  ');
-    ctx.font = '800 24px system-ui,sans-serif'; const w1 = tt ? ctx.measureText(tt).width + 16 : 0;
-    ctx.font = '700 14px system-ui,sans-serif'; const w2 = ctx.measureText(st).width, w = w1 + w2 + 24;
-    const x0 = w > G.W - 16 ? (G.W - w) / 2 : clamp(sx - w / 2, 8, G.W - w - 8); // телефон: длинная строка не уходит за край
-    ctx.fillStyle = rgb([14, 12, 26], .78); ctx.beginPath(); ctx.roundRect(x0, py - 18, w, 36, 18); ctx.fill();
-    ctx.strokeStyle = rgb(c, .55 * pu); ctx.lineWidth = red ? 2 : 1.2; ctx.stroke();
-    if (tt) labelL(tt, x0 + 12, py + 1, 24, c, pu, 800);
-    labelL(st, x0 + 12 + w1, py + 1, 14, [235, 235, 245], .95, 700);
+    // время — тающая полоса (часы с нуля — растущая), счёт — кружки (marksDraw): автор 26.12: «желательно, чтобы это было визуально, а не текстово»
+    const left = H.left, max = Math.min(420, G.W - 24), M = H.marks, mw = M.length ? marksW(M, max) : 0, T = left != null || H.up != null; if (!M.length && !T) return;
+    const w = clamp(mw + 28, 200, G.W - 16), h = (M.length ? 26 : 6) + (T ? 10 : 0), x0 = clamp(sx - w / 2, 8, G.W - w - 8), y0 = py - 18; this.hudB = y0 + h; this.hudAt = G.T;
+    if (left != null && !(H.T && H.T > 0)) { if (left > this.tm || G.T - this.tmAt > .5) this.tm = left; this.tmAt = G.T; } // срок не назван — самое большее из виденного
+    const hot = left != null && left <= 10, red = left != null && left <= 5, pu = red ? .75 + .25 * Math.sin(G.T * 9) : 1, c = red ? [255, 120, 110] : hot ? [255, 180, 110] : [255, 236, 170];
+    ctx.fillStyle = rgb([14, 12, 26], .6); ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 13); ctx.fill();
+    if (red) { ctx.strokeStyle = rgb(c, .6 * pu); ctx.lineWidth = 2; ctx.stroke(); }
+    if (M.length) marksDraw('ex:' + (H.key || ''), M, x0 + (w - mw) / 2, y0 + 13, max, 1);
+    if (T) { const k = left != null ? clamp(left / Math.max(1, H.T || this.tm), 0, 1) : clamp((H.up || 0) / Math.max(1, H.T || 60), 0, 1), y = y0 + h - 10; bar(x0 + 12, y, w - 24, 5, k, c, pu); }
   },
   /** удача на проверке с комбо: следующая не позже gap с — цепочка растёт, каждые step подряд множитель +1 (до top).
    * Возвращает очки этой удачи (они же прибавлены к R.s) @param {ExamRun} R @param {number} gap @param {number} step @param {number} top */
@@ -928,7 +933,8 @@ const Exam = {
   /** время и счёт для плашки; null — проверка не идёт @param {ExamStage} S @param {ExamSpec | null} sp @returns {ExamHud | null} */
   hud(S, sp) {
     const R = S.exRun; if (!R || !sp || sp.k !== R.k) return null;
-    return { left: sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, items: sp.hud(R) };
+    if (R.rec == null) { const b = sp.low ? null : LB.best(sp.lb); R.rec = b ? b.s : 0; } // рекорд — на начало вызова: его кружок помечен ★
+    return { left: sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, T: sp.T || undefined, key: sp.k, marks: sp.hud(R).map(m => m.score ? { ...m, rec: R.rec } : m) };
   },
 };
 
@@ -1233,6 +1239,20 @@ function drawRecipe(rx, x, y, a, draw) {
   sign('→'); rx.r.forEach(chip);
   return x - x0;
 }
+// Рецепт картинками: «γ + γ → e / μ / τ» обликом из мира, точки под частицей — сколько бусин она выбьет (автор 26.12: «создавай
+// e / mu / tau -- картинками прямо -- сталкивая фотоны», урок 329). Строка высотой PIC_H
+const PIC_H = 48;
+/** @param {PicRx} p @param {number} x @param {number} y — верх строки @param {number} a */
+function drawPic(p, x, y, a) {
+  const cy = y + 19;
+  const one = (/** @type {PicIc} */ [lk, k, n = 0]) => {
+    const w = (lk.sp === 'ph' || lk.sp === 'g' ? 62 : 28) * k; ctx.save(); ctx.globalAlpha = a; ctx.translate(x + w / 2, cy); ctx.scale(k, k); drawSprite(lk, 0, 0); ctx.restore();
+    for (let i = 0; i < n; i++) ball(x + w / 2 + (i - (n - 1) / 2) * 7.5, y + PIC_H - 5, 2.8, p.c, a);
+    x += w + 5;
+  };
+  const sign = (/** @type {string} */ t) => { label(t, x + 6, cy, 16, [220, 225, 240], .75 * a, 700); x += 17; };
+  p.l.forEach((c, i) => { if (i) sign('+'); one(c); }); sign('→'); p.r.forEach((c, i) => { if (i) sign(p.and ? '+' : '/'); one(c); });
+}
 // сила удара молниями: 2 → «⚡⚡» (урок 192); энергия числом («+1 ⚡», «8/10») — как была
 /** @param {number} n */
 function zap(n) { return '⚡'.repeat(Math.max(1, Math.min(4, Math.round(n)))); }
@@ -1259,7 +1279,7 @@ function taskHelp(tk, cur) {
   if (Cine.on || Spot.on || Spot.q.length || mouse.down) return;
   tk.help.push(k); Tel.ev('help2', { t: cur.t });
   const its = cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
-  Cine.show(`<div class="ck">Задание</div><div class="cn">${symHtml(cur.t)}</div>${cur.rx ? rxHtml(cur.rx) : ''}` + `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>${its}`);
+  Cine.show(`<div class="ck">Задание</div><div class="cn">${symHtml(cur.t)}</div>${cur.rx ? rxHtml(cur.rx) : ''}${cur.pic ? picHtml(cur.pic) : ''}` + `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>${its}`);
 }
 // панель задания под точкой экрана (рисовалась только что, игра идёт): курсор над ней детектор не ведёт, как над лавкой
 /** @param {number} x @param {number} y */
@@ -1275,7 +1295,6 @@ function taskCard() {
   Tel.ev('task');
   const { kicker, steps, stars, i, after } = c, cur = i < 0 ? null : steps[i], k0 = kicker.split(' · ').slice(1).join(' · ');
   const its = cur && cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
-  const pr = cur && cur.p ? `<div class="cg">сделано ${cur.p[0]} из ${cur.p[1]}</div>` : '';
   const how = cur ? (cur.hx || cur.h ? `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>` : '') : `<div class="cp">${after || 'Задание выполнено'}</div>`; // метки [b] — плашками, как на панели
   // список — только виденное: сделанные шаги этой главы зачёркнуты, текущий — «▸»; будущих нет, их игрок ещё не видел
   // (автор 04.12: «Весь список не надо цитировать, особенно то что еще не видел игрок. Лучше актуальное и зачеркнутым то что выполнено», урок 217)
@@ -1284,10 +1303,106 @@ function taskCard() {
   const list = vis.length > 1 ? vis.map(([s, k]) => s.d ? `<s style="opacity:.6">✓ ${k + 1}. ${symHtml(s.t)}</s>` : `▸ ${k + 1}. ${symHtml(s.t)}`).join('<br>') : '';
   const st = stars.length ? `<div class="cg">${stars.map(s => (s.st === 1 ? '★ ' : s.st < 0 ? '✗ ' : '☆ ') + s.t).join('<br>')}</div>` : '';
   const html = `<div class="ck">Задание${k0 ? ' · ' + k0.toLowerCase() : ''}</div><div class="cn">${cur ? `Шаг ${i + 1}: ${symHtml(cur.t)}` : 'Все шаги сделаны'}</div>` +
-    (cur && cur.rx ? rxHtml(cur.rx) : '') + how + its + pr + (list ? `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` : '') + st;
+    (cur && cur.rx ? rxHtml(cur.rx) : '') + (cur && cur.pic ? picHtml(cur.pic) : '') + how + its + (list ? `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` : '') + st;
   Cine.now(html);
 }
 const TASK_Y = 58; // верх карточки задания
+// ---------- счёт на поле (автор 26.12: «задание это задание, там просто текст и всё, без счётчиков… счётчики должны быть на поле, но не
+// мешать, чтобы игрок сразу видел, что он делает, и получал отклик, и желательно, чтобы это было визуально, а не текстово») ----------
+// Пустые кружки — сколько нужно; сделал — от места дела к своему кружку летит искра, и он загорается. Больше PIP_N штук — полоса.
+// Уровень, который рисует счёт сам (сетки «Адронов»), ставит шагу on.
+const PIP_N = 30, PIP_T = .55, PIP_C = [255, 210, 122], PIP_OK = [120, 240, 175];
+/** @typedef {{ n: number, seen: number, fl: { i: number, t: number, x: number, y: number }[] }} PipState */
+/** @type {Map<string, PipState>} */
+const Pips = new Map();
+/** что стало больше: искры летят оттуда, где только что вспыхнуло, а нет вспышки — от курсора @param {string} key @param {number} n */
+function pipState(key, n) {
+  let s = Pips.get(key); if (!s || n < s.n || G.T < s.seen || G.T - s.seen > 3) { s = { n, seen: G.T, fl: [] }; Pips.set(key, s); if (Pips.size > 40) Pips.delete(/** @type {string} */ (Pips.keys().next().value)); }
+  if (n > s.n) {
+    const f = G.fxAt, [x, y] = f && G.T - f[2] < .4 ? W2S(f[0], f[1]) : mouse.has ? [mouse.x, mouse.y] : [G.W / 2, G.H / 2];
+    for (let i = s.n; i < Math.min(n, s.n + 8); i++) s.fl.push({ i, t: G.T + (i - s.n) * .07, x: clamp(x, 0, G.W), y: clamp(y, 0, G.H) });
+    s.n = n;
+  }
+  s.seen = G.T; s.fl = s.fl.filter(f => G.T - f.t < PIP_T + .5); return s;
+}
+/** полоса без цифр @param {number} x @param {number} y @param {number} w @param {number} h @param {number} k 0…1 @param {RGB} c @param {number} a */
+function bar(x, y, w, h, k, c, a) {
+  ctx.fillStyle = rgb([255, 255, 255], .15 * a); ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  if (k > 0) { ctx.fillStyle = rgb(c, .95 * a); ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * clamp(k, 0, 1)), h, h / 2); ctx.fill(); }
+}
+/** искры к кружкам: at(i) — где кружок @param {PipState} s @param {(i: number) => [number, number]} at @param {RGB} c @param {number} r @param {number} a */
+function pipFly(s, at, c, r, a) {
+  for (const f of s.fl) {
+    const u = (G.T - f.t) / PIP_T, [tx, ty] = at(f.i); if (u < 0) continue;
+    if (u < 1) { const k = smooth(0, 1, u), b = Math.sin(Math.PI * k) * .12, x = lerp(f.x, tx, k) - (ty - f.y) * b, y = lerp(f.y, ty, k) + (tx - f.x) * b; glow(x, y, 13, c, .7 * a); ball(x, y, 3.6, [255, 250, 225], a); }
+    else { const k = (G.T - f.t - PIP_T) / .5; ring(tx, ty, r * (1 + 1.8 * k), c, (1 - k) * .9 * a, 2); }
+  }
+}
+/** ещё летит? @param {PipState} s @param {number} i */
+const pipAir = (s, i) => s.fl.some(f => f.i === i && G.T - f.t < PIP_T);
+/** ряд кружков: n из N горят; rec — отметка рекорда @param {PipState} s @param {number} x левый край @param {number} y @param {number} st шаг @param {number} N @param {RGB} c @param {number} a @param {number} [rec] */
+function pipRow(s, x, y, st, N, c, a, rec = 0) {
+  const r = Math.min(7, st * .4), at = (/** @type {number} */ i) => /** @type {[number, number]} */ ([x + st * (i + .5), y]);
+  for (let i = 0; i < N; i++) {
+    const [px] = at(i), on = i < s.n && !pipAir(s, i);
+    if (on) { if (r > 4) glow(px, y, r * 2, c, .3 * a); ball(px, y, r, c, a); } else ring(px, y, r, i < rec ? [255, 225, 140] : [235, 235, 245], (i < rec ? .5 : .34) * a, 1.4);
+    if (rec > 0 && i === rec - 1) label('★', px, y - r - 6, 9, [255, 225, 140], .9 * a, 800);
+  }
+  pipFly(s, at, c, r, a);
+}
+/** один знак счёта вызова: значок и кружки (n из of, а без of — сколько есть и ещё один пустой), шкала k, множитель mul или короткие слова t
+ * @param {Mark} m @param {number} max @returns {{ w: number, iw: number, N: number, st: number }} */
+function markFit(m, max) {
+  ctx.font = '800 14px system-ui,sans-serif'; const iw = m.ic ? ctx.measureText(m.ic).width + 8 : 0;
+  if (m.t) { ctx.font = '700 14px system-ui,sans-serif'; return { w: ctx.measureText(m.t).width, iw: 0, N: 0, st: 0 }; }
+  if (m.mul) return { w: m.mul > 1 ? 26 : 0, iw: 0, N: 0, st: 0 };
+  if (m.k != null) return { w: iw + 150, iw, N: 0, st: 0 };
+  const N = Math.max(m.of || (m.n || 0) + 1, m.rec || 0, m.n || 0), st = clamp((max - iw) / N, 3.2, 17); return { w: iw + st * N, iw, N, st };
+}
+/** @param {Mark[]} L @param {number} max */
+const marksFree = (L, max) => { const f = L.map(m => markFit({ ...m, n: 0, of: 1, rec: 0 }, max)), k = L.filter(m => m.n != null).length || 1; return (max - 12 * (L.length - 1) - L.reduce((s, m, i) => s + (m.n != null ? 0 : f[i].w), 0)) / k; };
+/** @param {Mark[]} L @param {number} max */
+const marksW = (L, max) => { const f = marksFree(L, max); return L.reduce((s, m) => s + markFit(m, m.n != null ? f : max).w, 0) + 12 * Math.max(0, L.length - 1); };
+/** счёт вызова в строку @param {string} key @param {Mark[]} L @param {number} x @param {number} y @param {number} max @param {number} a */
+function marksDraw(key, L, x, y, max, a) {
+  const fr = marksFree(L, max);
+  L.forEach((m, j) => {
+    const f = markFit(m, m.n != null ? fr : max), c = m.c || PIP_C;
+    if (m.t) labelL(m.t, x, y + 1, 14, c, .95 * a, 700);
+    else if (m.mul) { if (m.mul > 1) labelL('×' + m.mul, x, y + 1, 17 + Math.sin(G.T * 6), [255, 236, 170], a, 800); }
+    else {
+      if (m.ic) labelL(m.ic, x, y + 1, 14, c, a, 800);
+      if (m.k != null) { bar(x + f.iw, y - 4, 150, 8, m.k, c, a); if (m.at) { const tx = x + f.iw + 150 * m.at; line(tx, y - 8, tx, y + 8, [255, 255, 255], .85 * a, 2); } }
+      else pipRow(pipState(key + j, m.n || 0), x + f.iw, y, f.st, f.N, c, a, m.rec || 0);
+    }
+    x += f.w + 12;
+  });
+}
+/** счёт шага под карточкой: p — кружки или полоса, items — кружки со значком (доля — дугой) или строчки с галочкой; высота строки
+ * @param {Step} s @param {number} i @param {number} cx @param {number} y @param {number} W @param {number} a */
+function countRow(s, i, cx, y, W, a) {
+  if (s.on) return 0; let h = 0; const key = G.run + ':' + i + ':' + stepKey(s);
+  if (s.p) {
+    const [v, of] = s.p, S = pipState(key, of > PIP_N ? Math.floor(v / of * 100) : v);
+    if (of > PIP_N) { const w = Math.min(260, W * .6), x = cx - w / 2; bar(x, y + 6, w, 7, v / of, PIP_C, a); pipFly({ ...S, fl: S.fl.slice(-1) }, () => [x + w * clamp(v / of, 0, 1), y + 9.5], PIP_C, 6, a); }
+    else { const st = Math.min(22, W / of); pipRow(S, cx - st * of / 2, y + 10, st, of, PIP_C, a); }
+    h += 22;
+  }
+  const L = s.items || []; if (!L.length) return h;
+  if (L.every(o => o[0].length <= 4)) { // короткие — кружки со значком внутри
+    const r = 14, st = Math.min(38, W / L.length), x = cx - st * (L.length - 1) / 2, S = pipState(key + 'i', L.filter(o => o[1]).length), Y = y + h + r + 2;
+    L.forEach(([t, d, k], j) => {
+      const px = x + st * j; if (d) glow(px, Y, r * 1.6, PIP_OK, .3 * a); ctx.fillStyle = rgb(d ? PIP_OK : [14, 12, 26], (d ? .3 : .6) * a); ctx.beginPath(); ctx.arc(px, Y, r, 0, TAU); ctx.fill();
+      ring(px, Y, r, d ? PIP_OK : [235, 235, 245], (d ? .95 : .3) * a, d ? 2 : 1.4); if (!d && k) arc(px, Y, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(k, 0, 1), PIP_C, .95 * a, 3);
+      label(t, px, Y + .5, t.length > 2 ? 11 : 13, d ? [215, 255, 235] : [235, 235, 245], .95 * a, 800);
+    });
+    const last = L.map((o, j) => o[1] ? j : -1).filter(j => j >= 0); pipFly(S, () => [x + st * (last[last.length - 1] || 0), Y], PIP_OK, r, a);
+    return h + r * 2 + 6;
+  }
+  /** @type {Chip[]} */
+  const C = L.map(([t, d]) => [(d ? '● ' : '○ ') + t, d ? [[77, 232, 155], .28] : [[14, 12, 26], .6], d ? [170, 245, 205] : [225, 228, 240]]);
+  return h + chipRows(C, cx - W / 2, y + h + 1, W, 13, true, a) + 6;
+}
 // Задание — одна карточка под часами (раньше — стопка: выполненные и следующий отвлекали). Шаг: {t: что сделать
 // словами, rx: рецепт значками, h: как (мелко), items: [[метка, есть]], p: [сколько, из], s: коротко — вспыхивает
 // «✓ s», d: сделано}. В шапке — полоска шагов; испытания ★ — фишками под карточкой.
@@ -1335,11 +1450,8 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   if (cur && open && tk.h1 !== tk.hk) { tk.h1 = tk.hk; Tel.ev('help1', { t: cur.t, stuck: telR(stuck) }); }
   let hint = (!soon || fr) && cur && cur.h && (fr || open || !Known.has(stepKey(cur))) ? wrapText(symText(cur.h), 15, 500, iw) : [];
   if (small && !open && hint.length > 2) { hint = hint.slice(0, 2); hint[1] = hint[1].replace(/[\s,.;:—-]*\S*$/, '') + '…'; }
-  /** @type {Chip[]} */
-  const items = cur && cur.items && !soon ? cur.items.map(([t, d]) => [(d ? '✓ ' : '') + t, d ? [[77, 232, 155], .28] : [[255, 255, 255], .09], d ? [170, 245, 205] : [235, 235, 245]]) : [];
-  const ih = chipRows(items, tx, 0, iw, 13, false, a);
-  const hasP = !soon && cur && cur.p, rx = !soon && cur && cur.rx;
-  const h = Math.max(gw ? 62 : 0, 12 + title.length * 23 + (rx ? 28 : 0) + (hint.length ? 3 + hint.length * 19 : 0) + (ih ? 8 + ih : 0) + (hasP ? 16 : 0) + 10);
+  const rx = !soon && cur && cur.rx; // счёта в карточке нет: он на поле под ней (countRow)
+  const pic = !soon && cur && cur.pic, h = Math.max(gw ? 62 : 0, 12 + title.length * 23 + (rx ? 28 : 0) + (pic ? PIC_H + 4 : 0) + (hint.length ? 3 + hint.length * 19 : 0) + 10);
   ctx.fillStyle = rgb([14, 12, 26], .84 * a); ctx.beginPath(); ctx.roundRect(x0, y, W, h, 12); ctx.fill();
   const fl = open ? 1 - smooth(0, 2.5, stuck - t1) : 0; // раскрылась строка «как» — рамка вспыхивает
   ctx.strokeStyle = rgb(cur ? GOLD : GREEN, (.35 + .55 * fl) * a); ctx.lineWidth = 1 + 1.5 * fl; ctx.stroke();
@@ -1351,20 +1463,15 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   title.forEach(l => { labelR(l, tx, cy, 18, [255, 255, 255], a, 800, 'left'); cy += 23; });
   cy -= 10.5;
   if (rx) { drawRecipe(rx, tx, cy + 4, a, true); cy += 28; }
+  if (pic) { drawPic(pic, tx, cy + 3, a); cy += PIC_H + 4; }
   if (hint.length) { cy += 3; hint.forEach(l => { labelR(l, tx, cy + 9.5, 15, [200, 206, 228], .88 * a, 500, 'left'); cy += 19; }); }
-  if (ih) { cy += 8; chipRows(items, tx, cy, iw, 13, true, a); cy += ih; }
-  if (hasP) {
-    const [v, of] = hasP, k = of > 0 ? Math.min(1, v / of) : 0, bw = iw - 46;
-    ctx.fillStyle = rgb([255, 255, 255], .12 * a); ctx.beginPath(); ctx.roundRect(tx, cy + 7, bw, 5, 2.5); ctx.fill();
-    if (k > 0) { ctx.fillStyle = rgb(GOLD, .95 * a); ctx.beginPath(); ctx.roundRect(tx, cy + 7, Math.max(5, bw * k), 5, 2.5); ctx.fill(); }
-    labelL(`${v}/${of}`, tx + iw, cy + 9.5, 13, GOLD, .95 * a, 800, 'right');
-  }
   G.taskCard = [x0 + W / 2, y + h / 2, Math.hypot(W / 2, h / 2) + 4];
   G.taskBar = [x0 + W - n * (sw + 3) / 2, TASK_Y + 8, Math.max(26, n * (sw + 3) / 2 + 12)]; // полоска шагов (о ней — в кадре «Задание», урок 227)
   G.taskBox = [x0 + W / 2, y + h / 2, Math.min(W / 2, h) + 6]; // карточка шага: цель стоп-кадра о цели уровня (TASK_AT)
   y += h + 5;
-  // испытания ★
-  if (stars.length) {
+  if (cur && !soon && !cur.wait) y += countRow(cur, i, (G.W) / 2, y + 2, W, a);
+  // испытания ★; во время вызова их строк нет: место под карточкой — счёту вызова (урок 329)
+  if (stars.length && !(cur && cur.wait && !soon)) {
     /** @type {Chip[]} */
     const st = stars.map(s => s.st === 1 ? ['★ ' + s.t, [[255, 215, 110], .26], [255, 225, 140]]
       : s.st < 0 ? ['✗ ' + s.t, [[255, 255, 255], .05], [150, 150, 165], true] : ['☆ ' + s.t, [[10, 9, 18], .62], [225, 228, 240]]);

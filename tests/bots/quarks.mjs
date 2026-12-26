@@ -25,7 +25,7 @@ globalThis.__bot_quarks = (maxSec = 1800) => {
     if (!live() || paused() || !S.bd || S.lock > 0 || S.mrg.length || S.doneAt !== null || S.pend || S.allD || n % 40) continue; // pend, allD — руки игры заняты (ждёт ленту главы)
     // ход, после которого нить не изменилась, игра не приняла: до перемены на нити его не повторять (см. отчёт: путь экзотики
     // через нити, который подсказывает игра, ввод читает как «пион через нити»)
-    const sig = S.bd.rows.map(r => r.off + ':' + r.q.map(q => q.col + q.fl + (q.anti ? '~' : '') + (q.ice ? '*' : '')).join('')).join('/') + '|' + S.gl + '|' + S.sh + '|' + S.bn;
+    const sig = S.bd.rows.map(r => r.off + ':' + r.q.map(q => q.col + q.fl + (q.anti ? '~' : '') + (q.ice ? '*' : '')).join('')).join('/') + '|' + S.glAv() + '|' + S.sh + '|' + S.bn;
     if (sig !== lastSig) bad.clear(); else if (lastKey) { bad.add(lastKey); fail[lastSrc] = (fail[lastSrc] || 0) + 1; }
     lastSig = sig; lastKey = null;
     // лавка: запас глюонов (урок 289) — только с лишними ✦
@@ -40,7 +40,7 @@ globalThis.__bot_quarks = (maxSec = 1800) => {
     { const b = S.burnIcons().find(b => b[3] > 0); if (b) { click(b[1], b[2]); burns++; continue; } }
     // троек нет: обмен цветом соседей, после которого ходов больше (на копии нити)
     // соседи — как у игры (swapD): по нити, со «Связью» — и с соседней нитью наискосок и прямо
-    if (S.gl > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => S.swapD().forEach(([dk, dx]) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k + dk, r.off + i + dx); if (!b || bad.has('sw' + key([a, b])) || a.q.col === b.q.col || !a.q.anti !== !b.q.anti || a.q.ice || b.q.ice) return;
+    if (S.glAv() > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => S.swapD().forEach(([dk, dx]) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k + dk, r.off + i + dx); if (!b || bad.has('sw' + key([a, b])) || a.q.col === b.q.col || !a.q.anti !== !b.q.anti || a.q.ice || b.q.ice) return;
       const R = copy(rows), A = S.cell(R, k, r.off + i), B = S.cell(R, k + dk, r.off + i + dx); [A.q.col, B.q.col] = [B.q.col, A.q.col]; const c = S.moves(R).length; if (!best || c > best[0]) best = [c, a, b]; })));
       if (best && best[0]) { go([best[1], best[2]]); swaps++; lastKey = 'sw' + key([best[1], best[2]]); lastSrc = 'swap'; continue; } }
     const t = it.findIndex(x => x.k === 'tear'); if (t >= 0) { S.buy(t); tears++; }

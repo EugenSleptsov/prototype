@@ -28,7 +28,7 @@ test('урок 325: до плашки — «Задание выполнено»,
 
 test('урок 327: «лептоны» игроку не говорим — на плашке частицы; во всех строках игры слово только меткой вида в кодексе', () => {
   const line = toWall().ev('CHAPTERS[5.7].line');
-  assert.match(line, /Создавай частицы/); assert.doesNotMatch(line, /лептон|К тебе/);
+  assert.match(line, /рождённые частицы полетят внутрь и разрушат его/); assert.doesNotMatch(line, /лептон|К тебе/);
   const dir = new URL('../i18n/en/', import.meta.url), keys = fs.readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(f => Object.keys(JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'))));
   assert.deepEqual([...new Set(keys.filter(k => /лептон/i.test(k)))], ['лептон']);
 });

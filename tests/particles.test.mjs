@@ -93,7 +93,7 @@ test('новое понятие — пауза и объяснение: перв
   assert.equal(hzCap(), '', 'воспользовался — надпись ушла');
   g.ev('G.stage.hz = []; G.stage.hzCd = 999; G.stage.rs.g = 1; G.stage.cz = []; G.stage.czSeen = false; G.stage.czCd = 0'); g.step(60 * 4); // закон «Глюоны» — первый цветной вихрь (в кадре есть место)
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Цветной вихрь');
-  assert.match(g.ev('Spot.sub'), /Здесь много глюонов[\s\S]*за 1 ⚡ родятся новые/);
+  assert.match(g.ev('Spot.sub'), /Здесь много глюонов[\s\S]*за 2 ⚡ родятся новые/);
 });
 
 test('новое понятие — пауза и объяснение: поле Хиггса, перекраска (аннигиляция — без паузы, урок 319; масса — в кадре поля, урок 321) — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
@@ -203,47 +203,12 @@ test('Хиггс: H, Z, W сами не рождаются, пока игрок 
   assert.deepEqual(HEAVY.filter(sp => kinds.includes(sp)), [], `в мире: ${kinds}`);
 });
 
-test('Распады: закрытое поколение и не созданное тяжёлое Вселенная за игрока не рождает (и не падает)', () => {
+test('Распады: закрытое поколение Вселенная не рождает; ни одно не открыто — мюон, и игра не падает (урок 330)', () => {
   const g = toField();
-  g.ev(`['e', 'u', 'd', 'g', 'H', 'W', 'Z'].forEach(k => Codex.see(k)); const S = G.stage; S.rs.coll = 1; S.ep = 2; S.hig = 1; S.T = 40; S.epT = 50; S.need2 = ['c', 'ta', 't']; S.epDone = false;`);
-  assert.equal(g.ev('G.stage.hotTarget()'), null);
-  const kinds = worldKinds(g, 20);
-  assert.deepEqual(['t', 'c', 's', 'mu', 'ta', 'b'].filter(sp => kinds.includes(sp)), [], `в мире: ${kinds}`);
-});
-
-test('Распады: созданное игроком тяжёлое Вселенная повторяет у горячей точки', () => {
-  const g = toField();
-  g.ev(`['e', 'u', 'd', 'g', 'c', 's', 't'].forEach(k => Codex.see(k)); const S = G.stage; S.ep = 2; S.hig = 1; S.T = 10; S.epT = 5; S.need2 = ['t']; S.epDone = false;`);
-  assert.equal(g.ev('G.stage.hotTarget()'), 't'); // руками уже не родить: 2·173 ГэВ больше поля
-});
-
-test('Распады: цель t, которого игрок не создал, меняется на выполнимую', () => {
-  const g = toField();
-  g.ev(`G.stage.need2 = ['b', 'mu', 't']`);
-  const n = json(g, 'G.stage.reachNeed2()');
-  assert.equal(n.length, 3); assert.ok(!n.includes('t'), String(n));
-  g.ev(`Codex.see('t')`);
-  assert.ok(json(g, 'G.stage.reachNeed2()').includes('t'));
-});
-
-test('рецепт в задании: поколение II — только пара, сила «?»; после двух промахов — целиком; открытое раньше — сразу целиком', () => {
-  const setup = g => g.ev(`['e', 'u', 'd', 'g', 'H', 'W', 'Z'].forEach(k => Codex.see(k)); const S = G.stage; S.rs.coll = 1; S.ep = 2; S.hig = 1; S.T = 40; S.epT = 50; S.need2 = ['mu', 'c', 'ta']; S.epDone = false;`);
-  const step = g => json(g, `(s => ({ h: s.h, k: s.rx && s.rx.k }))(G.stage.steps()[0])`);
-  const g = toField();
-  setup(g);
-  let s = step(g);
-  assert.equal(s.k, -1, 'сила не названа');
-  assert.match(s.h, /два фотона, подобрав силу удара/);
-  g.ev(`__hit('ph', 'ph', 1)`); // родился e, а не μ — промах
-  assert.equal(step(g).k, -1, 'один промах — рецепт ещё наполовину');
-  g.ev(`__hit('ph', 'ph', 1)`);
-  s = step(g);
-  assert.equal(s.k, 2, 'два промаха — рецепт целиком');
-  assert.match(s.h, /два фотона на ⚡⚡/);
-
-  const g2 = toField({ storage: { protoCodex: JSON.stringify(['ph', 'mu']) } });
-  setup(g2);
-  assert.equal(step(g2).k, 2, 'μ уже открыт в прошлом забеге — рецепт сразу целиком');
+  const kinds = see => { g.ev(`Codex.run.clear(); ${JSON.stringify(see)}.forEach(k => Codex.see(k)); G.stage.p = []; for (let i = 0; i < 120; i++) G.stage.dkSpawn()`); return json(g, '[...new Set(G.stage.p.map(o => o.sp))].sort()'); };
+  assert.deepEqual(kinds(['e', 'u', 'd']), ['c', 'mu', 's'], 'второе поколение — после первого');
+  assert.deepEqual(kinds(['e', 'u', 'd', 'mu', 'c', 's']), ['b', 'c', 'mu', 's', 't', 'ta'], 'третье — после второго');
+  assert.deepEqual(kinds([]), ['mu'], 'пустой кодекс (чит, передышка в тесте) — без падения');
 });
 
 test('частицы: удару не хватает на массу — словами и ⚡, без ГэВ: «остыло» или «сильнее», а не «мало энергии» (запас ⚡ ни при чём)', () => {

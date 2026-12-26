@@ -106,7 +106,7 @@ test('«Рецепт жизни» (уроки 258, 263, 266): HCN и форма�
   assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 0, s: 0, p: 0, w: 0 }), 'с титула: шкала P фосфат не кормит (урок 266)');
   const step = () => JSON.parse(g.ev(`JSON.stringify(Table.steps0().find(s => s.k === 'tb.bowls'))`));
   assert.equal(step().t, 'Миски жизни: любые 3 из 4');
-  assert.deepEqual(step().items.map(x => x[0]), ['основания 0/2', 'сахар 0/2', 'фосфат 0/2', 'вода 0/2'], 'ещё ничего не засчитано');
+  assert.deepEqual(step().items.map(x => x[0]), ['основания', 'сахар', 'фосфат', 'вода'], 'счёта в словах нет (урок 329)'); assert.deepEqual(step().items.map(x => x[2]), [0, 0, 0, 0], 'ещё ничего не засчитано');
   assert.match(step().h, /^собери HCN, отпусти три в облаке и купи в лавке «HCN в мир»$/, 'строка «как» — один путь к первой пустой миске');
   sp('HCN'); sp('CH₄');
   assert.equal(g.ev(`JSON.stringify(Table.lifeRaw())`), JSON.stringify({ b: 4, s: 0, p: 0, w: 0 }), 'HCN — 4 основания, метан — ничего');
@@ -121,12 +121,12 @@ test('«Рецепт жизни» (уроки 258, 263, 266): HCN и форма�
   assert.equal(step().d, true, 'HPO₃ в мире — третья миска: глава закрыта, сахар не обязателен');
   g.ev(`Table.dip(Table.barF('HCN').id, 99); Table.update(1 / 60, true)`);
   assert.equal(step().d, true, 'закрытая глава обратно не открывается');
-  assert.equal(step().items[0][0], 'основания 0/2', 'а миска честная: шкала HCN на дне — оснований нет (урок 320)');
+  assert.deepEqual(step().items[0], ['основания', false, 0], 'а миска честная: шкала HCN на дне — оснований нет (урок 320)');
   // список «Органике» и строка итога
   assert.match(g.ev('Table.endText(true)'), /Основания 0 · сахар 0 · фосфат 8 · вода 2\./, 'HCN на дне — round(0,1 × 2) = 0');
   // фосфор не принёс — миска фосфата полна сама: фосфат принесёт берег
   g.ev(`Table.locked = new Set(['P'])`);
-  assert.deepEqual(step().items[2], ['фосфат: даст «Органика»', true]);
+  assert.deepEqual(step().items[2].slice(0, 2), ['фосфат: даст «Органика»', true]);
   assert.equal(g.ev(`Table.bowlBy('p')`), 'даст «Органика»');
   assert.match(g.ev(`(() => { Table.barTip = { b: Table.bars.findIndex(b => b.f === 'HCN'), t: G.T }; return Table.lifeOf(Table.bars[Table.barTip.b]); })()`), /^b$/);
 });
@@ -432,8 +432,8 @@ test('«Венец» (урок 326): собранный обратно из ра
   g.ev(`Table.join(fk('H'), 0, big(), at(big(), 'O'), 1, 1)`);
   assert.ok(g.ev(`fk('${GLY}')`) >= 0, 'снова целый'); assert.equal(won(g), false, 'не в счёт');
   assert.match(g.ev('Table.floats.map(f => f.txt).join()'), /разобранный глицин не в счёт/, 'у места — почему');
-  const hud = () => g.ev("Exam.hud(Table, Table.exSpec('crown')).items.join()");
-  assert.match(hud(), /другие куски или отдельные атомы/, 'на плашке времени — что делать'); run(g, 60 * 9); assert.match(hud(), /руками или из облака/, 'и уходит');
+  const hud = () => g.ev("Exam.hud(Table, Table.exSpec('crown')).marks.map(m => m.t || m.ic).join()");
+  assert.match(hud(), /другие куски или отдельные атомы/, 'на плашке времени — что делать'); run(g, 60 * 9); assert.match(hud(), /^глицин$/, 'и уходит');
   // то же на столе и через облако
   g = ready(); inEx(g);
   g.ev(`Table.place(fk('${GLY}'), 1, 1); (() => { const o = Table.bench[0], bi = o.p.b.findIndex(([i, j]) => o.p.el[i] === 'C' && o.p.el[j] === 'C'); Table.benchCut(0, bi, 1, 1); })()`);
@@ -564,7 +564,7 @@ test('урок 267: вход без C — основания и сахар «п�
   assert.equal(g.ev(`Table.bowlBy('b') + ' / ' + Table.bowlBy('s')`), 'даст «Органика» / даст «Органика»');
   g.ev('Table.chap = 3; Table.update(1 / 60, true)');
   let st = bowlStep(g);
-  assert.deepEqual(st.items.map(x => x[0]), ['основания: даст «Органика»', 'сахар: даст «Органика»', 'фосфат 0/2', 'вода 0/2']);
+  assert.deepEqual(st.items.map(x => x[0]), ['основания: даст «Органика»', 'сахар: даст «Органика»', 'фосфат', 'вода']);
   assert.deepEqual([st.p, st.d], [[2, 3], false], 'две миски полны сами: одной не хватает');
   assert.equal(g.ev(`Table.spreadNo(tbComp('HPO₃')) + '|' + Table.spreadNo(tbComp('H₂O'))`), '|', 'HPO₃ и воду пустить в мир можно');
   assert.match(g.ev(`Table.spreadNo(tbComp('HCN'))`), /C ты не принёс/, 'HCN — нет');
@@ -583,7 +583,7 @@ test('урок 267: вход без O — сахар, фосфат и вода �
   assert.equal(g.ev('Table.lifeLine()'), 'HCN → основания · сахар принесёт берег · фосфат принесёт берег · воду принесёт берег');
   g.ev('Table.chap = 3; Table.update(1 / 60, true)');
   const st = bowlStep(g);
-  assert.deepEqual(st.items.map(x => x[0]), ['основания 0/2', 'сахар: даст «Органика»', 'фосфат: даст «Органика»', 'вода: даст «Органика»']);
+  assert.deepEqual(st.items.map(x => x[0]), ['основания', 'сахар: даст «Органика»', 'фосфат: даст «Органика»', 'вода: даст «Органика»']);
   assert.equal(st.d, true, 'три миски из четырёх полны сами');
   assert.equal(g.ev(`Table.spreadNo(tbComp('HCN'))`), '', 'HCN пустить в мир можно: H, C и N принесены');
   assert.equal(g.ev('Table.goOn'), false, 'сырья на основания ещё нет');

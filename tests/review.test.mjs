@@ -98,13 +98,6 @@ test('асимметрия: в эпохе 4 лестница «Генераци�
   assert.match(g.ev(`G.stage.resList()[0].about(0)`), /Первая тройка кварков сбережена сразу/);
 });
 
-test('эпоха 3: цепочка b — в задании всегда', () => {
-  for (const seed of [1, 2, 3, 4, 5]) {
-    const g = loadGame({ seed }); g.ev(PREP.start);
-    assert.ok(g.ev(`G.stage.need2.includes('b')`), `seed ${seed}`);
-  }
-});
-
 test('«Свет» II — не больше света, а горячие источники: в эпохе 1 впервые зажигает их, дальше — вдвое больше', () => {
   const g = toStage('particles');
   g.ev('G.stage.tut = null; Cine.clear(); Cine.tick(99)');

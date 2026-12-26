@@ -28,21 +28,6 @@ test('эпоха Хиггса: массы нет, пока не снят боз�
 });
 
 
-test('эпоха 3: «Поймать в поле разные распады» — любые DEC_GOAL разных, не по списку (урок 316)', () => {
-  const g = loadGame({ seed: 3 });
-  g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
-  g.ev(`(() => { ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'mu', 'ta'].forEach(k => Codex.see(k)); const S = G.stage;
-    S.startEpoch(2); S.higT = 99; S.hig = 1; S.T = EPOCHS[2].startT; S.need2 = ['b', 'c', 'ta']; Cine.clear(); Spot.clear(); Beat.clear(); })()`);
-  const st = () => JSON.parse(g.ev('JSON.stringify(G.stage.steps().find(s => !s.d) || {})'));
-  assert.equal(st().t, 'Поймать в поле разные распады');
-  assert.deepEqual(st().p, [0, g.ev('DEC_GOAL')]);
-  assert.match(st().h, /^например, b/, 'совет — с чего начать');
-  g.ev(`['mu', 's', 'Z'].forEach(k => G.stage.decSeen.add(k))`); // ни одного из need2
-  assert.deepEqual(st().p, [3, 4]);
-  g.ev(`G.stage.decSeen.add('W')`);
-  assert.notEqual(st().t, 'Поймать в поле разные распады', 'четыре разных — шаг сделан');
-});
-
 test('«Исследовать максимальный удар»: строка не называет итог — ни «три частицы», ни глюон (урок 246)', () => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light); g.ev(PREP.hit);

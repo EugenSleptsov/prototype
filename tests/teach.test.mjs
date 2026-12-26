@@ -116,7 +116,7 @@ test('показ, а не текст: закон по карману — стр�
 test('показ, а не текст: снимка ещё не было — значок клика; жест не вышел — «зажми → отпусти»', () => {
   const g = lit(); g.ev(spy);
   g.ev(`Codex.see('ph'); Cine.clear(); Beat.clear(); Spot.clear(); G.stage.learn.snap = false; G.stage.en = E_CAP; G.stage.full = true; PH_CLS.forEach((_, c) => G.stage.measure(c)); G.stage.learn.buy = true`);
-  g.ev(clear); // два кванта у круга — это уже подсказка удара (зерно: какие кванты рядом, урок 287)
+  g.ev(`for (const o of G.stage.p) if (Math.hypot(o.x - P.x, o.y - P.y) < G.stage.fr() * 2.3) o.dead = true; G.stage.tracks = [];`); // два кванта у круга (twoNear) — это уже подсказка удара
   assert.equal(shown(g), 'click');
   g.ev(`G.stage.learn.snap = true; G.stage.learn.smash = false; G.stage.missT = G.stage.t`);
   assert.equal(shown(g), 'holdrel');

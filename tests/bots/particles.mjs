@@ -161,23 +161,16 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     if (ng < 2 && !(fo && fo.cap.some(o => o.sp === 'g'))) return collide('ph', 'ph', LV_N);
     collide('g', 'g', LV_N);
   };
-  // распад в руке (урок 316): взять полем тяжёлую частицу и держать до распада; после — тем же зажатием поймать осколок
-  let dT = 0, dhOn = false; // dhOn — зажато ради распада
-  const handDec = pred => {
-    const fo = S.focus;
-    if (dhOn && fo && fo.cap.length && (fo.cap.length > 1 || S.isQ(fo.cap[0]))) { if (cd <= 0) { keyX(); cd = .4; dhOn = false; } return true; } // ради распада взяли не то
-    if (!mouse.down) dhOn = false;
-    if (fo && fo.cap.length === 1 && S.dhOk(fo.cap[0])) { aim(P.x, P.y); hold(); dT = 0; dhOn = true; return true; } // держим, ждём распада
-    const L = S.p.filter(o => !o.dead && !o.cap && S.dhOk(o) && o.born > .5 && !o.calm && pred(o));
-    const o = near(L.filter(o => !(o.nog > S.t))) || near(L);
-    if (mouse.down && dhOn) { // зажато ради распада, поле пусто (или ещё не поднялось): тянемся к частице или осколку
-      dT += dt; if ((!o && fo) || dT > 4) { up(); cd = .4; dT = 0; dhOn = false; return !!o; }
-      if (o) lead(o, .15); return true;
-    }
-    if (mouse.down) return false; // зажатие чужое (удар) — не мешать
-    if (!o) return false;
-    lead(o, .2); if (D(o, P) < S.fr() * .6 && cd <= 0 && !(o.nog > S.t)) { hold(); dT = 0; dhOn = true; }
-    return true;
+  // раскол (урок 330): к тяжёлой частице, у которой рядом больше всего соседей, и кликнуть
+  const crack = () => {
+    if (mouse.down) { if (S.focus && S.focus.cap.length) keyX(); else up(); cd = .3; return; }
+    const H = S.p.filter(o => !o.dead && HEAVY.includes(o.sp) && !(o.fuse > 0) && D(o, P) < 7), R = S.dkR();
+    let best = null, bs = -1e9;
+    for (const o of H) { const s = H.filter(q => D(q, o) < R).length - D(o, P) * .35; if (s > bs) { bs = s; best = o; } }
+    if (!best) return catchLight();
+    if (S.cs.st !== 1 && S.en < 1) return energy();
+    if (S.dk.ch.some(c => c.end < 0)) return aim(best.x, best.y); // цепочка ещё идёт — занять место
+    lead(best, .2); if (S.dkAim() && D(best, P) < S.hr() * .8 && cd <= 0 && S.shotCd <= 0) { tap(); cd = .5; }
   };
   // вершина распада (след): снять
   const vtx = pred => near(S.tracks.filter(tr => tr.parent && !tr.rec && S.t - tr.t < tr.life - .3 && pred(tr)));
@@ -208,15 +201,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     }
     if (S.ep === 3) return ep4(st);
     if (S.ep === 2) {
-      if (st.k === 'Каскад') { if (S.cs.st === 1 && handDec(() => true)) return; return catchLight(); }
-      const sp = S.decNext(); // разные распады, любые (урок 242)
-      if (sp) {
-        if (handDec(o => !S.decSeen.has(o.sp))) return; // любой новый распад в счёт — в руке
-        const pre = genOpen(sp) ? null : genNeed(sp)[0];
-        if (pre) return makeAndSnap(pre);
-        const r = recipe(sp); if (r) return collide(r.pair[0], r.pair[1], r.k);
-        return catchLight();
-      }
+      return crack();
     }
     return catchLight();
   };

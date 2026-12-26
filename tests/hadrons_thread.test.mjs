@@ -169,7 +169,7 @@ test('нить: антинить — пион, антинуклон сжигае
   assert.equal(K(['0u', '0D']), 'meson'); assert.equal(K(['0u', '1D']), ''); assert.equal(K(['0U', '1D', '2U']), 'anti'); assert.equal(K(['0u', '1D', '2u']), '');
   assert.equal(K(['0u', '1d', '0U', '1D']), ''); g.ev(`S.buys.add('exo')`);
   assert.equal(K(['0u', '1d', '0U', '1D']), 'tetra'); assert.equal(K(['0u', '1d', '2u', '2d', '2U']), 'penta'); assert.equal(K(['0u', '1d', '2u', '0d', '1u', '2d']), 'hexa'); assert.equal(K(['0u', '0d', '0u', '0d', '1u', '2d']), '');
-  g.ev(`S.white.push({ kind: 'p', fl: ['u', 'u', 'd'], x: S.C.x + 2, y: S.C.y, vx: 0, vy: 0, t: 9, id: 900 }); S.an.push({ x: S.C.x, y: S.C.y, k: 'p', t: 0 })`); g.step(120);
+  g.ev(`S.white.push({ kind: 'p', fl: ['u', 'u', 'd'], x: S.C.x + 2, y: S.C.y, vx: 0, vy: 0, t: 9, id: 900 }); S.an.push({ x: S.C.x, y: S.C.y, k: 'p', t: 0 })`); g.step(300); // протон уплыл к своему месту в сетке, антипротон догоняет
   assert.equal(g.ev('S.white.length + S.an.length'), 0); assert.equal(g.ev('S.st.burn'), 1);
 });
 
@@ -210,9 +210,8 @@ test('нить: антинить ходит каждый ход — тройка
   assert.equal(g.ev('[S.st.am, S.bd.rows[3].q.length, S.bd.rows[2].q.length].join()'), '1,12,12', 'пион через нити: средний кварк остался, антинить пополнилась с конца');
   assert.ok(g.ev('S.bd.rows[3].q.every(q => q.anti)'), 'с конца пришли антикварки');
   assert.equal(g.ev('S.st.anSh'), 1, 'после хода антинить сдвинулась'); g.step(60);
-  g.ev(`S.bd.rows[3].q.forEach((q, i) => { q.col = [0, 1, 2, 0, 0, 1, 1, 2, 2, 0, 0, 1][i]; }); S.anRdy = S.anFind();
+  g.ev(`S.bd.rows[3].q.forEach((q, i) => { q.col = [0, 1, 2, 0, 0, 1, 1, 2, 2, 0, 0, 1][i]; }); S.anRdy = S.anFind().map(q => ({ q, n: 1 }));
     S.white.push({ kind: 'p', fl: ['u', 'u', 'd'], x: S.C.x, y: S.C.y + 4 * S.u, vx: 0, vy: 0, t: 9, id: 900 })`);
-  assert.equal(g.ev('S.anTxt()'), 'антинуклонов после хода: 1');
   g.ev('S.turn()'); assert.equal(g.ev('S.mrg.at(-1).k'), 'anti'); assert.equal(g.ev('S.bd.rows[3].q.length'), g.ev('TH_LEN'), 'сложила тройку, и антинить снова полная');
   g.step(300); assert.equal(g.ev('S.st.burn'), 1, 'антинуклон сжёг протон');
   g.ev('S.bd.rows[3].q = S.bd.rows[3].q.slice(0, 2); for (let i = 1; i < TH_AN; i++) S.turn()'); assert.equal(g.ev('S.anTxt()'), 'новая антинить через 1');
@@ -220,7 +219,8 @@ test('нить: антинить ходит каждый ход — тройка
 });
 
 // бот: линии мышью по решению (или первый ход), обмен, если троек нет, лавка, стрелка сдвига
-export const BOT = `(() => { const S = G.stage; let n = 0, w = 0, lines = new Set(), pauses = new Set();
+// карточка просится в полосу, а встанет ли — решает очередь (бот ходит раз в 0,7 с, игрок медленнее): список просьб — lines
+export const BOT = `(() => { const S = G.stage; let n = 0, w = 0, lines = new Set(), pauses = new Set(); const sh0 = Note.show; Note.show = function (...a) { lines.add(a[1]); return sh0.apply(this, a); };
   const at = (x, y) => { [mouse.x, mouse.y] = W2S(x, y); mouse.has = true; mouse.idle = false; };
   const go = pts => { const L = pts.map(c => c.q); at(L[0].gx, L[0].gy); mouse.down = mouse.clicked = true; tick(1 / 60); for (const q of L.slice(1)) { at(q.gx, q.gy); tick(1 / 60); } mouse.down = false; tick(1 / 60); };
   for (; n < 60 * 60 * 25 && G.stage === S && !S.advanced; n++) {
@@ -232,7 +232,7 @@ export const BOT = `(() => { const S = G.stage; let n = 0, w = 0, lines = new Se
     const rows = S.bd.rows, mv = S.moves(rows), wm = S.wantMove(mv), m = wm || S.has('exo') && (SMART || !mv.length) && S.exoPath(!mv.length) || (SMART && S.best(rows)) || mv[Math.random() * mv.length | 0];
     globalThis.opt = globalThis.opt || {}; { const K = S.fin ? S.fin.k : 'ch' + Math.floor(S.chap); (opt[K] = opt[K] || []).push(mv.length); }
     if (m) { go(m); continue; }
-    if (S.gl > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k, r.off + i + 1); if (!b || a.q.col === b.q.col || !a.q.anti !== !b.q.anti || a.q.ice || b.q.ice) return;
+    if (S.glAv() > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k, r.off + i + 1); if (!b || a.q.col === b.q.col || !a.q.anti !== !b.q.anti || a.q.ice || b.q.ice) return;
       [a.q.col, b.q.col] = [b.q.col, a.q.col]; const c = S.moves(rows).length; [a.q.col, b.q.col] = [b.q.col, a.q.col]; if (!best || c > best[0]) best = [c, a, b]; }));
       if (best && best[0]) { go([best[1], best[2]]); continue; } }
     const t = it.findIndex(x => x.k === 'tear'); if (t >= 0) S.buy(t);

@@ -32,7 +32,7 @@ test('тяжёлый в белом: ▲ s даёт сдвиг, ■ c и ⬢ b �
 test('сжигание: клик по значку у нити гасит пары своего цвета с той же нити, пионы оставляют глюоны; хода не тратит', () => {
   const g = thr(); g.ev(`S.buys.add('gen2'); S.st.sw3 = 1; S.chap = 4; S.swapOn = true; board('0U1d0u2d1D2u', '2U0u1d', '0u1d2u'); S.bn = 1`);
   assert.equal(g.ev('S.burnIcons().length'), 0, 'значков нет, пока понятие не объяснено');
-  g.ev('Known.add("spot:Сжигание")'); assert.deepEqual(J(g, 'S.burnIcons().map(b => b[3])'), [2, 0, 0], 'пар: на первой нити две, на других нет');
+  g.ev('Known.add("spot:Искра")'); assert.deepEqual(J(g, 'S.burnIcons().map(b => b[3])'), [2, 0, 0], 'пар: на первой нити две, на других нет');
   const t0 = g.ev('S.st.turns');
   // клик мышью по значку второй нити: антикварку нет кварка его цвета — запас цел, сказано почему
   g.ev('{ const [k, x, y] = S.burnIcons()[1]; [mouse.x, mouse.y] = W2S(x, y); mouse.has = true; mouse.clicked = true; update(1 / 60); }');

@@ -34,7 +34,7 @@ const Sfx = {
   },
   arp(notes, step, dur, vol, type = 'triangle') { notes.forEach((f, i) => this.tone(type, f, f, dur, vol, i * step)); },
   // минимальный интервал между одинаковыми звуками — чтобы поток событий не превращался в треск
-  GAP: { catch: .06, decay: .12, pop: .15, fizzle: .25, pert: .03, grab: .08, annih: .1, bounce: .15, bond: .05 },
+  GAP: { catch: .06, crack: .035, decay: .12, pop: .15, fizzle: .25, pert: .03, grab: .08, annih: .1, bounce: .15, bond: .05 },
   play(name, v = 0) {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
@@ -62,6 +62,8 @@ const Sfx = {
     snap() { this.noise(.045, .22, 3200); this.tone('square', 1600, 900, .035, .04); },
     fresh() { this.arp([659, 880, 1319], .075, .16, .14); },
     catch(c) { const f = [520, 620, 780, 1040][c] || 520; this.tone('sine', f, f * 1.25, .07, .05 + .03 * c); },
+    /** раскол, n — номер в цепочке: каждый следующий выше на тон (урок 330) */
+    crack(n) { const f = 196 * 2 ** (Math.min(n - 1, 16) / 6); this.noise(.05, .1, 2600); this.tone('triangle', f, f * 1.5, .14, .09); this.tone('sine', f * 2, f * 2, .1, .03, .02); },
     pert(c) { const f = [330, 440, 587, 784][c] || 330; this.tone('triangle', f * .7, f, .12, .09); if (c === 3) this.tone('sine', f * 2, f * 2.5, .25, .05, .05); },
     bad() { this.tone('square', 220, 150, .16, .05); },
     grab() { this.tone('sine', 300, 440, .08, .08); },

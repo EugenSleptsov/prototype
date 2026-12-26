@@ -829,7 +829,7 @@ const Atoms = {
   steps0() {
     const touch = isTouch(), X = this.exRes;
     /** счётчики группы главы c: пункты, прогресс, сделано @param {number} c */
-    const grp = c => ({ items: A_GRP[c].map(Z => { const [d, n] = this.dressN(Z); return /** @type {[string, boolean]} */ ([`${atSym(Z)} ${d}/${n}`, d >= n]); }),
+    const grp = c => ({ items: A_GRP[c].map(Z => { const [d, n] = this.dressN(Z); return /** @type {[string, boolean, number]} */ ([atSym(Z), d >= n, d / n]); }),
       pr: A_GRP[c].reduce((a, Z) => a + this.dressN(Z)[0], 0), d: this.grpDone(c) });
     /** чего группа ждёт от пыли соседних сверхновых @param {number} c */
     const dust = c => { const w = A_GRP[c].filter(Z => this.alien.includes(Z) && (this.dressed[Z] || 0) < this.need[Z]).map(atSym).join(', ');
@@ -897,7 +897,7 @@ const Atoms = {
   exSpec(k) {
     if (k === 'ul') return { k, n: 'Улов', lb: 'a.ul', T: A_UL_T,
       start: () => { this.ulCloud(); }, // правила вызова — на его экране, второго кадра нет (урок 321)
-      hud: R => [`e⁻ ${R.m}`, `комбо ×${Exam.mul(R, A_UL_GAP, A_UL_STEP, A_UL_MUL)}`, `счёт ${R.s}`], pay: R => Math.round(R.s / A_UL_PAY),
+      hud: R => [{ ic: 'e⁻', n: R.s, score: true }, { mul: Exam.mul(R, A_UL_GAP, A_UL_STEP, A_UL_MUL) }], pay: R => Math.round(R.s / A_UL_PAY),
       sum: (R, pay) => `электронов в лукошке ${R.m}, сетей подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
     if (k === 'wv') return { k, n: 'Волна', lb: 'a.wv', T: A_WV_T,
       start: R => { this.wave = null; this.exW = 0; R.cd = 1; },
@@ -907,11 +907,11 @@ const Atoms = {
         if (!this.wave && R.t >= R.cd && R.t < A_WV_T - 6) { this.startWave(this.exW >= 2 ? 2 : 1); this.exW++; R.cd = R.t + A_WV_GAP; }
         this.tickWave(dt);
       },
-      hud: R => [`лучей ${R.n}`], pay: R => R.s,
+      hud: R => [{ ic: '☀', n: R.s, score: true }], pay: R => R.s,
       sum: (R, pay) => `погашено лучей ${R.n}: +${pay} ✦` };
     return { k, n: 'Ударная волна', lb: 'a.sh', T: null, left: R => Math.max(0, A_SH_T - R.t),
       start: () => this.shStart(), tick: (dt, R) => this.shTick(R), over: R => R.t >= A_SH_T,
-      hud: R => [`атомов ${R.n}`, `счёт ${R.s}`], pay: R => Math.round(R.s / A_SH_PAY),
+      hud: R => [{ ic: '⚛', n: R.s, score: true }], pay: R => Math.round(R.s / A_SH_PAY),
       sum: (R, pay) => R.n ? `целых атомов до фронта ${R.n}: счёт ${R.s}, +${pay} ✦` : 'фронт прошёл, а целых атомов перед ним не было' };
   },
   // «Улов»: облако с большим запасом рядом с лукошком, на виду

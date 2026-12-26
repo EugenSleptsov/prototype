@@ -1,13 +1,13 @@
 // Финалы глав «Частиц» (урок 97): у главы 1 «Свет» вызова нет («Ливень» убран, урок 325),
 // глава 2 «Удары» — «Ложным вакуумом» (лептоны бьют по массе: e 1, μ 3, τ 6; удар в 4 ⚡ — после него),
-// глава 3 — «Белым» (урок 98), глава 4 «Масса» — «Хиггсом» (урок 244), глава 5 «Распады» — «Каскадом» (урок 99)
+// глава 3 — «Белым» (урок 98), глава 4 «Масса» — «Хиггсом» (урок 244), глава 4 «Распады» — «Каскадом» (урок 330: tests/cracks.test.mjs)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 const exText = g => g.ev(`[...Cine.q.map(x => x.html), document.getElementById('cinein').innerHTML].join(' ')`); // итог проверки — экраном (урок 193)
-const hud = g => g.ev(`(() => { const H = G.stage.exHud(); return H ? (H.left != null ? Math.ceil(H.left) + ' с · ' : H.up != null ? Math.floor(H.up) + ' с · ' : '') + H.items.join(' · ') : ''; })()`);
+const hud = g => g.ev(`(() => { const H = G.stage.exHud(); return H ? (H.left != null ? Math.ceil(H.left) + ' с · ' : '') + H.marks.map(m => m.ic + ' ' + (m.n ?? Math.floor((m.k || 0) * 100) + ' %')).join(' · ') : ''; })()`);
 
 test('глава 1 «Свет»: вызова нет, после источника сразу глава 2 (урок 325)', () => {
   const g = loadGame({ seed: 5 });
@@ -55,6 +55,8 @@ test('глава 2: нашёл одно из двух — через STRONG_T с
   g.ev('G.stage.t += 1.5'); assert.equal(cur(g), 'Задание выполнено');
 });
 
+// света нет: пузырь им лечится и подрастает (урок 329), а здесь меряем урон и рост
+const dark = g => g.ev(`G.stage.populate = () => {}; G.stage.p = G.stage.p.filter(o => o.sp !== 'ph'); G.stage.wall.hp = WALL_HP`);
 const toFv = g => { g.ev(`Codex.see('ta')`); g.ev('G.stage.chap = 5.7; Cine.clear(); Spot.clear()'); };
 
 test('«Ложный вакуум» (урок 247): пузырь вздувается после кнопки вызова и растёт к детектору; лептон у края летит в него; урон e 1, μ 3, τ 6; удар его съёживает', () => {
@@ -67,7 +69,7 @@ test('«Ложный вакуум» (урок 247): пузырь вздувае�
   assert.equal(g.ev('onScreen(...W2S(G.stage.wall.x, G.stage.wall.y), 0)'), true, 'пузырь в кадре');
   assert.ok(Math.abs(g.ev('Math.hypot(P.x - G.stage.wall.x, P.y - G.stage.wall.y)') - g.ev('FV_D')) < .01, 'на FV_D от детектора');
   g.step(100); assert.equal(g.ev('G.stage.wall.st'), 1, 'вырос: пузырь живой');
-  assert.equal(cur(g), 'Разрушить пузырь');
+  assert.equal(cur(g), 'Разрушить пузырь'); dark(g);
   const r0 = g.ev('G.stage.wall.r'); g.step(120);
   assert.ok(Math.abs(g.ev('G.stage.wall.r') - r0 - 2 * g.ev('FV_V')) < 1e-6, 'растёт на FV_V');
   g.ev('G.stage.wall.idle = 0');
@@ -80,8 +82,6 @@ test('«Ложный вакуум» (урок 247): пузырь вздувае�
     assert.equal(before - g.ev('G.stage.wall.hp'), dmg, `${sp}: урон ${dmg}`);
     assert.ok(rb - g.ev('G.stage.wall.r') > Math.min(dmg * g.ev('FV_PUSH'), rb - g.ev('FV_R0') * .6) * .9, `${sp}: пузырь съёжился`); // меньше .6·FV_R0 не бывает
   }
-  const hp = g.ev('G.stage.wall.hp'); g.step(60 * 10);
-  assert.equal(g.ev('G.stage.wall.hp'), hp, 'не зарастает');
   g.ev('(() => { const W = G.stage.wall; W.r = FV_RMAX - .1; W.cd = 1e9; P.x = W.x + FV_RMAX + 2; P.y = W.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; })()');
   g.step(60 * 3); assert.equal(g.ev('G.stage.wall.r'), g.ev('FV_RMAX'), 'не больше FV_RMAX');
 });
@@ -123,12 +123,19 @@ test('«Ложный вакуум»: лопнул — +15 ✦, удар в 4 ⚡
   assert.equal(g.ev('G.stage.chapOf()'), 6);
 });
 
-test('«Ложный вакуум»: одними электронами лопнуть можно — пузырь не зарастает', () => {
-  const g = toWall(); toFv(g); g.step(100); g.ev('Spot.clear()');
-  let n = 0;
+test('«Ложный вакуум» (урок 329): пузырь ест свет и лечится — +WALL_HEAL за фотон, не больше WALL_MAX; без света одними электронами лопнуть можно', () => {
+  const g = toWall(); toFv(g); g.step(100); g.ev('Spot.clear()'); dark(g);
+  const eat = n => { for (let k = 0; k < n; k++) { g.ev(`(() => { const S = G.stage, W = S.wall; S.p = []; W.cd = 1e9; P.x = W.x - W.r - 4; P.y = W.y; const o = S.mk('ph', false, W.x + .1, W.y, 0, 2); o.born = 1; })()`); g.step(2); } };
+  eat(2); assert.equal(g.ev('G.stage.wall.hp'), g.ev('WALL_HP + 2 * WALL_HEAL'), 'два фотона — здоровья больше');
+  eat(20); assert.equal(g.ev('G.stage.wall.hp'), g.ev('WALL_MAX'), 'потолок');
+  // тянет свет к себе: фотон, летящий мимо, поворачивает к пузырю
+  const d = JSON.parse(g.ev(`(() => { const S = G.stage, W = S.wall; S.p = []; const o = S.mk('ph', false, W.x + W.r + 1.5, W.y, Math.PI / 2, 2); o.born = 1; for (let i = 0; i < 40; i++) update(1 / 60); return JSON.stringify([o.dead || o.fade >= 0, Math.hypot(o.x - W.x, o.y - W.y) - W.r]); })()`));
+  assert.ok(d[0] || d[1] < 1.5, `фотон ближе к краю: ${d}`);
+  g.ev('G.stage.wall.hp = WALL_HP'); let n = 0;
   for (; n < 60 && g.ev('G.stage.wall.st') === 1; n++) {
-    g.ev(`(() => { const S = G.stage, W = S.wall, o = S.mk('e', false, W.x + W.r + .1, W.y, Math.PI, 1); o.born = 1; o.own = true; P.x = W.x - W.r - 3; P.y = W.y; })()`);
-    g.step(20); g.ev('Spot.clear()');
+    g.ev(`(() => { const S = G.stage, W = S.wall; S.p = S.p.filter(o => o.sp !== 'ph'); S.populate = () => {}; const o = S.mk('e', false, W.x + W.r + .1, W.y, Math.PI, 1); o.born = 1; o.own = true; P.x = W.x - W.r - 3; P.y = W.y; })()`);
+    for (let k = 0; k < 20; k++) { g.ev(`G.stage.p = G.stage.p.filter(o => o.sp !== 'ph')`); g.step(1); }
+    g.ev('Spot.clear()');
   }
   assert.equal(g.ev('G.stage.wall.st'), 2, `лопнул за ${n} электронов`);
   assert.equal(n, g.ev('WALL_HP'));
@@ -146,15 +153,14 @@ test('пять глав: части эпохи 1 на экране — глав�
 
 
 
-// ---------- эпохи 2–3: «Хиггс» (урок 244) и «Каскад» (урок 99) ----------
+// ---------- эпоха 2: «Хиггс» (урок 244) ----------
 // эпоха ep, все шаги до финала сделаны
 
 const toEp = ep => {
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start); g.ev(PREP.pump(.9)); g.ev(PREP.light);
   g.ev(`(() => { ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 't', 'mu', 'ta'].forEach(k => Codex.see(k)); const S = G.stage;
-    S.startEpoch(${ep}); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[${ep}].startT; S.epT = 9;
-    for (const sp of [...S.need2, ...CHAINS.flat()].slice(0, DEC_GOAL + 3)) S.decSeen.add(sp); Cine.clear(); Spot.clear(); Beat.clear(); })()`);
+    S.startEpoch(${ep}); S.higT = 99; S.hig = 1; S.learn.pair2 = true; S.T = EPOCHS[${ep}].startT; S.epT = 9; Cine.clear(); Spot.clear(); Beat.clear(); })()`);
   g.step(1);
   return g;
 };
@@ -185,7 +191,7 @@ test('«Хиггс»: шаг после Z; поле — кругами: в кр�
   startFin(g, 7.5);
   assert.equal(g.ev('G.stage.hg.st'), 1);
   assert.equal(cur(g), 'Хиггс');
-  assert.match(hud(g), /^0 с · поле \d+ % · бозонов 0$/, 'часы с нуля (урок 248)');
+  assert.match(hud(g), /^120 с · H \d+ %$/, 'время до HGX_LIM и доля поля (урок 329)');
 });
 
 test('«Хиггс»: на вызове света в HGX_PH раз меньше числом, глюонов столько же; после вызова свет прежний (автор 07.12, урок 287)', () => {
@@ -247,64 +253,5 @@ test('«Хиггс»: часы с нуля; без бозонов поле не 
   assert.ok(b.ev('G.stage.hg.n') >= 3);
   assert.ok(b.ev('G.stage.p.every(o => !o.fzF)'), 'после вызова массы нет только у света');
   assert.equal(b.ev('G.stage.hgLive()'), false);
-});
-
-test('«Каскад»: шаг после распадов; правило на экране; Вселенная рождает тяжёлое в кадре', () => {
-  const g = toEp(2);
-  assert.equal(cur(g), 'Задание выполнено');
-  assert.equal(g.ev('G.stage.chapOf()'), 8.5);
-  startFin(g, 8.5);
-  assert.equal(g.ev('G.stage.cs.st'), 1);
-  assert.notEqual(g.ev('Spot.on && Spot.txt'), 'Каскад', 'правило — на экране «Проверка» (урок 226)');
-  g.ev('Spot.clear()'); g.step(60);
-  assert.ok(g.ev(`G.stage.p.some(o => o.csL && ['t', 'b', 'ta'].includes(o.sp) || o.csL && o.trk)`), 'начало цепочки родилось');
-});
-
-test('распад в руке (урок 316): тяжёлая в поле распалась — засчитано без снимка, u в запас, осколок летит DH_NOG с', () => {
-  const g = toEp(2);
-  const o = JSON.parse(g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = []; S.decSeen.clear(); S.udRes = [];
-    const s = S.mk('s', false, P.x, P.y, 0, 1); s.cap = true; s.dk = 1; S.focus = { cap: [s], q: 0, E: 0, lv: 0, ang: 0, t: 0 };
-    const kn = S.kn; S.decay(s); const tr = S.tracks[S.tracks.length - 1];
-    return JSON.stringify({ dec: [...S.decSeen], rec: tr.rec, dep: tr.dep, ud: S.udRes, dkn: S.kn - kn, kids: S.p.filter(q => !q.dead).map(q => [q.sp, q.dk0, q.nog > S.t]) }); })()`));
-  assert.deepEqual(o.dec, ['s'], 'распад засчитан сам');
-  assert.equal(o.rec, true); assert.equal(o.dep, 1);
-  assert.deepEqual(o.ud, ['u'], 's → u: лёгкий кварк лёг в запас к «Аннигиляции»');
-  assert.ok(o.dkn >= 5, 'первый распад вида +5 ✦');
-  assert.ok(o.kids.length && o.kids.every(([, k, nog]) => k === 2 && nog), 'осколки — звено 2, пока летят, полю не даются');
-});
-
-test('распад в руке: поле берёт тяжёлую, а не свет; держит одну; осколок пойман за DH_CHAIN с — следующее звено', () => {
-  const g = toEp(2);
-  const o = JSON.parse(g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = [];
-    const ph = S.mk('ph', false, P.x + .1, P.y, 0, 1); ph.born = 1; const t = S.mk('t', false, P.x + .8, P.y, 0, 1); t.born = 1;
-    const f = { cap: [], q: 0, E: 0, lv: 0, ang: 0, t: 0 }; const first = S.pickNext(f).sp;
-    t.cap = true; t.dk = 1; f.cap = [t]; const one = S.pickNext(f); const b0 = S.mk('b', false, P.x, P.y, 0, 1); b0.born = 1; const one2 = S.pickNext(f);
-    b0.dead = true; ph.dead = true; S.focus = f; S.decay(t); f.cap = f.cap.filter(q => !q.dead);
-    const b = S.p.find(q => q.sp === 'b' && !q.dead); b.x = P.x; b.y = P.y; const early = S.pickNext(f);
-    S.t = b.nog + .01; S.tickFocus(1 / 60);
-    return JSON.stringify({ first, one: one && one.sp, one2: one2 && one2.sp, early: early && early.sp, got: f.cap.map(q => q.sp), dk: b.dk }); })()`));
-  assert.equal(o.first, 't', 'тяжёлая в круге важнее фотона');
-  assert.equal(o.one, null); assert.equal(o.one2, null, 'тяжёлая в поле — вторую не берёт: ждём распада');
-  assert.equal(o.early, null, 'осколок ещё летит');
-  assert.deepEqual(o.got, ['b']); assert.equal(o.dk, 2, 'пойман вовремя — звено 2');
-});
-
-test('«Каскад» на распаде в руке: звено ×k, снимок вершины не в счёт; итог и рекорд', () => {
-  const g = toEp(2); startFin(g, 8.5); g.ev('Spot.clear()');
-  const o = JSON.parse(g.ev(`(() => { const S = G.stage; S.p = []; S.tracks = []; S.cs.cd = 99; S.en = E_CAP;
-    const t = S.mk('t', false, P.x, P.y, 0, 10); t.cap = true; t.dk = 1; S.focus = { cap: [t], q: 0, E: 0, lv: 0, ang: 0, t: 0 }; S.decay(t);
-    const n1 = S.cs.n; const b = S.p.find(q => q.sp === 'b'); const slow = b.p <= S.meff(b) * .8 + .02;
-    b.cap = true; b.dk = 2; S.focus.cap = [b]; S.decay(b);
-    const n2 = S.cs.n, k = S.cs.k, v = S.cs.v;
-    const c = S.p.find(q => q.sp === 'c' && !q.dead); c.x = P.x; c.y = P.y; S.decay(c); S.shotCd = 0; S.snapshot();
-    return JSON.stringify({ n1, slow, n2, k, v, v3: S.cs.v }); })()`));
-  assert.equal(o.n1, 1, 'первое звено: +1 ✦');
-  assert.ok(o.slow, 'осколок цепочки медленнее');
-  assert.equal(o.n2, 3, 'второе звено: ×2'); assert.equal(o.k, 2); assert.equal(o.v, 2);
-  assert.equal(o.v3, 2, 'распад вне поля и снимок его вершины в «Каскад» не идут');
-  g.ev('G.stage.cs.t = CS_T'); g.step(2);
-  assert.equal(g.ev('G.stage.cs.st'), 2);
-  assert.equal(g.ev(`LB.best('cascade').s`), 3);
-  assert.ok(g.ev('G.stage.epDone'), 'эпоха 3 сделана');
 });
 

@@ -48,7 +48,7 @@ test('органика: глава 1 «Буквы» — шапка главы, �
   for (let i = 0; i < 4; i++) g.ev(HIT('A'));
   assert.equal(g.ev('G.stage.exRun.n'), 4);
   assert.equal(g.ev('G.stage.exRun.s'), 1 + 1 + 1 + 2, 'четвёртый подряд — за два');
-  assert.match(g.ev('JSON.stringify(Exam.hud(G.stage, G.stage.exSpec("even")))'), /комбо ×2/);
+  assert.match(g.ev('JSON.stringify(Exam.hud(G.stage, G.stage.exSpec("even")))'), /"mul":2/);
   g.ev(HIT('U', true));
   assert.equal(g.ev('G.stage.exRun.c'), 0, 'кривой — комбо с начала');
   assert.equal(g.ev('G.stage.exRun.s'), 5, 'кривой очков не даёт');
