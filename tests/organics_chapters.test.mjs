@@ -1,7 +1,6 @@
 // «Органика» в трёх главах с проверками (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают по
 // наполнению и разнообразию механик по сравнению с Частицы, Адроны, Ядра»; REVIEW_LEVELS_4_8 О1–О3, О5): общий поток проверки
-// core.js Exam — свободная игра, экран «Проверка», отсчёт, плашка, итог с рекордом; поворот остова кликом; улучшение одно из
-// трёх; засуха: берег наступает, у берега вмерзает, рогаткой отбить к середине; застывание с рекордом уровня.
+// core.js Exam — свободная игра, плашка с кнопкой, итог с нормой и рекордом; поворот остова кликом по желанию; засуха: берег наступает, у берега вмерзает, рогаткой отбить к середине; застывание с рекордом уровня.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
@@ -54,21 +53,26 @@ test('органика: глава 1 «Буквы» — шапка главы, �
   assert.equal(g.ev('G.stage.exRun.s'), 5, 'кривой очков не даёт');
   const kn0 = g.ev('G.stage.kn');
   const done = untilCine(g, 35);
-  assert.match(done, /exam exd/); assert.match(done, /Вызов пройден/); assert.match(done, /твой первый рекорд/);
+  assert.match(done, /exam exd/); assert.match(done, /Вызов не пройден/); assert.match(done, /цель была 9/, 'норма S_EVEN_NEED (урок 336)'); assert.match(done, /твой первый рекорд/);
   assert.equal(g.ev('G.stage.exRes.even'), 5);
-  assert.equal(g.ev('G.stage.kn') - kn0, 5, '✦ = счёт');
+  assert.equal(g.ev('G.stage.kn') - kn0, 0, 'не пройден — ✦ нет');
   assert.equal(g.ev('LB.best("o.even").s'), 5);
   run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 2, 'глава 2 после итога');
   assert.equal(g.ev('G.stage.dryAt'), null, 'засухи ещё нет');
 });
 
-test('органика: глава 2 «Законы» — «Самосборка», клик по остову поворачивает дугу за 1 ✦; вызова нет, сразу глава 3 «Засуха» (урок 324)', () => {
+test('органика: глава 2 «Законы» — «Самосборка», клик по остову поворачивает дугу за 1 ✦, шага о нём нет (урок 336); вызова нет, сразу глава 3 «Засуха» (урок 324)', () => {
   const g = toOrg();
   run(g, 5);
   g.ev('for (const l of NT_L) G.stage.made.add(l); G.stage.st.ntHand = 4; G.stage.exRes.even = 0; Spot.gap = 99'); run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 2);
   assert.match(g.ev('G.stage.controls'), /клик по остову: поворот/);
+  assert.equal(g.ev('G.stage.steps0().some(s => /[Пп]оверн/.test(s.t))'), false, 'поворот — по желанию, не задание');
+  // надпись о повороте — после своего кривого, один раз и только когда хватает ✦
+  g.ev('globalThis.__tips = []; const t0 = tipMsg; tipMsg = (k, t) => { __tips.push(k); t0(k, t); }');
+  g.ev('G.stage.kn = 0; ' + HIT('A', true)); assert.equal(g.ev('__tips.includes("org:turn")'), false, 'без ✦ не предлагаем');
+  g.ev('G.stage.kn = 5; ' + HIT('A', true)); assert.equal(g.ev('__tips.includes("org:turn")'), true);
   g.ev('G.stage.kn = 100');
   assert.equal(g.ev('G.stage.shopItems()[0].k'), 'self', 'закон первым: клавиша 1');
   g.ev('G.stage.buy(0)');

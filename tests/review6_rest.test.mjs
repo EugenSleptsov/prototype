@@ -56,10 +56,13 @@ test('«Звёзды»: цель одними словами — C, N, O, P', ()
 });
 
 // ---------- «Атомы» (урок 141) ----------
-test('«Атомы»: после первой горсти «Рекомбинация» — первая в лавке: «клавиша 1» шага 3 покупает её', () => {
+test('«Атомы»: «Рекомбинация» приходит сама, когда водород и гелий на счёт собраны, и ✦ не стоит (урок 336)', () => {
   const g = toStage('atoms');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.seenN = new Set(); S.st.throws = 1; S.st.scoop = 1; S.caps.hand = 1; S.kn = S.spent + A_COST; const k = S.shopItems()[0].k; S.buy(0); return JSON.stringify([k, S.rs.rec]); })()`));
-  assert.deepEqual(r, ['rec', 1]);
+  const f = () => JSON.parse(g.ev(`JSON.stringify([G.stage.rs.rec, G.stage.spent, G.stage.uni.filter(r => r.k === 'rec').length])`));
+  g.ev('G.stage.st.scoop = 1; G.stage.caps.hand = 1; G.stage.dressed[1] = G.stage.need[1]; G.stage.dressed[2] = G.stage.need[2] - 1'); g.step(2);
+  const sp = f()[1]; assert.equal(f()[0], 0, 'гелия ещё не хватает');
+  g.ev('G.stage.dressed[2]++'); g.step(2);
+  assert.deepEqual(f(), [1, sp, 1]); assert.equal(g.ev('G.stage.floats.some(f => /Рекомбинация/.test(f.txt))'), true, 'отклик');
 });
 
 test('«Атомы»: облако на виду доливает по электрону раз в CLOUD_REF с, а не всё разом', () => {

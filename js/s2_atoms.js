@@ -20,20 +20,18 @@
    Глагол 2 — клик (тап по ◉): горсть из лукошка на голые ионы в круге вокруг него (ближние — первыми, каждому сколько
    не хватает); подпись у лукошка заранее пишет «C⁴⁺ +4 → C». Лукошко идёт за курсором, как детектор в «Частицах». Одела ион до конца —
    вспышка его спектральной линии, розовое свечение вокруг гаснет; одна горсть одела два иона и больше — дуплет.
-   Исследование «Рекомбинация»: Вселенная одевает ионы H и He сама, электрон за электроном (до REC_TOP), туманность тает без тебя.
+   Закон «Рекомбинация» приходит сам, когда водород и гелий на счёт собраны рукой (урок 336): дальше Вселенная одевает ионы H и He
+   сама, электрон за электроном (до REC_TOP), туманность тает без тебя. Лавки на уровне нет.
    Тяжёлые C, N, O, P, S закон не трогает (выбор автора 01.12, урок 94): одевал их до Z − 1, и в счёт они уже не шли.
-   Необязательный закон «Разлёт туманности» (ключ 'red', после первого перечёркнутого луча): туманность расширяется
-   и редеет — часть УФ уходит из неё мимо атомов, безвредно (и приносит ✦ в строку Вселенной).
    Мир без края: ионы — ядра твоей сверхновой там, куда их вынесло; Вселенная приносит ионы, электроны и свет из-за края кадра.
    Прошлый уровень весом (второе ревью №6): C, N, O, которых твоя звезда не выковала, — не подарок на старте, а пыль
    соседних сверхновых: первая — через DUST_T, потом реже своих (DUST_K); строка на старте — что из твоей звезды.
    Финал — охота, а не ожидание (№12): выше REC_TOP приток из-за края нейтрален, как твой кадр (дрейф не откатывает),
    выше HUNT_AT голые ионы в счёте доли отмечены, за краем — стрелки.
    Другой конец (урок GDD 50): с охоты или с A_LATE — часы A_COOL; не успел по счётчикам — туманность остыла сама, без бонуса.
-   Главы по оболочкам (REVIEW_LEVELS_4_8 А1–А3, А5): 1 «Водород и гелий» → проверка «Улов», 2 «K-оболочка» → «Волна»,
-   3 «Третья оболочка» → финал «Ударная волна»; проверки — общий поток core.js Exam, волны УФ — только на «Волне». */
+   Главы (урок 336): 1 «Водород и гелий» → проверка «Улов», 2 «Тяжёлые атомы» (C, N, O, P, S по цели «Звёзд») → «Волна»,
+   3 «Запас» (тяжёлые сверх цели на выбор: каждый — ещё CARRY_K.molecules на столе «Молекул») → финал «Ударная волна»; проверки — общий поток core.js Exam, волны УФ — только на «Волне». */
 // обзор; ионы Вселенной: плотность и предел в кадре; электронов в кадре — не больше
-const A_RED = 250, RED_P = .55; // «Разлёт туманности»: цена и доля УФ, которая уходит сама
 // лукошко лептонов: сколько вмещает; сколько в нём на старте (и ещё электроны распадов в руке «Частиц»); сколько летит до него зачерпнутый
 // электрон (с)
 const BK_CAP = 30, BK_START = 8, BK_FLY = .4;
@@ -65,22 +63,26 @@ const A_WV_T = 30, A_WV_GAP = 7;
 // «Ударная волна», финал главы 3: фронт проходит кадр за A_SH_T с; впереди — сгусток выброса, A_SH_N голых тяжёлых ядер.
 // За фронтом электроны не садятся, недоодетый теряет всё сверх K-оболочки; целый атом рукой до фронта — очков по Z; ✦ = счёт / A_SH_PAY
 const A_SH_T = 35, A_SH_N = 8, A_SH_PAY = 2;
-// Главы по оболочкам (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают по наполнению и разнообразию
-// механик по сравнению с Частицы, Адроны, Ядра»; REVIEW_LEVELS_4_8 А1): глава — новая оболочка, .5 — проверка тем же умением
+// нормы вызовов (урок 336): сколько набрать, чтобы вызов был пройден
+const A_UL_NEED = 25, A_WV_NEED = 4, A_SH_NEED = 15;
+// запас (глава 3): тяжёлых атомов сверх цели, любых на выбор, — чтобы глава была сделана; больше — по желанию
+const AT_RES = 4;
+// Главы (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают по наполнению и разнообразию
+// механик по сравнению с Частицы, Адроны, Ядра»; REVIEW_LEVELS_4_8 А1): глава — новое дело, .5 — проверка тем же умением
 // на счёт (общий поток core.js Exam, рекорд LB по ключу exam)
-/** @type {Record<number, { n: string, line: string, k?: string, exam?: string }>} */
+/** @type {Record<number, { n: string, line: string, k?: string, exam?: string, need?: number }>} */
 const A_CH = {
   1: { n: 'Водород и гелий', line: 'От взрыва звезды осталась горячая туманность, и ядра в ней голые. Лови сетью электроны и рассыпай их на ядра: получатся атомы. Водороду нужен один электрон, гелию два.' },
-  1.5: { n: 'Улов', line: `Лови электроны ${A_UL_T} секунд. Сети одна за другой, не реже раза в ${A_UL_GAP} с, дают комбо. Полное лукошко рассыпай на ионы, иначе комбо собьётся.`, k: 'ul', exam: 'a.ul' },
-  2: { n: 'K-оболочка', line: 'Пришла очередь углерода, азота и кислорода. Первые два электрона садятся ближе к ядру, и свет их не выбьет. Остальные держатся слабее.' },
-  2.5: { n: 'Волна', line: `${A_WV_T} секунд по туманности идут волны ультрафиолета. Край экрана заранее мигает фиолетовым. Лови лучи сетью: каждый даёт очко, а пропущенный выбьет электрон из атома.`, k: 'wv', exam: 'a.wv' },
-  3: { n: 'Третья оболочка', line: 'Фосфору и сере нужно намного больше электронов. Неполный атом их теряет, поэтому накопи большую горсть и неси сразу на весь атом.' },
-  3.5: { n: 'Ударная волна', line: 'Ударная волна снова греет газ, и за ней электроны не садятся. Собирай атомы впереди неё: сколько в атоме электронов, столько и очков.', k: 'sh', exam: 'a.sh' },
+  1.5: { n: 'Улов', line: `Лови электроны ${A_UL_T} секунд. Сети одна за другой, не реже раза в ${A_UL_GAP} с, дают комбо. Полное лукошко рассыпай на ионы, иначе комбо собьётся.`, k: 'ul', exam: 'a.ul', need: A_UL_NEED },
+  2: { n: 'Тяжёлые атомы', line: 'Пришла очередь углерода, азота, кислорода, фосфора и серы. Первые два электрона садятся ближе к ядру, и свет их не выбьет. Остальные держатся слабее, поэтому неси горсть сразу на весь атом.' },
+  2.5: { n: 'Волна', line: `${A_WV_T} секунд по туманности идут волны ультрафиолета. Край экрана заранее мигает фиолетовым. Лови лучи сетью: каждый даёт очко, а пропущенный выбьет электрон из атома.`, k: 'wv', exam: 'a.wv', need: A_WV_NEED },
+  3: { n: 'Запас', line: `Всё нужное собрано, а голые ядра ещё остались. Выбери, каких атомов сделать больше: из каждого лишнего на следующем уровне выйдет ${CARRY_K.molecules}.` },
+  3.5: { n: 'Ударная волна', line: 'Ударная волна снова греет газ, и за ней электроны не садятся. Собирай атомы впереди неё: сколько в атоме электронов, столько и очков.', k: 'sh', exam: 'a.sh', need: A_SH_NEED },
 };
 const A_CHN = 3, A_CALM = 4; // глав; понятие «по случаю» ждёт спокойного момента: между главами или A_CALM с за перерывом после ленты (урок 192)
-// счётчики по главам: H и He — глава 1, C, N, O — 2, P и S — 3. Закрытый счётчик главы держится: волна на вызове его не открывает
+// счётчики по главам: H и He — глава 1, тяжёлые — 2. Закрытый счётчик главы держится: волна на вызове его не открывает
 /** @type {Record<number, number[]>} */
-const A_GRP = { 1: [1, 2], 2: [6, 7, 8], 3: [15, 16] };
+const A_GRP = { 1: [1, 2], 2: [6, 7, 8, 15, 16] };
 Object.assign(EXAM_U, { 'a.ul': 'очков', 'a.wv': 'лучей', 'a.sh': 'очков' }); // единицы рекордов проверок
 const A_SPARSE = .7; // в кадре меньше этой доли обычного числа ионов — пустота: недостающие считаются голыми
 const REC_TOP = .8; // «Рекомбинация» нейтрализует сама лишь до этой доли (цель уровня — атомы для молекул, урок 82)
@@ -94,7 +96,7 @@ const A_LATE = 240, A_COOL = 90, A_COOL_MAX = 90, A_EARLY = 120;
 // C, N, O не из твоей звезды — пыль соседних сверхновых: первая через DUST_T с, потом — доля DUST_K от своих;
 // пропала из виду, а элемент ещё не одет — следующая через DUST_GAP с (уровень проходим и без твоей звезды)
 const DUST_T = 25, DUST_K = .3, DUST_GAP = 15;
-const A_VIEW = 14.5, A_DENS = .025, A_CAP = 40, A_ECAP = 45, A_COST = 120;
+const A_VIEW = 14.5, A_DENS = .025, A_CAP = 40, A_ECAP = 45;
 // сеть (зарядка, как поле детектора в «Частицах»; просьба автора 30.11): зажал мимо лукошка — под пальцем сеть, радиус растёт
 // до последней ступени NET_R; пойманные электроны кружат в ней, отпустил — летят в лукошко. Сеть рассеивает УФ
 // радиус растёт плавно (NET_R0 + NET_GROW·t) до последней ступени NET_R; шире NET_SAFE сеть срывает электроны с одетых ионов внутри
@@ -114,9 +116,11 @@ const ionSym = (Z, ne) => { const Q = Z - ne; return atSym(Z) + (Q > 0 ? (Q > 1 
 const AT_HV = [6, 7, 8, 15, 16];
 const AT_NEED = [1, 2, ...AT_HV]; // какие атомы собрать: H, He, C, N, O, P, S
 // сколько одеть (владелец: «5/5 — очень мало, хочется больше взаимодействий, больше результатов»; было по одному атому):
-// H и He — AT_HHE; C, N, O — сколько их принесла твоя звезда, но не меньше цели «Звёзд» (ST_NEED) и не больше AT_HMAX.
-// Не выковала или выковала меньше — недостающие несёт пыль соседних сверхновых (dustTick); с титула — цель «Звёзд»
-const AT_HHE = /** @type {Record<number, number>} */ ({ 1: 10, 2: 5 }), AT_HMAX = 8, AT_SPARE = 3;
+// H и He — AT_HHE, тяжёлых — цель «Звёзд» (atStarNeed). Счёт один для всех (урок 336): раньше он рос с тем, что принесла звезда, и усердие
+// на «Звёздах» оборачивалось работой здесь. Всё сверх — запас по желанию. Чего звезда не выковала — несёт пыль соседних сверхновых (dustTick)
+const AT_HHE = /** @type {Record<number, number>} */ ({ 1: 10, 2: 5 }), AT_SPARE = 3;
+// что из каких атомов выйдет на уровнях дальше — подписи к запасу (drawRes): буквы РНК, сахар и вода, остов цепочки, сероводород молний
+const AT_USE = /** @type {[number[], string][]} */ ([[[6, 7], 'буквы'], [[8], 'вода и сахар'], [[15], 'остов'], [[16], 'сероводород']]);
 /** цель «Звёзд» по элементу (C, N, O, P, S; ядро ³¹P — '15,16') @param {number} Z */
 const AT_SKEY = /** @type {Record<number, string>} */ ({ 15: '15,16', 16: '16,16' });
 const atStarNeed = Z => ST_NEED[AT_SKEY[Z] || `${Z},${Z}`] || 1;
@@ -180,17 +184,18 @@ const Atoms = {
 
   enter(prev) {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
-    this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0, red: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
+    this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
     this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null;
     this.fe = []; this.recT = 0; // электроны горсти, что летят к своему иону; накопитель закона
     // scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
-    this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, knocked: 0, kHand: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set(); // kHand — ближних слоёв тяжёлым закрыто рукой
+    this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, knocked: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set();
     // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; идущая проверка, итоги;
     // frz — секунды, когда часы остывания стоят (плашка с кнопкой и сама проверка);
     // shut — закрытые счётчики глав (A_GRP); front — фронт ударной волны на финале; exW — волн «Волны»
     this.chap = 0; this.chPend = false; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exRun = null; this.exRes = {}; this.exShow = null;
     this.frz = 0; this.shut = new Set(); this.front = null; this.exW = 0;
+    this.res3 = 0; this.resAt = {}; // запас: новых тяжёлых атомов в главе 3; когда прибавился атом элемента (вспышка)
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.bk = { x: P.x, y: P.y, vx: 0, vy: 0, n: 0, dead: false, fl: -9 }; // лукошко: в центре экрана (update), fl — когда в него упал электрон (вспышка)
     this.zc = { x: P.x, y: P.y }; // туманность считается здесь, на месте сверхновой, а не там, куда уехала карта (REVIEW_DESIGN 5.4)
@@ -217,9 +222,9 @@ const Atoms = {
     // (с титула звезды не было — набор по умолчанию, чужих нет)
     this.own = this.fromStars ? AT_HV.filter(Z => this.ions.some(i => i.mine && i.Z === Z)) : AT_HV.slice();
     this.alien = AT_HV.filter(Z => !this.own.includes(Z));
-    // сколько одеть: тяжёлых — сколько принесла звезда (ownN), в пределах [цель «Звёзд», AT_HMAX]; H и He — AT_HHE
+    // сколько одеть — всегда одно и то же; ownN — сколько тяжёлых принесла звезда
     this.ownN = /** @type {Record<number, number>} */ ({}); for (const Z of AT_HV) this.ownN[Z] = this.fromStars ? this.ions.filter(i => i.mine && !i.cp && i.Z === Z).length : 0;
-    this.need = /** @type {Record<number, number>} */ ({ ...AT_HHE }); for (const Z of AT_HV) this.need[Z] = clamp(this.ownN[Z], atStarNeed(Z), AT_HMAX);
+    this.need = /** @type {Record<number, number>} */ ({ ...AT_HHE }); for (const Z of AT_HV) this.need[Z] = atStarNeed(Z);
     // ионы Вселенной — за краем кадра; каждого нужного атома — хотя бы по одному (чужой тяжёлый — нет: он придёт пылью).
     // Мир — тор: ионы по плотности A_DENS во всём торе, за кадром масштаба z1 (камера отъедет — не на глазах)
     const z1 = zoomFor(this), want = popWant(A_DENS, A_CAP, z1), L = torL(this), [fw, fh] = halfView(z1);
@@ -239,13 +244,12 @@ const Atoms = {
     this.Zsum = this.ions.reduce((s, i) => s + i.Z, 0);
     // строка на старте — что из твоей звезды (с титула звезды не было — молчим)
     const own = this.own.map(Z => `${atSym(Z)} ×${this.ownN[Z]}`).join(', ') + (this.ions.some(i => i.cp) ? ` (в туманности каждого ×${CARRY_K.atoms})` : ''), alien = this.alien.map(atSym).join(', ');
-    const twice = 'За атомы из этих ядер ты получишь вдвое больше ✦.';
-    this.origin = !this.fromStars ? '' : !alien ? `Из твоей звезды: ${own}. ${twice}`
-      : own ? `Из твоей звезды: ${own}. ${twice} ${alien} она не выковала, эти ядра позже принесёт пыль соседних сверхновых.`
+    this.origin = !this.fromStars ? '' : !alien ? `Из твоей звезды: ${own}.`
+      : own ? `Из твоей звезды: ${own}. ${alien} она не выковала, эти ядра позже принесёт пыль соседних сверхновых.`
         : 'Тяжёлых ядер твоя звезда не выковала, их позже принесёт пыль соседних сверхновых.';
     // своих меньше цели «Звёзд» — недостающее несёт пыль: сказать сколько («Атомы» №10)
-    this.short = this.own.filter(Z => this.ownN[Z] < this.need[Z]);
-    if (this.origin && this.short.length) this.origin += ` Ещё нужно ${this.short.map(Z => `${atSym(Z)} ×${this.need[Z] - this.ownN[Z]}`).join(', ')}, и эти ядра принесёт пыль соседних сверхновых.`;
+    const short = this.own.filter(Z => this.ownN[Z] < this.need[Z]);
+    if (this.origin && short.length) this.origin += ` Ещё нужно ${short.map(Z => `${atSym(Z)} ×${this.need[Z] - this.ownN[Z]}`).join(', ')}, и эти ядра принесёт пыль соседних сверхновых.`;
     for (let i = 0; i < 26; i++) this.spawnE(true);
     // электроны из распадов, пойманных полем в «Частицах» (урок 317) — они уже в лукошке, холодные
     // (G.eRes — снят на выходе из «Частиц» и сохранён: «Продолжить» с «Звёзд» или «Атомов» их не теряет)
@@ -328,8 +332,7 @@ const Atoms = {
         // фронт: лучи — сразу за краем кадра с той стороны (R — до края по ходу), разброс — во всю ширину кадра поперёк хода (O)
         const dx = Math.cos(a), dy = Math.sin(a), R = Math.max(hw * Math.abs(dx) + hh * Math.abs(dy), vw * Math.abs(dx) + vh * Math.abs(dy)) + 1.5, O = hw * Math.abs(dy) + hh * Math.abs(dx); // ширина — эталон, старт — за краем и экрана (урок 134)
         const o = (-1 + 2 * r / UVW_N) * O;
-        this.ph.push({ x: P.x + dx * R - dy * o, y: P.y + dy * R + dx * o, vx: -dx * UV_V, vy: -dy * UV_V, t: 0, hard: true, E: rnd(11, 24), life: 2 * R / UV_V + .5, wv: true,
-          red: this.rs.red && !Uni.off(this, 'red') && Math.random() < RED_P ? rnd(.8, 1.6) : 0 });
+        this.ph.push({ x: P.x + dx * R - dy * o, y: P.y + dy * R + dx * o, vx: -dx * UV_V, vy: -dy * UV_V, t: 0, hard: true, E: rnd(11, 24), life: 2 * R / UV_V + .5, wv: true });
       }
     }
     if (W.k >= UVW_N) this.wave = null;
@@ -381,10 +384,10 @@ const Atoms = {
   // «рядом» — только те, где ты ещё успеешь посадить половину электронов (иначе в счёт не пойдёт, урок 94)
   /** @param {number} Z */
   shortOf(Z) {
-    if (this.zShut(Z)) return 0; // счётчик главы закрыт — пыль не нужна
+    if (this.zShut(Z) && !(Z > 2 && this.resOn())) return 0; // счётчик главы закрыт — пыль не нужна
     const [rw, rh] = halfView(refZ()), m = HALO * Math.min(rw, rh); // ободок — тоже от эталона: зум не меняет «рядом» (урок 134)
     const near = this.ions.filter(i => !i.dead && i.Z === Z && i.ne < i.Z && this.canCount(i) && (inRef(i.x, i.y, m) || this.counted(i))).length;
-    return this.need[Z] - this.dressed[Z] - near;
+    return (this.zShut(Z) ? 1 : this.need[Z] - this.dressed[Z]) - near; // глава «Запас»: каждого вида рядом хотя бы одно голое ядро — есть из чего выбрать
   },
   // ион ещё может пойти в счёт шага: не в счёте и ты успеешь посадить половину его электронов. Первые посаженные
   // рукой гасят долг за сорванные сетью (debt) — их нет в твоей половине (урок 125)
@@ -392,6 +395,10 @@ const Atoms = {
   canCount(i) { return !i.dn && ((i.hN || 0) + i.Z - i.ne - (i.debt || 0)) * 2 >= i.Z; },
   /** одето атомов Z из нужных: [сколько, из скольки] @param {number} Z */
   dressN(Z) { return [Math.min(this.dressed[Z] || 0, this.need[Z]), this.need[Z]]; },
+  /** глава «Запас» идёт: тяжёлые сверх цели, любые */
+  resOn() { return this.chap === 3 && this.res3 < AT_RES; },
+  /** запас элемента Z: одетых сверх цели — столько уйдёт на стол «Молекул» лишними @param {number} Z */
+  resN(Z) { return Math.max(0, (this.dressed[Z] || 0) - this.need[Z]); },
   dressDone() { return AT_NEED.every(Z => (this.dressed[Z] || 0) >= this.need[Z]); },
   vth() { return 4.5 + 6 * this.Ta; },
   // электрон: any — где угодно в кадре (начало), иначе — из-за края кадра, внутрь
@@ -433,6 +440,7 @@ const Atoms = {
   sparse() { let z = 0; for (const i of this.ions) if (this.counted(i)) z += i.Z; return z < this.zFloor(); },
   // последние проценты — охота: голые (и недоодетые) ионы, что идут в долю, когда нейтральных больше HUNT_AT
   huntList() {
+    if (this.doneAt === null && this.resOn()) return this.ions.filter(i => i.Z > 2 && i.ne < i.Z && this.canCount(i) && this.counted(i)); // «Запас»: все голые тяжёлые — на выбор
     if (this.doneAt !== null || (this.neutral() <= HUNT_AT && this.coolAt === null)) return [];
     return this.ions.filter(i => i.ne < i.Z && this.canCount(i) && i.Z in this.need && !this.zShut(i.Z) && (this.dressed[i.Z] || 0) < this.need[i.Z] && this.counted(i));
   },
@@ -550,11 +558,10 @@ const Atoms = {
     if (io.Z > 2 && io.ne >= 2 && !io.kDone) {
       io.kDone = true;
       if (me) {
-        pts += 2; txt = `${s} · ближний слой полон`;
-        this.st.kHand++; // шаг главы 2: щит K-оболочки, о нём — её лента
+        pts += 2; txt = `${s} · ближний слой полон`; // щит K-оболочки, о нём — лента главы 2
       }
     }
-    if (io.Z > 10 && io.ne === 11 && me && this.chap < 3) this.once('shell3', `У атома ${s} заполнены два слоя: 2 и 8 электронов. Остальные садятся в третий.`); // в главе 3 это сказала лента
+    if (io.Z > 10 && io.ne === 11 && me) this.once('shell3', `У атома ${s} заполнены два слоя: 2 и 8 электронов. Остальные садятся в третий.`);
     if (io.ne >= io.Z) { // нейтральный атом: вспышка своей линии; своими руками — дороже; ✦ — раз на ион
       const paid = io.pd; io.pd = true;
       fxFlash(io.x, io.y, me ? 1.8 : 1, c, me ? .7 : .4); fxRing(io.x, io.y, .3, c, me ? 2.6 : 1.4, .6);
@@ -564,7 +571,13 @@ const Atoms = {
       // H и He закон одевает сам до 65 %: в счёт — только где хоть один электрон посадил ты (REVIEW_FABLE_5, «Атомы» №5)
       const hand = (io.hN || 0) * 2 >= io.Z;
       if (!io.dn && io.Z in this.dressed && !hand) tipMsg('atoms:lawH', io.nk ? 'Этот атом не в счёт, потому что сеть уже срывала с него электроны.' : 'Этот атом не в счёт: в него нужна хотя бы половина электронов от тебя.');
-      if (!io.dn && io.Z in this.dressed && hand) { io.dn = true; this.dressed[io.Z]++; if (io.mine && io.Z >= 6) this.dnOwn++; const [d, n] = [this.dressed[io.Z], this.need[io.Z]]; if (d <= n) txt += ` · ${s} ${d}/${n}`; }
+      if (!io.dn && io.Z in this.dressed && hand) {
+        io.dn = true; this.dressed[io.Z]++; if (io.mine && io.Z >= 6) this.dnOwn++;
+        const d = this.dressed[io.Z], n = this.need[io.Z], back = io.dn0; io.dn0 = true; // back — его уже собирали, волна сбила: в главу «Запас» не новый
+        if (d <= n) txt += ` · ${s} ${d}/${n}`;
+        else if (io.Z > 2) { txt += ' · в запас'; this.resAt[io.Z] = G.T; this.once('res', `Этот атом сверх цели. Из каждого такого на следующем уровне выйдет ${CARRY_K.molecules}.`); }
+        if (io.Z > 2 && !back && this.resOn()) this.res3++;
+      }
       if (io.mine && io.Z >= 6) { pts *= 2; txt += ' · из своей звезды ×2'; } // выкованное тобой вещество — дороже: переждать «Звёзды» не то же самое
       const SR = this.exOn('sh'); // «Ударная волна»: целый атом рукой до фронта — очков по числу электронов
       if (SR && hand && !io.shd) { io.shd = true; SR.n++; SR.s += io.Z; txt += ` · до фронта +${io.Z}`; big = true; }
@@ -581,7 +594,7 @@ const Atoms = {
     const live = act && G.started;
     this.t += dt; this.Ta = Math.max(.1, 1 - this.t / 120);
     if (live) { this.banner += dt; if (this.doneAt === null && !G.prev) { this.clock += dt; if (this.frozen()) this.frz += dt; } } // часы остывания стоят на проверке
-    if (live) for (const c of [1, 2, 3]) if (!this.shut.has(c) && this.grpDone(c)) this.shut.add(c); // счётчик главы закрыт — держится
+    if (live) for (const c of [1, 2]) if (!this.shut.has(c) && this.grpDone(c)) { this.shut.add(c); if (c === 1) this.openRec(); } // счётчик главы закрыт — держится
     // что из твоей звезды — каждый забег (не урок, а итог прошлого уровня); кузница — после этой строки
     if (live && this.origin && this.clock > 1.5 && !this.msgs.has('origin')) { this.msgs.add('origin'); msg(this.origin); }
     if (live && this.eForge && this.clock > (this.origin ? 6.5 : 1.5)) this.once('forge', `Распады из «Частиц» оставили тебе электроны, они уже в лукошке: ${this.eForge} e⁻.`);
@@ -686,16 +699,13 @@ const Atoms = {
         this.phT--;
         const hard = this.t > UV_T0 && Math.random() < .45 * this.Ta - .12, v = hard ? UV_V : PH_V; // первые секунды — без УФ: дать оглядеться
         const R = Math.max(refRadius(), viewRadius()) * (hard ? 1.15 : 1.05), a = Math.random() * TAU, h = a + Math.PI + randn() * .35;
-        this.ph.push({ x: P.x + Math.cos(a) * R, y: P.y + Math.sin(a) * R, vx: Math.cos(h) * v, vy: Math.sin(h) * v, t: 0, hard, E: hard ? rnd(11, 24) : rnd(1.5, 3.5), life: hard ? 3.4 : 2.4,
-          red: hard && this.rs.red && !Uni.off(this, 'red') && Math.random() < RED_P ? rnd(.5, 1.3) : 0 }); // red — когда уйдёт из редеющей туманности
+        this.ph.push({ x: P.x + Math.cos(a) * R, y: P.y + Math.sin(a) * R, vx: Math.cos(h) * v, vy: Math.sin(h) * v, t: 0, hard, E: hard ? rnd(11, 24) : rnd(1.5, 3.5), life: hard ? 3.4 : 2.4 });
       }
     }
     for (const p of this.ph) {
       const ox = p.x, oy = p.y;
       p.x += p.vx * dt; p.y += p.vy * dt; p.t += dt;
       if (!run || p.dead) continue;
-      if (p.hard && p.red && p.t >= p.red && !Uni.off(this, 'red')) this.escape(p);
-      if (p.esc) continue; // ушёл из туманности — атомов и электронов на пути больше нет
       // УФ влетел в сеть — рассеян в безвредный видимый свет
       if (live && p.hard && this.net && this.net.r && Math.hypot(p.x - this.net.x, p.y - this.net.y) < this.net.r + .3) this.cutUV(p);
       if (!p.hard) continue; // видимый свет атомам не страшен
@@ -722,7 +732,7 @@ const Atoms = {
       this.coolAt = this.age();
       // срок — от оставшейся работы: A_COOL и по секунде на электрон, которого не хватает счётчикам (не больше A_COOL_MAX сверху;
       // REVIEW_FABLE_5, «Атомы» №1: счётчики подняли работу в разы, а часы были прежние)
-      this.coolLen = A_COOL + Math.min(A_COOL_MAX, AT_NEED.reduce((s, Z) => { const [d, n] = this.dressN(Z); return s + Math.max(0, n - d) * Z; }, 0));
+      this.coolLen = A_COOL + Math.min(A_COOL_MAX, AT_NEED.reduce((s, Z) => { const [d, n] = this.dressN(Z); return s + Math.max(0, n - d) * Z; }, (AT_RES - this.res3) * 8));
       const todo = this.left();
       msg(`Туманность остывает, и до конца уровня осталось ${fmtClock(this.coolLen)}.`);
       // на строку остатка над лавкой, срок не в тексте: кадр мог ждать в очереди (REVIEW_NEON_6 «Атомы» №7, урок 127)
@@ -749,8 +759,7 @@ const Atoms = {
     if (!this.st.scoop) L.push('поймать электроны сетью');
     if (!this.caps.hand) L.push('рассыпать горсть на ион');
     if (miss.length) L.push(`собрать ещё ${miss.join(', ')}`);
-    if (!this.rs.rec) L.push('взять закон «Рекомбинация»');
-    if (!this.st.kHand) L.push('заполнить ближний слой у тяжёлого иона');
+    if (this.shut.has(2) && this.res3 < AT_RES) L.push(`собрать в запас ещё ${AT_RES - this.res3} из тяжёлых`);
     return L.join(' · ');
   },
   // нейтральные атомы среди тех, что в счёте доли
@@ -778,13 +787,6 @@ const Atoms = {
     if (io.ne >= io.Z && io.Z !== 2) this.once('full', 'Свет туманности не выбивает электроны из целого атома.');
     else this.once('shield', io.Z === 2 ? 'Этот свет не может выбить электроны из гелия, потому что они держатся у ядра крепче всех.' : 'Два ближних к ядру электрона свет не выбивает: они держатся крепче всех.');
   },
-  // «Разлёт туманности»: туманность поредела — луч УФ уходит из неё мимо атомов и гаснет вдали (✦ — Вселенной)
-  escape(p) {
-    p.hard = false; p.red = 0; p.esc = true; p.redT = p.t; p.life = p.t + 1.2;
-    fxRing(p.x, p.y, .15, UV_C, .8, .35);
-    Uni.pay(this, 'red', 1);
-    if (inView(p.x, p.y, 0)) this.float(p.x, p.y - .4, 'УФ ушёл мимо +1 ✦', UV_C, 11);
-  },
   // след поперёк луча УФ: рассеян, теперь это безвредный видимый свет
   cutUV(p) {
     const a = Math.atan2(p.vy, p.vx) + (Math.random() < .5 ? -1 : 1) * rnd(.6, 1.4);
@@ -798,34 +800,18 @@ const Atoms = {
 
   // ---------- исследование ----------
   bal() { return Math.floor(this.kn - this.spent); },
-  // в лавке: до «Рекомбинации» только она (урок 167), потом «Разлёт»
-  shopItems() { const L = this.shopAll(); return this.rs.rec ? L : L.filter(it => it.k === 'rec'); },
-  // законы, что по ходу игры открылись
-  shopAll() {
-    if (this.doneAt !== null) return [];
-    const L = [];
-    // с первой горсти: шаг 3 зовёт «клавиша 1» (урок 141)
-    if ((this.seenN.size >= 2 || this.caps.hand > 0) && !this.rs.rec) L.push({ k: 'rec', ic: '◎', name: 'Рекомбинация', about: 'водород и гелий сами ловят электроны', c: A_COST, pm: UNI_LVL });
-    // ответ на УФ: с первого перечёркнутого луча и до конца «Волны» — дальше жёсткого света в туманности уже нет (урок 323)
-    if (this.st.cut >= 1 && this.exRes.wv === undefined && !this.rs.red) L.push({ k: 'red', ic: '∿', name: 'Разлёт туманности', about: 'туманность становится реже, и больше половины лучей УФ уходит мимо атомов', c: A_RED, opt: true, pm: UNI_LVL });
-    return L;
+  // «Рекомбинация» приходит сама: водород и гелий на счёт собраны рукой — дальше их одевает Вселенная (урок 336)
+  openRec() {
+    if (this.rs.rec) return;
+    this.rs.rec = 1; Sfx.play('upgrade'); Uni.learn(this, 'rec', '◎', 'Рекомбинация', UNI_LVL);
+    fxFlash(P.x, P.y, 6, [255, 200, 210], .6); fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1.5, '◎ закон «Рекомбинация»', GOLD, 18);
+    tipMsg('atoms:rec', 'Водород и гелий у тебя получились, и туманность подхватила: теперь они собираются сами. Тяжёлые атомы собираешь ты.');
   },
-  keyOf() { return this.shopItems().length ? 1 : null; },
-  buy(i) {
-    const it = this.shopItems()[i];
-    if (!it || !G.started || G.paused) return;
-    if (this.bal() < it.c) { this.float(P.x, P.y - 1, `нужно ${it.c} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds(it.c, this.bal()); return; }
-    this.spent += it.c; this.rs[it.k] = 1; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
-    fxRing(P.x, P.y, 1, GOLD, viewRadius() * .8, 1.4); this.float(P.x, P.y - 1, `${it.ic} ${it.name}`, GOLD, 16);
-    if (it.k === 'red') msg('Туманность становится реже, и часть жёсткого света теперь уходит мимо атомов.');
-    if (it.k === 'rec') msg('Теперь атомы водорода и гелия собираются сами, а тяжёлые атомы собираешь ты.');
-  },
-  renderShop(el) { Shop.render(this, el); },
 
   // ---------- задание ----------
   // глава сделана, впереди проверка, а её экран ещё не показан: шаг «Задание выполнено» (core.js Exam.free, урок 228)
   steps() { return Exam.free(this, this.steps0()); },
-  // Шаги по главам (ch): 1 сеть, горсть, закон, H и He; 1.5 «Улов»; 2 ближний слой, C, N, O; 2.5 «Волна»; 3 P и S; 3.5 «Ударная волна»
+  // Шаги по главам (ch): 1 сеть, горсть, H и He; 1.5 «Улов»; 2 C, N, O, P, S; 2.5 «Волна»; 3 запас на выбор; 3.5 «Ударная волна»
   steps0() {
     const touch = isTouch(), X = this.exRes;
     /** счётчики группы главы c: пункты, прогресс, сделано @param {number} c */
@@ -834,25 +820,20 @@ const Atoms = {
     /** чего группа ждёт от пыли соседних сверхновых @param {number} c */
     const dust = c => { const w = A_GRP[c].filter(Z => this.alien.includes(Z) && (this.dressed[Z] || 0) < this.need[Z]).map(atSym).join(', ');
       return w ? ` Ядра ${w} ${this.clock < DUST_T ? `принесёт пыль соседних сверхновых через ${Math.ceil(DUST_T - this.clock)} с` : 'изредка приносит пыль соседних сверхновых'}.` : ''; };
-    /** откуда тяжёлые группы: своя звезда и пыль @param {number} c */
-    const star = c => { if (!this.fromStars || !this.own.length) return 'Нужно столько атомов, сколько тяжёлых ядер копит звезда до взрыва.'; const sh = (this.short || []).filter(Z => A_GRP[c].includes(Z));
-      return sh.length ? `Столько ядер выковала твоя звезда, и ещё несколько принесла пыль соседних (${sh.map(Z => `${atSym(Z)} +${this.need[Z] - this.ownN[Z]}`).join(', ')}).` : 'Нужно столько атомов, сколько ядер выковала твоя звезда.'; };
     return [
       { t: 'Поймать электроны сетью', h: `подведи лукошко к электронам, ${touch ? 'зажми ◉' : 'зажми кнопку мыши'} и подержи: раскроется сеть. Отпусти, и улов полетит в лукошко`, s: 'электрон в лукошке', d: this.st.scoop > 0, ch: 1 },
       { t: 'Рассыпать горсть на ион', h: `подведи лукошко к голым ионам и ${touch ? 'коснись ◉' : 'кликни'}. Электроны из лукошка сядут на все ионы в его круге`, s: 'электрон сел на ион', d: this.caps.hand > 0, ch: 1 },
-      { t: 'Сформировать закон «Рекомбинация»', h: `${touch ? 'в лавке' : 'клавиша 1'} за ${A_COST} ✦`, s: 'рекомбинация', d: this.rs.rec > 0, res: 'rec', ch: 1 }, // закон — до счётчиков: иначе он спрятан за шагом на 100–200 с («Атомы» №9)
       { t: 'Собрать атомы водорода и гелия', h: 'атом засчитан, если хотя бы половину электронов посадил ты. Подпись у лукошка: сколько сядет из горсти', ...grp(1), s: 'водород и гелий', ch: 1 },
-      { t: `Улов: поймать как можно больше электронов за ${A_UL_T} с`, h: `${touch ? 'зажми ◉' : 'зажми кнопку мыши'} у облака и отпусти. Следующая сеть не позже чем через ${A_UL_GAP} с: растёт комбо`, s: `«Улов»: счёт ${X.ul ?? 0}`, d: X.ul !== undefined, ch: 1.5, wait: true },
-      { t: 'Заполнить ближний слой у тяжёлого иона', h: 'рассыпь горсть на голый ион C, N или O. Первые два электрона свет уже не выбьет', s: 'ближний слой', d: this.st.kHand > 0, ch: 2 },
-      { t: 'Собрать атомы углерода, азота и кислорода', h: `C нужно 6 электронов, N 7, O 8. ${star(2)} Неси горсть сразу на весь атом.` + dust(2), ...grp(2), s: 'углерод, азот и кислород', ch: 2 }, // «Атомы» №3
-      { t: `Волна: погасить лучи за ${A_WV_T} с`, h: 'закидывай сеть на пути волны: каждый пойманный луч даёт очко', s: `«Волна»: счёт ${X.wv ?? 0}`, d: X.wv !== undefined, ch: 2.5, wait: true },
-      { t: 'Собрать атомы фосфора и серы', h: `P нужно 15 электронов, S 16. ${star(3)} Накопи горсть сразу на весь атом.` + dust(3), ...grp(3), s: 'фосфор и сера', ch: 3 },
-      { t: 'Ударная волна: собрать атомы, пока фронт не дошёл', h: 'за волной газ горячий, и электроны не садятся. Собирай атомы впереди неё', s: `«Ударная волна»: счёт ${X.sh ?? 0}`, d: X.sh !== undefined, ch: 3.5, wait: true },
+      { t: `Улов: поймать как можно больше электронов за ${A_UL_T} с`, h: `${touch ? 'зажми ◉' : 'зажми кнопку мыши'} у облака и отпусти. Следующая сеть не позже чем через ${A_UL_GAP} с: растёт комбо`, s: `«Улов»: счёт ${X.ul ?? 0}`, d: X.ul !== undefined, ch: 1.5, ex: 'ul', wait: true },
+      { t: 'Собрать тяжёлые атомы', h: 'C нужно 6 электронов, N 7, O 8, P 15, S 16. Неси горсть сразу на весь атом: неполный теряет электроны.' + dust(2), ...grp(2), s: 'тяжёлые атомы', ch: 2 },
+      { t: `Волна: погасить лучи за ${A_WV_T} с`, h: 'закидывай сеть на пути волны: каждый пойманный луч даёт очко', s: `«Волна»: счёт ${X.wv ?? 0}`, d: X.wv !== undefined, ch: 2.5, ex: 'wv', wait: true },
+      { t: `Собрать в запас ещё ${AT_RES} тяжёлых атома на выбор`, h: 'голые ядра обведены. Под полем видно, что выйдет из каждого вида атомов', p: [Math.min(this.res3, AT_RES), AT_RES], s: 'запас', d: this.res3 >= AT_RES, ch: 3 },
+      { t: 'Ударная волна: собрать атомы, пока фронт не дошёл', h: 'за волной газ горячий, и электроны не садятся. Собирай атомы впереди неё', s: `«Ударная волна»: счёт ${X.sh ?? 0}`, d: X.sh !== undefined, ch: 3.5, ex: 'sh', wait: true },
     ];
   },
   // ---------- главы и проверки (как у «Звёзд»: общие chapCine, chapPraise, поток проверки core.js Exam) ----------
   /** глава счётчика элемента Z @param {number} Z */
-  zGrp(Z) { return Z <= 2 ? 1 : Z <= 8 ? 2 : 3; },
+  zGrp(Z) { return Z <= 2 ? 1 : 2; },
   /** счётчик главы c закрыт (закрытый держится: shut) @param {number} c */
   grpDone(c) { return this.shut.has(c) || A_GRP[c].every(Z => (this.dressed[Z] || 0) >= this.need[Z]); },
   /** @param {number} Z */
@@ -895,24 +876,23 @@ const Atoms = {
   // что считается и как идёт проверка — всё остальное (плашка с кнопкой, рекорд, итог) у core.js Exam
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
-    if (k === 'ul') return { k, n: 'Улов', lb: 'a.ul', T: A_UL_T,
+    if (k === 'ul') return { k, n: 'Улов', lb: 'a.ul', T: A_UL_T, need: A_UL_NEED,
       start: () => { this.ulCloud(); }, // правила вызова — на его экране, второго кадра нет (урок 321)
       hud: R => [{ ic: 'e⁻', n: R.s, score: true }, { mul: Exam.mul(R, A_UL_GAP, A_UL_STEP, A_UL_MUL) }], pay: R => Math.round(R.s / A_UL_PAY),
-      sum: (R, pay) => `электронов в лукошке ${R.m}, сетей подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
-    if (k === 'wv') return { k, n: 'Волна', lb: 'a.wv', T: A_WV_T,
+      sum: R => `электронов в лукошке ${R.m}, сетей подряд до ${R.best}: счёт ${R.s}` };
+    if (k === 'wv') return { k, n: 'Волна', lb: 'a.wv', T: A_WV_T, need: A_WV_NEED,
       start: R => { this.wave = null; this.exW = 0; R.cd = 1; },
       // волна раз в A_WV_GAP, третья и дальше — с двух сторон; последняя успевает пройти до конца срока.
-      // Без очка — «Время вышло», как у всех вызовов: раньше волны шли без конца, пока не перечеркнёшь луч (урок 320)
       tick: (dt, R) => {
         if (!this.wave && R.t >= R.cd && R.t < A_WV_T - 6) { this.startWave(this.exW >= 2 ? 2 : 1); this.exW++; R.cd = R.t + A_WV_GAP; }
         this.tickWave(dt);
       },
       hud: R => [{ ic: '☀', n: R.s, score: true }], pay: R => R.s,
-      sum: (R, pay) => `погашено лучей ${R.n}: +${pay} ✦` };
-    return { k, n: 'Ударная волна', lb: 'a.sh', T: null, left: R => Math.max(0, A_SH_T - R.t),
+      sum: R => `погашено лучей ${R.n}` };
+    return { k, n: 'Ударная волна', lb: 'a.sh', T: null, need: A_SH_NEED, left: R => Math.max(0, A_SH_T - R.t),
       start: () => this.shStart(), tick: (dt, R) => this.shTick(R), over: R => R.t >= A_SH_T,
       hud: R => [{ ic: '⚛', n: R.s, score: true }], pay: R => Math.round(R.s / A_SH_PAY),
-      sum: (R, pay) => R.n ? `целых атомов до фронта ${R.n}: счёт ${R.s}, +${pay} ✦` : 'фронт прошёл, а целых атомов перед ним не было' };
+      sum: R => R.n ? `целых атомов до фронта ${R.n}: счёт ${R.s}` : 'фронт прошёл, а целых атомов перед ним не было' };
   },
   // «Улов»: облако с большим запасом рядом с лукошком, на виду
   ulCloud() {
@@ -968,11 +948,11 @@ const Atoms = {
   tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 1, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   tally() {
     const n = this.caps.hand + this.caps.auto, [at, all] = this.aEnd ?? this.atomsN(); // те же атомы, что в доле, и на тот же миг
-    return { name: 'Атомы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['доля нейтральных', `${aPct(this.nEnd ?? this.neutral())} %`], ['нейтральных атомов', `${at} из ${all}`], ['собрано H · He · C · N · O · P · S', AT_NEED.map(Z => this.dressed[Z] || 0).join(' · ')], ...(this.dnOwn ? [['тяжёлых своей звезды', this.dnOwn]] : []), ['электроны горстями', this.caps.hand], ['электроны от Вселенной', this.caps.auto], ['зачерпнуто · горстей', `${this.st.scoop} · ${this.st.throws}`], ['УФ перечёркнуто', this.st.cut], ['вызовы: улов · волна · ударная волна', ['ul', 'wv', 'sh'].map(k => this.exRes[k] ?? 'нет').join(' · ')]], auto: [this.caps.auto, n], stars: this.stars };
+    return { name: 'Атомы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['доля нейтральных', `${aPct(this.nEnd ?? this.neutral())} %`], ['нейтральных атомов', `${at} из ${all}`], ['собрано H · He · C · N · O · P · S', AT_NEED.map(Z => this.dressed[Z] || 0).join(' · ')], ...(this.dnOwn ? [['тяжёлых своей звезды', this.dnOwn]] : []), ['электроны горстями', this.caps.hand], ['электроны от Вселенной', this.caps.auto], ['зачерпнуто · горстей', `${this.st.scoop} · ${this.st.throws}`], ['УФ перечёркнуто', this.st.cut], ['тяжёлых в запас', AT_HV.reduce((a, Z) => a + this.resN(Z), 0)], ['вызовы: улов · волна · ударная волна', ['ul', 'wv', 'sh'].map(k => this.exRes[k] ?? 'нет').join(' · ')]], auto: [this.caps.auto, n], stars: this.stars };
   },
   cheat() {
     this.cheated = true; for (const io of this.ions) { io.ne = io.Z; this.seenN.add(io.Z); } for (const Z of AT_NEED) { this.seenN.add(Z); this.dressed[Z] = Math.max(this.dressed[Z] || 0, this.need[Z]); }
-    this.st.scoop++; this.caps.hand++; this.rs.rec = 1; this.st.kHand ||= 1; for (const c of [1, 2, 3]) this.shut.add(c);
+    this.st.scoop++; this.caps.hand++; this.rs.rec = 1; this.res3 = AT_RES; for (const c of [1, 2]) this.shut.add(c);
     this.exRes.ul ??= 0; this.exRes.wv ??= 0; this.exRes.sh ??= 0; this.exRun = null; this.exCh = 0; this.front = null;
   },
 
@@ -998,8 +978,7 @@ const Atoms = {
       if (p.hard) { // УФ: яркий, с длинным хвостом — видно издалека, успей перечеркнуть
         const tl = p.wv ? .2 : .09; line(sx, sy, sx - p.vx * tl * z, sy - p.vy * tl * z, UV_C, .85 * al, Math.max(2, .14 * z)); // волна — хвост длиннее: видно фронт
         glow(sx, sy, Math.max(6, .5 * z), UV_C, (.45 + .25 * Math.sin(G.T * 18)) * al);
-      } else if (p.esc) line(sx, sy, sx - p.vx * .07 * z, sy - p.vy * .07 * z, UV_C, .45 * clamp(1 - (p.t - p.redT) / 1.2, 0, 1) * al, Math.max(1.6, .1 * z)); // ушёл из туманности — гаснет вдали
-      else line(sx, sy, sx - p.vx * .05 * z, sy - p.vy * .05 * z, p.cut ? UV_C : [255, 200, 140], (p.cut ? .4 : .25) * al, Math.max(1.2, .08 * z));
+      } else line(sx, sy, sx - p.vx * .05 * z, sy - p.vy * .05 * z, p.cut ? UV_C : [255, 200, 140], (p.cut ? .4 : .25) * al, Math.max(1.2, .08 * z));
     }
     // сеть: круг под пальцем, ступени радиуса — засечками по кругу (как шкала поля в «Частицах»)
     if (this.net && this.net.r && this.net.t > TAP_T * .5) { // клик сетью не мигает: она видна, когда держишь (урок 141)
@@ -1152,17 +1131,37 @@ const Atoms = {
     // проверка: время и счёт плашкой под карточкой задания (core.js Exam)
     const EC = A_CH[this.exRun ? this.exRun.ch : this.exCh];
     if (EC && EC.k && !G.prev && !Spot.on && !Cine.stop) Exam.draw(Exam.hud(this, this.exSpec(EC.k)));
-    this.laneB = 1e9;
+    this.laneB = 1e9; const ry = this.drawRes(al);
     if (!G.prev && this.doneAt === null && this.coolAt !== null && (!Spot.on || Spot.o === REST_AT)) { // часы остывания (под стоп-кадром — его текст на их месте) — как «остынет через» в «Ядрах»
       const rest = Math.max(0, this.coolLen - (this.age() - this.coolAt)), c = rest < 20 ? [255, 140, 120] : [205, 200, 230];
       // что не сделано — всё (не только %); не влезло в ширину — две строки, каждая по ширине экрана
-      const a = `остынет сама через ${fmtClock(rest)}`, b = `осталось: ${this.left()}`, y = aboveShop(), w = G.W - 24;
+      const a = `остынет сама через ${fmtClock(rest)}`, b = `осталось: ${this.left()}`, y = ry, w = G.W - 24;
       ctx.font = '700 13px system-ui,sans-serif';
-      if (ctx.measureText(a + ' · ' + b).width <= w) label(a + ' · ' + b, G.W / 2, y, 13, c, .85 * al, 700);
+      if (ctx.measureText(a + ' · ' + b).width <= w) { label(a + ' · ' + b, G.W / 2, y, 13, c, .85 * al, 700); this.laneB = Math.min(this.laneB, y - 14); }
       else { this.laneB = y - 28; label(fitText(b, 13, 700, w), G.W / 2, y - 17, 13, c, .85 * al, 700); label(a, G.W / 2, y, 13, c, .85 * al, 700); }
     }
     hudBanner(this.banner, 'УРОВЕНЬ 5 · туманность сверхновой', 'Атомы', 'туманность расширяется и остывает: собери из её ионов атомы', al, 'ядро + электроны → атом');
     ctx.globalAlpha = 1;
+  },
+  // Запас (урок 336): после счёта главы 2 — под полем ряд «что из чего выйдет»: каждый лишний атом — тройка точек (столько их будет на столе),
+  // выбит волной — тройка гаснет. Возвращает низ для строк над собой
+  drawRes(al) {
+    const y0 = aboveShop(); if (!this.shut.has(2) || this.doneAt !== null || G.prev) return y0;
+    const w = Math.min(104, (G.W - 12) / AT_USE.length), x0 = G.W / 2 - w * AT_USE.length / 2, y = y0 - 14;
+    ctx.globalAlpha = 1; ctx.fillStyle = rgb([14, 12, 26], .55 * al); ctx.beginPath(); ctx.roundRect(x0, y - 40, w * AT_USE.length, 62, 12); ctx.fill();
+    AT_USE.forEach(([Zs, txt], i) => {
+      const cx = x0 + w * (i + .5), step = Math.min(42, w / Zs.length);
+      Zs.forEach((Z, j) => {
+        const x = cx + (j - (Zs.length - 1) / 2) * step, n = this.resN(Z), c = atCol(Z), fl = clamp(1 - (G.T - (this.resAt[Z] ?? -9)) / .8, 0, 1);
+        if (fl) glow(x, y - 6, 34, c, .8 * fl * al);
+        ball(x, y - 6, 10 + 4 * fl, c, (n ? 1 : .45) * al); label(atSym(Z), x, y - 5, 12, [20, 18, 30], (n ? 1 : .6) * al, 800);
+        const m = Math.min(n, 4); // больше четырёх троек — числом
+        for (let k = 0; k < m; k++) for (let q = 0; q < CARRY_K.molecules; q++) { const an = q / CARRY_K.molecules * TAU - Math.PI / 2; ball(x + (k - (m - 1) / 2) * 9 + Math.cos(an) * 2.4, y - 28 + Math.sin(an) * 2.4, 2, c, al); }
+        if (n > m) label(`+${n - m}`, x + 24, y - 27, 11, c, al, 800);
+      });
+      label(txt, cx, y + 14, 12, [215, 210, 235], (Zs.some(Z => this.resN(Z)) ? 1 : .65) * al, 700);
+    });
+    this.laneB = y - 54; return y - 56;
   },
   showCodex() { return false; },
   // новое понятие — стоп-кадр (раз за игру, очередь Spot) @param {any} o @param {string} t @param {string} sub @param {number} [r]

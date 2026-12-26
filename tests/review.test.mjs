@@ -117,16 +117,6 @@ test('«Свет» II — не больше света, а горячие ист
   assert.equal(g.ev('G.stage.hzN()'), 2 * g.ev('HZ_N'), 'дальше — вдвое больше');
 });
 
-test('счётчик «Во Вселенной»: число e±, μ±, τ± и γ в мире', () => {
-  const g = toStage('particles');
-  g.ev(`(() => { const S = G.stage; for (const o of S.p) o.dead = true; S.p = []; for (let i = 0; i < 3; i++) S.pair('mu', P.x + 2, P.y + i, .3); S.mk('e', false, P.x, P.y + 3, 0, .3); })()`);
-  assert.equal(g.ev(`G.stage.metric('mu').n`), 6, 'μ⁺ и μ⁻ — вместе');
-  assert.equal(g.ev(`G.stage.metric('e').n`), 1);
-  assert.equal(g.ev(`G.stage.metric('ta').n`), 0);
-  g.ev(`G.stage.p.find(o => o.sp === 'e').fade = 1`);
-  assert.equal(g.ev(`G.stage.metric('e').n`), 0, 'гаснущий — уже не в счёт');
-});
-
 test('кванты: в кадре не остывают — за улетающим можно погнаться; мир полон — области молчат', () => {
   const g = toStage('particles');
   const r = g.ev(`(() => { const S = G.stage; S.tut = null; S.hzCd = 1e9; for (const o of S.p) o.dead = true; S.p = []; S.populate = () => {}; // одна область — эта, новых не вспыхивает
@@ -148,14 +138,14 @@ test('кванты: в кадре не остывают — за улетающ�
   assert.ok(r.born <= 0, `мир полон — область не добавила квантов (${r.born})`);
 });
 
-test('слева одна панель: пока меряешь свет — пусто («Поймано γ» убран, урок 191), измерил — «Во Вселенной»', () => {
+test('слева пусто: ни «Поймано γ» (урок 191), ни «Во Вселенной» (урок 336)', () => {
   const g = loadGame({ seed: 3 }); g.ev(PREP.start); g.ev(PREP.pump()); g.step(60 * 4); // свет регистрируется через BEAT_T с (урок 96)
   const drawn = () => g.ev(`(() => { const L = []; const f = ctx.fillText; ctx.fillText = (t, ...a) => { L.push(String(t)); return f.call(ctx, t, ...a); };
-    try { G.stage.drawCaught(1); G.stage.drawMeter(1); } finally { ctx.fillText = f; } return L.join('|'); })()`);
+    try { G.stage.drawCaught(1); G.stage.draw(1); } finally { ctx.fillText = f; } return L.join('|'); })()`);
   assert.equal(g.ev('G.stage.caughtOn()'), true, 'свет ещё не измерен');
   assert.doesNotMatch(drawn(), /ПОЙМАНО γ/, 'трекер выключен (урок 191)'); assert.doesNotMatch(drawn(), /ВО ВСЕЛЕННОЙ/);
   g.ev(`PH_CLS.forEach((_, c) => G.stage.measure(c))`);
-  assert.doesNotMatch(drawn(), /ПОЙМАНО γ/); assert.match(drawn(), /ВО ВСЕЛЕННОЙ/);
+  assert.doesNotMatch(drawn(), /ПОЙМАНО γ/); assert.doesNotMatch(drawn(), /ВО ВСЕЛЕННОЙ/);
 });
 
 test('лишние частицы уходят только за экраном: на глазах ничего не пропадает в пустоте', () => {

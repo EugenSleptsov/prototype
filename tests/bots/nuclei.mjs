@@ -4,7 +4,8 @@
 // нужному, ямы обходит по касательной, из ямы выходит рывком, копит рывок (зажать) и отпускает, когда прицел говорит «слияние»;
 // энергию добирает сгустками; на шагах главы 2–3 — тень ямы и рывок с разгона; на вызовах: «Четверть» — проводник,
 // «Гроза» — в просвет волны, «Барьер» — рывком в протоны; глава 5 — ловит электроны. Уклоняется от жёсткого света,
-// ловит годных залётных (зелёная дуга), берёт подарок лавки после проверки; законы за энергию — только если o.shop.
+// ловит годных залётных (зелёная дуга), берёт подарок лавки и покупает законы за ✦, как только хватает (o.shop — не больше стольких всего).
+// o.idle — для замеров: в вызовах руки убраны, в остальном играет как обычно.
 // Отмена рывка — S.drop() (клавиша X / правая кнопка у игрока).
 // globalThis.__bot_nuclei(maxSec, pick = '1,0', o = { dodge: true, br: true }) → { ok, why, secs, chapters: [{ ch, secs }], ... }
 export const BOT = `
@@ -29,9 +30,10 @@ globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: t
   while (live()) {
     if (Cine.stop || Spot.on || Lore.run || S.doneAt !== null || !S.me && !S.choice) { if (S.doneAt !== null) mouse.down = false; fr(); continue; }
     if (S.choice) { const c = S.choice.find(c => c.k === pick) || S.choice[0]; to(c.x, c.y); if (S.hov() === c) mouse.clicked = true; fr(); continue; } // навёл и кликнул
+    if (o.idle && S.fin) { mouse.down = false; mouse.idle = true; fr(); continue; }
     const F = S.fin, w = inW(P, EV_W2), t = near(S.o, q => q !== S.me && !q.dead && S.use(q) && !inW(q, EV_W2 + .5));
     const need = S.need() + (t && S.use(t) === 2 ? 14 : 0);
-    if ((o.shop || S.gift) && (buyT -= 1 / 60) < 0) { buyT = 1; const L = S.shopItems(); const i = L.findIndex(it => S.E >= it.c); if (i >= 0 && (S.gift || S.st.laws < o.shop)) S.buy(i); }
+    if ((buyT -= 1 / 60) < 0) { buyT = 1; const i = S.shopItems().findIndex(it => S.bal() >= it.c); if (i >= 0 && (S.gift || S.st.laws < (o.shop ?? 99))) S.buy(i); }
     const step = S.steps().find(s => !s.d), clump = () => near(S.cl, c => !(c.off > 0) && !c.w && !inW(c, EV_W2 + .6));
     if (w) {
       const c = o.dive && !mouse.down && D(w) > 1.8 && (S.sl >= 1 || S.E > 24) && near(S.cl, c => c.w === w && !(c.off > 0));
@@ -40,6 +42,7 @@ globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: t
       up(); const v = S.waves[S.waves.length - 1];
       if (v) { const c = Math.cos(v.a), s = Math.sin(v.a), u = -(P.x - v.x) * s + (P.y - v.y) * c; go(P.x - s * (v.gap - u) * 1.5, P.y + c * (v.gap - u) * 1.5); } else { const c = clump(); if (c) go(c.x, c.y); }
     } else if (S.leads()) { up(); const q = S.cargo ? near(S.o, q => S.partner(q) && !inW(q, EV_W2 + .5)) : near(S.o, q => S.pickable(q) && !inW(q, EV_W2 + .5)); if (q) go(q.x, q.y); }
+    else if (F && F.k === 'bar' && S.E < 16 && !mouse.down && clump()) { const c = clump(); go(c.x, c.y); } // промахи съели запас — собрать
     else if (F && F.k === 'bar') {
       const q = near(S.o, q => q !== S.me && q.Z && !q.dead && q.nb <= 0 && !inW(q, EV_W2 + .5));
       if (q) { go(q.x, q.y); if (!mouse.down && D(q) < 4.5 && S.E > 12 && P.dashT < -.3) mouse.down = true; else if (mouse.down) { to(q.x, q.y); const A = S.aim(); if (!S.ch || (A && A.q && A.j.kind === 'fuse' && S.dashV(S.q()) > S.finBar(q) + 1) || S.ch.t > 1.6) mouse.down = false; } }

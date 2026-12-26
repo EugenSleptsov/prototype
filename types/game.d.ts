@@ -51,7 +51,7 @@ interface Stage {
   /** ✦ уровня — валюта (в очки не идут: очки — за вехи, core.js payMilestones) */
   kn?: number;
   /** задание уровня (шаги) и испытания ★ — вехи для очков; эпоха (частицы) */
-  steps?(): { t: string; d?: boolean; np?: boolean }[];
+  steps?(): { t: string; d?: boolean; ex?: string }[];
   stars?: Star[]; ep?: number;
   /** оплаченные вехи этого забега (payMilestones) */
   paidRun?: number; paid?: Set<unknown>; mile?: { st: number; star: number };
@@ -266,7 +266,7 @@ interface ParticlesState {
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
   /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
   /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number, /** рождён на самом вызове: на нём растут только такие (урок 324) */ own?: boolean }[] };
-  /** финал главы 4 «Каскад»: расколов n, длиннейшая цепочка k, осталось кликов left */ cs: { st: number, t: number, n: number, k: number, left: number }; dk: Decays;
+  /** финал главы 4 «Каскад»: расколов n, длиннейшая цепочка k, осталось кликов left, в запас кварков q и электронов e */ cs: { st: number, t: number, n: number, k: number, left: number, q: number, e: number }; dk: Decays;
   /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean };
   /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, /** когда поглотил фотон (урок 329) */ healT?: number, /** выбитые бусины: место и когда */ lost?: { i: number, t: number }[], idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
   spendFx: { k: number, t: number, c?: RGB }[];
@@ -296,7 +296,7 @@ interface ParticlesState {
  *  items — галочки, p — [сколько, из скольких], s — что написать по выполнении */
 /** Шаг задания; rx — рецепт значками (что с чем столкнуть и с какой силой) */
 /** аннигиляция в кадре: где и кто с кем (повтор в стоп-кадре) */
-interface Step { t: string; /** счёт шага уровень рисует на поле сам */ on?: boolean; /** значки мыши у заголовка через пробел: 'hold release' */ g?: string; /** ключ шага, когда заголовок живой (счёт, заказ, время): лестница «как» и Known не по заголовку */ k?: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; /** свободная игра перед проверкой: карточка показывает шаг, а не «Задание выполнено» (урок 193) */ free?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** какую частицу ждёт шаг (стоп-кадр новой частицы: «шаг пока другой») */ sp?: string; /** без очков забега */ np?: boolean; res?: string | null; items?: [string, boolean, number?][]; p?: [number, number]; /** продвижение без полоски (счётчики, связи, доля): рост сбрасывает лестницу «как» */ pr?: number; /** свои пороги лестницы [строка, пауза] — шаг под часами */ ht?: [number, number]; rx?: Rx; /** рецепт картинками (урок 329) */ pic?: PicRx }
+interface Step { t: string; /** ключ вызова, если шаг — вызов: не пройден — очков за шаг нет */ ex?: string; /** счёт шага уровень рисует на поле сам */ on?: boolean; /** значки мыши у заголовка через пробел: 'hold release' */ g?: string; /** ключ шага, когда заголовок живой (счёт, заказ, время): лестница «как» и Known не по заголовку */ k?: string; h?: string | null; /** подробнее, чем h, — для паузы «Как выполнить» */ hx?: string; /** идёт само — без лестницы «как» */ wait?: boolean; /** свободная игра перед проверкой: карточка показывает шаг, а не «Задание выполнено» (урок 193) */ free?: boolean; s: string; d: boolean; /** глава эпохи 1 */ ch?: number; /** какую частицу ждёт шаг (стоп-кадр новой частицы: «шаг пока другой») */ sp?: string; res?: string | null; items?: [string, boolean, number?][]; p?: [number, number]; /** продвижение без полоски (счётчики, связи, доля): рост сбрасывает лестницу «как» */ pr?: number; /** свои пороги лестницы [строка, пауза] — шаг под часами */ ht?: [number, number]; rx?: Rx; /** рецепт картинками (урок 329) */ pic?: PicRx }
 /** Рецепт картинками: l сталкиваются, r — что может родиться; у каждого облик, размер и сколько точек под ним */
 interface PicRx { l: PicIc[]; r: PicIc[]; c: RGB; /** родится всё сразу («+»), а не что-то одно («/») */ and?: boolean }
 type PicIc = [SprLook, number, number?];
@@ -313,7 +313,7 @@ interface Mark { ic?: string; n?: number; of?: number; k?: number; at?: number; 
  *  (start, tick, over); hold — экран итога уровень покажет сам (exShow) */
 interface ExamSpec { k: string; n: string; lb: string; T: number | null; left?: (R: ExamRun) => number | null;
   start?: (R: ExamRun) => void; tick?: (dt: number, R: ExamRun) => void; over?: (R: ExamRun) => boolean;
-  hud: (R: ExamRun) => Mark[]; sum: (R: ExamRun, pay: number) => string; pay?: (R: ExamRun) => number; hold?: boolean; /** рекорд — меньше лучше (время, урок 263) */ low?: boolean }
+  hud: (R: ExamRun) => Mark[]; /** итог словами, без ✦ и очков: их припишет Exam.done */ sum: (R: ExamRun) => string; pay?: (R: ExamRun) => number; /** норма: сколько нужно набрать, чтобы вызов был пройден (у low — срок в секундах); нет — хватит 1 */ need?: number; hold?: boolean; /** рекорд — меньше лучше (время, урок 263) */ low?: boolean }
 /** Уровень с проверками глав: какая глава — проверка, текущая глава и состояние потока (core.js Exam) */
 interface ExamStage { chap: number; exCh: number; exRun?: ExamRun | null; exRes?: Record<string, number>;
   exShow?: (() => void) | null; examCh(ch: number): boolean; kn?: number; cheated?: boolean }

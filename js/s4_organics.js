@@ -2,9 +2,9 @@
 /* Уровень 7. Органика — бульон нуклеотидов на время (автор 02.12: «для РНК меняем полностью концепцию. Первичный бульон
    как есть, собираем рогаткой. Игрок варится в бульоне и собирает буквы, дефектные и не дефектные. Несколько мелких
    шагов и покупок, но это происходит ограниченное время. По окончании времени бульон нуклеотидов застывает»).
-   Бульон «Молекул» — сырьё: каждая его единица здесь — горсть частей (CARRY_K.organics), и кормит свою часть нуклеотида
-   («Рецепт жизни», урок 258): HCN и формамид — основания A, U, G, C, формальдегид — сахар, HPO₃ — фосфат, вода — сколько тел держит
-   лужа. Остов — сахар рибоза с фосфатом: остовов по меньшему из двух. Масштаб — лужа на берегу, рогатка та же.
+   Бульон «Молекул» — сырьё: каждая его единица видна на старте (orgStart, урок 336) и кормит свою часть нуклеотида («Рецепт жизни»,
+   урок 258): HCN и формамид — основания A, U, G, C, формальдегид и HPO₃ — остовы (сахар рибоза с фосфатом), вода — сколько тел держит
+   лужа. Масштаб — лужа на берегу, рогатка та же.
    - Основание в остов — нуклеотид. Остов крутится, у него светлая дуга-метка: основание со стороны метки — ровный
      нуклеотид, мимо — кривой (дефектный). Нуклеотиды дальше не сцепляются: цепочки и матрицы — уровень 8 «Мир РНК».
    - Законы (лавка): «Самосборка» — лужа повторяет буквы, собранные тобой, вслепую (половина кривых); «Сахар» — сырьё:
@@ -12,10 +12,10 @@
      Прежде «Сахар» собирал нуклеотид сам, вслепую, и от «Самосборки» не отличался.
    - Приток с берега, пока не засуха: по части, чего меньше, пока лужа не полна (до O_FULL частей, без воды меньше).
    - Три главы (автор 04.12: «Звёзды, атомы, молекулы, органика и мир рнк заметно проседают по наполнению и разнообразию
-     механик», REVIEW_LEVELS_4_8 О1–О3, О5): 1 «Буквы» → проверка «Ровно»; 2 «Законы» (законы, поворот остова кликом,
-     тень от УФ); 3 «Засуха»: берег наступает S_DRY с, у берега части вмерзают, рогаткой
-     их отбивают к середине; потом бульон застывает. Итог (frozen) — сырьё уровня 8: сколько нуклеотидов собрано, как они
-     по буквам, сколько из них кривых, и остаток — недособранные основания и остовы на один готовый нуклеотид. */
+     механик», REVIEW_LEVELS_4_8 О1–О3, О5): 1 «Буквы» → проверка «Ровно»; 2 «Законы» (законы, тень от УФ); 3 «Засуха»: берег
+     наступает S_DRY с, у берега части вмерзают, рогаткой их отбивают к середине; потом бульон застывает. Цель — сохранить к
+     этому мигу по S_KEEP_N ровных каждой буквы, очки — за всё, что уцелело (урок 336). Итог (frozen) — сырьё уровня 8: сколько
+     нуклеотидов собрано, как они по буквам, сколько из них кривых, и остаток — недособранные основания и остовы. */
 const NT = /** @type {Record<string, RGB>} */ ({ A: [255, 120, 110], U: [255, 215, 110], G: [120, 230, 150], C: [120, 180, 255] });
 const NT_L = ['A', 'U', 'G', 'C'], PAIR = /** @type {Record<string, string>} */ ({ A: 'U', U: 'A', G: 'C', C: 'G' });
 // O_R — радиус нуклеотида; O_POOL — радиус лужи; O_VIEW — поле зрения (общие с «Миром РНК», s5_rna.js)
@@ -25,15 +25,19 @@ const O_VMAX = 36, O_EA = 9;
 // сырьё: без «Молекул» — O_START оснований и остовов; меньше O_LOW того, из чего выйдут нуклеотиды, — приток раз в O_DRIP с,
 // иначе раз в O_DRIP_ON с; до O_FULL частей в луже (автор 02.12: «чтобы бульон весь заполнился в какой-то момент»)
 const O_START = 54, O_LOW = 14, O_DRIP = 3, O_DRIP_ON = 6, O_FULL = 240;
-// остовы — сахар с фосфатом: фосфат — каждый HPO₃ ×CARRY_K, в луже он кольцо из трёх фосфатов (триметафосфат), O_RING фосфатов;
-// сахар — каждый формальдегид ×CARRY_K (реакция Бутлерова: формальдегид собирается в сахара, среди них рибоза); остовов — по меньшему
+// старт из «Молекул» (orgStart, урок 336): основа O_LOW букв и остовов есть всегда, и каждая единица сырья прибавляет своё, без порогов:
+// основания — CARRY_K букв; формальдегид — CARRY_K остовов (реакция Бутлерова: он собирается в сахара, среди них рибоза); HPO₃ —
+// O_RING остовов: в луже он кольцо из трёх фосфатов (триметафосфат). Вторую половину остова, если её нет, приносит берег
 const O_RING = 3;
 // «Рецепт жизни» (автор 06.12, урок 258): какую часть нуклеотида кормит единица сырья «Молекул» (по формуле): b — основания (пять HCN
 // дают аденин, из формамида выходят основания), s — сахар, p — фосфат, w — вода (размер лужи). Прочего сырья здесь пока нет в деле
 const O_LIFE = /** @type {Record<string, string>} */ ({ 'HCN': 'b', 'HCONH₂': 'b', 'H₂CO': 's', 'HPO₃': 'p', 'H₂O': 'w' });
 const O_LIFE_N = /** @type {Record<string, string>} */ ({ b: 'основания', s: 'сахар', p: 'фосфат', w: 'лужа' });
-// лужа из «Молекул»: без воды держит O_FULL × O_WET0 частей, каждая единица воды прибавляет долю 1 / O_WET_N остатка, до O_FULL
-const O_WET0 = .5, O_WET_N = 2;
+// лужа из «Молекул»: без воды держит O_FULL × O_WET0 частей, каждая единица воды — ещё O_WET мест, до O_FULL
+const O_WET0 = .5, O_WET = 60;
+/** с чего начнёт лужа по единицам сырья: n — букв, s — остовов, cap — мест. Это же число показывают миски «Молекул» (s3_table.js)
+ * @param {Record<string, number>} u единиц по частям O_LIFE */
+const orgStart = u => ({ n: O_LOW + u.b * CARRY_K.organics, s: O_LOW + u.s * CARRY_K.organics + u.p * O_RING, cap: Math.min(O_FULL, O_FULL * O_WET0 + u.w * O_WET) });
 // «Самосборка»: буквы, собранные руками, лужа собирает сама — раз в O_NAUTO с, основание и остов не дальше O_NAUTO_R
 const O_NAUTO = 1.5, O_NAUTO_R = 8;
 // метка остова: O_SOCK — полуширина дуги (рад), O_SPIN — как быстро остов крутится (до, рад/с); O_CROOK — доля кривых у Вселенной
@@ -46,28 +50,31 @@ const O_FLY_V = 20;
 const O_SUGAR = 2, O_SUGAR_GAP = 4, O_SUGAR_D = 4; // O_SUGAR_D — на сколько от буквы рождается остов
 // предупреждение до застывания (с); цены «Самосборки» и «Сахара»; ✦ за ровный рукой
 const S_WARN = 20, S_COST = [40, 40], S_KN = 2;
-// ровных рогаткой в ★; нуклеотидов в бульоне (шаг главы 3); итог на экране после застывания (с), клик раньше — дальше
-const S_HAND = 30, S_POOL_N = 40, S_FREEZE = 9;
+// ровных рогаткой в ★; итог на экране после застывания (с), клик раньше — дальше
+const S_HAND = 30, S_FREEZE = 9;
+// цель главы 3 (урок 336): когда бульон застынет, в нём по S_KEEP_N ровных каждой буквы; кривые, выцветшие и вмёрзшие не в счёт. Очки за
+// застывший бульон: S_EVEN_PTS за ровный нуклеотид, S_CROOK_PTS за кривой
+const S_KEEP_N = 6, S_EVEN_PTS = 60, S_CROOK_PTS = 10;
 // «Ровно», проверка главы 1: S_EVEN_T с; ровный рукой — очко, подряд (не дольше S_EVEN_GAP с между ними) каждые S_EVEN_STEP —
-// множитель +1 до ×S_EVEN_MUL; кривой рукой — комбо с начала; ✦ = счёт
-const S_EVEN_T = 30, S_EVEN_GAP = 6, S_EVEN_STEP = 3, S_EVEN_MUL = 4;
-// Главы: глава — новая вещь, .5 — проверка главы тем же умением на счёт (экран «Проверка», рекорд LB по ключу exam, поток core.js Exam)
-/** @type {Record<number, { n: string, line: string, k?: string, exam?: string }>} */
+// множитель +1 до ×S_EVEN_MUL; кривой рукой — комбо с начала; ✦ = счёт; вызов пройден с S_EVEN_NEED очков
+const S_EVEN_T = 30, S_EVEN_GAP = 6, S_EVEN_STEP = 3, S_EVEN_MUL = 4, S_EVEN_NEED = 9;
+// Главы: глава — новая вещь, .5 — проверка главы тем же умением на счёт (плашка вызова, рекорд LB по ключу exam, поток core.js Exam)
+/** @type {Record<number, { n: string, line: string, k?: string, exam?: string, need?: number }>} */
 const O_CH = {
   1: { n: 'Буквы', line: 'В луже плавают буквы A, U, G, C и остовы с точкой. Оттяни букву и отпусти в светлую дугу остова: получится ровный нуклеотид. Собери по одному из каждой буквы.' },
-  1.5: { n: 'Ровно', line: `Собери за ${S_EVEN_T} секунд как можно больше ровных нуклеотидов. Не реже раза в ${S_EVEN_GAP} с, и растёт комбо. Кривой его сбивает.`, k: 'even', exam: 'o.even' },
-  2: { n: 'Законы', line: 'В лавке появились законы. «Самосборка» сама соединяет буквы с остовами, «Сахар» варит новые остовы. Клик по остову повернёт его дугу.' },
-  3: { n: 'Засуха', line: 'Лужа высыхает, и берег сдвигается. Что вмёрзло в лёд, в итог не попадёт. Зажми вмёрзшее, оттяни и отпусти к середине.' },
+  1.5: { n: 'Ровно', line: `Собери за ${S_EVEN_T} секунд как можно больше ровных нуклеотидов. Не реже раза в ${S_EVEN_GAP} с, и растёт комбо. Кривой его сбивает.`, k: 'even', exam: 'o.even', need: S_EVEN_NEED },
+  2: { n: 'Законы', line: 'В лавке появились законы. «Самосборка» сама соединяет буквы с остовами, «Сахар» варит новые остовы.' },
+  3: { n: 'Засуха', line: `Лужа высыхает, и берег сдвигается. Что вмёрзло в лёд, в итог не попадёт: зажми его, оттяни и отпусти к середине.\n\nСохрани по ${S_KEEP_N} ровных нуклеотидов каждой буквы, пока бульон не застынет.` },
 };
 const O_CHN = 3;
 // на проверке (правило игры) берег подносит к тебе: раз в S_FEED_CD с часть с края кадра, пока свободных в кадре остовов меньше
 // S_FEED_N и букв меньше S_FEED_N
 const S_FEED_CD = .8, S_FEED_N = 4;
 // «Засуха», глава 3: S_DRY с берег наступает от O_POOL до O_POOL × O_DRY, потом бульон застывает; приток приходит к нынешнему берегу. Часть ближе
-// O_ICE_B к берегу вмерзает с вероятностью O_ICE_P в секунду; выбитая из льда летит к середине со скоростью O_KNOCK;
-// шаг главы — отбить из льда S_SAVE
-const S_DRY = 60, O_DRY = .4, O_ICE_B = 2, O_ICE_P = .02, O_KNOCK = 10, S_SAVE = 3;
-// поворот остова кликом (О3, с главы 2): четверть оборота за S_TURN ✦
+// O_ICE_B к берегу вмерзает с вероятностью O_ICE_P в секунду; выбитая из льда летит к середине со скоростью O_KNOCK
+const S_DRY = 60, O_DRY = .4, O_ICE_B = 2, O_ICE_P = .06, O_KNOCK = 10;
+// поворот остова кликом (О3, с главы 2): четверть оборота за S_TURN ✦. Шага о нём нет (урок 336): о нём говорит надпись после первого
+// кривого рукой
 const S_TURN = 1;
 // УФ молодой звезды (О4, конец главы 2): звезда восходит, когда текущим стал шаг «В тень камня». Озона ещё нет: ровный нуклеотид
 // на свету за O_UV_T с выцветает в кривой. Камни-островки O_ROCKS (кольца: сколько камней, как далеко от середины), радиус
@@ -94,19 +101,15 @@ const Orgs = {
     this.st = { ntHand: 0, ntAuto: 0, crook: 0, crookAuto: 0, sugar: 0, turn: 0, saved: 0, iced: 0 }; this.made = new Set(); this.nAutoT = O_NAUTO; this.sugarT = O_SUGAR; this.sugarSeen = false;
     this.fullShown = false; this.warned = false; this.life = Infinity; this.dryAt = null; this.frozen = null; this.iceT = 0; this.rec = null;
     // главы и проверки (core.js Exam): глава, когда была лента; идущая проверка, итоги
-    this.chap = 0; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exRun = null; this.exRes = {}; this.exShow = null; this.poolDone = false;
+    this.chap = 0; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exRun = null; this.exRes = {}; this.pts = 0;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y };
-    // сырьё из «Молекул» — их шкалы интенсивности на конце уровня (урок 254), списком soupList: каждая единица — горсть частей
-    // (×CARRY_K) своей части нуклеотида (O_LIFE, урок 258): основания; сахар и фосфат (кольцо из O_RING) — остовы, по меньшему; вода —
-    // лужа. Чего нет — от O_LOW, остальное принесёт берег
-    const L = prev && prev.soupList ? prev.soupList : null, soup = L ? L.length : null, K = CARRY_K.organics;
+    // сырьё из «Молекул» — их шкалы интенсивности на конце уровня (урок 254), списком soupList: каждая единица — своя часть
+    // нуклеотида (O_LIFE, урок 258), сколько она даёт — orgStart
+    const L = prev && prev.soupList ? prev.soupList : null, soup = L ? L.length : null;
     const u = (/** @type {string} */ k) => L ? L.filter((/** @type {any} */ x) => O_LIFE[x.f] === k).length : 0;
-    const phos = u('p'), sug = u('s'), base = u('b'), wet = u('w');
-    this.fromSoup = soup; this.phos = phos; this.recipe = { b: base * K, s: sug * K, p: phos * K * O_RING, w: wet };
-    this.startN = soup === null ? O_START : Math.max(O_LOW, base * K);
-    this.startS = soup === null ? O_START : Math.max(O_LOW, Math.min(sug * K, phos * K * O_RING));
-    this.cap = soup === null ? O_FULL : Math.round(O_FULL * (O_WET0 + (1 - O_WET0) * Math.min(1, wet / O_WET_N)));
+    const from = soup === null ? { n: O_START, s: O_START, cap: O_FULL } : orgStart({ b: u('b'), s: u('s'), p: u('p'), w: u('w') });
+    this.fromSoup = soup; this.phos = u('p'); this.startN = from.n; this.startS = from.s; this.cap = from.cap;
     this.rich = Math.random() < .5 ? ['A', 'U'] : ['G', 'C']; this.poor = NT_L.filter(l => !this.rich.includes(l));
     const at = () => { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * O_POOL * .8; return [this.C.x + Math.cos(a) * d, this.C.y + Math.sin(a) * d]; };
     const nr = Math.round(this.startN * O_RICH), np = Math.floor((this.startN - 2 * nr) / 2); // частых по nr, редких по np, остаток — частым
@@ -114,12 +117,10 @@ const Orgs = {
     while (B.length < this.startN) B.push(this.rich[B.length % 2]);
     for (const l of B) { const [bx, by] = at(); this.addPart('b', l, bx, by); }
     for (let i = 0; i < this.startS; i++) { const [sx, sy] = at(); this.addPart('s', '', sx, sy); }
-    const parts = `оснований ${this.startN}, остовов ${this.startS}`, Lf = this.recipe;
-    // откуда что пришло (урок 258): основания из HCN · сахар из H₂CO · фосфат из HPO₃ · лужа из воды; чего нет — его принесёт берег
+    // с чем пришёл — теми же словами, что у мисок «Молекул»: буквы, остовы, места в луже
+    const parts = `букв ${this.startN}, остовов ${this.startS}`;
     this.startMsg = soup === null ? `с нуля: в луже ${parts}`
-      : !soup ? `сырья из «Молекул» нет: ${parts}, остальное принесёт берег`
-        : `из «Молекул»: ${base ? `основания из HCN ${Lf.b}` : 'оснований нет'} · ${sug ? `сахар из H₂CO ${Lf.s}` : 'сахара нет'} · ${phos ? `фосфат из HPO₃ ${Lf.p}` : 'фосфата нет'} · ` +
-          `остовов ${this.startS}${sug && phos ? '' : ': их принесёт берег'} · лужа из воды: ${this.cap} мест`;
+      : !soup ? `сырья из «Молекул» нет: ${parts}, остальное принесёт берег` : `из «Молекул»: ${parts}, мест в луже ${this.cap}`;
     this.startMsg += ` · много ${this.rich.join(' и ')}, мало ${this.poor.join(' и ')}`;
     this.shown = false;
     this.stars = pickStars(this.starPool());
@@ -194,7 +195,6 @@ const Orgs = {
     const sum = (/** @type {Record<string, number>} */ r) => NT_L.reduce((t, l) => t + r[l], 0), done = sum(nt) + sum(cr), left = sum(b) + s;
     return { nt, cr, b, s, done, crn: sum(cr), left, rest: Math.round(left / Math.max(1, done) * 100) / 100, lost, lostNt };
   },
-  // полуширина светлой дуги: «Метка ярче» — шире
   // радиус лужи: в засуху берег наступает от O_POOL к O_POOL × O_DRY
   poolR() { return this.dryAt === null ? O_POOL : O_POOL * lerp(1, O_DRY, clamp((this.clock - this.dryAt) / S_DRY, 0, 1)); },
   // основание село в сахар со стороны метки? h.bx, h.by — где был брошенный в миг касания, h.tt — через сколько секунд
@@ -213,7 +213,11 @@ const Orgs = {
     n.age = 1; n.vx = (a.vx + o.vx) * .15; n.vy = (a.vy + o.vy) * .15; n.cr = cr;
     fxRing(x, y, 1.2, cr ? [255, 150, 90] : NT[l], 5, .35); Sfx.play(cr ? 'fizzle' : 'snap');
     if (me) this.exScore(n, cr);
-    if (cr) { if (me) { this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: целься в светлую дугу`, [255, 170, 110], 13); } else this.st.crookAuto++; }
+    if (cr) {
+      if (!me) { this.st.crookAuto++; return n; }
+      this.st.crook++; this.float(x, y - 1.5, `кривой ${l}: целься в светлую дугу`, [255, 170, 110], 13);
+      if (this.chap >= 2 && !this.st.turn && this.bal() >= S_TURN) tipMsg('org:turn', `Дуга смотрит не туда? Кликни по остову, и она повернётся за ${S_TURN} ✦.`); // поворот нужен — и о нём сказано (урок 336)
+    }
     else if (me) {
       const fresh = !this.made.has(l); this.made.add(l); this.st.ntHand++; this.kn += S_KN; Tips.did('organics:nt:' + l); Tips.did('organics:nt');
       this.float(x, y - 1.5, fresh ? `нуклеотид ${l}: новая буква` : `нуклеотид ${l} · +${S_KN} ✦`, NT[l], 13);
@@ -329,12 +333,13 @@ const Orgs = {
   iceIn(o) {
     o.ice = true; o.vx = o.vy = 0; o.res = null; this.st.iced++;
     fxRing(o.x, o.y, 1, [200, 235, 255], 2.5, .4);
+    if (o.k === 'nt' && !o.cr && inView(o.x, o.y, 0)) this.float(o.x, o.y - 1.5, `${o.l} во льду`, [200, 235, 255], 13); // ровный ушёл из цели главы
   },
-  /** вмёрзшее снова в бульоне @param {any} o @param {boolean} me рукой (шаг главы 3) */
+  /** вмёрзшее снова в бульоне @param {any} o @param {boolean} me рукой */
   unice(o, me) {
     o.ice = false; o.thrown = 0; this.st.saved++; Tips.did('organics:ice');
     fxRing(o.x, o.y, .6, [200, 235, 255], 3, .5); Sfx.play('snap');
-    if (me && this.st.saved === 1) this.float(o.x, o.y - 1.5, 'снова в бульоне', [190, 230, 255], 14);
+    if (me && (this.st.saved === 1 || (o.k === 'nt' && !o.cr))) this.float(o.x, o.y - 1.5, o.k === 'nt' ? `${o.l} снова в бульоне` : 'снова в бульоне', [190, 230, 255], 14);
   },
   /** брошенное выбило вмёрзшее: к середине лужи @param {any} o */
   knock(o) {
@@ -348,7 +353,7 @@ const Orgs = {
     if (this.chap < 2 || this.doneAt !== null) return;
     if (s.sg && !s.sg.dead) { this.float(s.x, s.y - 1.5, 'остов «Сахара» уже повёрнут к своей букве', [225, 210, 170], 12); return; }
     if (this.bal() < S_TURN) { this.float(s.x, s.y - 1.5, `поворот: нужен ${S_TURN} ✦`, [255, 150, 130], 13); Sfx.play('fizzle'); noFunds(S_TURN, this.bal()); return; }
-    this.spent += S_TURN; this.st.turn++; s.a += Math.PI / 2; Tips.did('organics:turn');
+    this.spent += S_TURN; this.st.turn++; s.a += Math.PI / 2;
     fxRing(s.x, s.y, .8, [255, 245, 215], 2, .35); Sfx.play('grab');
     this.float(s.x, s.y - 1.5, `поворот · −${S_TURN} ✦`, [255, 245, 215], 12);
   },
@@ -434,6 +439,7 @@ const Orgs = {
     this.frozen = this.count(); this.doneAt = this.clock; this.iceT = 0;
     const miss = NT_L.filter(l => !this.frozen.nt[l] && !this.frozen.cr[l]);
     this.failed = miss.length > 0; this.failWhy = this.failed ? `нуклеотидов ${miss.join(', ')}` : '';
+    this.pts = this.frozen.crn * S_CROOK_PTS + (this.frozen.done - this.frozen.crn) * S_EVEN_PTS; addScore(this.pts); // спасать выгодно: очки — за то, что уцелело (урок 336)
     this.rec = Exam.record('o.dry', this.frozen.done, this.cheated); // рекорд уровня: нуклеотидов в застывшем бульоне
     this.tickStars(true); Sfx.play('segment');
     this.endCd = S_FREEZE;
@@ -473,7 +479,7 @@ const Orgs = {
   // ---------- главы и проверки (как у уровней 1–4: общие chapCine, chapPraise, поток проверки core.js Exam) ----------
   // глава — первого несделанного шага; всё сделано — последняя
   chapOf() { const cur = this.steps0().find(s => !s.d); return cur && cur.ch || O_CHN; },
-  /** глава-проверка: перед ней свободная игра и экран «Проверка» @param {number} ch */
+  /** глава-проверка: перед ней свободная игра и плашка вызова @param {number} ch */
   examCh(ch) { return !!O_CH[ch] && !!O_CH[ch].exam; },
   // Глава приходит по сделанному шагу: похвала, мир живёт BEAT_T с, потом лента-пауза
   tickChapter() {
@@ -497,10 +503,10 @@ const Orgs = {
   // что считается и как идёт проверка — всё остальное (плашка с кнопкой, рекорд, итог) у core.js Exam
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
-    return { k, n: 'Ровно', lb: 'o.even', T: S_EVEN_T,
+    return { k, n: 'Ровно', lb: 'o.even', T: S_EVEN_T, need: S_EVEN_NEED,
       tick: (dt, R) => this.exFeed(dt, R),
       hud: R => [{ ic: '⬡', n: R.s, score: true }, { mul: Exam.mul(R, S_EVEN_GAP, S_EVEN_STEP, S_EVEN_MUL) }], pay: R => R.s,
-      sum: (R, pay) => `ровных ${R.n}, подряд до ${R.best}: счёт ${R.s}, +${pay} ✦` };
+      sum: R => `ровных ${R.n}, подряд до ${R.best}: счёт ${R.s}` };
   },
   // на проверке берег подносит части в кадр: остовы и буквы, с края кадра к середине
   /** @param {number} dt @param {ExamRun} R */
@@ -526,18 +532,18 @@ const Orgs = {
   // ---------- задание ----------
   // глава сделана, впереди проверка, а её экран ещё не показан: шаг «Задание выполнено» (core.js Exam.free, урок 228)
   steps() { return Exam.free(this, this.steps0()); },
-  // Шаги по главам (ch): 1 буквы, 1.5 «Ровно», 2 закон, поворот, тень, 3 засуха: лёд и полный бульон
+  // Шаги по главам (ch): 1 буквы, 1.5 «Ровно», 2 закон, тень, 3 засуха: лёд и ровные каждой буквы. Последний решается в миг застывания:
+  // до него кружки букв растут и тают вместе с бульоном (урок 336)
   steps0() {
-    const X = this.exRes, c = this.count(); if (c.done >= S_POOL_N) this.poolDone = true;
+    const X = this.exRes, c = this.frozen || this.count(), has = (/** @type {string} */ l) => c.nt[l] >= S_KEEP_N;
     return [
       { t: 'Собрать нуклеотид из буквы и остова', h: 'оттяни букву и отпусти в светлую дугу остова', s: 'первый нуклеотид', d: this.st.ntHand + this.st.crook > 0, ch: 1 },
       { t: 'Все четыре буквы: A, U, G, C', h: 'из каждой буквы собери сам ровный нуклеотид: оттяни букву и отпусти точно в светлую дугу остова', p: [this.made.size, 4], s: 'четыре буквы', d: this.made.size >= 4, ch: 1 },
-      { t: `Ровно: ровные подряд за ${S_EVEN_T} с`, h: 'попадай буквой в светлую дугу. Ровные подряд дают комбо, кривой его сбивает', s: `«Ровно»: счёт ${X.even ?? 0}`, d: X.even !== undefined, ch: 1.5, wait: true },
+      { t: `Ровно: ровные подряд за ${S_EVEN_T} с`, h: 'попадай буквой в светлую дугу. Ровные подряд дают комбо, кривой его сбивает', s: `«Ровно»: счёт ${X.even ?? 0}`, d: X.even !== undefined, ch: 1.5, wait: true, ex: 'even' },
       { t: 'Сформировать закон «Самосборка»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'}: «Самосборка» за ${S_COST[0]} ✦`, s: 'закон самосборки', d: this.res.has('self'), ch: 2 },
-      { t: 'Повернуть остов кликом', h: `кликни по остову, и его светлая дуга повернётся на четверть оборота. Поворот стоит ${S_TURN} ✦`, s: 'поворот остова', d: this.st.turn > 0, ch: 2 },
       { t: `В тень камня: ${S_SHADE} ${ruN(S_SHADE, 'нуклеотид', 'нуклеотида', 'нуклеотидов')}`, h: 'свет портит ровные нуклеотиды. Оттяни нуклеотид и отпусти в тень камня', p: [Math.min(this.st.shaded, S_SHADE), S_SHADE], s: 'нуклеотиды в тени', d: this.st.shaded >= S_SHADE, ch: 2, uv: true },
-      { t: `Отбить изо льда к середине: ${S_SAVE}`, h: 'зажми вмёрзшую часть у берега, оттяни и отпусти к середине лужи, и она вернётся в бульон', p: [Math.min(this.st.saved, S_SAVE), S_SAVE], s: 'отбито изо льда', d: this.st.saved >= S_SAVE, ch: 3 },
-      { t: `Нуклеотидов в бульоне: ${S_POOL_N}`, h: 'собирай сам и законами, пока бульон не застыл. Вмёрзшие не в счёт', p: [Math.min(c.done, S_POOL_N), S_POOL_N], s: 'полный бульон', d: !!this.poolDone, ch: 3 },
+      { t: 'Отбить часть изо льда к середине', h: 'зажми вмёрзшую часть у берега, оттяни и отпусти к середине лужи, и она вернётся в бульон', s: 'отбито изо льда', d: this.st.saved > 0, ch: 3 },
+      { t: `Сохранить по ${S_KEEP_N} ровных каждой буквы`, h: 'собирай букву, которой меньше, и отбивай её изо льда. Кривые и вмёрзшие не в счёт', items: NT_L.map(l => /** @type {[string, boolean, number]} */ ([l, has(l), c.nt[l] / S_KEEP_N])), s: 'ровные каждой буквы', d: !!this.frozen && NT_L.every(has), ch: 3 },
     ];
   },
   starPool() {
@@ -545,7 +551,7 @@ const Orgs = {
     return [
       { t: `${S_HAND} ровных рогаткой`, ok: () => this.st.ntHand >= S_HAND },
       { t: 'кривых не больше четверти', ok: () => { const f = end(); return !!f && f.done >= 20 && f.crn * 4 <= f.done; } },
-      { t: 'каждой буквы по 10 ровных', ok: () => { const c = this.count(); return NT_L.every(l => c.nt[l] >= 10); } },
+      { t: 'каждой буквы по 8 ровных', ok: () => { const f = end(); return !!f && NT_L.every(l => f.nt[l] >= 8); } },
       { t: 'лишних частей вдвое меньше, чем нуклеотидов', ok: () => { const f = end(); return !!f && f.done >= 20 && f.rest < .5; } },
       { t: 'выбить изо льда 10', ok: () => this.st.saved >= 10 },
     ];
@@ -557,14 +563,14 @@ const Orgs = {
   tally() {
     const f = this.frozen || this.count(), auto = this.st.ntAuto + this.st.crookAuto;
     return { name: 'Органика', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['нуклеотидов', f.done], ['ровные', this.byL(f.nt)], ['кривые', this.byL(f.cr)],
-      ['остаток бульона', `${f.left} · ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`], ['во льду у берега', `${f.lost}, из них нуклеотидов ${f.lostNt} · выбито ${this.st.saved}`], ['рогаткой', this.st.ntHand + this.st.crook], ['Вселенной', auto], ['на свету выцвело', `${this.st.faded} · в тень ${this.st.shaded}`],
+      ['остаток бульона', `${f.left} · ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`], ['очки за бульон', '+' + this.pts], ['во льду у берега', `${f.lost}, из них нуклеотидов ${f.lostNt} · выбито ${this.st.saved}`], ['рогаткой', this.st.ntHand + this.st.crook], ['Вселенной', auto], ['на свету выцвело', `${this.st.faded} · в тень ${this.st.shaded}`],
       ['вызов «Ровно»', this.exRes.even ?? 'нет']],
     auto: [auto, auto + this.st.ntHand + this.st.crook], stars: this.stars };
   },
-  // чит: главы 1 и 2 сделаны (буквы, «Самосборка», поворот, проверки со счётом 0) — дальше «Засуха»
+  // чит: главы 1 и 2 сделаны (буквы, «Самосборка», проверка со счётом 0) — дальше «Засуха»
   cheat() {
     this.cheated = true; for (const l of NT_L) this.made.add(l); this.st.ntHand = Math.max(this.st.ntHand, 1); this.res.add('self');
-    this.st.turn = Math.max(this.st.turn, 1); this.exRes.even ??= 0; this.exRun = null; this.exCh = 0; if (this.chap < 2) this.chap = 2;
+    this.exRes.even ??= 0; this.exRun = null; this.exCh = 0; if (this.chap < 2) this.chap = 2;
     this.st.shaded = Math.max(this.st.shaded, S_SHADE); this.rise(); // и УФ: звезда взошла, шаг «В тень камня» сделан
   },
 
@@ -642,13 +648,9 @@ const Orgs = {
   },
   // подсказка: буква в кольце (сначала ещё не собранная) → ближайший остов; Pin держит цель
   drawHint(al) {
-    if (this.dryAt !== null && this.st.saved < S_SAVE && Tips.ok('organics:ice')) { // засуха: вмёрзшее в кадре — зажать и отбить к середине
+    if (this.dryAt !== null && !this.st.saved && Tips.ok('organics:ice')) { // засуха: вмёрзшее в кадре — зажать и отбить к середине
       const o = Pin.get('org:ice', q => this.n.includes(q) && !q.dead && q.ice && onScreen(...W2S(q.x, q.y), -20), () => this.n.filter(q => q.ice && !q.dead && onScreen(...W2S(q.x, q.y), -20)).sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0]);
       if (o) { const [sx, sy] = W2S(o.x, o.y), [tx, ty] = W2S(this.C.x, this.C.y), L = Math.hypot(tx - sx, ty - sy) || 1, k = Math.min(1, 160 / L); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), [200, 235, 255], .8 * al, 2); ghostSling(sx, sy, sx + (tx - sx) * k, sy + (ty - sy) * k, al); tipLine('зажми вмёрзшую часть в кольце, оттяни и отпусти к середине лужи', al); return; }
-    }
-    if (this.chap >= 2 && this.chap < 3 && !this.st.turn && Tips.ok('organics:turn')) { // поворот: клик по остову рядом с буквой
-      const s = Pin.get('org:t', q => this.n.includes(q) && this.idle(q) && q.k === 's' && !q.sg && onScreen(...W2S(q.x, q.y), -20), () => { const L = this.n.filter(q => this.idle(q) && q.k === 's' && !q.sg && onScreen(...W2S(q.x, q.y), -20)); return L.sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0]; });
-      if (s) { const [sx, sy] = W2S(s.x, s.y); ring(sx, sy, O_R * cam.z + 8 + 3 * Math.sin(G.T * 5), [255, 245, 215], .8 * al, 2); tipLine(`кликни по остову в кольце, и его дуга повернётся на четверть оборота за ${S_TURN} ✦`, al); return; }
     }
     if (this.sunAt !== null && this.st.shaded < S_SHADE && Spot.had('Ультрафиолет') && Tips.ok('organics:shade')) { // УФ: самый бледный ровный в кадре — в тень камня
       const o = Pin.get('org:uv', q => this.n.includes(q) && this.idle(q) && q.k === 'nt' && !q.cr && !q.shd && onScreen(...W2S(q.x, q.y), -20), () => this.n.filter(q => this.idle(q) && q.k === 'nt' && !q.cr && !q.shd && onScreen(...W2S(q.x, q.y), -20)).sort((u, v) => (v.uv || 0) - (u.uv || 0))[0]);
@@ -679,7 +681,7 @@ const Orgs = {
     const left = this.doneAt !== null ? '✓ ' + fmtClock(this.doneAt) : fmtClock(this.clock);
     hudClock(al, left, this.doneAt === null ? [255, 255, 255] : [170, 215, 255], this.bal(), []);
     if (!G.prev && this.doneAt === null) {
-      hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 7 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${O_CHN}`, this.steps(), this.stars, 'Береги бульон до застывания');
+      hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 7 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${O_CHN}`, this.steps(), this.stars);
       // проверка: время и счёт плашкой под карточкой задания (core.js Exam)
       const EC = O_CH[this.exRun ? this.exRun.ch : this.exCh];
       if (EC && EC.k && !Spot.on && !Cine.stop) Exam.draw(Exam.hud(this, this.exSpec(EC.k)));
@@ -713,19 +715,20 @@ const Orgs = {
     ctx.strokeStyle = rgb([170, 215, 255], .5 * a); ctx.lineWidth = 1.5; ctx.stroke();
     label('БУЛЬОН ЗАСТЫЛ', G.W / 2, y0 + 22, 12, [170, 215, 255], .9 * a, 800);
     label(`${f.done} ${ruN(f.done, 'нуклеотид', 'нуклеотида', 'нуклеотидов')}`, G.W / 2, y0 + 50, 22, [235, 245, 255], a, 800);
-    // по буквам: полоса ровных цветом буквы, кривых — рыжим, длина от самой полной буквы
-    const mx = Math.max(1, ...NT_L.map(l => f.nt[l] + f.cr[l])), bx = x0 + 44, bw = W - 44 - 110;
+    // по буквам: полоса ровных цветом буквы, кривых — рыжим, длина от самой полной буквы; черта — цель S_KEEP_N, число зелёное — дошло
+    const mx = Math.max(S_KEEP_N, ...NT_L.map(l => f.nt[l] + f.cr[l])), bx = x0 + 44, bw = W - 44 - 110;
     NT_L.forEach((l, i) => {
       const y = y0 + 84 + i * 26, w1 = bw * f.nt[l] / mx, w2 = bw * f.cr[l] / mx;
       label(l, x0 + 26, y, 15, NT[l], a, 800);
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .07 * a); ctx.fillRect(bx, y - 7, bw, 14);
       ctx.fillStyle = rgb(NT[l], .85 * a); ctx.fillRect(bx, y - 7, w1, 14);
       ctx.fillStyle = rgb([255, 150, 90], .7 * a); ctx.fillRect(bx + w1, y - 7, w2, 14);
+      line(bx + bw * S_KEEP_N / mx, y - 10, bx + bw * S_KEEP_N / mx, y + 10, [255, 255, 255], .8 * a, 2);
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '700 12px system-ui,sans-serif';
-      ctx.fillStyle = rgb([225, 235, 245], a); ctx.fillText(String(f.nt[l]), bx + bw + 8, y);
+      ctx.fillStyle = rgb(f.nt[l] >= S_KEEP_N ? [140, 235, 170] : [225, 235, 245], a); ctx.fillText(String(f.nt[l]), bx + bw + 8, y);
       const tw = ctx.measureText(String(f.nt[l])).width; ctx.fillStyle = rgb([255, 170, 110], a); ctx.fillText(f.cr[l] ? `+${f.cr[l]} ${ruN(f.cr[l], 'кривой', 'кривых', 'кривых')}` : '', bx + bw + 12 + tw, y);
     });
-    label(`остаток: ${f.left} ${ruN(f.left, 'часть', 'части', 'частей')}, ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`, G.W / 2, y0 + 194, 12, [200, 210, 220], .9 * a, 700);
+    label(`+${this.pts} очков: ровный ${S_EVEN_PTS}, кривой ${S_CROOK_PTS}`, G.W / 2, y0 + 194, 13, GOLD, .95 * a, 800);
     if (f.lost) label(`во льду у берега: ${f.lost}, из них ${f.lostNt} ${ruN(f.lostNt, 'нуклеотид', 'нуклеотида', 'нуклеотидов')}. Они в итог не идут`, G.W / 2, y0 + 214, 12, [190, 225, 250], .9 * a, 700);
     label(this.failed ? `нет нуклеотидов ${NT_L.filter(l => !f.nt[l] && !f.cr[l]).join(', ')}, а нужны все четыре буквы` : 'из них дальше вырастут цепочки', G.W / 2, y0 + 236, 12, this.failed ? [255, 180, 140] : [140, 235, 170], .9 * a, 700);
     if (this.rec) label(this.rec.rec ? `${this.rec.line}!` : this.rec.line + ' нуклеотидов', G.W / 2, y0 + 256, 12, this.rec.rec ? GOLD : [200, 210, 220], .9 * a, 700);

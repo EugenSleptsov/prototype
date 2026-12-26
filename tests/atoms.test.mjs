@@ -40,22 +40,6 @@ test('атомы: туман — по доле нейтральных, а не �
   assert.equal(fog(), 0, 'все нейтральны — прозрачно');
 });
 
-test('атомы: «Разлёт туманности» — после первого перечёркнутого луча, необязательный; часть УФ уходит мимо атомов (✦ — Вселенной)', () => {
-  const g = atoms();
-  assert.equal(g.ev(`G.stage.shopItems().some(it => it.k === 'red')`), false, 'пока не перечёркивал — нет');
-  g.ev('G.stage.st.cut = 1; G.stage.kn += 400; G.stage.rs.rec = 1');
-  assert.equal(g.ev(`G.stage.shopItems().find(it => it.k === 'red').opt`), true);
-  g.ev(`G.stage.buy(G.stage.shopItems().findIndex(it => it.k === 'red'))`);
-  assert.equal(g.ev('G.stage.rs.red'), 1);
-  g.ev(`G.stage.ph.push(globalThis.__p = { x: P.x + 5, y: P.y + 5, vx: 13, vy: 0, t: 0, hard: true, E: 20, life: 3.4, red: .5 })`);
-  g.step(40);
-  assert.equal(g.ev('__p.hard'), false, 'ушёл из туманности — безвреден');
-  assert.equal(g.ev('__p.esc'), true);
-  assert.equal(g.ev(`G.stage.uni.find(r => r.k === 'red').name`), 'Разлёт туманности');
-  assert.equal(g.ev(`G.stage.uni.find(r => r.k === 'red').kn`), 1);
-  assert.equal(g.ev('G.stage.st.cut'), 1, 'это не перехват игрока');
-});
-
 const ionCam = (name, Z, dx = 0, ne = 0) => `globalThis.${name} = G.stage.ion(${Z}, G.stage.bk.x + ${dx}, G.stage.bk.y, 1); ${name}.vx = ${name}.vy = 0; ${name}.ne = ${ne}; G.stage.ions.push(${name})`;
 
 test('лукошко идёт за курсором, как детектор в «Частицах»', () => {
@@ -129,13 +113,9 @@ test('лукошко: слишком широкая сеть срывает эл
   g.ev('mouse.down = false');
 });
 
-test('лукошко: сеть растёт до последней ступени NET_R, до неё же достаёт горсть; в лавке до «Рекомбинации» только она, потом «Разлёт»', () => {
+test('лукошко: сеть растёт до последней ступени NET_R, до неё же достаёт горсть', () => {
   const g = atoms();
   assert.equal(g.ev('G.stage.pourR()'), g.ev('NET_R[NET_R.length - 1]'));
-  g.ev('G.stage.st.scoop = 1; G.stage.st.throws = 1; G.stage.seenN.add(1); G.stage.seenN.add(2); G.stage.kn += 200');
-  const shop = () => g.ev('G.stage.shopItems().map(it => it.k).join()');
-  g.ev('G.stage.chap = 2'); assert.equal(shop(), 'rec', 'до «Рекомбинации» — только она (урок 167)');
-  g.ev('G.stage.rs.rec = 1'); assert.ok(['', 'red'].includes(shop()), shop());
 });
 
 test('лукошко: «Рекомбинация» сажает электроны сама, без горстей, — только на H и He (урок 94)', () => {

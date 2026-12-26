@@ -477,17 +477,17 @@ function sceneAbove(el) {
 // автор 24.12 «все вызовы делаем не паузой, а некой плашкой»; до него — пауза в золотой рамке, урок 111)
 /** @type {Record<string, string>} */
 const EXAM_U = { 'higgs.t': 'с', crack: 'расколов', anti: 'отбитых', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
-/** @param {{ n: string, line: string, pic?: string, hd?: string, go?: string }} C pic — строка картинок; hd и go — своя шапка и кнопка (конец «Адронов») @param {string} key ключ рекорда ('' — без) */
+/** @param {{ n: string, line: string, pic?: string, hd?: string, go?: string, need?: number, skip?: string }} C pic — строка картинок; hd и go — своя шапка и кнопка (конец «Адронов»); need — норма, skip — кнопка «Пропустить» @param {string} key ключ рекорда ('' — без) */
 function examHtml(C, key) {
   const b = key ? LB.best(key) : null;
-  return `<div class="ck"><b>${C.hd || 'Вызов'}</b>${b ? `<span>твой рекорд: ${b.s} ${EXAM_U[key] || ''}</span>` : ''}</div><div class="cn">${C.n}</div>` +
-    `${C.pic || ''}<div class="cp">${symHtml(C.line)}</div><button>${C.go || 'Принять вызов'}</button>`;
+  return `<div class="ck"><b>${C.hd || 'Вызов'}</b>${C.need ? `<span>${EXAM_U[key] === 'с' ? `цель: не дольше ${C.need} с` : `цель: ${C.need} ${EXAM_U[key] || ''}`}</span>` : ''}${b ? `<span>твой рекорд: ${b.s} ${EXAM_U[key] || ''}</span>` : ''}</div><div class="cn">${C.n}</div>` +
+    `${C.pic || ''}<div class="cp">${symHtml(C.line)}</div><button>${C.go || 'Принять вызов'}</button>${C.skip ? `<button class="sk">${C.skip}</button>` : ''}`;
 }
 // Лента главы — всегда пауза, и в знакомом забеге (автор 03.12, урок 174: «вот такие есть ГЛАВА, надо обязательно паузу
 // показывать»). Сверху — сколько глав пройдено; новая глава называет пройденную (игрок: «между главами нет отклика»).
 // exam — ключ рекорда финала ('' — без рекорда): вместо ленты плашка с кнопкой (Exam.offer); null — обычная глава; was — имя
 // пройденной главы ('' — та же глава)
-/** @param {number} n @param {number} N @param {string} sub @param {{ n: string, line: string, pic?: string }} C @param {string | null} exam @param {string} [was] */
+/** @param {number} n @param {number} N @param {string} sub @param {{ n: string, line: string, pic?: string, need?: number, skip?: string }} C @param {string | null} exam @param {string} [was] */
 function chapCine(n, N, sub, C, exam, was = '') {
   if (exam !== null) { Exam.offer(/** @type {any} */ (G.stage).chap, C, exam); return; }
   const dots = `<div class="chn">${Array.from({ length: N }, (_, i) => `<i class="${i + 1 < n ? 'was' : i + 1 === n ? 'on' : ''}">${i + 1 < n ? '✓' : i + 1}</i>`).join('')}</div>`;
@@ -517,7 +517,7 @@ const Cine = {
     this.k = ((/class="cn">(.*?)<\/div>/.exec(it.html) || /class="ck">(.*?)<\/div>/.exec(it.html) || ['', ''])[1]).replace(/<[^>]*>/g, '').trim().slice(0, 60);
     const was = el.classList.contains('show'), chap = it.html.includes('class="chn"'); // экран главы проявляется по строкам (урок 241)
     el.classList.toggle('chap', chap);
-    el.classList.toggle('free', it.free); el.classList.toggle('exam', it.html.includes('class="exam exd"')); // итог вызова (урок 193)
+    el.classList.toggle('free', it.free); el.classList.toggle('exam', it.html.includes('class="exam exd')); // итог вызова (урок 193)
     const [sx, sy] = G.stage.key === 'particles' ? W2S(P.x, P.y) : [G.W / 2, G.H / 2];
     el.style.cssText = `--sx:${Math.round(sx)}px;--sy:${Math.round(sy)}px`; // пятно — на детекторе
     document.getElementById('cinein').innerHTML = gestBlock(it.html) + // значки мыши, если лента велит действие (урок 185)

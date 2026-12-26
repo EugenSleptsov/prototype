@@ -113,8 +113,9 @@ function rimPos(m, z) {
 }
 // Перенос между уровнями (автор 30.11: «создали не один атом, и он стал всего одним материалом, а нужно количество,
 // существенное по здравому смыслу»). Сделанное на прошлом уровне — образец, а не штука: каждый масштаб крупнее прошлого,
-// и на следующем уровне сделанного становится ×CARRY_K[key] — рядом с ним, твоё. Фон Вселенной добирает только остаток.
-const CARRY_K = /** @type {Record<string, number>} */ ({ quarks: 2, nuclei: 3, stars: 2, atoms: 2, molecules: 3, organics: 6, rna: 1 });
+// и на следующем уровне сделанного становится ×CARRY_K[key] — рядом с ним, твоё. Фон Вселенной добирает только остаток. Кварки «Частиц»
+// в «Адроны» приходят один к одному: их и так 90–190 (урок 336).
+const CARRY_K = /** @type {Record<string, number>} */ ({ nuclei: 3, stars: 2, atoms: 2, molecules: 3, organics: 6, rna: 1 });
 /** k копий вокруг точки: [[x, y]…] в пределах r @param {number} x @param {number} y @param {number} r @param {number} k */
 const carryAt = (x, y, r, k) => Array.from({ length: Math.max(0, k) }, () => { const a = Math.random() * TAU, d = r * (.4 + .6 * Math.random()); return [x + Math.cos(a) * d, y + Math.sin(a) * d]; });
 /** Точка в кадре будущего масштаба z1, но за краем нынешнего: туда Вселенная кладёт вещество заранее,
@@ -813,17 +814,20 @@ const Beat = {
 // 2. на месте карточки задания — плашка (Exam.offer): имя, что начнётся, рекорд, кнопка «Принять вызов». Мир идёт, срока нет; часы
 //    уровня, если они есть, стоят (frozen, coolHold), иначе плашка торопила бы;
 // 3. нажал — вызов сразу (Exam.go). Время и счёт — под карточкой задания (Exam.draw), а не у детектора: там идёт игра;
-// 4. конец — на том же месте «Вызов пройден» (без очка — «Время вышло») с итогом и рекордом, EXD_T с без паузы (Exam.done, урок 230),
+// 4. конец — на том же месте итог, EXD_T с без паузы (Exam.done, урок 230): набрал норму (need) — «Вызов пройден», ✦ и очки EXAM_PTS
+//    (вдвое лучше нормы — вдвое больше), не набрал — «Вызов не пройден»: ни ✦, ни очков, ни очков за шаг, а уровень идёт дальше (урок 336),
 //    следующая глава — через BEAT_T живого мира.
 // Состояние — в уровне (ExamStage): exCh — глава-проверка, чья кнопка нажата, exRun — идущая проверка, exRes — итоги по ключам,
 // exShow — экран итога, отложенный уровнем. Уровень отдаёт описание ExamSpec: что считается (hud, sum, pay) и как идёт (start,
 // tick, over, T); дальше Exam.tick сам ведёт старт, конец, рекорд и экран итога.
 // Нижний слой (wait, free, offer, ready, go, done, record, draw, hit) — для уровня, который ведёт проверки сам («Частицы», «Адроны», «Ядра»).
-const EXD_T = 6; // сколько висит «Вызов пройден» (без паузы, урок 230)
+const EXD_T = 6; // сколько висит итог вызова (без паузы, урок 230)
+const EXAM_PTS = 200; // очков за пройденный вызов: ровно норма — столько, вдвое лучше и дальше — вдвое больше (Exam.grade, урок 336)
 const Exam = {
   /** плашка с кнопкой: чей вызов, его глава и когда уровень последний раз его ждал (G.T) @type {{ of: Stage, ch: number, n: string, at: number, t0: number } | null} */ ask: null,
   /** низ плашки времени и когда она рисовалась: сообщения встают под неё */ hudB: 0, hudAt: -9,
   /** полный срок вызова, который его не назвал: самый большой остаток */ tm: 0, tmAt: -9,
+  /** не пройденные в этом забеге вызовы: «уровень:ключ» */ fails: { run: -1, s: /** @type {Set<string>} */ (new Set()) }, /** нажато «Пропустить»: чей вызов и его глава @type {{ of: Stage, ch: number } | null} */ skip: /** @type {{ of: Stage, ch: number } | null} */ (null),
   /** сколько живому миру ждать до ленты или плашки главы ch @param {ExamStage} _S @param {number} _ch */
   wait(_S, _ch) { return BEAT_T; },
   /** текущий шаг — проверка, а её плашки ещё нет: шаг «Задание выполнено» (урок 228)
@@ -833,11 +837,23 @@ const Exam = {
     if (cur && cur.ch && S.examCh(cur.ch) && S.chap < cur.ch) L[i] = { ...cur, t: 'Задание выполнено', h: undefined, hx: undefined, p: undefined, rx: undefined, items: undefined, wait: true };
     return L;
   },
-  /** предложить вызов главы ch: плашка на месте карточки задания @param {number} ch @param {{ n: string, line: string, pic?: string, hd?: string, go?: string }} C @param {string} key ключ рекорда ('' — без) */
+  /** насколько хорош итог вызова: 0 — не пройден, 1 — ровно норма, 2 — вдвое лучше и выше. Норма need — сколько нужно набрать; low — итог в
+   * секундах, меньше лучше, need — срок @param {number} s @param {number} [need] @param {boolean} [low] */
+  grade(s, need = 1, low = false) { return !(s > 0) || (low ? s > need : s < need) ? 0 : clamp(low ? need / s : s / need, 1, 2); },
+  /** вызов кончился: пройден — очки (их и возвращает), нет — записан как не пройденный, и шаг очков не даст @param {Stage} S @param {string} k @param {number} g grade */
+  settle(S, k, g) {
+    if (g > 0) { const p = Math.round(EXAM_PTS * g / 10) * 10; addScore(p); return p; }
+    if (this.fails.run !== G.run) this.fails = { run: G.run, s: new Set() };
+    this.fails.s.add(S.key + ':' + k); return 0;
+  },
+  /** вызов k уровня S в этом забеге не пройден @param {Stage} S @param {string} [k] */
+  lost(S, k) { return !!k && this.fails.run === G.run && this.fails.s.has(S.key + ':' + k); },
+  /** предложить вызов главы ch: плашка на месте карточки задания; need — норма, skip — подпись второй кнопки (вызов по желанию)
+   * @param {number} ch @param {{ n: string, line: string, pic?: string, hd?: string, go?: string, need?: number, skip?: string }} C @param {string} key ключ рекорда ('' — без) */
   offer(ch, C, key) {
     this.ask = { of: G.stage, ch, n: C.n, at: G.T, t0: G.T };
     const el = byId('chal'); el.innerHTML = examHtml(C, key); Sfx.play('fresh');
-    if (!el.onclick) el.onclick = e => { if (/** @type {HTMLElement} */ (e.target).closest('button')) this.accept(); };
+    if (!el.onclick) el.onclick = e => { const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (b) { if (b.classList.contains('sk')) this.pass(); else this.accept(); } };
   },
   /** можно ли начинать вызов главы ch: ни ленты, ни стоп-кадра, кнопка нажата. Уровень спрашивает каждый кадр, пока вызов его очередной:
    * перестал — плашка уходит (звезда сгорела, шаг снова другой) @param {number} ch */
@@ -850,6 +866,8 @@ const Exam = {
   get asking() { const A = this.ask; return !!A && A.of === G.stage && G.T - A.at < .3 && !G.prev && !G.ended; },
   /** «Принять вызов» */
   accept() { const A = this.ask; if (!A) return; Tel.ev('cine', { k: A.n, held: telR(G.T - A.t0) }); this.ask = null; this.tickAsk(); },
+  /** «Пропустить» — у вызова по желанию (C.skip): итог 0, уровень идёт дальше */
+  pass() { const A = this.ask; if (!A) return; Tel.ev('cine', { k: A.n + ' skip', held: telR(G.T - A.t0) }); this.skip = { of: A.of, ch: A.ch }; this.ask = null; this.tickAsk(); },
   // плашка — элемент страницы на месте карточки задания; карточка под ней не рисуется (hudTask)
   tickAsk() {
     const el = byId('chal'), on = this.asking; if (on === (el.style.display === 'block')) return;
@@ -860,12 +878,14 @@ const Exam = {
     if (!this.ready(ch)) return false;
     S.exCh = ch; return true;
   },
-  /** итог вызова: на месте карточки задания, EXD_T с без паузы @param {ExamStage} S @param {string} name @param {string} main @param {string} rec */
-  done(S, name, main, rec, out = false) {
+  /** итог вызова: на месте карточки задания, EXD_T с без паузы. ok — пройден; pay и pts — сколько ✦ и очков дал; need — норма, которой не хватило
+   * @param {ExamStage} S @param {string} name @param {string} main @param {string} rec @param {{ ok?: boolean, pay?: number, pts?: number, need?: number }} [r] */
+  done(S, name, main, rec, { ok = true, pay = 0, pts = 0, need = 0 } = {}) {
     S.exCh = 0;
-    // лента без паузы: «Проверка пройдена — давай не будем делать это паузой» (автор 05.12, урок 230); без очка — «Время вышло»
-    Cine.show(`<div class="exam exd"><div class="exk">${out ? 'Время вышло' : 'Вызов пройден'}</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
-      (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', EXD_T, 0, true);
+    // лента без паузы: «Проверка пройдена — давай не будем делать это паузой» (автор 05.12, урок 230)
+    const gain = [pay > 0 ? `+${pay} ✦` : '', pts > 0 ? `+${pts} очков` : ''].filter(Boolean).join(' · ');
+    Cine.show(`<div class="exam exd${ok ? '' : ' no'}"><div class="exk">${ok ? 'Вызов пройден' : 'Вызов не пройден'}</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
+      (ok ? gain && `<div class="exg">${gain}</div>` : need > 1 ? `<div class="exg">цель была ${need}</div>` : '') + (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', EXD_T, 0, true);
   },
   /** рекорд проверки — в таблицу браузера (LB); строка для экрана итога; low — меньше лучше (урок 248)
    * @param {string} key @param {number} s @param {boolean} [cheated] @param {boolean} [low] */
@@ -905,6 +925,7 @@ const Exam = {
     if (!S.exRun && !ch) { if (S.exCh) S.exCh = 0; return null; } // время проверки ушло (звезда сгорела, шаг снова другой)
     const R = S.exRun;
     if (!R) {
+      const K = /** @type {any} */ (this.skip); if (sp && K && K.of === S && K.ch === ch) { this.skip = null; (S.exRes ||= {})[sp.k] = 0; this.settle(K.of, sp.k, 0); return null; } // «Пропустить»
       if (!sp || !this.go(S, ch)) return null;
       const r = S.exRun = { k: sp.k, ch, t: 0, s: 0, n: 0, c: 0, best: 0, at: -99, cd: 0, m: 0 };
       if (sp.start) sp.start(r);
@@ -913,28 +934,28 @@ const Exam = {
     }
     if (!sp || sp.k !== R.k) return R;
     R.t += dt; if (sp.tick) sp.tick(dt, R);
-    // время вышло: и без очка конец — экран «Время вышло», рекорда нет, уровень идёт дальше. Раньше вызов ждал первое очко,
+    // время вышло: и без очка конец — «Вызов не пройден», рекорда нет, уровень идёт дальше. Раньше вызов ждал первое очко,
     // а часы уровня на вызове стоят: с нулём их держали сколько угодно (REVIEW_NEON_9 б2, урок 276; «Молекулы» — уроки 267, 271)
-    if (sp.T != null && R.t >= sp.T) this.end(S, sp, !(R.s > 0)); else if (sp.over && sp.over(R)) this.end(S, sp);
+    if (sp.T != null && R.t >= sp.T || sp.over && sp.over(R)) this.end(S, sp);
     return S.exRun || null;
   },
-  /** конец проверки: ✦, итог, рекорд, экран итога (hold — экран покажет уровень сам: exShow)
-   * @param {ExamStage} S @param {ExamSpec} sp @param {boolean} [out] время вышло без очка */
-  end(S, sp, out = false) {
+  /** конец проверки: норма (need), ✦ и очки, рекорд, экран итога (hold — экран покажет уровень сам: exShow)
+   * @param {ExamStage} S @param {ExamSpec} sp */
+  end(S, sp) {
     const R = S.exRun; if (!R) return;
     S.exRun = null;
-    const pay = sp.pay ? sp.pay(R) : 0; if (pay > 0) S.kn = (S.kn || 0) + pay;
+    const g = this.grade(R.s, sp.need, sp.low), pay = g > 0 && sp.pay ? sp.pay(R) : 0, pts = this.settle(/** @type {any} */ (S), sp.k, g); if (pay > 0) S.kn = (S.kn || 0) + pay;
     (S.exRes ||= {})[sp.k] = R.s;
     const r = this.record(sp.lb, R.s, !!S.cheated, !!sp.low);
-    Sfx.play(r.rec ? 'star' : 'goal'); Tel.ev('fin', { k: sp.k, st: 'end', s: R.s, n: R.n, best: R.best, rec: r.rec });
-    const show = () => this.done(S, sp.n, sp.sum(R, pay), r.line, out);
+    Sfx.play(r.rec ? 'star' : g > 0 ? 'goal' : 'fizzle'); Tel.ev('fin', { k: sp.k, st: 'end', s: R.s, n: R.n, best: R.best, rec: r.rec, ok: g > 0 });
+    const show = () => this.done(S, sp.n, sp.sum(R), r.line, { ok: g > 0, pay, pts, need: sp.low ? 0 : sp.need });
     if (sp.hold) S.exShow = show; else show();
   },
   /** время и счёт для плашки; null — проверка не идёт @param {ExamStage} S @param {ExamSpec | null} sp @returns {ExamHud | null} */
   hud(S, sp) {
     const R = S.exRun; if (!R || !sp || sp.k !== R.k) return null;
     if (R.rec == null) { const b = sp.low ? null : LB.best(sp.lb); R.rec = b ? b.s : 0; } // рекорд — на начало вызова: его кружок помечен ★
-    return { left: sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, T: sp.T || undefined, key: sp.k, marks: sp.hud(R).map(m => m.score ? { ...m, rec: R.rec } : m) };
+    return { left: sp.T != null ? Math.max(0, sp.T - R.t) : sp.left ? sp.left(R) : null, T: sp.T || undefined, key: sp.k, marks: sp.hud(R).map(m => m.score ? { ...m, of: sp.need || m.of, rec: R.rec } : m) }; // норма — столько пустых кружков
   },
 };
 
@@ -1266,7 +1287,7 @@ const HELP_T1 = 30, HELP_T2 = 60;
 const stepKey = s => 'step:' + (s.k || s.t.replace(/\d+/g, '#'));
 /** @param {TaskPanel} tk @param {number} i @param {Step | null} cur @returns {number} сколько секунд шаг стоит */
 function taskStuck(tk, i, cur) {
-  if (!cur || cur.np || cur.wait) { tk.hk = null; return 0; }
+  if (!cur || cur.wait) { tk.hk = null; return 0; }
   const k = i + ':' + stepKey(cur), pv = (cur.p ? cur.p[0] : 0) + (cur.pr ?? 0), iv = cur.items ? cur.items.filter(x => x[1]).length : 0; // pr — продвижение без полоски (REVIEW_FABLE_5 тема Д)
   if (tk.hk !== k || pv > (tk.hp ?? 0) || iv > (tk.hi ?? 0)) { tk.hk = k; tk.hAt = G.T; tk.hp = pv; tk.hi = iv; }
   else { tk.hp = Math.min(tk.hp ?? 0, pv); tk.hi = Math.min(tk.hi ?? 0, iv); } // упало (распад, потеря) — не сброс, но новый рост сбросит (урок 132)
@@ -1414,7 +1435,7 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   const pd = tk.ds, ps = tk.ss || [];
   if (pd) {
     const j = ds.findIndex((d, k) => d && !pd[k]);
-    if (j >= 0) { Talk.say({ k: 'flash', t: '✓ ' + steps[j].s, c: [140, 235, 170], d: FLASH_T, s: 0 }); tk.doneAt = G.T; hintCut(); Sfx.play('goal'); Known.add(stepKey(steps[j])); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
+    if (j >= 0) { if (!Exam.lost(G.stage, steps[j].ex)) Talk.say({ k: 'flash', t: '✓ ' + steps[j].s, c: [140, 235, 170], d: FLASH_T, s: 0 }); tk.doneAt = G.T; hintCut(); Sfx.play('goal'); Known.add(stepKey(steps[j])); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
     const w = ss.findIndex((v, k) => v === 1 && ps[k] !== 1);
     if (w >= 0) { Talk.say({ k: 'flash', t: '★ ' + stars[w].t, c: [255, 215, 110], d: FLASH_T, s: 0 }); Sfx.play('star'); }
   }
@@ -1497,9 +1518,9 @@ function payMilestones(S) {
   if (!G.started || G.ended || !S.steps) return;
   if (S.paidRun !== G.run) { S.paidRun = G.run; S.paid = new Set(); S.mile = { st: 0, star: 0 }; }
   const paid = /** @type {Set<unknown>} */ (S.paid), m = /** @type {{ st: number, star: number }} */ (S.mile);
-  // np — шаг без очков (школа жестов: её проходят не все)
+  // шаг-вызов (ex — ключ вызова), который не пройден, очков не даёт (урок 336)
   const sl = S.steps();
-  for (const [i, s] of sl.entries()) if (s.d && !s.np) { const k = (S.ep ?? '') + ':' + i + ':' + s.t.replace(/\d+/g, '#'); if (!paid.has(k)) { paid.add(k); m.st++; addScore(STEP_PTS); Tel.step(i, s, sl.length, /** @type {any} */ (S).ep ?? /** @type {any} */ (S).chap); } }
+  for (const [i, s] of sl.entries()) if (s.d && !Exam.lost(S, s.ex)) { const k = (S.ep ?? '') + ':' + i + ':' + s.t.replace(/\d+/g, '#'); if (!paid.has(k)) { paid.add(k); m.st++; addScore(STEP_PTS); Tel.step(i, s, sl.length, /** @type {any} */ (S).ep ?? /** @type {any} */ (S).chap); } }
   for (const s of S.stars || []) if (s.st === 1 && !paid.has(s)) { paid.add(s); m.star++; addScore(STAR_PTS); Tel.ev('star', { t: s.t }); }
 }
 const Tally = {

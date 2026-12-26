@@ -17,27 +17,39 @@ const cnt = (g, q) => g.ev(`G.stage.n.filter(o => !o.dead && ${q}).length`);
 // сырьё «Молекул» списком: { формула: единиц } (урок 258: каждая кормит свою часть нуклеотида)
 const soupOf = m => `G.stage.soupList = ${JSON.stringify(Object.entries(m).flatMap(([f, n]) => Array.from({ length: n }, () => ({ f, n: f, v: 60, src: 'bar', star: false }))))}`;
 
-test('«Рецепт жизни» (урок 258): HCN и формамид — основания ×CARRY_K, остовы — по меньшему из сахара H₂CO ×CARRY_K и фосфата HPO₃ (кольцо из трёх), вода — лужа; прочее — ничего', () => {
+test('«Рецепт жизни» (уроки 258, 336): к O_LOW букв и остовов HCN и формамид прибавляют буквы ×CARRY_K, H₂CO — остовы ×CARRY_K, HPO₃ — по O_RING, вода — по O_WET мест; прочее — ничего', () => {
   const g = toMols();
   g.ev(soupOf({ HCN: 4, 'HCONH₂': 3, 'H₂CO': 4, 'HPO₃': 2, 'H₂O': 1, 'CH₄': 5, C: 2 }));
   g.ev('G.stage.advanced = true; advance(); G.trans = 99');
   assert.equal(g.ev('G.stage.key'), 'organics');
-  const K = g.ev('CARRY_K.organics');
-  assert.equal(g.ev('G.stage.startN'), 7 * K, 'основания — только HCN и формамид');
-  assert.equal(cnt(g, `o.k === 'b'`), 42);
-  assert.equal(cnt(g, `o.k === 's'`), Math.min(4 * K, 2 * K * 3), 'остов = сахар + фосфат: по меньшему (сахара 24, фосфата 36)');
+  const K = g.ev('CARRY_K.organics'), low = g.ev('O_LOW');
+  assert.equal(g.ev('G.stage.startN'), low + 7 * K, 'основания — только HCN и формамид');
+  assert.equal(cnt(g, `o.k === 'b'`), 56);
+  assert.equal(cnt(g, `o.k === 's'`), low + 4 * K + 2 * g.ev('O_RING'), 'и сахар, и фосфат дают остовы сами по себе');
   assert.equal(cnt(g, `o.k === 'nt'`), 0, 'нуклеотидов в начале нет: их собирают');
   assert.equal(g.ev('G.stage.cap'), Math.round(g.ev('O_FULL') * .75), 'одна единица воды — лужа на три четверти');
-  assert.match(g.ev('G.stage.startMsg'), /^из «Молекул»: основания из HCN 42 · сахар из H₂CO 24 · фосфат из HPO₃ 36 · остовов 24 · лужа из воды: 180 мест/);
+  assert.match(g.ev('G.stage.startMsg'), /^из «Молекул»: букв 56, остовов 44, мест в луже 180/);
 });
 
-test('«Рецепт жизни»: много оснований без сахара — остовов от O_LOW, их несёт берег; без воды лужа вдвое меньше', () => {
+test('каждая единица бульона считается (урок 336): прибавил одну — старт больше, до самого верха шкал «Молекул»; порогов и потолка нет', () => {
+  const g = toMols(), o = u => JSON.parse(g.ev(`JSON.stringify(orgStart(${JSON.stringify({ b: 0, s: 0, p: 0, w: 0, ...u })}))`));
+  const top = Object.fromEntries(['b', 's', 'p', 'w'].map(k => [k, g.ev(`Table.lifeMax('${k}')`)]));
+  assert.deepEqual(top, { b: 10, s: 4, p: 8, w: 2 }, 'столько даёт стол, когда в мире всё');
+  for (const [k, f] of [['b', 'n'], ['s', 's'], ['p', 's'], ['w', 'cap']])
+    for (let n = 1; n <= top[k]; n++) assert.ok(o({ [k]: n })[f] > o({ [k]: n - 1 })[f], `${k}: единица ${n} ничего не дала`);
+  const poor = o({}), rich = o(top), full = g.ev('O_FULL');
+  assert.deepEqual([poor, rich], [{ n: 14, s: 14, cap: 120 }, { n: 74, s: 62, cap: 240 }]);
+  assert.ok((rich.n + rich.s) / (poor.n + poor.s) >= 3, 'богатый бульон — втрое больше частей');
+  assert.ok(rich.n + rich.s < full * .6 && poor.n + poor.s < poor.cap * .3, 'и в луже остаётся место притоку');
+});
+
+test('бульон без сахара и воды: остовы от одного фосфата, лужа вдвое меньше', () => {
   const g = toMols();
   g.ev(soupOf({ HCN: 6, 'HPO₃': 3 }));
   g.ev('G.stage.advanced = true; advance(); G.trans = 99');
-  assert.equal(cnt(g, `o.k === 's'`), g.ev('O_LOW'), 'сахара нет — фосфат один остова не даёт');
+  assert.equal(cnt(g, `o.k === 's'`), g.ev('O_LOW + 3 * O_RING'));
   assert.equal(g.ev('G.stage.cap'), g.ev('O_FULL') * g.ev('O_WET0'));
-  assert.match(g.ev('G.stage.startMsg'), /сахара нет · фосфат из HPO₃ 54 · остовов 14: их принесёт берег/);
+  assert.match(g.ev('G.stage.startMsg'), /букв 50, остовов 23, мест в луже 120/);
 });
 
 test('засуха — S_DRY с, что бы ни пришло из «Молекул»: парника нет (урок 323)', () => {
@@ -49,12 +61,12 @@ test('засуха — S_DRY с, что бы ни пришло из «Молек
   assert.equal(Math.round(g.ev('G.stage.rest()')), g.ev('S_DRY'));
 });
 
-test('«Молекулы» → «Органика»: без фосфата остовов мало, их несёт берег; одна пара букв частая, другая редкая', () => {
+test('«Молекулы» → «Органика»: без сахара и фосфата остовов мало, их несёт берег; одна пара букв частая, другая редкая', () => {
   const g = toMols();
   g.ev(soupOf({ HCN: 5, 'HCONH₂': 5 }));
   g.ev('G.stage.advanced = true; advance(); G.trans = 99');
   assert.equal(cnt(g, `o.k === 's'`), g.ev('O_LOW'));
-  assert.match(g.ev('G.stage.startMsg'), /фосфата нет/);
+  assert.match(g.ev('G.stage.startMsg'), /остовов 14,/);
   const b = JSON.parse(g.ev('JSON.stringify(G.stage.count().b)')), rich = JSON.parse(g.ev('JSON.stringify(G.stage.rich)'));
   const poor = 'AUGC'.split('').filter(l => !rich.includes(l));
   assert.ok(rich.every(l => b[l] > b[poor[0]] + 4), JSON.stringify({ b, rich }));
@@ -172,6 +184,29 @@ test('«Органика»: засуха кончилась — бульон з�
   assert.match(t.find(r => r[0] === 'остаток бульона')[1], /^7 · 0,50 на нуклеотид/);
 });
 
+test('качество бульона (урок 336): ровный 60 очков, кривой 10, вмёрзший ничего; цель «по 6 ровных каждой буквы» решается в миг застывания, а уровень пройден в любом случае', () => {
+  const end = (counts, cr = 0, ice = 0) => { const g = org();
+    g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; S.chap = 3;
+      const C = ${JSON.stringify(counts)}; for (const l in C) for (let i = 0; i < C[l]; i++) S.addNt(l, i, 0);
+      for (let i = 0; i < ${cr}; i++) S.addNt('A', 0, 3).cr = true; for (let i = 0; i < ${ice}; i++) S.iceIn(S.addNt('G', 0, 5)); })()`);
+    const goal = () => JSON.parse(g.ev(`JSON.stringify(G.stage.steps0().at(-1))`)), before = goal();
+    g.ev('G.stage.dry(); G.stage.clock = G.stage.life; globalThis.__s = G.score || 0; globalThis.__pts = []; const a0 = addScore; addScore = n => { __pts.push(n); a0(n); }');
+    g.step(1);
+    return { g, before, goal: goal(), pts: g.ev('G.stage.pts'), first: g.ev('__pts[0]') }; };
+  const need = loadGame({ seed: 3 }).ev('S_KEEP_N'); assert.equal(need, 6);
+  const a = end({ A: 6, U: 6, G: 6, C: 7 }, 2, 3);
+  assert.equal(a.before.t, 'Сохранить по 6 ровных каждой буквы');
+  assert.equal(a.before.d, false, 'до застывания цель не закрыта: бульон надо удержать');
+  assert.deepEqual(a.before.items.map(x => [x[0], x[1], Math.min(x[2], 1)]), [['A', true, 1], ['U', true, 1], ['G', true, 1], ['C', true, 1]], 'на карточке буквы-кружки, а не счёт словами');
+  assert.equal(a.goal.d, true); assert.equal(a.pts, 25 * 60 + 2 * 10, 'три вмёрзших G не в счёт'); assert.equal(a.first, a.pts, 'очки начислены');
+  const t = JSON.parse(a.g.ev('JSON.stringify(G.stage.tally().rows)')); assert.ok(t.some(r => r[0] === 'очки за бульон' && r[1] === '+1520'), JSON.stringify(t));
+  const b = end({ A: 20, U: 9, G: 6, C: 3 });
+  assert.deepEqual([b.goal.d, b.goal.items[3][1], b.goal.items[3][2]], [false, false, .5], 'не хватило C');
+  assert.equal(b.g.ev('G.stage.failed'), false, 'цель не удержана — уровень всё равно пройден');
+  b.g.ev('G.stage.doneAt = -9; mouse.clicked = true'); b.g.step(100); b.g.ev('mouse.clicked = true'); b.g.step(2);
+  assert.equal(b.g.ev('G.stage.key'), 'rna', 'тупика нет');
+});
+
 test('«Органика»: застывший бульон — сырьё «Мира РНК»: нуклеотиды по буквам и кривые переходят; клик дальше; «Продолжить» тоже', () => {
   const g = org();
   g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9;
@@ -190,7 +225,7 @@ test('«Органика»: застывший бульон — сырьё «М�
   const nt = l => g.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.s.filter((q, i) => q === '${l}' && !c.kr[i]).length, 0)`);
   assert.deepEqual(['A', 'U', 'G', 'C'].map(nt), [6, 4, 3, 2]);
   assert.equal(g.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.kr.filter(Boolean).length, 0)`), 1);
-  assert.equal(g.ev('G.stage.startMsg'), 'Много A и U, мало G и C.');
+  assert.match(g.ev('G.stage.startMsg'), /Много A и U, мало G и C\.$/);
   assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.rich)')), ['A', 'U']);
   // сохранение: «Продолжить» входит в «Мир РНК» из того же бульона
   const sv = JSON.parse(g.ev('JSON.stringify(Save.get())'));

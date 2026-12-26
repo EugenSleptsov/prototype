@@ -27,7 +27,7 @@ function toSun(g) {
   g.ev('for (const l of NT_L) G.stage.made.add(l); G.stage.st.ntHand = 4; G.stage.exRes.even = 0'); run(g, 8);
   assert.equal(g.ev('G.stage.chap'), 2);
   assert.equal(g.ev('G.stage.sunAt'), null, 'до шага «В тень» звезды нет');
-  g.ev('G.stage.res.add("self"); G.stage.st.turn = 1');
+  g.ev('G.stage.res.add("self")');
   g.play(2);
   assert.match(cur(g), /^В тень камня: 3 нуклеотида/);
   assert.notEqual(g.ev('G.stage.sunAt'), null, 'шаг «В тень» — звезда взошла');
@@ -87,7 +87,7 @@ test('органика УФ: рогаткой ровный — в тень ка�
   assert.ok(miss <= 1, `мимо тени ${miss}`);
   assert.equal(g.ev('G.stage.st.shaded'), 3);
   run(g, 1);
-  assert.equal(g.ev('G.stage.steps0().find(s => /^В тень камня/.test(s.t)).d'), true, 'шаг «В тень» сделан'); assert.match(cur(g), /^Отбить изо льда/, 'дальше сразу «Засуха» (урок 324)');
+  assert.equal(g.ev('G.stage.steps0().find(s => /^В тень камня/.test(s.t)).d'), true, 'шаг «В тень» сделан'); assert.match(cur(g), /^Отбить часть изо льда/, 'дальше сразу «Засуха» (урок 324)');
   // мимо тени: пунктир предупреждает
   g.ev(`globalThis.__o = ${OPEN}`); g.play(20);
   assert.equal(g.ev('G.stage.predict(__o, 0, 0).label'), 'на свету: выцветет');

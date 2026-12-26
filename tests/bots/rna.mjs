@@ -1,15 +1,15 @@
 // Бот «Мира РНК» «Путь буквы» (js/s5_rna.js, уроки 292–312): ведёт уровень до конца — фиксация, итог игры и серия лора итога.
 // Каждый кадр — __frame() из common.mjs; руки — только мышью: курсор ведёт голову, клик по своей нити — вид, рывок в
-// паразита — разрыв, лавка — S.buy (то же, что клик по кнопке). Правила игры ради бота не менять.
+// паразита — разрыв, лавка — S.buy (то же, что клик по кнопке). Правила игры ради бота не менять. Закон «Спаривание» приходит сам.
 //
 // Что делает (по очереди важности): выбирает G; голоден или не хватает сытости на букву — к пище (и на «Охоте за пищей»); с главы 2
-// без развития — к элементу; паразит в кадре — догнать и ударить рывком; финал «Жиры» — заплыть в ближний открытый
-// пузырёк через щель; в тепле с главы 3 — одиночной нитью в пору, двойной — вне поры (чтобы разошлась); «Охота» — к ближнему
+// без развития — к элементу; паразит в кадре — догнать и ударить рывком; финал «Жиры» — заплыть в пузырёк, что
+// сомкнётся первым из достижимых, подождать там своих, а сомкнулся — пересесть в копию снаружи и вести остальных в следующий; в тепле с главы 3 — одиночной нитью в пору, двойной — вне поры (чтобы разошлась); «Охота» — к ближнему
 // осколку; нить короче 5 — расти: купить место под ближнюю ровную букву и пришить её; нет вида или нить не вид — клик по своей нити; шаг «новый вид» — пришить
 // букву (место — только когда нить дала потомка); иначе копия: курсор так, чтобы нужная буква прошла вдоль бока (гнёзда), а не в кольцо на голове.
 export const BOT = `
 globalThis.__bot_rna = (maxSec = 900) => {
-  const S = G.stage, log = { found: 0, pz: 0, buy: 0, frames: 0, fat: 0 };
+  const S = G.stage, log = { found: 0, pz: 0, frames: 0, fat: 0 };
   const D = (a, b) => Math.hypot(torD(a[0] - b[0]), torD(a[1] - b[1]));
   const at = (x, y) => { __aimW(x, y); mouse.idle = false; };
   const near = (ok, from = [P.x, P.y]) => { let b = null, bd = 1e9; for (const f of S.c) { if (f.dead || !ok(f)) continue; const d = D(f.p[0], from); if (d < bd) { bd = d; b = f; } } return b; };
@@ -34,8 +34,6 @@ globalThis.__bot_rna = (maxSec = 900) => {
     // рывок в паразита: зажать на нём (там ничего своего), зарядить и отпустить
     if (hold > 0 && pzC && !pzC.dead) { hold--; const q = S.mid(pzC); at(q[0], q[1]); mouse.down = hold > 0; __frame(); if (!hold) log.pz++; continue; }
     hold = 0; mouse.down = false;
-    // лавка: «Спаривание», как только хватает ✦
-    if (S.chap >= 3 && !S.res.has('pair')) { const i = S.shopItems().findIndex(it => it.k === 'pair'); if (i >= 0 && S.bal() >= S.shopItems()[i].c) { S.buy(i); log.buy++; } }
     const step = cur(), hunt = S.exRun && S.exRun.k === 'hunt';
     const nearI = ok => { let b = null, bd = 1e9; for (const it of S.items) { if (it.dead || !ok(it)) continue; const d = D([it.x, it.y], [P.x, P.y]); if (d < bd) { bd = d; b = it; } } return b; };
     // паразит в кадре — догнать и ударить рывком (с главы 3, вне финала)
@@ -45,10 +43,14 @@ globalThis.__bot_rna = (maxSec = 900) => {
       if (d < 6 && S.dcd <= 0 && P.dashT <= 0 && !S.under(q[0], q[1])) { pzC = pz; hold = 30; at(q[0], q[1]); mouse.down = true; __frame(); continue; }
       if (d >= 6) { at(q[0], q[1]); __frame(); continue; }
     }
-    // финал: в ближний открытый пузырёк через щель
+    // финал: в открытый пузырёк через щель — первый по сроку, куда успеть; заперт — пересесть в копию, что ещё снаружи
     if (S.fat) {
-      if (m.bub >= 0) { at(P.x, P.y); __frame(); continue; }
-      const B = S.fat.bub.filter(b => !b.shut).sort((a, b) => D([a.x, a.y], [P.x, P.y]) - D([b.x, b.y], [P.x, P.y]))[0];
+      if (m.bub >= 0) {
+        const k = S.fat.bub.some(b => !b.shut) ? near(c => c.k === 'kin' && c.sp === S.spCur && c.bub < 0 && inView(c.x, c.y, -1)) : null;
+        if (k) { kinC = k; kinT = 3; log.fatSw = (log.fatSw || 0) + 1; } else at(P.x, P.y);
+        __frame(); continue;
+      }
+      const open = S.fat.bub.filter(b => !b.shut), B = open.find(b => D([b.x, b.y], [P.x, P.y]) / 5 < b.T - S.fat.t) || open[open.length - 1];
       if (B) {
         const gx = B.x + Math.cos(B.g) * (RV_BUB_R + 3), gy = B.y + Math.sin(B.g) * (RV_BUB_R + 3), din = D([P.x, P.y], [B.x, B.y]);
         if (din < RV_BUB_R - 1) at(B.x, B.y); else if (D([P.x, P.y], [gx, gy]) < 2.5 || (din < RV_BUB_R + 1.5 && D([P.x, P.y], [gx, gy]) < 5)) { at(B.x, B.y); log.fat++; } else at(gx, gy);
@@ -110,7 +112,7 @@ globalThis.__bot_rna = (maxSec = 900) => {
   }
   mouse.down = false;
   // как у ботов всех уровней (full.mjs): ok — игра кончилась и серия лора итога сыграна
-  const ok = G.ended && !S.failed && !Lore.busy(), why = ok ? '' : !G.ended ? 'время вышло: глава ' + S.chap + ', шаг «' + cur() + '»' : 'серия лора итога не кончилась';
-  return { ok, why, secs: Math.round(log.frames / 60), ...log, sec: +(log.frames / 60).toFixed(1), chap: S.chap, ex: S.exRes, species: S.species.length, fixed: (S.fixed || []).map(f => f.s.join('') + ':' + f.n + (f.mine ? '*' : '')), ended: !!G.ended, st: S.st };
+  const ok = G.ended && !S.failed && !Lore.busy(), why = ok ? '' : !G.ended ? 'время вышло: глава ' + S.chap + ', шаг «' + cur() + '»' : S.failed ? 'вымирание: своих в пузырьках нет' : 'серия лора итога не кончилась';
+  return { ok, why, secs: Math.round(log.frames / 60), ...log, sec: +(log.frames / 60).toFixed(1), chap: S.chap, ex: S.exRes, species: S.species.length, out: S.out, fixed: (S.fixed || []).map(f => f.s.join('') + ':' + f.n + (f.mine ? '*' : '')), ended: !!G.ended, st: S.st };
 };
 `;

@@ -14,23 +14,20 @@ function to(key, seed) {
 }
 const PAUSES = 'if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip(); if (Exam.asking) Exam.accept();';
 
-// lawLast — «Рекомбинацию» купить, когда тяжёлые одеты; по умолчанию — сразу, как велят шаги задания
-const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {
-  const S = G.stage, dt = 1 / 60; let mode = 'go', hold = 0, think = 0, tgt = null; const log = { nets: 0, pours: 0, buys: [] };
+const ABOT = `globalThis.__abot = (secs, react = .25) => {
+  const S = G.stage, dt = 1 / 60; let mode = 'go', hold = 0, think = 0, tgt = null; const log = { nets: 0, pours: 0, law: 0 };
   mouse.has = true; mouse.idle = false;
   const d = o => Math.hypot(torD(o.x - P.x), torD(o.y - P.y));
   const aim = (x, y) => { const [sx, sy] = W2S(P.x + torD(x - P.x), P.y + torD(y - P.y)); mouse.x = clamp(sx, 10, G.W - 10); mouse.y = clamp(sy, 10, G.H - 10); };
   const free = r => S.el.filter(e => !e.dead && !e.net && e.fly === undefined && d(e) < r);
   // нужен: элемент ещё не набран, ион не одет и хотя бы половину электронов на него посадишь ты (иначе в счёт не пойдёт)
-  // на финале «Ударная волна» — любой ион перед фронтом (очки за целый атом)
-  const want = () => S.ions.filter(i => !i.dead && !i.dn && i.Z in S.need && ((S.dressed[i.Z] || 0) < S.need[i.Z] || (S.front && !S.hotAt(i.x, i.y))) && i.ne + (i.pend || 0) < i.Z && ((i.hN || 0) + i.Z - i.ne) * 2 >= i.Z);
-  const heavyDone = () => AT_NEED.every(Z => Z < 3 || (S.dressed[Z] || 0) >= S.need[Z]);
+  // в главе «Запас» — любой тяжёлый, на финале «Ударная волна» — любой ион перед фронтом (очки за целый атом)
+  const want = () => S.ions.filter(i => !i.dead && !i.dn && i.Z in S.need && ((S.dressed[i.Z] || 0) < S.need[i.Z] || (S.resOn() && i.Z > 2) || (S.front && !S.hotAt(i.x, i.y))) && i.ne + (i.pend || 0) < i.Z && ((i.hN || 0) + i.Z - i.ne) * 2 >= i.Z);
   for (let i = 0; i < secs * 60 && S.doneAt === null; i++) {
     ${PAUSES}
     if (!Cine.stop && !Spot.on && (think -= dt) <= 0) {
       think = react;
-      const it = S.shopItems(), law = it.findIndex(x => x.k === 'rec');
-      if (law >= 0 && S.bal() >= it[law].c && (!lawLast || heavyDone())) { S.buy(law); log.buys.push('rec@' + Math.round(S.clock)); }
+      if (S.rs.rec && !log.law) log.law = Math.round(S.clock);
       if (mode === 'go') {
         const W = want().sort((u, v) => d(u) - d(v));
         tgt = W.find(io => io.Z - io.ne - (io.pend || 0) <= S.bk.n) || null;
@@ -58,13 +55,13 @@ const ABOT = `globalThis.__abot = (secs, react = .25, lawLast = false) => {
     dressed: AT_NEED.map(Z => atSym(Z) + (S.dressed[Z] || 0) + '/' + S.need[Z]).join(' '), ...log, left: S.left() };
 };`;
 
-test('«Атомы» насквозь: бот с мышью (сеть, горсть, закон по порядку шагов) одевает атомы для молекул до остывания', () => {
+test('«Атомы» насквозь: бот с мышью (сеть, горсть) одевает атомы для молекул до остывания', () => {
   const won = [];
-  for (const [seed, last] of [[3, false], [5, false], [7, false], [11, true]]) {
+  for (const seed of [3, 5, 7, 11]) {
     const g = to('atoms', seed);
     g.ev(ABOT);
-    const r = g.ev(`__abot(720, .25, ${last})`); // главы с проверками: свободная игра, экраны, отсчёты и проверки — часы остывания на них стоят
-    won.push(`зерно ${seed}${last ? ', закон последним' : ''}: ${JSON.stringify(r)}`);
+    const r = g.ev(`__abot(720, .25)`); // главы с проверками: свободная игра, экраны, отсчёты и проверки — часы остывания на них стоят
+    won.push(`зерно ${seed}: ${JSON.stringify(r)}`);
     assert.ok(r.done && !r.failed, won.join('\n'));
     assert.ok(r.age < 240, `быстрее часов остывания (A_LATE, без проверок): ${won.join('\n')}`);
   }

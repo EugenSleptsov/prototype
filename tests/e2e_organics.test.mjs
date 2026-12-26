@@ -2,7 +2,7 @@
 // держат мир, бот «кликает дальше»).
 // «Органика» (три главы, REVIEW_LEVELS_4_8 О1–О3, О5): раз в 0,5 с бросок рогаткой — буква, которой ровных меньше всех
 // (на «Парах» — буква нужной пары), в ближайший остов так, чтобы пунктир сказал «нуклеотид» (со светлой дуги); в лавке —
-// первое, на что хватает ✦; шаг «Повернуть остов» — клик мышью по остову в кадре; шаг «В тень камня» — ровный нуклеотид броском
+// первое, на что хватает ✦; шаг «В тень камня» — ровный нуклеотид броском
 // в тень камня (пунктир «в тень камня»); в засуху — вмёрзшее броском к середине.
 // Проверки идут сами (экран закрывается, как закрыл бы игрок). Бульон застывает — клик дальше, «Мир РНК» берёт застывшие нуклеотиды.
 // «Мир РНК» (с урока 312 — «Путь буквы») здесь только принимает бульон; его бот — tests/bots/rna.mjs (e2e_bot_rna.test.mjs).
@@ -37,16 +37,9 @@ const SBOT = `globalThis.__sbot = (gap = .5) => {
     }
     return false;
   };
-  let click = 0;
   for (let i = 0; i < 600 * 60 && G.stage === S; i++) { // до перехода: S — объект «Органики», после него тикать «Мир РНК» не нам
     ${PAUSES}
-    if (click > 0 && --click === 0) mouse.down = false; // клик по остову: отпустить
     if (S.doneAt !== null) { if (S.iceT > 2) mouse.clicked = true; }
-    else if (!click && !Cine.stop && !Spot.on && /^Повернуть остов/.test((S.steps().find(s => !s.d) || {}).t || '') && S.bal() >= S_TURN) {
-      const s = S.n.find(o => S.idle(o) && o.k === 's' && !o.sg && o.age > .5 && inView(o.x, o.y, -2));
-      if (s) { const [x, y] = W2S(s.x, s.y); mouse.x = x; mouse.y = y; mouse.has = true; mouse.down = true; click = 2; log.turn = (log.turn || 0) + 1; }
-      else { P.x = cam.x = S.C.x; P.y = cam.y = S.C.y; }
-    }
     else if ((cd -= dt) <= 0 && !Cine.stop && !Spot.on) {
       cd = gap; log.thr++;
       const it = S.shopItems();
@@ -91,9 +84,10 @@ test('«Органика» насквозь: бот проходит три гл
     const g = toOrg(seed, soup, ph);
     g.ev(SBOT);
     const s = g.ev('__sbot()'), f = s.frozen;
-    won.push(`зерно ${seed}, фосфатов ${ph}: бульон ${JSON.stringify({ key: s.key, done: f && f.done, crn: f && f.crn, lost: f && f.lost, rest: f && f.rest, steps: s.steps, hand: s.hand, ex: s.ex, t: s.t, turn: s.turn, ice: s.ice, shade: s.shade, buys: s.buys })}`);
+    won.push(`зерно ${seed}, фосфатов ${ph}: бульон ${JSON.stringify({ key: s.key, done: f && f.done, crn: f && f.crn, lost: f && f.lost, rest: f && f.rest, steps: s.steps, hand: s.hand, ex: s.ex, t: s.t, ice: s.ice, shade: s.shade, buys: s.buys })}`);
     assert.equal(s.key, 'rna', won.join('\n'));
-    assert.ok(!s.failed && f.done >= g.ev('S_POOL_N') && /^1+$/.test(s.steps), won.join('\n'));
+    // последний шаг — цель по желанию: по S_KEEP_N ровных каждой буквы к застыванию; этот бот отбивает всё подряд и может её не удержать (урок 336)
+    assert.ok(!s.failed && f.done - f.crn >= 2 * g.ev('S_KEEP_N') && /^1+[01]$/.test(s.steps), won.join('\n'));
     g.ev('G.trans = 99');
     // «Мир РНК» — «Путь буквы» (урок 312): буквы застывшего бульона ×CARRY_K.rna — осколки и одиночные буквы в торе;
     // уровень до конца проходит его бот (e2e_bot_rna.test.mjs, путь «из «Органики»»)

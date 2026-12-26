@@ -216,11 +216,13 @@ test('дно ямы глотает свет: за ней тень', () => {
   assert.equal(g.ev('S.g.length'), 0); assert.equal(g.ev('S.kMe()'), '1,1');
 });
 
-test('лавка: после ²H, три закона на выбор, за энергию; не хватает — не купить', () => {
+test('лавка: после ²H, три закона на выбор, за ✦; энергию не трогает, каждый купленный поднимает цену остальным (урок 336)', () => {
   const g = evo(); be(g); assert.equal(g.ev('S.shopItems().length'), 0);
-  g.ev('S.become(1, 1); S.E = 10'); assert.equal(g.ev('S.shopItems().length'), 3); g.ev('S.buy(0)'); assert.equal(g.ev('S.laws.size'), 0);
-  g.ev('S.E = 100; globalThis.IT = S.shopItems()[0]; S.buy(0)'); assert.ok(g.ev('S.laws.has(IT.k) && S.E === 100 - IT.c')); assert.ok(g.ev('!S.shopItems().some(r => r.k === IT.k)'));
-  for (let i = 0; i < 5; i++) g.ev('S.E = 100; S.buy(0)'); assert.equal(g.ev('S.laws.size'), 6); assert.equal(g.ev('S.shopItems().length'), 0);
+  g.ev('S.become(1, 1); S.E = 100; S.spent = S.kn'); assert.equal(g.ev('S.shopItems().length'), 3); g.ev('S.buy(0)'); assert.equal(g.ev('S.laws.size'), 0, 'за энергию не купить');
+  g.ev('globalThis.IT = S.shopItems()[0]; S.kn += IT.c; S.E = 50; S.buy(0)'); assert.ok(g.ev('S.laws.has(IT.k) && S.bal() === 0 && S.E === 50')); assert.ok(g.ev('!S.shopItems().some(r => r.k === IT.k)'));
+  assert.ok(g.ev('S.shopItems().every(r => r.c === EV_LAWS[r.k].c + EV_LAWUP)'), 'второй дороже');
+  assert.ok(g.ev('(() => { const el = document.getElementById("shop"); el._h = ""; S.renderShop(el); return /\\d ✦/.test(el.innerHTML) && !/⚡/.test(el.innerHTML); })()'), 'на кнопке ✦, а не ⚡');
+  for (let i = 0; i < 5; i++) g.ev('S.kn += 999; S.buy(0)'); assert.equal(g.ev('S.laws.size'), 6); assert.equal(g.ev('S.shopItems().length'), 0);
   assert.equal(g.ev('S.uni.length'), 6);
 });
 
@@ -288,18 +290,57 @@ test('горлышко: до главы 3 тройка не держится н�
   g.ev('S.chap = 3; S.E = 100'); assert.equal(hit(g, 0, 1, 3), '1,2');
 });
 
-test('«Четверть»: взял ядро, довёл до гелия — счёт; время кончилось — подарок из лавки', () => {
+test('«Четверть»: взял ядро, довёл до гелия — счёт; меньше нормы — ни ✦, ни закона в подарок', () => {
   const g = evo(); be(g, '2, 2'); g.ev("S.seen.add('1,1')"); fin(g, 'four', 4.5);
   g.ev('put(1, 2, .6)'); g.step(1); assert.ok(g.ev('!!S.cargo')); g.ev('put(1, 0, .8)'); g.step(1);
   assert.equal(g.ev('S.fin.n'), 1); assert.ok(g.ev('!S.cargo && S.o.some(o => o !== S.me && o.Z === 2 && o.N === 2)')); assert.equal(g.ev('S.kMe()'), '2,2', 'ты не меняешься');
-  g.ev('S.fin.t = .01'); g.step(2); assert.equal(g.ev('S.fins.four'), 1); assert.ok(g.ev('S.gift && S.shopItems().length > 0 && S.shopItems().every(r => r.c === 0)'));
-  g.ev('S.E = 0; S.buy(0)'); assert.deepEqual(JSON.parse(g.ev('JSON.stringify([S.laws.size, !!S.gift, S.shopItems()[0].c > 0])')), [1, false, true]);
+  g.ev('globalThis.K0 = S.kn; S.fin.t = .01'); g.step(2); assert.equal(g.ev('S.fins.four'), 1); assert.equal(g.ev('S.kn - K0'), 0); assert.ok(g.ev('!S.gift && S.shopItems().every(r => r.c > 0)'));
+});
+
+test('вызов по норме: ✦, очки и закон в подарок; меньше нормы — ничего, и шаг без очков; после «Четверти» не дарят (урок 336)', () => {
+  const end = (k, ch, n) => { const g = evo(); be(g, '2, 2'); g.ev("S.seen.add('1,1')"); fin(g, k, ch);
+    g.ev(`S.fin.${k === 'storm' ? 'pass' : 'n'} = ${n}; globalThis.B0 = [S.kn, G.score]; Cine.clear(); S.endFin()`);
+    return JSON.parse(g.ev(`JSON.stringify({ kn: S.kn - B0[0], pts: G.score - B0[1], gift: S.gift, lost: Exam.lost(S, S.steps().find(s => s.ex === '${k}').ex), scr: document.getElementById('cinein').innerHTML, free: S.shopItems().every(r => r.c === 0) })`)); };
+  for (const [k, ch] of [['storm', 2.5], ['bar', 3.5], ['four', 4.5]]) {
+    const need = evo().ev(`EV_FNEED.${k}`), a = end(k, ch, need), b = end(k, ch, need - 1), gift = k !== 'four';
+    assert.deepEqual([a.kn, a.pts, a.gift, a.lost, a.free], [need * 3, 200, gift, false, gift], k); assert.match(a.scr, /Вызов пройден/);
+    assert.deepEqual([b.kn, b.pts, b.gift, b.lost], [0, 0, false, true], k + ' не добрал'); assert.match(b.scr, new RegExp(`Вызов не пройден[\\s\\S]*цель была ${need}`));
+  }
+  const g = evo(); be(g, '1, 1'); fin(g, 'storm', 2.5); g.ev('S.fin.pass = 9; S.endFin(); S.E = 0; S.buy(0)');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([S.laws.size, S.gift, S.bought, S.shopItems()[0].c > 0])')), [1, false, 0, true], 'подарок взят, цену он не поднял');
+});
+
+test('вдвое больше нормы: «Барьер» и «Четверть» кончаются раньше срока; на плашке кружков столько, сколько норма (урок 336)', () => {
+  for (const [k, ch] of [['bar', 3.5], ['four', 4.5]]) {
+    const g = evo(); be(g, '2, 2'); fin(g, k, ch); assert.equal(g.ev('S.finHud().marks[0].of'), g.ev(`EV_FNEED.${k}`));
+    g.ev(`S.fin.n = EV_FNEED.${k} * EV_FTOP - 1`); g.step(2); assert.ok(g.ev('!!S.fin'), k); g.ev('S.fin.n++'); g.step(2);
+    assert.ok(g.ev(`!S.fin && S.fins.${k} === EV_FNEED.${k} * EV_FTOP`), k);
+  }
 });
 
 test('«Гроза света»: просвет безопасен, вне его волна задевает раз; шага назад нет', () => {
   const run = off => { const g = evo(); g.ev('globalThis.LIGHT = Evo.light'); be(g, '1, 1'); g.ev('S.light = LIGHT; mouse.idle = true'); fin(g, 'storm', 2.5);
     g.ev(`S.waves.push({ x: P.x, y: P.y, a: 0, gap: ${off}, gw: EV_GAP, t: -.1, hit: false, R: 12 })`); g.step(200); return [g.ev('S.fin.pass'), g.ev('S.E') < 100, g.ev('S.kMe()')]; };
   assert.deepEqual(run(0), [1, false, '1,1']); assert.deepEqual(run(5), [0, true, '1,1']);
+});
+
+test('«Гроза света»: просвет всегда в стороне, стоя на месте вызов не пройти (урок 336)', () => {
+  const g = evo(); be(g, '1, 1'); fin(g, 'storm', 2.5);
+  g.ev('globalThis.GP = []; for (let i = 0; i < 200; i++) { S.fin.wn = i % EV_WAVES; S.fin.wt = 0; S.tickWaves(.001, 12); GP.push(...S.waves.map(w => Math.abs(w.gap) - w.gw)); S.waves = []; }');
+  assert.ok(g.ev('GP.length === 200 && Math.min(...GP) > 0'), 'луч всегда идёт и через то место, где ты стоишь');
+  // и на дне ямы не пересидеть: тень от волны не прячет
+  const w = evo(); w.ev('globalThis.LIGHT = Evo.light'); be(w, '1, 1'); fin(w, 'storm', 2.5); well(w, 0); w.ev('S.light = LIGHT; globalThis.HX = 0; { const h = S.waveHit; S.waveHit = function (g) { HX++; h.call(this, g); }; } S.moveMe = () => { S.at = S.wells[0]; }; S.fin.wn = 0; S.fin.wt = 0; mouse.idle = true');
+  w.step(60 * 6); assert.ok(w.ev('HX > 0 && S.fin.pass === 0'), 'волна достаёт и в яме');
+});
+
+test('«Горлышко»: прожитое дейтерием у ямы идёт в счёт, ждать дважды не нужно (урок 336)', () => {
+  const g = evo(); be(g, '1, 1'); well(g, 5); g.ev('S.chap = 2; S.moveMe = () => { S.at = S.wells[0]; }; mouse.idle = true'); g.step(60);
+  assert.ok(g.ev('S.shade > .9 && S.hold > .9')); g.ev('S.become(1, 0)'); g.step(30); assert.ok(g.ev('S.hold < 1.1'), 'протоном не считается');
+});
+
+test('«Барьер»: протоны вокруг не съедают энергию (урок 336)', () => {
+  const g = evo(); be(g, '1, 1'); g.ev('S.o = [S.me]; put(1, 0, 1.2); S.inv = 0; S.E = 50; S.tickQ(1)'); assert.ok(g.ev('S.E') < 50);
+  fin(g, 'bar', 3.5); g.ev('S.inv = 0; S.E = 50; S.tickQ(1)'); assert.equal(g.ev('S.E'), 50);
 });
 
 test('«Барьер»: слабый удар отскакивает, сильный рывок пробивает, с разгона вдвое', () => {
@@ -346,7 +387,7 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
     if (o.idle && S.fin) { up(); to(P.x + .1, P.y); tick(1 / 60); continue; } // финалы стоит на месте
     const F = S.fin, w = inW(P, EV_W2), t = near(S.o, q => q !== S.me && !q.dead && S.use(q) && !inW(q, EV_W2 + .5));
     const need = S.need() + (t && S.use(t) === 2 ? 14 : 0);
-    if ((o.shop || S.gift) && (buyT -= 1 / 60) < 0) { buyT = 1; const L = S.shopItems(); const i = L.findIndex(it => S.E >= it.c); if (i >= 0 && (S.gift || S.st.laws < o.shop)) S.buy(i); }
+    if ((o.shop || S.gift) && (buyT -= 1 / 60) < 0) { buyT = 1; const L = S.shopItems(); const i = L.findIndex(it => S.bal() >= it.c); if (i >= 0 && (S.gift || S.st.laws < o.shop)) S.buy(i); }
     const step = S.steps().find(s => !s.d), clump = () => near(S.cl, c => !(c.off > 0) && !c.w && !inW(c, EV_W2 + .6));
     if (w) {
       const c = o.dive && !mouse.down && D(w) > 1.8 && (S.sl >= 1 || S.E > 24) && near(S.cl, c => c.w === w && !(c.off > 0));

@@ -24,6 +24,7 @@
   #act span{font-size:32px;line-height:1;color:#8fd0ff}
   #act small{font-size:12px;opacity:.75;text-align:center;line-height:1.2;max-width:80px}
   #act.on{background:#8fd0ff40;border-color:#ffd27a;transform:scale(.95)}
+  body:has(#end[style*="flex"]) :is(#tbar,#act){display:none} /* экран конца: кнопки игры не лежат поверх него (урок 336) */
   body.touch #tbar{display:flex;flex-direction:column-reverse;gap:8px;position:fixed;right:max(16px,env(safe-area-inset-right));bottom:166px;z-index:6}
   #tbar button{width:56px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#0b0f1ccc;color:#dde3f0;font:inherit;font-size:17px;touch-action:none;padding:0}
   body.touch #shop{left:max(12px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - max(12px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)) - 108px);justify-content:flex-start}
@@ -377,8 +378,10 @@
   #chal .lep{display:flex;justify-content:center;align-items:flex-end;gap:26px;margin:8px 0 6px}#chal .lep div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}#chal .lep .g1{height:26px}#chal .lep .g2{height:42px}#chal .lep .g3{height:60px}#chal .lep i{font:800 16px/1 system-ui,sans-serif;color:#ffd27a}
   #chal button{margin-top:11px;padding:11px 28px;border-radius:999px;border:2px solid #ffd27a;background:#ffd27a;color:#04060c;font:800 18px/1.1 system-ui,sans-serif;cursor:pointer;animation:chalGo 1.6s ease-in-out infinite}
   #chal button:hover{background:#fff1c4;border-color:#fff1c4}
+  #chal button.sk{margin-left:10px;background:none;color:#ffd27a;border-color:#ffd27a80;animation:none;font-weight:700}#chal button.sk:hover{background:#ffd27a22}
   @keyframes chalGo{50%{box-shadow:0 0 24px #ffd27aaa}}
   #cine.free.exam .band::before,#cine.free.exam .band::after{display:none}
+  #cine.free.exam .exd.no .exk{background:#aab2c4}#cine.free.exam .exg{margin-top:6px;font-size:18px;font-weight:800;color:#8cebaa}#cine.free.exam .exd.no .exg{color:#c9cfdd}
   #cine.free.exam .exr{margin-top:6px;font-size:14px;font-weight:700;color:#ffd27a}
   #cine .go{margin:14px auto 0;width:min(240px,60vw);display:flex;flex-direction:column;gap:6px;align-items:center;font-size:14px;opacity:.55}
   @media (max-width:700px),(max-height:600px){#cine .bar{height:7vh}#cine .band{padding:12px 12px 10px}#cine .rx{font-size:20px;gap:5px}#cine .rx .cs{min-width:30px}#cine .cn{font-size:22px}#cine .cn.lvl{font-size:32px}#cine .pth{font-size:13px}#cine .cn .cs{font-size:20px}#cine .cp{font-size:17px}#cine .cg{font-size:15px}}
@@ -684,28 +687,28 @@
   <button onclick="location.reload()">Начать заново</button>
 </div></div>
 
-<script src="js/i18n.js?v=457"></script>
-<script src="js/util.js?v=457"></script>
-<script src="js/gestures.js?v=457"></script>
-<script src="js/audio.js?v=457"></script>
-<script src="js/core.js?v=457"></script>
-<script src="js/universe.js?v=457"></script>
-<script src="js/codex.js?v=457"></script>
-<script src="js/sling.js?v=457"></script>
-<script src="js/hadron.js?v=457"></script>
-<script src="js/s0_thread.js?v=457"></script>
-<script src="js/s_particles.js?v=457"></script>
-<script src="js/s1_nuclei.js?v=457"></script>
-<script src="js/s1_evo.js?v=457"></script>
-<script src="js/s_stars.js?v=457"></script>
-<script src="js/s2_atoms.js?v=457"></script>
-<script src="js/chem.js?v=457"></script>
-<script src="js/s3_table.js?v=457"></script>
-<script src="js/s4_organics.js?v=457"></script>
-<script src="js/s5_rna.js?v=457"></script>
-<script src="js/online.js?v=457"></script>
-<script src="js/telemetry.js?v=457"></script>
-<script src="js/lore.js?v=457"></script>
-<script src="js/main.js?v=457"></script>
+<script src="js/i18n.js?v=458"></script>
+<script src="js/util.js?v=458"></script>
+<script src="js/gestures.js?v=458"></script>
+<script src="js/audio.js?v=458"></script>
+<script src="js/core.js?v=458"></script>
+<script src="js/universe.js?v=458"></script>
+<script src="js/codex.js?v=458"></script>
+<script src="js/sling.js?v=458"></script>
+<script src="js/hadron.js?v=458"></script>
+<script src="js/s0_thread.js?v=458"></script>
+<script src="js/s_particles.js?v=458"></script>
+<script src="js/s1_nuclei.js?v=458"></script>
+<script src="js/s1_evo.js?v=458"></script>
+<script src="js/s_stars.js?v=458"></script>
+<script src="js/s2_atoms.js?v=458"></script>
+<script src="js/chem.js?v=458"></script>
+<script src="js/s3_table.js?v=458"></script>
+<script src="js/s4_organics.js?v=458"></script>
+<script src="js/s5_rna.js?v=458"></script>
+<script src="js/online.js?v=458"></script>
+<script src="js/telemetry.js?v=458"></script>
+<script src="js/lore.js?v=458"></script>
+<script src="js/main.js?v=458"></script>
 </body>
 </html>

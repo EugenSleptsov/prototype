@@ -1,5 +1,5 @@
-// «Адроны» (автор 07.12): ▲ s в белом даёт сдвиг, ■ c и ⬢ b — сжигание (клик по значку у нити: каждый её антикварк гаснет кварком
-// своего цвета с той же нити, пионом с глюоном; хода не тратит; пар нет — запас цел); сила тяжёлого — сам собирает ещё одну тройку
+// «Адроны» (автор 07.12): ▲ s в белом даёт сдвиг, ■ c и ⬢ b — искру (сама, урок 336: антикварки одной из нитей гаснут обычными кварками
+// своего цвета, пионами с глюоном; хода не тратит; пар нет — ничего); сила тяжёлого — сам собирает ещё одну тройку
 // (s — нуклон, c — тройку с s, b — тройку с c, цепочкой); глава 2 по ступеням (TH_R2, TH_R3, белое на каждой нити); отклик «Заказа».
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,39 +20,29 @@ function thr(seed = 3) {
   return g;
 }
 
-test('тяжёлый в белом: ▲ s даёт сдвиг, ■ c и ⬢ b — сжигание, каждого не больше запаса', () => {
+test('тяжёлый в белом: ▲ s даёт сдвиг, не больше запаса; ■ c и ⬢ b сдвига не дают', () => {
   const g = thr(); g.ev(`S.buys.add('gen2'); S.buys.add('gen3'); board('0s1d2u', '0c1d2u', '0b1d2u')`);
-  g.ev('drag([[0, 0], [0, 1], [0, 2]])'); assert.deepEqual(J(g, '[S.sh, S.bn]'), [1, 0], '▲ s — сдвиг');
-  g.step(60); g.ev('drag([[1, 0], [1, 1], [1, 2]])'); assert.deepEqual(J(g, '[S.sh, S.bn, S.bnFl]'), [1, 1, 'c'], '■ c — сжигание, не сдвиг');
-  g.step(60); g.ev('S.bn = 0; drag([[2, 0], [2, 1], [2, 2]])'); assert.deepEqual(J(g, '[S.sh, S.bn, S.bnFl]'), [1, 1, 'b'], '⬢ b — сжигание');
-  g.ev(`board('0c1d2u'); drag([[0, 0], [0, 1], [0, 2]])`); assert.equal(g.ev('S.bn'), 1, 'запас полон: больше одного не держится');
-  g.ev(`S.cap.bn = 2; board('0c1c2c'); drag([[0, 0], [0, 1], [0, 2]])`); assert.equal(g.ev('S.bn'), 2, 'до потолка');
+  g.ev('drag([[0, 0], [0, 1], [0, 2]])'); assert.equal(g.ev('S.sh'), 1, '▲ s — сдвиг'); g.ev('S.sh = 0');
+  g.step(60); g.ev('drag([[1, 0], [1, 1], [1, 2]])'); g.step(60); g.ev('drag([[2, 0], [2, 1], [2, 2]])'); assert.equal(g.ev('S.sh'), 0);
+  g.ev(`S.sh = 1; board('0s1d2u'); drag([[0, 0], [0, 1], [0, 2]])`); assert.equal(g.ev('S.sh'), 1, 'запас полон: больше одного не держится');
 });
 
-test('сжигание: клик по значку у нити гасит пары своего цвета с той же нити, пионы оставляют глюоны; хода не тратит', () => {
-  const g = thr(); g.ev(`S.buys.add('gen2'); S.st.sw3 = 1; S.chap = 4; S.swapOn = true; board('0U1d0u2d1D2u', '2U0u1d', '0u1d2u'); S.bn = 1`);
-  assert.equal(g.ev('S.burnIcons().length'), 0, 'значков нет, пока понятие не объяснено');
-  g.ev('Known.add("spot:Искра")'); assert.deepEqual(J(g, 'S.burnIcons().map(b => b[3])'), [2, 0, 0], 'пар: на первой нити две, на других нет');
-  const t0 = g.ev('S.st.turns');
-  // клик мышью по значку второй нити: антикварку нет кварка его цвета — запас цел, сказано почему
-  g.ev('{ const [k, x, y] = S.burnIcons()[1]; [mouse.x, mouse.y] = W2S(x, y); mouse.has = true; mouse.clicked = true; update(1 / 60); }');
-  assert.equal(g.ev('S.bn'), 1, 'запас цел'); assert.match(g.ev('S.floats.at(-1).txt'), /не нашлось кварка своего цвета/);
-  assert.equal(g.ev('row(1)'), '2U0u1d');
-  g.ev('S.burn(2)'); assert.match(g.ev('S.floats.at(-1).txt'), /нет антикварков/); assert.equal(g.ev('S.bn'), 1);
-  // клик по значку первой нити: обе пары гаснут
-  g.ev('{ const [k, x, y] = S.burnIcons()[0]; [mouse.x, mouse.y] = W2S(x, y); mouse.has = true; mouse.clicked = true; update(1 / 60); }');
-  assert.equal(g.ev('S.bn'), 0, 'сжигание потрачено'); assert.equal(g.ev('row(0)'), '2d2u', 'остались кварки без пары');
-  assert.equal(g.ev('S.st.turns'), t0, 'ход не потрачен'); assert.equal(g.ev('S.st.brn'), 1);
-  assert.deepEqual(J(g, 'S.mrg.map(m => m.k + ":" + m.q.map(q => q.col + (q.anti ? "A" : q.fl)).join(""))'), ['meson:0u0A', 'meson:1d1A'], 'каждая пара — пион своего цвета');
-  g.step(36); assert.equal(g.ev('S.st.meson'), 2); assert.equal(g.ev('S.pi.filter(o => o.g).length + S.gf.length + S.st.glu'), 2, 'пионы распадутся с глюоном'); // пион с глюоном живёт TH_PIG (урок 289)
-  g.step(120); assert.equal(g.ev('S.st.glu'), 2, 'оба глюона долетели'); assert.equal(g.ev('S.gl'), 1, 'запас глюонов держит один');
-  assert.equal(g.ev('S.burnIcons().length'), 0, 'запаса нет — значков нет');
-  g.ev('S.bn = 1; S.burn(1)'); assert.equal(g.ev('S.bn'), 1, 'без пар запас цел');
+test('искра: ■ c в белом сам гасит антикварки той нити, где пар больше; пары своего цвета, без тяжёлых; пионы оставляют глюоны; хода не тратит', () => {
+  const g = thr(); g.ev(`S.buys.add('gen2'); S.st.sw3 = 1; S.chap = 4; S.swapOn = true; board('0U1d0u2d1D2u', '2U0u1d2b', '0c1d2u')`);
+  assert.deepEqual(J(g, '[0, 1, 2].map(k => S.burnPairs(k).length)'), [2, 0, 0], 'пар: на первой нити две; на второй кварк того же цвета тяжёлый, его искра не тратит');
+  const t0 = g.ev('S.st.turns'); g.ev('drag([[2, 0], [2, 1], [2, 2]])');
+  assert.equal(g.ev('row(0)'), '2d2u', 'остались кварки без пары'); assert.equal(g.ev('row(1)'), '2U0u1d2b');
+  assert.equal(g.ev('S.st.turns'), t0 + 1, 'ход один — игрока'); assert.equal(g.ev('S.st.brn'), 1);
+  assert.deepEqual(J(g, 'S.mrg.map(m => m.k + ":" + m.q.map(q => q.col + (q.anti ? "A" : q.fl)).join(""))'), ['hyp:0c1d2u', 'meson:0u0A', 'meson:1d1A'], 'каждая пара — пион своего цвета');
+  g.step(36); assert.equal(g.ev('S.st.meson'), 2); g.step(120); assert.equal(g.ev('S.st.glu'), 2, 'оба глюона долетели');
+  assert.ok(g.ev(`Note.txt === 'Искра' || Note.q.some(s => s.txt === 'Искра')`), 'карточка — когда искра уже сработала');
 });
 
-test('сжигание в вызове: «Зоопарк» считает пионы, ход цел', () => {
-  const g = thr(); g.ev(`S.buys.add('gen2'); S.st.sw3 = 1; S.chap = 5; board('0U0u1d2u'); S.bn = 1; S.startFin('zoo')`);
-  g.ev('S.burn(0)'); assert.deepEqual(J(g, '[S.fin.n, S.fin.left]'), [1, 12]);
+test('искра: пар нет — ничего; своих кварков не тратит, пока есть обычный; в «Зоопарке» пионы в счёт', () => {
+  const g = thr(); g.ev(`S.buys.add('gen2'); S.st.sw3 = 1; S.chap = 5; board('0c1d2u', '2U0u1d')`);
+  g.ev('drag([[0, 0], [0, 1], [0, 2]])'); assert.equal(g.ev('S.st.brn'), 0); assert.equal(g.ev('row(1)'), '2U0u1d');
+  g.ev(`board('0U0u0d1d'); S.bd.rows[0].q[1].own = true; S.startFin('zoo'); S.spark([{ col: 1, fl: 'c', x: 0, y: 0 }])`);
+  assert.equal(g.ev('S.bd.rows[0].q.filter(q => q.own).length'), 1, 'погас обычный, твой остался'); assert.deepEqual(J(g, '[S.fin.n, S.fin.left]'), [1, 12]);
 });
 
 test('сила тяжёлого: ▲ s сам собирает протон или нейтрон, хода не тратит', () => {

@@ -62,7 +62,57 @@ test('звёзды: глава 1 — звезда облака, «Задание
   assert.equal(g.ev('LB.best("s.col").s'), s, 'рекорд в браузере');
   run(g, 6);
   assert.equal(g.ev('G.stage.chap'), 2, 'глава 2 после итога');
-  assert.notEqual(g.ev('G.stage.ownAt'), null);
+  // своя звезда — одна из зажжённых: разные по массе, ещё раз собирать комок не нужно (урок 336)
+  const L = JSON.parse(g.ev('JSON.stringify(G.stage.cl.filter(c => c.pick).sort((a, b) => a.tx - b.tx).map(c => c.mu))'));
+  assert.ok(L.length >= 2 && L.length <= g.ev('ST_PICK'), JSON.stringify(L)); assert.deepEqual(L.slice().sort((a, b) => a - b), L, 'слева направо — от лёгкой к тяжёлой');
+  assert.equal(cur(g), 'Войти в свою звезду');
+});
+
+test('звёзды: клик по зажжённой звезде — ты в её недрах: та же масса, тот же газ; мимо — яма, как раньше (урок 336)', () => {
+  const g = toStars(); run(g, 3);
+  g.ev(LUMP(.1)); run(g, 1); g.ev(LUMP(.9)); g.ev('G.stage.exRes.col = 5; Spot.gap = 99'); run(g, 14);
+  assert.equal(g.ev('G.stage.chap'), 2); assert.equal(g.ev('G.stage.offer'), true);
+  const [lo, hi] = JSON.parse(g.ev('JSON.stringify(G.stage.cl.filter(c => c.pick).map(c => ({ mu: c.mu, Ms: c.Ms, n: c.gas.length })))'));
+  assert.ok(hi.mu > lo.mu + .3, JSON.stringify([lo, hi]));
+  run(g, 60); assert.equal(g.ev('G.stage.phase'), 'gas', 'облако само не схлопывается, пока звёзды ждут выбора');
+  g.ev(`(() => { ${SKIP} const [x, y] = W2S(P.x, P.y + ST_PICK_R * 2.5); mouse.x = x; mouse.y = y; mouse.has = true; mouse.down = true; tick(1 / 60); tick(1 / 60); })()`);
+  assert.equal(g.ev('!!G.stage.well'), true, 'мимо звезды — гравитационная яма'); g.ev('mouse.down = false; tick(1 / 60)');
+  g.ev(`(() => { ${SKIP} const c = G.stage.cl.filter(c => c.pick)[1], [x, y] = W2S(c.x, c.y); mouse.x = x; mouse.y = y; mouse.down = true; tick(1 / 60); })()`);
+  assert.equal(g.ev('G.stage.phase'), 'core'); assert.equal(g.ev('G.stage.mu'), hi.mu); assert.equal(g.ev('G.stage.Ms'), hi.Ms);
+  assert.equal(g.ev('G.stage.offer'), false); assert.equal(g.ev('G.stage.cl.length'), 0); assert.equal(g.ev('mouse.down'), false, 'это же нажатие не хватает ядро');
+  assert.ok(g.ev('G.stage.o.length') > 10, 'недра не пусты');
+});
+
+test('звёзды: выбор своей звезды — шары по массе, на телефоне подписи кончаются над столбцом кнопок и не под карточкой (урок 336)', () => {
+  for (const [W, H] of [[375, 812], [375, 667], [1280, 800]]) {
+    const g = toStars(); g.ev(`G.W = ${W}; G.H = ${H}`); run(g, 3);
+    g.ev('for (const mu of [.1, .5, .9]) G.stage.cl.push({ x: P.x, y: P.y, mu, Ms: 10, t: 1, auto: false, gas: [] }); G.stage.lit1 = true; G.stage.exRes.col = 5; Spot.gap = 99'); run(g, 16);
+    assert.equal(g.ev('G.stage.offer'), true);
+    const L = JSON.parse(g.ev(`(() => { ${SKIP} const l = label, b = ball, out = { t: [], b: [], card: G.taskY, z: cam.z }; label = (t, x, y, ...a) => { if (/^(масса|горит|жар)/.test(t)) out.t.push([x, y]); return l(t, x, y, ...a); };
+      ball = (x, y, r, c, ...a) => { if (G.stage.cl.some(q => { const [u, v] = W2S(q.x, q.y); return Math.hypot(u - x, v - y) < .01; })) out.b.push([r, c]); return b(x, y, r, c, ...a); };
+      render(); label = l; ball = b; return JSON.stringify(out); })()`));
+    assert.equal(L.t.length, 9, `${W}×${H}: ${JSON.stringify(L)}`); assert.equal(L.b.length, 3);
+    const R = L.b.map(q => q[0]).sort((a, b) => a - b); assert.ok(R[0] > .5 * L.z && R[2] > R[0] * 1.5, 'шары, и тяжёлая крупнее: ' + R);
+    const [lo, , hi] = L.b.slice().sort((a, b) => a[0] - b[0]).map(q => q[1]); assert.ok(hi[2] > lo[2] + 40 && lo[0] > hi[0] + 20, 'лёгкая желтее, тяжёлая голубее');
+    const low = Math.max(...L.t.map(q => q[1])) + 7, top = Math.min(...L.t.map(q => q[1])) - 16 - 2 * g.ev('ST_PICK_R') * L.z;
+    if (W <= 700) assert.ok(low <= H - 382, `${W}×${H}: подписи до ${low}, кнопки с ${H - 366}`);
+    assert.ok(top > L.card - 6, `${W}×${H}: кольца с ${top}, карточка до ${L.card}`);
+  }
+});
+
+test('звёзды: закон «Звёздный синтез» приходит сам после ST_SYN углеродов рукой, на «Бериллии» ждёт его конца; лавки нет (урок 336)', () => {
+  const g = toStars(); run(g, 3); toCore(g, .5);
+  const hit = `(() => { const S = G.stage, b = S.mk(4, 4, P.x + 1, P.y); b.age = 9; const a = S.mk(2, 2, b.x + 1, b.y); a.age = 9; S.collide(a, b, (S.vBar(a, b) + S.vMax(a, b)) / 2, 'hand'); })()`;
+  g.ev('G.stage.tickChapter = () => {}');
+  for (let i = 1; i < g.ev('ST_SYN'); i++) g.ev(hit); g.step(1);
+  assert.equal(g.ev('G.stage.rs.syn'), 0, 'двух мало'); assert.equal(g.ev('G.stage.shopItems().length'), 0, 'покупать нечего');
+  const kn = g.ev('G.stage.spent');
+  g.ev(`G.stage.exRun = { k: 'be', ch: 2.5, t: 0, s: 0, n: 0, c: 0, best: 0, at: -99, cd: 0, m: 0 }`); g.ev(hit); g.step(1);
+  assert.equal(g.ev('G.stage.rs.syn'), 0, 'на «Бериллии» ждёт');
+  g.ev('G.stage.exRun = null'); g.step(1);
+  assert.equal(g.ev('G.stage.rs.syn'), 1); assert.equal(g.ev('G.stage.spent'), kn, '✦ не тратятся');
+  assert.ok(g.ev(`G.stage.uni.some(r => r.k === 'syn')`), 'закон — в законах уровня'); assert.ok(g.ev('G.stage.floats.some(f => /Звёздный синтез/.test(f.txt))'), 'отклик');
+  assert.equal(g.ev('G.stage.steps0().some(s => /закон/i.test(s.t))'), false, 'шага о законе нет');
 });
 
 test('звёзды: «Бериллий» — часы звезды стоят, ¹²C из ⁸Be подряд идёт с комбо, разбитый ⁸Be — комбо с начала', () => {
@@ -91,30 +141,63 @@ test('звёзды: «Бериллий» — часы звезды стоят, �
   assert.equal(g.ev('G.stage.frozen()'), false, 'проверка прошла — часы идут');
 });
 
-test('звёзды: цель взята — звезда горит дальше, «Взорвать звезду» в лавке, раньше срока — очки, итог после выброса', () => {
-  const g = toStars();
+// дойти до «Сверхновой»: цель взята, сверх неё — по extra ядер каждого вида
+function toNova(g, extra) {
   run(g, 3); toCore(g, .5);
   g.ev('G.stage.seen.add("4,4"); G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.exRes.be = 0; Spot.gap = 99'); run(g, 14);
   assert.equal(g.ev('G.stage.chap'), 3);
-  g.ev(`(() => { const S = G.stage; S.rs.syn = 1; for (const k of ['4,4', '6,6', '8,8', '7,7', '15,16']) S.seen.add(k);
-    for (const [k, n] of Object.entries(ST_NEED)) for (let i = 0; i < n + 2; i++) { const [Z, N] = k.split(',').map(Number); const o = S.mk(Z, N, P.x + rnd(-1, 1), P.y + rnd(-1, 1)); o.age = 1; o.mine = true; } })()`);
+  g.ev(`(() => { const S = G.stage; S.life = 900; S.rs.syn = 1; for (const k of ['4,4', '6,6', '8,8', '7,7', '15,16']) S.seen.add(k);
+    for (const [k, n] of Object.entries(ST_NEED)) for (let i = 0; i < n + ${extra}; i++) { const [Z, N] = k.split(',').map(Number); const o = S.mk(Z, N, P.x + rnd(-1, 1), P.y + rnd(-1, 1)); o.age = 1; o.mine = true; } })()`);
   assert.equal(g.ev('G.stage.ready()'), true);
   run(g, 1);
   assert.equal(g.ev('G.stage.doneAt'), null, 'по цели звезда не взрывается сама');
   for (let i = 0; i < 30 && !g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun.k'), 'nova');
+}
+
+test('звёзды: «Сверхновая» — счёт за ядра, сделанные про запас за вызов, «Взорвать звезду» его не меняет; норма взята — пройдена, итог после выброса (урок 336)', () => {
+  const g = toStars(); toNova(g, 2);
   assert.ok(g.ev('G.stage.shopItems().some(i => i.k === "boom")'), 'кнопка «Взорвать звезду»');
-  const s0 = g.ev('G.score'), rest = g.ev('G.stage.rest()');
+  assert.ok(g.ev('G.stage.extra()') >= 8, 'запас главы 3 есть'); assert.equal(g.ev('G.stage.novaN(G.stage.exRun)'), 0, 'но вызов он за игрока не проходит');
+  g.ev('for (let i = 0; i < ST_NOVA_NEED; i++) { const o = G.stage.mk(6, 6, P.x + rnd(-1, 1), P.y + rnd(-1, 1)); o.age = 1; o.mine = true; }');
+  const ex = g.ev('G.stage.novaN(G.stage.exRun)'); assert.equal(ex, g.ev('ST_NOVA_NEED'));
   g.ev('G.stage.buy(G.stage.shopItems().findIndex(i => i.k === "boom"))');
   assert.notEqual(g.ev('G.stage.doneAt'), null); assert.equal(g.ev('G.stage.failed'), false);
-  assert.equal(g.ev('G.stage.early'), Math.floor(rest));
-  assert.ok(g.ev('G.score') - s0 >= g.ev('G.stage.early * ST_NOVA_PTS'));
-  assert.ok(g.ev('G.stage.exRes.nova') >= 1, 'ядра сверх цели — счёт проверки');
+  assert.equal(g.ev('G.stage.exRes.nova'), ex, 'сделанное про запас — счёт вызова');
   assert.equal(g.ev('Cine.on'), false, 'итог ждёт выброса');
   const done = untilCine(g, 6);
-  assert.match(done, /Вызов пройден/); assert.match(done, /до срока/);
+  assert.match(done, /Вызов пройден/); assert.doesNotMatch(done, /до срока/);
   run(g, 5);
   assert.equal(g.ev('G.stage.key'), 'atoms');
+});
+
+test('звёзды: «Сверхновая» без запаса — вызов не пройден, а звезда всё равно твоя: уровень пройден; ядра цели, что ушли в дело, вычитаются (урок 336)', () => {
+  const g = toStars(); toNova(g, 0);
+  assert.equal(g.ev('G.stage.extra()'), 0);
+  g.ev(`(() => { const S = G.stage; let n = 0; for (const o of S.o) if (!o.dead && nkey(o) === '8,8' && n < 2) { o.dead = true; n++; } S.o = S.o.filter(o => !o.dead); const p = S.mk(15, 16, P.x, P.y); p.age = 1; p.mine = true; })()`);
+  assert.equal(g.ev('G.stage.extra()'), 0, 'два ¹⁶O на один ³¹P — запаса не прибавилось'); assert.equal(g.ev('G.stage.ready()'), false);
+  assert.equal(g.ev('G.stage.steps0().find(s => s.s === "цель звезды").d'), true, 'взятая цель держится');
+  g.ev('G.stage.life = G.stage.clock - G.stage.ignAt + .05'); g.play(20);
+  assert.notEqual(g.ev('G.stage.doneAt'), null); assert.equal(g.ev('G.stage.failed'), false, 'цель взята — уровень пройден');
+  assert.equal(g.ev('Exam.lost(G.stage, "nova")'), true);
+  assert.match(untilCine(g, 6), /Вызов не пройден/);
+});
+
+test('звёзды: «Сверхновая» — цель взята под самый конец, а времени всё равно не меньше ST_NOVA_T; бериллий рождается часто, сам в углерод не идёт (урок 336)', () => {
+  const g = toStars(); toNova(g, 0);
+  assert.ok(g.ev('G.stage.rest()') > 100, 'срока и так много — его не прибавили');
+  g.ev('G.stage.exRun = null; G.stage.life = G.stage.clock - G.stage.ignAt - G.stage.frz + 5');
+  g.ev('G.stage.readyAt = null'); run(g, 1); assert.notEqual(g.ev('G.stage.readyAt'), null); // цель взята, когда до взрыва 5 с
+  assert.ok(Math.abs(g.ev('G.stage.rest()') - g.ev('ST_NOVA_T')) < 1.5, 'осталось ' + g.ev('G.stage.rest()'));
+  const h = toStars(6); toNova(h, 0); h.ev('mouse.down = false; globalThis.__b = 0');
+  for (let i = 0; i < 25; i++) { h.ev(SKIP); h.play(60); h.ev('__b = Math.max(__b, G.stage.cnt("4,4"))'); }
+  assert.ok(h.ev('__b') >= 1, 'бериллий есть'); assert.ok(h.ev('G.stage.extra()') < h.ev('ST_NOVA_NEED'), 'без рук нормы нет: ' + h.ev('G.stage.extra()'));
+});
+
+test('звёзды: нормы вызовов — на плашке, в описании и в шаге одни и те же (урок 336)', () => {
+  const g = toStars();
+  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify([1.5, 2.5, 3.5].map(c => [ST_CH[c].k, ST_CH[c].need === G.stage.exSpec(ST_CH[c].k).need, G.stage.steps0().find(s => s.ch === c).ex === ST_CH[c].k, ST_CH[c].need > 1]))`)),
+    [['col', true, true, true], ['be', true, true, true], ['nova', true, true, true]]);
 });
 
 test('урок 213: итог проверки без очков и без прошлого рекорда — без строки «рекорд: 0»', () => {

@@ -66,13 +66,12 @@ test('тяжёлое тяжелее звена: t раскалывается н�
   assert.equal(g.ev('G.stage.p.filter(o => !o.dead && HEAVY.includes(o.sp)).length'), 0, 'тяжёлых не осталось');
 });
 
-test('запас виден дугой: по DK_GET u, d и e⁻; полный запас — вызов; лишнего не берёт', () => {
+test('запас виден дугой: ровно по DK_GET u, d и e⁻, лишнего не берёт; полный запас — вызов', () => {
   const g = toEp(2);
   g.ev(`G.stage.dk.n = 9; G.stage.dk.best = 9`);
   for (let k = 0; k < 40; k++) { row(g, [['s', false], ['c', false], ['mu', false]], .6); g.ev('G.stage.snapshot()'); g.step(70); g.ev('Spot.clear()'); }
   const n = js(g, `['u', 'd', 'e'].map(k => G.stage.dkHave(k))`);
-  assert.ok(n.every(k => k >= g.ev('DK_GET')), `в запасе ${n}`);
-  assert.ok(n[2] <= g.ev('E_FORGE') && n[0] + n[1] <= g.ev('G.stage.udCap()'), `не сверх потолка: ${n}`);
+  assert.deepEqual(n, Array(3).fill(g.ev('DK_GET')), 'остальное — в «Каскаде»');
   assert.match(cur(g), /^(Задание выполнено|Каскад)$/);
 });
 
@@ -91,8 +90,21 @@ test('«Каскад»: шесть кликов без ⚡, в счёт кажд
   g.step(60 * 2);
   assert.equal(g.ev('G.stage.cs.st'), 2);
   assert.equal(g.ev('G.stage.cs.n'), 12, 'шесть пар');
-  assert.equal(g.ev(`LB.best('crack').s`), 12);
+  assert.equal(g.ev(`LB.best('crack').s`), 12); assert.ok(g.ev(`Exam.lost(G.stage, 'crack')`), 'меньше CS_NEED — не пройден');
   assert.ok(g.ev('G.stage.epDone'), 'глава сделана');
+});
+
+test('«Каскад» (урок 336): каждый осколок идёт в запас, электроны — до E_FORGE; часы идут с кнопки, без кликов — конец в CS_T и вызов не пройден; норма — ✦ нет, очки есть', () => {
+  const g = toEp(2);
+  const go = () => { g.ev(`Object.assign(G.stage.cs, { st: 0, t: 0, n: 0, k: 0, left: 0, q: 0, e: 0 }); G.stage.dk.n = 9; G.stage.dk.best = 9; while (G.stage.dkHave('u') < DK_GET) G.stage.dkTake('u'); while (G.stage.dkHave('d') < DK_GET) G.stage.dkTake('d'); while (G.stage.dkHave('e') < DK_GET) G.stage.dkTake('e');`); g.step(1); g.ev('G.stage.chap = 8.5; Cine.clear(); Spot.clear(); Exam.accept()'); g.step(1); };
+  go(); assert.equal(g.ev('G.stage.cs.st'), 1);
+  const have = js(g, `['u', 'd', 'e'].map(k => G.stage.dkHave(k))`);
+  row(g, [['s', false], ['c', false], ['mu', false], ['b', false]], .6); g.ev('G.stage.snapshot()'); g.step(200);
+  const now = js(g, `['u', 'd', 'e'].map(k => G.stage.dkHave(k))`), cs = js(g, 'G.stage.cs');
+  assert.ok(cs.q > 0 && now[0] + now[1] + js(g, 'G.stage.dk.fly').filter(f => f.sp !== 'e').length === have[0] + have[1] + cs.q, `кварков в запас: ${cs.q}, было ${have}, стало ${now}`);
+  assert.ok(now[2] <= g.ev('E_FORGE'));
+  g.step(60 * (g.ev('CS_T') + 3)); assert.equal(g.ev('G.stage.cs.st'), 2, 'пять кликов осталось, а время вышло'); assert.ok(g.ev(`Exam.lost(G.stage, 'crack')`));
+  assert.match(g.ev(`document.getElementById('cinein').innerHTML + Cine.q.map(c => c.html).join('')`), /Вызов не пройден/);
 });
 
 test('конец «Распадов»: тяжёлое распадается само, остаются кварки и антикварки, пары гаснут на глазах — и только потом глава 5', () => {

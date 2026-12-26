@@ -3,34 +3,29 @@
 // Основа — бот e2e_atoms (лукошко идёт за курсором; мало электронов — к гуще свободных, зажать и подержать сеть, рядом с одетыми
 // ионами не дольше 1,5 с; горсти хватает на нужный голый ион целиком — подвести вплотную и кликнуть), плюс главы и проверки:
 // «Улов» — сеть за сетью у облака, не дольше A_UL_GAP с между ними; лучи волн («Волна») — встать на их путь
-// и держать сеть; «Ударная волна» — одевать ионы перед фронтом. Лавка — как кнопка (S.buy): «Рекомбинация», как велит шаг;
-// «Разлёт туманности» — когда он в лавке и ✦ есть.
+// и держать сеть; «Ударная волна» — одевать ионы перед фронтом; «Запас» — любые голые тяжёлые. opt.idle — на вызовах ничего не делает.
 // Правила игры бот не трогает; состояние только читает.
-export const BOT = `globalThis.__bot_atoms = (maxSec = 900, react = .25) => {
-  const S = G.stage, dt = 1 / 60, log = { nets: 0, pours: 0, ulNets: 0, rayNets: 0, buys: [] }, chapters = [];
+export const BOT = `globalThis.__bot_atoms = (maxSec = 900, react = .25, opt = {}) => {
+  const S = G.stage, dt = 1 / 60, log = { nets: 0, pours: 0, ulNets: 0, rayNets: 0, law: 0 }, chapters = [];
   let mode = 'go', hold = 0, think = 0, tgt = null, f = 0, chap = S.chap, chT = 0, hMax = 0;
   mouse.has = true; mouse.idle = false; mouse.down = false;
   const d = o => Math.hypot(torD(o.x - P.x), torD(o.y - P.y));
   const aim = (x, y) => { const [sx, sy] = W2S(P.x + torD(x - P.x), P.y + torD(y - P.y)); mouse.x = clamp(sx, 10, G.W - 10); mouse.y = clamp(sy, 10, G.H - 10); };
   const free = r => S.el.filter(e => !e.dead && !e.net && e.fly === undefined && d(e) < r);
   // нужен: элемент ещё не набран, ион не одет и хотя бы половину электронов на него посадишь ты (иначе в счёт не пойдёт);
-  // на «Ударной волне» — любой ион перед фронтом (очки за целый атом)
-  const want = () => S.ions.filter(i => !i.dead && !i.dn && i.Z in S.need && ((S.dressed[i.Z] || 0) < S.need[i.Z] || (S.front && !S.hotAt(i.x, i.y))) && i.ne + (i.pend || 0) < i.Z && ((i.hN || 0) + i.Z - i.ne) * 2 >= i.Z && !S.hotAt(i.x, i.y));
+  // на «Запасе» — любой тяжёлый, на «Ударной волне» — любой ион перед фронтом (очки за целый атом)
+  const want = () => S.ions.filter(i => !i.dead && !i.dn && i.Z in S.need && ((S.dressed[i.Z] || 0) < S.need[i.Z] || (S.resOn() && i.Z > 2) || (S.front && !S.hotAt(i.x, i.y))) && i.ne + (i.pend || 0) < i.Z && ((i.hN || 0) + i.Z - i.ne) * 2 >= i.Z && !S.hotAt(i.x, i.y));
   // лучи волны, что ещё идут к лукошку (жёсткие, не перечёркнутые)
   const rays = () => S.ph.filter(p => p.wv && p.hard && !p.dead && !p.cut && ((P.x - p.x) * p.vx + (P.y - p.y) * p.vy) > 0 && Math.hypot(torD(p.x - P.x), torD(p.y - P.y)) < 16);
-  const shop = () => {
-    const it = S.shopItems(), b = S.bal(), I = k => it.findIndex(x => x.k === k);
-    const rec = I('rec'); if (rec >= 0) { if (b >= it[rec].c) { S.buy(rec); log.buys.push('rec@' + Math.round(S.clock)); } return; }
-    const red = I('red'); if (red >= 0 && S.chap >= 3 && b >= it[red].c + 10) { S.buy(red); log.buys.push('red@' + Math.round(S.clock)); }
-  };
   for (; f < maxSec * 60; f++) {
     if (G.ended || G.stage !== S) break;
     if (S.chap !== chap) { chapters.push({ ch: chap, secs: +((f - chT) / 60).toFixed(1) }); chap = S.chap; chT = f; }
     const held = Lore.run || Cine.stop || Spot.on || G.paused;
-    if (held || S.doneAt !== null) { if (S.doneAt !== null) mouse.down = false; __frame(); continue; }
+    if (S.rs.rec && !log.law) log.law = Math.round(S.clock);
+    if (held || S.doneAt !== null || (opt.idle && S.exRun)) { if (S.doneAt !== null || opt.idle) { mouse.down = false; mode = 'go'; } __frame(); continue; }
     const UL = S.exOn('ul'), RY = rays();
     if (mode === 'go' && (think -= dt) <= 0) {
-      think = react; shop();
+      think = react;
       if (UL) { // «Улов»: к облаку, где больше электронов, — и сеть
         const C = S.clouds.filter(c => c.gone < 0 && S.cloudLive(c) > 0).sort((u, w) => d(u) - d(w))[0];
         if (C) { aim(C.x, C.y); if (d(C) < C.r * .8) { mode = 'ul'; hold = 0; hMax = .9; mouse.down = true; log.ulNets++; } }
@@ -75,5 +70,5 @@ export const BOT = `globalThis.__bot_atoms = (maxSec = 900, react = .25) => {
   const left = G.ended || G.stage !== S, cur = (S.steps().find(s => !s.d) || {}).t || '';
   return { ok: left && !S.failed, why: !left ? 'не вышел за ' + maxSec + ' с: ' + cur : S.failed ? 'туманность остыла сама: ' + cur : '', secs: +(f / 60).toFixed(1),
     age: Math.round(S.age()), ex: JSON.stringify(S.exRes), dressed: AT_NEED.map(Z => atSym(Z) + (S.dressed[Z] || 0) + '/' + S.need[Z]).join(' '),
-    nets: log.nets, ulNets: log.ulNets, rayNets: log.rayNets, pours: log.pours, cut: S.st.cut, buys: log.buys.join(' '), chapters };
+    nets: log.nets, ulNets: log.ulNets, rayNets: log.rayNets, pours: log.pours, cut: S.st.cut, law: log.law, res: AT_HV.map(Z => atSym(Z) + S.resN(Z)).join(' '), chapters };
 };`;

@@ -14,36 +14,33 @@ function toStage(key, seed = 3) {
 }
 // что бывает в лавке уровня: законы, действия и места под буквы
 const HAS = {
-  quarks: /^(gx|tear)$/, stars: /^(syn|boom)$/, atoms: /^(rec|red)$/, organics: /^(self|sugar)$/, rna: /^(sl:[AUGC]|pair|clay|forget|stop|go)$/,
+  quarks: /^(gx|tear)$/, stars: /^boom$/, organics: /^(self|sugar)$/, rna: /^(sl:[AUGC]|forget|stop|go)$/,
 };
 
-test('лавка: во всех главах «Адронов», «Звёзд», «Атомов», «Органики», «Мира РНК» — только законы и действия', () => {
+test('лавка: во всех главах «Адронов», «Звёзд», «Органики», «Мира РНК» — только законы и действия; у «Атомов» лавки нет (урок 336)', () => {
   for (const [key, re] of Object.entries(HAS)) {
     const g = toStage(key), met = new Set();
     g.ev('G.stage.kn += 900');
     if (key === 'quarks') g.ev('for (let i = 0; i < 600 && !(G.stage.bd && G.stage.lock <= 0); i++) { if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip(); tick(1 / 60); } G.stage.swapOn = true');
-    if (key === 'stars') g.ev(`G.stage.phase = 'core'; G.stage.seen.add('6,6')`);
-    if (key === 'atoms') g.ev('G.stage.caps.hand = 1; G.stage.st.cut = 1');
+    if (key === 'stars') g.ev(`G.stage.phase = 'core'; G.stage.exRun = { k: 'nova' }`); // лавка «Звёзд» — одна кнопка-действие на «Сверхновой»
     if (key === 'organics') g.ev('G.stage.made.add("A")');
-    for (const law of [0, 1]) {
-      if (law && key === 'atoms') g.ev('G.stage.rs.rec = 1');
-      for (let ch = 1; ch <= 6; ch += .5) for (const k of g.ev(`G.stage.chap = ${ch}, G.stage.shopItems().map(it => it.k)`)) { assert.match(k, re, `${key}, глава ${ch}`); met.add(k); }
-    }
+    if (key === 'rna') g.ev('G.stage.pick("G"); G.stage.st.eat = 1'); // места под буквы — после первой пищи; законов в лавке нет (урок 336)
+    for (let ch = 1; ch <= 6; ch += .5) for (const k of g.ev(`G.stage.chap = ${ch}, G.stage.shopItems().map(it => it.k)`)) { assert.match(k, re, `${key}, глава ${ch}`); met.add(k); }
     assert.ok(met.size > 0, `${key}: лавка бывает`);
     assert.equal(g.ev(`G.stage.steps().some(s => /улучшени|одно из/i.test(s.t + ' ' + (s.h || '')))`), false, `${key}: шага «взять улучшение» нет`);
   }
+  assert.equal(toStage('atoms').ev('!G.stage.renderShop && !G.stage.shopItems && !G.stage.buy'), true, '«Атомы»: закон приходит сам');
 });
 
 test('Shop.render: кнопки из shopItems, клик покупает; первая покупка ждёт LATE с, действие с now — сразу', () => {
   const g = toStage('stars');
-  g.ev(`globalThis.__el = document.getElementById('shop'); __el._h = ''; const S = G.stage; S.kn += 100; S.phase = 'core'; S.seen.add('6,6'); S.renderShop(__el)`);
+  g.ev(`globalThis.__el = document.getElementById('shop'); __el._h = ''; const S = G.stage; S.phase = 'core'; S.life = 900; S.ignAt = S.clock; S.readyAt = 0; S.exRun = { k: 'nova', n: 0, s: 0 }; S.renderShop(__el)`);
   const html = g.ev('__el.innerHTML');
-  assert.match(html, /data-i="0" data-k="syn"/); assert.match(html, /title="Звёздный синтез: /); assert.doesNotMatch(html, /одно из трёх/);
-  g.ev('Shop.mark("syn")'); assert.equal(g.ev('Shop.late("syn")'), true, 'закон проступает через LATE с');
-  g.ev(`G.stage.exRun = { k: 'nova' }; G.stage.ready = () => true; G.stage.renderShop(__el)`);
+  assert.match(html, /data-i="0" data-k="boom"/); assert.match(html, /title="Взорвать звезду: /); assert.doesNotMatch(html, /одно из трёх/);
+  g.ev('Shop.mark("law")'); assert.equal(g.ev('Shop.late("law")'), true, 'закон проступает через LATE с');
   assert.equal(g.ev('Shop.late("boom")'), false, '«Взорвать звезду» — сразу');
-  g.ev(`G.stage.exRun = null; G.stage.buy(0)`); assert.ok(g.ev('!!G.stage.rs.syn'));
-  g.ev('G.stage.renderShop(__el)'); assert.equal(g.ev('__el.style.display'), 'none', 'купил всё — лавки нет');
+  g.ev('G.stage.buy(0)'); assert.notEqual(g.ev('G.stage.doneAt'), null, 'клик — взрыв');
+  g.ev('G.stage.renderShop(__el)'); assert.equal(g.ev('__el.style.display'), 'none', 'взорвал — кнопки нет');
 });
 
 test('«Адроны»: главы, где стоял шаг «взять улучшение», идут к вызову без покупки', () => {

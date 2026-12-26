@@ -26,9 +26,9 @@ test('урок 191: пойманы мягкий и жёсткий свет — �
   assert.match(g.ev(`PH_DIFF[1]`), /Жёсткий фотон даёт 3 ⚡ и 2 ✦, мягкий по 1/);
 });
 
-test('урок 191: стоп-кадры «Мягкий и жёсткий свет» и «Во Вселенной» — без длинного тире; тексты на месте', () => {
+test('урок 191: стоп-кадр «Мягкий и жёсткий свет» — без длинного тире; тексты на месте', () => {
   const g = loadGame();
-  for (const k of ['PH_DIFF', 'METER_SPOT']) {
+  for (const k of ['PH_DIFF']) {
     const [t, sub] = JSON.parse(g.ev(`JSON.stringify(${k})`));
     assert.ok(t && sub, k);
     assert.doesNotMatch(sub, /—/, `${k}: без длинного тире`);

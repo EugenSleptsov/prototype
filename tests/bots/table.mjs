@@ -11,8 +11,9 @@
 // мискам: HCN, H₂CO, HPO₃, H₂O. Как — рецептами из атомов (·OH = H + O, H₂O = H + ·OH …). Нужный кусок бот берёт так: стопка на
 // ленте → рождённое шкалой соединения в облаке (тот же ключ строения) → свободный атом облака → собрать по рецепту (сперва части).
 // Атома нигде нет — рвёт правой кнопкой лишнюю молекулу ленты с ним (O₂ → два O); и такой нет — ждёт (учёт wait). Распространение: три одинаковых в облако, кнопка лавки. Цели новой главы — только после её ленты.
-// Вызовы приходят сами за своей главой (урок 271; экран «Вызов» __frame закрывает): «Мастерская» — разное заново, сперва CO₂, HCN,
-// H₂O₂; «Венец» — глицин из облака или руками. Повтора нет: неудачный — дальше.
+// Вызовы приходят за своей главой (урок 271; плашку принимает __frame): «Мастерская» — разное заново, сперва CO₂, HCN,
+// H₂O₂; «Венец» — глицин из облака или руками. Повтора нет: неудачный — дальше. На покупку не хватает ✦ — собирает рождённое облаком
+// (TB_SPAY за штуку), как игрок: без ✦ «Мастерской» иначе простаивал у лавки.
 // Конец — кнопка «Дальше: Органика» над экспериментальным столом (урок 259): клик мышью, когда главы с вызовами пройдены.
 // Правила игры ради бота не менять; состояние уровня бот не подкручивает.
 //
@@ -137,7 +138,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const toCloud = nm => { const s = slot(nm); if (s < 0) return null; if (!seen(s)) return scroll(s); const [wx, wy] = S.freeSpot(); acts.throw++; return drag(ptAt(s, S.slots[s].p.el.find(e => e !== 'H') || 'H'), W2S(wx, wy)); };
   const anySp = () => S.cloud.find(o => !o.dead && o.sp && vis(o)); // рождённое шкалой соединения
   const spread = (list = ['W', 'OH', 'MeOH', 'CH4', 'NH3'], again = false) => { // again — и упавшую шкалу наполнить снова (урок 320)
-    const i = S.shopItems().findIndex(it => it.key); if (i >= 0) { if (S.bal() < S.shopItems()[i].c) return 'wait'; acts.buy++; S.buy(i); return 'wait'; } // кнопка лавки — клик по ней
+    const i = S.shopItems().findIndex(it => it.key); if (i >= 0) { if (S.bal() < S.shopItems()[i].c) { const o = anySp(); return o ? take(o) : 'wait'; } acts.buy++; S.buy(i); return 'wait'; } // кнопка лавки — клик по ней
     if (!S.barsOn()) return 'wait';
     for (const nm of list) { if ((again ? !S.lowSp(R[nm].p) : S.bar(R[nm].p.k)) || S.spreadNo(R[nm].p)) continue; if (own(nm) >= TB_THREE) return 'wait'; return cnt(nm) ? toCloud(nm) : build(nm); }
     return 'wait';

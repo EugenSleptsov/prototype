@@ -207,6 +207,8 @@
  "ядер": "nuclei",
  "ядер сверх цели": "nuclei over the goal",
  "Вызов": "Challenge",
+ "цель: не дольше {} с": "goal: within {} s",
+ "цель: {} {}": "goal: {} {}",
  "твой рекорд: {} {}": "your record: {} {}",
  "Принять вызов": "Accept the challenge",
  "Глава {} из {}{}": "Chapter {} of {}{}",

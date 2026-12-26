@@ -228,7 +228,7 @@ test('«Хиггс»: вне поля поле детектора не берё�
   assert.deepEqual(r, [true, true, true, 1, 1, true, 1, 2, true]);
 });
 
-test('«Хиггс»: часы с нуля; без бозонов поле не растёт, в HGX_LIM — «Время вышло» без рекорда и ✦; бозоны там, где поля нет, закрывают кадр, рекорд — секунды; после — масса везде (уроки 248, 324)', () => {
+test('«Хиггс»: часы с нуля; без бозонов поле не растёт, в HGX_LIM — «Вызов не пройден», без рекорда и ✦; бозоны там, где поля нет, закрывают кадр, рекорд — секунды; после — масса везде (уроки 248, 324)', () => {
   const run = boson => {
     const g = toEp(1); startFin(g, 7.5); g.ev('Spot.clear()');
     g.ev('globalThis.kn0 = G.stage.kn; globalThis.cov0 = G.stage.hg.cov');
@@ -242,7 +242,7 @@ test('«Хиггс»: часы с нуля; без бозонов поле не 
   assert.equal(a.ev('G.stage.hg.st'), 2);
   assert.ok(Math.abs(a.ev('G.stage.hg.t') - a.ev('HGX_LIM')) < 1.5, `без бозонов — до срока: ${a.ev('G.stage.hg.t')}`);
   assert.equal(a.ev('G.stage.hg.n'), 0); assert.ok(!a.ev(`LB.best('higgs.t')`), 'рекорда нет');
-  assert.match(a.ev(`document.getElementById('cinein').innerHTML + Cine.q.map(c => c.html).join('')`), /Время вышло/);
+  assert.match(a.ev(`document.getElementById('cinein').innerHTML + Cine.q.map(c => c.html).join('')`), /Вызов не пройден/); assert.ok(a.ev(`Exam.lost(G.stage, 'higgs.t')`));
   assert.ok(a.ev('G.stage.epDone'), 'эпоха 2 сделана: вызов — последний шаг');
   const b = run(true);
   assert.equal(b.ev('G.stage.hg.st'), 2);

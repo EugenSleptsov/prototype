@@ -17,7 +17,7 @@ const NR = .8; // радиус нуклона в масштабе уровня �
 // N_FLY — сколько летит брошенное (минимум), N_REACH — сколько оно пролетает самое меньшее: мягкий бросок летит дольше и долетает
 // Y_B — проба Вселенной: доля гелия — нуклоны в ⁴He на Y_B нуклонов пробы (столько ядер гелия уходит в «Звёзды»)
 const Y_B = 80;
-const N_FRAC = [.15, .4]; // доля нейтронов во Вселенной: по итогу «Адронов» — не меньше и не больше
+const N_FRAC = [.15, .5]; // доля нейтронов во Вселенной: по итогу «Адронов» — не меньше и не больше; собрал поровну — поровну и вокруг (урок 336)
 // сила Кулона (автор 03.12, урок 155): заряженные отталкиваются ~ Z₁·Z₂/d², тяжёлое разгоняется хуже. Плазма экранирует:
 // дальше CB_R силы нет. Нейтрон её не чувствует, брошенное летит по прямой (обещание прицела), ядро в руке отталкивает, само стоит
 const CB_K = 5, CB_R = 3, CB_SEE = 2.5;
@@ -156,16 +156,6 @@ const Nuclei = {
     });
     fxFlash(o.x, o.y, 1.4, [255, 255, 230], .4);
     this.float(o.x, o.y, txt, [255, 240, 170], 14);
-  },
-  renderShop(el) {
-    const items = this.shopItems();
-    if (!G.started || this.advanced || !items.length) { el.style.display = 'none'; return; }
-    const b = this.bal();
-    const html = items.map((r, k) => `<button data-i="${k}" data-k="${r.k}" class="res ${r.opt ? 'sec' : r.pri === false ? '' : 'pri'} ${b >= r.c ? 'ok' : 'no'}" title="${(r.name + ': ' + r.about).replace(/"/g, '&quot;')}">${pmTag(r.pm)}${r.opt || r.pri === false ? '' : '<u>для задания</u>'}<span class="k">${k + 1}</span>` +
-      `<span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c ? r.c + " ✦" : "сейчас"}</em></button>`).join('');
-    if (el._h !== html) { el._h = html; el.innerHTML = html; }
-    if (!el.onclick) el.onclick = e => { const bt = e.target.closest('button'); if (bt && G.stage.buy) G.stage.buy(+bt.dataset.i); };
-    el.style.display = 'flex';
   },
 
   // ---------- рисование ----------

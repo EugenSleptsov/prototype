@@ -24,7 +24,7 @@ const IGN = (mu, Y) => `(() => { const S = G.stage; S.heP = ${Y}; S.gas = S.gas.
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.2; S.gas.push(S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1)); }
   S.ignite(P.x, P.y, ${mu}); })()`;
 // бот недр: раз в gap с (±30 %) бросает по заданию (сколько O, N, P, S — по ST_NEED) — смотрит пунктир (predict) и бросает только то, что попадёт в цель;
-// скорость — середина окна слияния с ошибкой sig·vmax, направление — с ошибкой ang рад; покупает закон, как только хватает ✦.
+// скорость — середина окна слияния с ошибкой sig·vmax, направление — с ошибкой ang рад.
 // gap 3 — обычный игрок, gap 6 — медленный. stopC — остановиться на первом углероде
 const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
   const S = G.stage, dt = 1 / 60; let cd = .8, heT = null;
@@ -44,7 +44,6 @@ const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
     if (heT === null && S.o.some(o => nkey(o) === '6,6')) heT = S.clock - S.ignAt;
     if ((cd -= dt) <= 0) {
       cd = gap * (.7 + Math.random() * .6);
-      if (S.shopItems().length && S.bal() >= ST_COST) S.buy(0);
       const cC = S.cnt('6,6'), cO = S.cnt('8,8'), cN = S.cnt('7,7'), c13 = S.o.filter(o => ok(o) && nkey(o) === '6,7').length;
       // фосфор и сера (урок 93): ³¹P — из двух ¹⁶O, ³²S — протон в ³¹P; кислорода — ещё по два на каждый недостающий ³¹P
       const cP = S.cnt('15,16'), cS = S.cnt('16,16'), pW = Math.max(0, ST_NEED['15,16'] + Math.max(0, (ST_NEED['16,16'] || 0) - cS) - cP);
@@ -65,8 +64,11 @@ const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
   }
   return { failed: S.failed, done: S.doneAt !== null, t: S.doneAt === null ? null : S.doneAt - S.ignAt, heT, life: S.life };
 };`;
+// Звезду здесь зажигают сразу, без главы 2 и вызова «Бериллий». В игре углероды вызова идут в счёт закона «Звёздный синтез», а часы
+// звезды на нём стоят, и к главе 3 закон обычно уже есть. Поэтому до закона не хватает одного углерода (урок 336). Замер, тяжёлая,
+// Y 0, зёрна 1–12: закон за ✦ (до урока 336) — 6 из 12, так — 6 из 12, все три углерода уже при идущих часах — 4 из 12
 const play = (seed, mu, Y, gap, opt = {}) => {
-  const g = toStars(seed); g.ev(BOT); g.ev(IGN(mu, Y));
+  const g = toStars(seed); g.ev(BOT); g.ev(IGN(mu, Y)); g.ev('G.stage.hc = ST_SYN - 1');
   return { g, r: g.ev(`__sbot(${opt.secs ?? 300}, ${gap}, ${opt.sig ?? .1}, ${opt.ang ?? .06}, ${!!opt.stopC})`) };
 };
 const heView = 'G.stage.o.filter(o => !o.dead && nkey(o) === "2,2" && inView(o.x, o.y)).length';

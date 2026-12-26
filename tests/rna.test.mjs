@@ -150,6 +150,115 @@ test('перепись и фиксация: пять самых частых и 
   assert.equal(g.ev('G.stage.census(true).length'), 1);
 });
 
+test('перепись: при равном счёте выше та, что держится дольше, поровну и это — чужая; свою вперёд не ставит (урок 336)', () => {
+  const g = toRna();
+  g.ev(`(() => { const S = G.stage; S.chap = 4; S.c = []; S.me = null; S.myKeys.add(rvKey([...'AAAAA']));
+    globalThis.__put = (s, n, x) => { for (let i = 0; i < n; i++) S.mkC('wild', [...s], [...s].map(() => false), x + i * 3, 0, 0); };
+    __put('AAAAA', 2, 0); __put('CCCCC', 2, 30); S.tickFam(); })()`);
+  const top = () => g.ev('G.stage.census()[0].s.join("")');
+  assert.equal(top(), 'CCCCC', 'пришли вместе — чужая первой');
+  g.ev(`(() => { const S = G.stage; S.c = S.c.filter(c => c.s[0] === 'A'); S.tickFam(); S.clock += 30; __put('CCCCC', 2, 30); S.tickFam(); })()`);
+  assert.equal(top(), 'AAAAA', 'чужая пропала и вернулась — счёт её времени с нуля');
+  assert.match(g.ev('(() => { const L = G.stage.census(); return G.stage.held(L[0], L); })()'), /⏱ 0:3\d/, 'в строке видно, сколько держится');
+  g.ev('__put("CCCCC", 1, 60)');
+  assert.equal(g.ev('G.stage.held(G.stage.census()[0], G.stage.census())'), '', 'счёт разный — времени нет');
+});
+
+test('исход уровня: вымирание, выживание, доминирование — свои очки, заголовок, картинка; вымирание без бонуса и ★ «до конца» (урок 336)', () => {
+  /** семьи в пузырьках: [буквы, нитей, твоя] */
+  const run = L => {
+    const g = toRna();
+    g.ev(`(() => { const S = G.stage; S.chap = 4; S.startFat(); S.c = []; S.me = null; S.species = []; S.myKeys = new Set();
+      S.stars = [{ t: 'ни разу не лопнуть', bad: () => false, atEnd: true, st: 0 }];
+      S.species.push({ id: 0, key: rvKey([...'GACAU']), s: [...'GACAU'], col: [140, 235, 170], from: 0, at: 0, crook: false }); S.spCur = 0;
+      for (const [s, n, mine] of ${JSON.stringify(L)}) { if (mine) S.myKeys.add(rvKey([...s])); for (let i = 0; i < n; i++) S.mkC('wild', [...s], [...s].map(() => false), 0, 0, 0).bub = i % RV_BUB; }
+      globalThis.__s0 = G.score; S.fatDone = true; S.fix(); globalThis.__s1 = G.score; S.finish(); })()`);
+    return JSON.parse(g.ev(`(() => { const S = G.stage, A = S.endArt(); return JSON.stringify({ out: S.out, pts: __s1 - __s0, failed: S.failed, star: S.stars[0].st, title: A.title, svg: A.svg, text: S.endText(), row: S.tally().rows.at(-1), lost: Exam.lost(S, 'fat') }); })()`));
+  };
+  const no = run([['CCCCC', 3, 0], ['AAAAA', 1, 0]]), some = run([['CCCCC', 3, 0], ['GACAU', 1, 1], ['AAAAA', 1, 0]]), most = run([['GACAU', 3, 1], ['CCCCC', 1, 0], ['AAAAA', 1, 0], ['GGACA', 1, 1], ['UUUUU', 1, 0]]), none = run([]);
+  assert.deepEqual([no.out, some.out, most.out, none.out], [0, 1, 2, 0]);
+  assert.deepEqual([no.title, some.title, most.title], ['Вымирание', 'Выживание', 'Доминирование']);
+  assert.equal(no.pts, 0); assert.ok(some.pts > 0 && most.pts > some.pts, 'лучше исход — больше очков');
+  assert.deepEqual([no.failed, some.failed, most.failed], [true, false, false]);
+  assert.deepEqual([no.star, some.star], [-1, 1], '★ «до конца» при вымирании не засчитана');
+  assert.deepEqual([no.lost, some.lost], [true, false], 'шаг «заведи своих» без своих не засчитан');
+  assert.match(no.text, /остался в луже.*CCCCC/); assert.match(some.text, /GACAU успела.*чужая CCCCC/); assert.match(most.text, /GACAU, .*Твоя первая в переписи/); assert.match(none.text, /пустыми/);
+  assert.match(no.svg, /в луже/); assert.doesNotMatch(some.svg, /в луже/); assert.equal(new Set([no.svg, some.svg, most.svg]).size, 3);
+  assert.deepEqual(no.row.slice(1), ['без очков', 'tx']); assert.equal(most.row[0], 'исход: доминирование');
+  assert.equal(run([['CCCCC', 2, 0], ['GACAU', 1, 1], ['GGACA', 1, 1]]).out, 2, 'своих больше половины');
+  assert.equal(run([['GACAU', 5, 1], ['CCCCC', 2, 0], ['AAAAA', 1, 0]]).out, 1, 'первая, но одна среди чужих — выживание');
+});
+
+test('лужа высохла раньше: шаги отбора закрыты, но ни «✓», ни очков; потом их не засчитать (урок 336)', () => {
+  const g = toRna();
+  g.ev(`(() => { const S = G.stage; S.chap = 4; S.got.k3 = true; S.st = new Proxy(S.st, { get: (o, k) => typeof o[k] === 'number' ? Math.max(1, o[k]) : o[k] }); S.exRes.hunt = 30;
+    S.st.long = 12; payMilestones(S); globalThis.__m0 = S.mile.st; S.startFat(); payMilestones(S); })()`);
+  const L = JSON.parse(g.ev('JSON.stringify(G.stage.steps0().filter(s => s.ch === 4).map(s => [s.ex, !!s.d, Exam.lost(G.stage, s.ex)]))'));
+  assert.deepEqual(L, [['top1', true, true], ['top5', true, true], ['fat', false, false]], 'дальше только финал');
+  assert.equal(g.ev('G.stage.mile.st'), g.ev('__m0'), 'очков за них нет');
+  g.ev(`(() => { const S = G.stage; S.myKeys.add(rvKey([...'GACAU'])); for (let i = 0; i < 5; i++) S.mkC('wild', [...'GACAU'], [...'GACAU'].map(() => false), i * 3, 0, 0); payMilestones(S); })()`);
+  assert.equal(g.ev('!!G.stage.got.top1'), false, 'после срока первое место шага не закрывает');
+});
+
+test('пузырьки встают там, где своих нитей нет, и не друг на друге (урок 336)', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const g = toRna(seed);
+    const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.chap = 4; S.c = S.c.filter(c => c === S.me); S.myKeys = new Set([rvKey([...'GACAU'])]);
+      for (let i = 0; i < 3; i++) S.mkC('wild', [...'GACAU'], [...'GACAU'].map(() => false), P.x + 14 * Math.cos(i), P.y + 14 * Math.sin(i), 0);
+      const own = S.c.filter(c => S.mineC(c)); S.startFat(); const B = S.fat.bub, d = (a, b) => rvD([a.x, a.y], [b.x, b.y]);
+      return JSON.stringify({ own: own.length, inside: own.filter(c => B.some(b => S.inBub(c, b))).length, me: Math.min(...B.map(b => d(b, P))) / refRadius(), in1: inView(B[0].x, B[0].y, -2), gap: Math.min(...B.flatMap((b, i) => B.slice(i + 1).map(q => d(b, q)))) }); })()`));
+    assert.deepEqual([r.own, r.inside, r.in1], [3, 0, true], 'первый пузырёк в кадре: на нём стоп-кадр «Жиры»');
+    assert.ok(r.me >= g.ev('RV_BUB_D[0]') - .01 && r.gap > g.ev('RV_BUB_R') * 2, JSON.stringify(r));
+  }
+});
+
+test('финал: свои заходят в пузырёк за твоей нитью; стоишь снаружи — ни одна сама не войдёт (урок 336)', () => {
+  const run = lead => {
+    const g = toRna(5);
+    return JSON.parse(g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 4; S.warm = false; m.s = [...'GACA']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [P.x - i * RV_D, P.y]); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = 1; S.found(); S.c = [m];
+      for (let i = 0; i < 3; i++) S.mkC(i ? 'wild' : 'kin', [...'GACA'], [false, false, false, false], P.x - 12 - i * 5, P.y + 6 * (i - 1), 0).sp = i ? -1 : 0;
+      S.startFat(); Spot.clear(); const b = S.fat.bub[0], own = S.c.filter(c => c !== m && S.mineC(c));
+      for (let i = 0; i < 60 * (b.T + .5); i++) { if (Spot.on) Spot.skip(); if (${lead}) { P.x = b.x; P.y = b.y; P.vx = P.vy = 0; m.p.forEach(p => { p[0] = b.x; p[1] = b.y; }); } else { P.vx = P.vy = 0; } S.fat.t += 1 / 60; for (const c of own) S.ai(c, 1 / 60); }
+      return JSON.stringify([own.length, own.filter(c => S.fat.bub.some(q => S.inBub(c, q))).length]); })()`));
+  };
+  assert.deepEqual(run(true), [3, 3], 'повёл — все внутри');
+  assert.deepEqual(run(false), [3, 0], 'стоишь — все снаружи');
+});
+
+test('закон «Спаривание» приходит сам: RV_LAW пар рукой; в лавке законов нет (урок 336)', () => {
+  const g = toRna();
+  g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 3; m.s = [...'GACA']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [P.x - i * RV_D, P.y]); m.pr = S.props(m); m.hp = m.pr.hp; S.found(); S.st.eat = 1; S.kn = 900; S.st.hand = RV_LAW - 2;
+    globalThis.__put = l => { const i = m.s.findIndex((q, j) => PAIR[q] === l && !(m.cp && m.cp[j])), q = S.slot(m, i, 2); S.mkC('frag', [l], [false], q[0], q[1], 0).age = 1; S.catchSlots(m); }; })()`);
+  g.ev('__put("C")');
+  assert.deepEqual([g.ev('G.stage.st.hand === RV_LAW - 1'), g.ev('G.stage.res.has("pair")')], [true, false], 'рано');
+  g.ev('__put("U")');
+  assert.equal(g.ev('G.stage.res.has("pair") && G.stage.uni.some(u => u.k === "pair")'), true, 'закон и его строка справа');
+  assert.ok(g.ev('G.stage.floats.some(f => /закон Вселенной/.test(f.txt))'), 'видимый отклик');
+  g.ev('__put("G")'); assert.equal(g.ev('G.stage.uni.filter(u => u.k === "pair").length'), 1, 'один раз');
+  for (const ch of [2, 3, 4]) assert.equal(g.ev(`G.stage.chap = ${ch}, G.stage.shopItems().every(i => /^(sl:.|stop|go|forget)$/.test(i.k))`), true, `глава ${ch}`);
+});
+
+test('«Охота за пищей»: норма RV_HUNT_NEED — ниже ни ✦, ни очков, ни шага (урок 336)', () => {
+  const g = toRna();
+  const end = s => g.ev(`(() => { const S = G.stage; Exam.fails.s.clear(); S.exRes = {}; S.chap = 1.5; const k0 = S.kn, p0 = G.score; S.exRun = { k: 'hunt', ch: 1.5, t: 0, s: ${s}, n: 5, c: 0, best: 2, at: 0, cd: 0, m: 0 }; Exam.end(S, S.exSpec('hunt')); return [S.kn - k0, G.score - p0, Exam.lost(S, 'hunt'), S.exRes.hunt]; })()`);
+  const need = g.ev('RV_HUNT_NEED'); assert.equal(g.ev('RV_CH[1.5].need'), need, 'цель — на плашке вызова');
+  assert.deepEqual([...end(need - 1)], [0, 0, true, need - 1]);
+  const ok = end(need); assert.ok(ok[0] > 0 && ok[1] > 0 && !ok[2]);
+  assert.equal(g.ev('G.stage.steps0().find(s => s.wait && s.ch === 1.5).ex'), 'hunt');
+});
+
+test('бульон «Органики»: густой держит в луже и в кадре больше букв, чем жидкий, и доли букв свои (урок 336)', () => {
+  const soup = nt => { const g = loadGame({ seed: 3 });
+    g.ev('G.started = true; for (let i = 0; i < 7; i++) { advance(); G.trans = 99; }');
+    g.ev(`(() => { const S = G.stage; S.enter({ frozen: { nt: ${JSON.stringify(nt)}, cr: { A: 1, U: 1, G: 1, C: 1 }, b: {}, s: 0 } }); S.tickChapter = () => {}; S.teach = () => {}; S.pick('G'); for (let i = 0; i < 60 * 180; i++) S.supply(1 / 60); })()`);
+    return JSON.parse(g.ev('JSON.stringify({ k: G.stage.soup, n: G.stage.c.filter(c => c.k === "frag").length, msg: G.stage.startMsg, mix: G.stage.mix })')); };
+  const poor = soup({ A: 5, U: 5, G: 4, C: 4 }), mid = soup({ A: 11, U: 11, G: 11, C: 11 }), rich = soup({ A: 40, U: 40, G: 20, C: 20 });
+  assert.equal(poor.k, 1, 'беднее обычного не бывает: иначе уровень не труднее, а дольше'); assert.ok(poor.k < mid.k && mid.k < rich.k);
+  assert.ok(poor.n < mid.n && rich.n >= poor.n * (rich.k - .1), `приток за три минуты разницу не стёр: ${poor.n}, ${mid.n}, ${rich.n}`);
+  assert.match(poor.msg, /жидкий/); assert.match(rich.msg, /густой.*Много A и U, мало G и C/); assert.equal(mid.msg, 'Всех букв поровну.');
+  assert.ok(rich.mix[0] > rich.mix[2] * 1.5, 'чего в бульоне больше, то и приплывает чаще');
+});
+
 test('сытость: тает, длинная нить тратит больше; буква стоит RV_GROW, голодной нити не пришивается; пища даёт сытость и ✦', () => {
   const g = toRna();
   g.ev('G.stage.items = []; G.stage.me.fed = .5; G.stage.body(10)');
@@ -170,7 +279,7 @@ test('сытость: тает, длинная нить тратит больш�
 
 test('место под букву: лавка после первой пищи, ✦ за место, пришивается только купленная буква; место одно, пока буква не пришита; буква места идёт в кольцо, а не в гнездо', () => {
   const g = toRna();
-  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'до первой пищи мест в лавке нет');
+  assert.equal(g.ev('G.stage.shopItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'до первой пищи мест в лавке нет');
   g.ev('(() => { const S = G.stage; S.st.eat = 1; S.kn = 10; S.me.fed = 1; })()');
   assert.equal(g.ev('G.stage.shopItems().slice(0, 4).map(r => r.k).join()'), 'sl:A,sl:U,sl:G,sl:C');
   assert.equal(g.ev('G.stage.buyCost()'), g.ev('RV_BUY'));
@@ -191,7 +300,7 @@ test('место под букву: лавка после первой пищи,
   assert.equal(g.ev('G.stage.buyCost()'), g.ev('RV_BUY + Math.floor(RV_BUY_L)'));
   g.ev('(() => { const S = G.stage; S.kn = 100; for (let i = 0; i < 5; i++) S.buy(2); })()');
   assert.equal(g.ev('G.stage.want.join()'), 'G');
-  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'место уже куплено');
+  assert.equal(g.ev('G.stage.shopItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'место уже куплено');
   assert.equal(g.ev('G.stage.st.buy'), 2);
   // осколок из двух букв в одно место не встаёт
   assert.match(g.ev(`G.stage.verdict(G.stage.me, 0, ${frag('GA', 70, 70)})[0]`), /место одно/);
@@ -205,16 +314,16 @@ test('потомок: нить от RV_TPL букв покупает место,
   const g = toRna();
   g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; S.st.eat = 1; S.kn = 100; m.fed = 1; m.s = [...'GACA'].slice(0, g_TPL - 1); m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); })()`.replace('g_TPL', g.ev('RV_TPL')));
   assert.equal(g.ev('G.stage.needKid()'), false, 'короче RV_TPL растёт без потомка');
-  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 4);
+  assert.equal(g.ev('G.stage.shopItems().filter(i => i.k.startsWith("sl:")).length'), 4);
   g.ev(`(() => { const S = G.stage, m = S.me; m.s.push('U'); m.kr.push(false); m.md.push(null); m.p.push([-m.s.length * RV_D, 0]); S.rope(m); m.pr = S.props(m); })()`);
   assert.equal(g.ev('G.stage.needKid()'), true);
-  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'без потомка места нет');
+  assert.equal(g.ev('G.stage.shopItems().filter(i => i.k.startsWith("sl:")).length'), 0, 'без потомка места нет');
   assert.match(g.ev(`G.stage.wantMsg(${frag("A", 70, 70)})`), /нужен потомок/);
   // вид, копия собрана, тепло — разошлись: потомок есть
   g.ev(`(() => { const S = G.stage, m = S.me; S.found(); Spot.clear(); m.cp = m.s.map(l => PAIR[l]); m.cpk = m.s.map(() => false); m.c3 = m.s.slice(); m.c3k = m.s.map(() => false); S.splitOne(m); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.c.filter(c => c.k === "kin").length'), 1);
   assert.equal(g.ev('G.stage.needKid()'), false);
-  assert.equal(g.ev('G.stage.slotItems().filter(i => i.k.startsWith("sl:")).length'), 4, 'место снова в лавке');
+  assert.equal(g.ev('G.stage.shopItems().filter(i => i.k.startsWith("sl:")).length'), 4, 'место снова в лавке');
   // пришил букву — нить другая, снова нужен потомок; копия этой нити, разойдясь, тоже доказывает
   g.ev(`(() => { const S = G.stage, m = S.me; S.buy(0); const [rx, ry] = S.ringAt(m, 1); const f = ${frag('A', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.length'), g.ev('RV_TPL + 1'));
@@ -245,7 +354,7 @@ test('рывок от букв: A — дальше и чаще, G — короч
   g.ev('(() => { const S = G.stage; mouse.has = true; mouse.idle = false; S.ch = { t: RV_CHG }; mouse.down = false; S.tickHand(1 / 60); })()');
   assert.equal(g.ev('G.stage.dcd'), cG);
   assert.equal(g.ev('G.stage.dcd0'), cG, 'дуга перезарядки меряет от своей полной');
-  assert.match(g.ev(`(() => { const S = G.stage; S.st.eat = 1; return S.slotItems().find(r => r.k === "sl:A").about; })()`), /рывок дальше/);
+  assert.match(g.ev(`(() => { const S = G.stage; S.st.eat = 1; return S.shopItems().find(r => r.k === "sl:A").about; })()`), /рывок дальше/);
 });
 
 test('гнездо: буква встаёт в ближнее подходящее гнездо, а не отскакивает от соседнего чужого', () => {
@@ -387,7 +496,7 @@ test('буквы различаются: G прочнее и тяжелее, A �
   assert.ok(A[1] > U[1] && U[1] > C[1] && C[1] > Gg[1], `скорость: ${[A[1], U[1], C[1], Gg[1]]}`);
   assert.ok(U[3] < A[3] && A[3] < Gg[3], 'U дешевле, G дороже');
   assert.ok(C[2] > 0 && A[2] === 0, 'C — броня');
-  assert.match(g.ev('(() => { const S = G.stage; S.st.eat = 1; return S.slotItems().find(r => r.k === "sl:G").about; })()'), /крепкая/, 'свойства буквы — в кнопке места');
+  assert.match(g.ev('(() => { const S = G.stage; S.st.eat = 1; return S.shopItems().find(r => r.k === "sl:G").about; })()'), /крепкая/, 'свойства буквы — в кнопке места');
 });
 
 test('фермент — цена силы: нить с ферментом голоднее в RV_EN_HUNGER раз, буквы ей на 10 % дороже (урок 304)', () => {
@@ -396,7 +505,7 @@ test('фермент — цена силы: нить с ферментом го�
   const [h0, g0] = burn(false), [h1, g1] = burn(true);
   assert.ok(Math.abs(h1 / h0 - g.ev('RV_EN_HUNGER')) < .05, `голод ${h0.toFixed(4)} → ${h1.toFixed(4)}`);
   assert.ok(Math.abs(g1 / g0 - 1.1) < 1e-9, 'буква на 10 % дороже');
-  assert.match(g.ev('(() => { G.stage.st.eat = 1; return G.stage.slotItems().find(r => r.k === "sl:A").about; })()'), new RegExp(`${Math.round(g1 * 100)} %`), 'в лавке — цена с ферментом');
+  assert.match(g.ev('(() => { G.stage.st.eat = 1; return G.stage.shopItems().find(r => r.k === "sl:A").about; })()'), new RegExp(`${Math.round(g1 * 100)} %`), 'в лавке — цена с ферментом');
 });
 
 test('голод: сытость на нуле — прочность тает, на нуле нить гибнет', () => {
@@ -416,7 +525,7 @@ test('память тела: лопнула — нить помнит целое
   assert.equal(g.ev('G.stage.mem.s.join("")'), 'GACAU');
   assert.equal(g.ev('G.stage.memAt(1).join("")'), 'AU', 'хвост помнит A, потом U');
   assert.equal(g.ev('G.stage.memAt(0).length'), 0, 'голова цела');
-  assert.equal(g.ev('G.stage.slotItems().map(i => i.k).join()'), 'forget', 'в лавке — «Отринуть память», мест нет');
+  assert.equal(g.ev('G.stage.shopItems().map(i => i.k).join()'), 'forget', 'в лавке — «Отринуть память», мест нет');
   // чужая буква к хвосту не встаёт, помнимая — встаёт без покупки
   g.ev(`(() => { const S = G.stage, m = S.me; m.fed = 1; for (const f of S.c.filter(f => f.k === 'frag')) f.dead = true; const [rx, ry] = S.ringAt(m, 1); const f = ${frag('G', 'rx', 'ry')}; f.age = 1; S.growEnds(m); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'GAC', 'G не помнит');
@@ -456,7 +565,7 @@ test('память тела: «Отринуть память» — растёш�
   g.ev('G.stage.buy(G.stage.shopItems().findIndex(i => i.k === "forget"))');
   assert.equal(g.ev('G.stage.mem'), null);
   assert.equal(g.ev('G.stage.st.forget'), 1);
-  assert.ok(g.ev('G.stage.slotItems().some(i => i.k.startsWith("sl:"))'), 'места под буквы снова в лавке');
+  assert.ok(g.ev('G.stage.shopItems().some(i => i.k.startsWith("sl:"))'), 'места под буквы снова в лавке');
   // отсечь — твой выбор: память гаснет
   g.ev(`(() => { const S = G.stage, m = S.me; m.s = [...'GACAU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m);
     S.pieces(m, [[0, 4], [4, 5]], .5); S.remember([...'GACAU'], S.me.from || 0); Spot.clear(); S.cut(2); Spot.clear(); })()`);
@@ -485,7 +594,7 @@ test('бросить копию: слои рассыпаются, гнёзда �
   g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 2; m.s = [...'GACU']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); S.found(); Spot.clear(); S.st.eat = 1; S.kn = 99; S.proven.add(rvKey(m.s));
     m.cp = ['C', 'U', null, null]; m.cpk = m.s.map(() => false); })()`);
   assert.equal(g.ev('G.stage.grows(G.stage.me)'), false, 'слой начат — концы закрыты');
-  assert.ok(g.ev('G.stage.slotItems().some(i => i.k === "stop")'));
+  assert.ok(g.ev('G.stage.shopItems().some(i => i.k === "stop")'));
   g.ev('G.stage.buy(G.stage.shopItems().findIndex(i => i.k === "stop"))');
   assert.equal(g.ev('G.stage.me.cp'), null);
   assert.equal(g.ev('G.stage.gate()'), false, 'гнёзда закрыты');
@@ -497,7 +606,7 @@ test('бросить копию: слои рассыпаются, гнёзда �
   // отсечь лишнее и кликнуть по себе — тот же вид, гнёзда снова открыты
   g.ev(`(() => { const S = G.stage; S.cut(4); Spot.clear(); })()`);
   assert.equal(g.ev('G.stage.me.s.join("")'), 'GACU');
-  assert.ok(g.ev('G.stage.slotItems().some(i => i.k === "go")'), '«Копировать снова» в лавке');
+  assert.ok(g.ev('G.stage.shopItems().some(i => i.k === "go")'), '«Копировать снова» в лавке');
   g.ev('G.stage.found()');
   assert.equal(g.ev('G.stage.noCopy'), false);
   assert.equal(g.ev('G.stage.gate()'), true);
@@ -528,5 +637,5 @@ test('бот: уровень до конца — фиксация и итог и
   assert.deepEqual(Object.keys(r.ex), ['hunt']);
   assert.ok(r.species >= 2, 'два вида и больше');
   assert.ok(r.st.eat > 0 && r.st.el > 0, 'ел и развивал букву');
-  assert.ok(r.fixed.length >= 1, 'в «Протоклетки» ушла хотя бы одна семья');
+  assert.ok(r.fixed.some(f => f.endsWith('*')) && r.out >= 1, 'своя семья в «Протоклетках»: выживание или доминирование');
 });

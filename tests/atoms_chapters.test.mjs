@@ -1,4 +1,4 @@
-// «Атомы» в трёх главах по оболочкам с проверками (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают
+// «Атомы» в трёх главах с проверками (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают
 // по наполнению и разнообразию механик по сравнению с Частицы, Адроны, Ядра»; REVIEW_LEVELS_4_8 А1, А2, А3, А5): общий поток
 // проверки core.js Exam — свободная игра, экран «Проверка», отсчёт, плашка, экран «Проверка пройдена» с рекордом;
 // волны УФ — только на вызове «Волна» (урок 323); финал — ударная волна сверхновой.
@@ -24,8 +24,10 @@ const untilAsk = (g, secs) => { for (let i = 0; i < secs * 4; i++) { if (g.ev('E
 const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 // глава 1 сделана руками теста: улов, горсть, закон, H и He в счёте
 const CH1 = `(() => { const S = G.stage; S.st.scoop = 1; S.caps.hand = 1; S.rs.rec = 1; S.dressed[1] = S.need[1]; S.dressed[2] = S.need[2]; })()`;
-const CH2 = `(() => { const S = G.stage; S.st.kHand = 1; for (const Z of [6, 7, 8]) S.dressed[Z] = S.need[Z]; })()`;
-const CH3 = `(() => { const S = G.stage; for (const Z of [15, 16]) S.dressed[Z] = S.need[Z]; })()`;
+const CH2 = `(() => { const S = G.stage; for (const Z of AT_HV) S.dressed[Z] = S.need[Z]; })()`;
+const CH3 = `(() => { G.stage.res3 = AT_RES; })()`;
+// одеть рукой новый ион Z рядом с лукошком
+const HAND = (Z, name = '__n') => `(() => { const S = G.stage, o = globalThis.${name} = S.ion(${Z}, P.x + 1, P.y, 1); o.vx = o.vy = 0; S.ions.push(o); for (let i = 0; i < ${Z}; i++) S.seat(o, 'hand'); })()`;
 // сеть у лукошка: n электронов рядом, зажать на сек, отпустить
 const NET = n => `(() => { const S = G.stage; ${SKIP} for (let i = 0; i < ${n}; i++) S.el.push({ x: P.x + .4 + i * .05, y: P.y + .3, vx: 0, vy: 0, k: 0, slow: 0, brk: 0, by: null, age: 1 });
   mouse.down = true; for (let i = 0; i < 50; i++) { ${SKIP} tick(1 / 60); } mouse.down = false; for (let i = 0; i < 3; i++) { ${SKIP} tick(1 / 60); } })()`;
@@ -44,10 +46,10 @@ test('атомы: глава 1 — лента главы, «Задание вы�
   assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'ul', 'нажал — вызов идёт сразу');
   assert.ok(g.ev('G.stage.clouds.some(c => c.res >= A_UL_RES - 20 && inView(c.x, c.y, 0))'), 'облако с запасом рядом');
   g.ev('G.stage.el = G.stage.el.filter(e => Math.hypot(e.x - P.x, e.y - P.y) > 8); G.stage.clouds = []; G.stage.vort = []');
-  g.ev(NET(3)); g.ev(NET(3)); g.ev(NET(3));
+  for (let i = 0; i < 4; i++) g.ev(NET(6));
   const R = g.ev('JSON.stringify(G.stage.exRun)');
-  assert.equal(g.ev('G.stage.exRun.n'), 3, R);
-  assert.ok(g.ev('G.stage.exRun.m') >= 9, R);
+  assert.equal(g.ev('G.stage.exRun.n'), 4, R);
+  assert.ok(g.ev('G.stage.exRun.m') >= 20, R);
   assert.ok(g.ev('G.stage.exRun.s') > g.ev('G.stage.exRun.m'), `третья подряд — за два: ${R}`);
   g.ev('G.stage.el = []'); g.ev(NET(0));
   assert.equal(g.ev('G.stage.exRun.c'), 0, 'пустая сеть — комбо с начала');
@@ -70,17 +72,14 @@ function toChap(g, n) {
   assert.equal(g.ev('G.stage.chap'), n);
 }
 
-test('атомы: своих волн у глав 2 и 3 нет, они только на вызове; «Разлёт» — с первого пойманного луча и до конца «Волны» (урок 323)', () => {
-  const g = toAtoms(), red = () => g.ev('G.stage.shopAll().some(it => it.k === "red")');
+test('атомы: своих волн у глав 2 и 3 нет, они только на вызове (урок 323)', () => {
+  const g = toAtoms();
   toChap(g, 2);
   g.ev('globalThis.__w = 0; { const f = G.stage.startWave; G.stage.startWave = function (n) { __w++; return f.call(this, n); }; }');
   run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 2 — без волн');
   assert.doesNotMatch(g.ev('A_CH[2].line + A_CH[3].line'), /волн/, 'лента о волнах не обещает');
   assert.match(g.ev('A_CH[2.5].line'), /волны ультрафиолета[\s\S]*мигает фиолетовым[\s\S]*Лови лучи сетью/, 'что такое волна и чем её гасить — на экране вызова');
-  g.ev('G.stage.st.cut = 0'); assert.equal(red(), false);
-  g.ev('G.stage.st.cut = 1'); assert.equal(red(), true, 'после первого пойманного луча — в лавке');
   g.ev(CH2); g.ev('G.stage.exRes.wv = 0; Spot.gap = 99');
-  assert.equal(red(), false, 'жёсткого света дальше нет — «Разлёт» не продаётся');
   run(g, 14); assert.equal(g.ev('G.stage.chap'), 3);
   run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 3 — без волн');
 });
@@ -108,15 +107,47 @@ test('атомы: «Волна» — волна за волной, очко то
   assert.equal(g.ev('LB.best("a.wv").s'), 1);
 });
 
-test('атомы: «Волна» без рук кончается в срок экраном «Время вышло», рекорда нет, уровень идёт дальше (разбор 22.12, урок 320)', () => {
+test('атомы: «Волна» без рук кончается в срок, не пройдена, рекорда нет, уровень идёт дальше (разбор 22.12, урок 320)', () => {
   const g = toAtoms(); toChap(g, 2); g.ev(CH2); run(g, 1);
   for (let i = 0; i < 40 && !g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun.k'), 'wv');
   g.ev('mouse.down = false; globalThis.HT = []; { const f = Cine.show.bind(Cine); Cine.show = (h, ...a) => { HT.push(h); return f(h, ...a); }; }');
   for (let i = 0; i < 45 && g.ev('G.stage.exRun'); i++) run(g, 1);
-  assert.equal(g.ev('G.stage.exRun'), null, 'срок — конец'); assert.equal(g.ev('G.stage.exRes.wv'), 0); assert.ok(g.ev('HT.some(h => /Время вышло/.test(h))')); assert.ok(!g.ev('LB.best("a.wv")'));
+  assert.equal(g.ev('G.stage.exRun'), null, 'срок — конец'); assert.equal(g.ev('G.stage.exRes.wv'), 0); assert.ok(g.ev('HT.some(h => /Вызов не пройден/.test(h))')); assert.ok(!g.ev('LB.best("a.wv")'));
   for (let i = 0; i < 40 && g.ev('G.stage.chap') < 3; i++) run(g, 1);
   assert.equal(g.ev('G.stage.chap'), 3);
+});
+
+test('атомы: глава «Запас» — тяжёлые сверх цели на выбор: голые ядра обведены, каждый вид есть, шаг считает новые (урок 336)', () => {
+  const g = toAtoms(); toChap(g, 3);
+  assert.match(cur(g), /^Собрать в запас ещё 4 тяжёлых атома на выбор$/); assert.equal(g.ev('G.stage.resOn()'), true);
+  g.ev('G.stage.ions = G.stage.ions.filter(i => i.Z < 15); G.stage.clock = 99; G.stage.dustAt = {}'); g.step(2);
+  assert.ok(g.ev('[15, 16].every(Z => G.stage.ions.some(i => i.Z === Z && i.dust))'), 'чего рядом нет — принесла пыль');
+  assert.ok(g.ev('G.stage.huntList().length > 0 && G.stage.huntList().every(i => i.Z > 2)'), 'обведены только тяжёлые');
+  g.ev(HAND(6)); assert.equal(g.ev('G.stage.res3'), 1); assert.equal(g.ev('G.stage.resN(6)'), 1);
+  // сбитый волной и доодетый снова — запас вернулся, но атом не новый
+  g.ev('G.stage.ionize(__n, { vx: 1, vy: 0 })'); assert.equal(g.ev('G.stage.resN(6)'), 0);
+  g.ev(`G.stage.seat(__n, 'hand')`); assert.equal(g.ev('G.stage.resN(6)'), 1); assert.equal(g.ev('G.stage.res3'), 1);
+  g.ev(HAND(1)); assert.equal(g.ev('G.stage.res3'), 1, 'водород — не тяжёлый');
+  g.ev(HAND(8)); g.ev(HAND(7)); g.ev(HAND(15)); assert.equal(g.ev('G.stage.res3'), 4); assert.equal(g.ev('G.stage.resOn()'), false);
+  g.ev('Cine.clear(); Spot.clear(); render()'); assert.ok(g.ev('G.stage.laneB') < g.ev('aboveShop() - 50'), 'ряд запаса — над нижним краем, подсказка — над ним');
+});
+
+test('атомы → молекулы: лишний атом — ещё CARRY_K.molecules атомов этого вида на столе (урок 336)', () => {
+  const n = more => {
+    const g = toAtoms(5); g.ev('G.stage.cheat()'); g.ev('for (const i of G.stage.ions) { i.mine = false; i.dn = false; }');
+    for (const Z of [6, 6, 8, 15, ...more]) g.ev(HAND(Z));
+    g.ev('advance(); G.trans = 99'); g.step(5); assert.equal(g.ev('G.stage.key'), 'molecules');
+    return JSON.parse(g.ev('JSON.stringify(G.stage.brought)'));
+  };
+  const a = n([]), b = n([8, 15]);
+  assert.equal(b.O - a.O, 3, JSON.stringify([a, b])); assert.equal(b.P - a.P, 3); assert.equal(b.C, a.C); assert.ok(a.C > 0);
+});
+
+test('атомы: нормы вызовов — на плашке, в описании и в шаге одни и те же (урок 336)', () => {
+  const g = toAtoms();
+  assert.deepEqual(JSON.parse(g.ev(`JSON.stringify([1.5, 2.5, 3.5].map(c => [A_CH[c].k, A_CH[c].need === G.stage.exSpec(A_CH[c].k).need, G.stage.steps0().find(s => s.ch === c).ex === A_CH[c].k, A_CH[c].need > 1]))`)),
+    [['ul', true, true, true], ['wv', true, true, true], ['sh', true, true, true]]);
 });
 
 test('атомы: финал «Ударная волна» — фронт идёт через кадр, за ним газ горячий; целый атом до фронта — очков по Z; потом «Молекулы»', () => {
@@ -139,9 +170,10 @@ test('атомы: финал «Ударная волна» — фронт идё
   assert.equal(g.ev('G.stage.exRun.n'), 1);
   assert.equal(g.ev('G.stage.exRun.s'), 7, 'азот — 7 очков');
   assert.equal(g.ev('G.stage.plan(G.stage.front.x, G.stage.front.y, 30, 99).some(([i]) => G.stage.hotAt(i.x, i.y))'), false, 'горсть за фронт не садится');
+  g.ev(`(() => { const S = G.stage, F = S.front; const o = S.ion(8, F.x + F.ux * (F.D - 1), F.y + F.uy * (F.D - 1), 1); o.vx = o.vy = 0; S.ions.push(o); for (let i = 0; i < 8; i++) S.seat(o, 'hand'); })()`);
   const done = untilCine(g, 45);
-  assert.match(done, /Вызов пройден/); assert.match(done, /до фронта/);
-  assert.ok(g.ev('G.stage.exRes.sh') >= 7);
+  assert.match(done, /Вызов пройден/, '7 + 8 — ровно норма A_SH_NEED'); assert.match(done, /до фронта/);
+  assert.ok(g.ev('G.stage.exRes.sh') >= 15);
   assert.equal(g.ev('G.stage.front'), null);
   run(g, 14);
   assert.equal(g.ev('G.stage.key'), 'molecules', 'уровень пройден — «Молекулы»');

@@ -3,15 +3,20 @@
 // Облако: зажать мышь в гуще газа и вести яму к следующей гуще (пока комок мал — быстро, с комком — медленно, чтобы он шёл
 // за ямой); отпустить, когда весы в золотой полосе (S.near между S.lo и S.hi; у середины — «Коллапс» даёт за две).
 // Недра: рогатка мышью, как у игрока — нажать на ядро, оттянуть, отпустить; цель и сила — по пунктиру (S.predict, вердикт
-// «→ …»), пара — по заданию (сколько C, O, N, P ещё нужно, ST_NEED). На «Бериллии» — сперва ⁴He в ⁸Be. Лавка — как кнопка
-// (S.buy): закон «Звёздный синтез», когда хватает ✦; на «Сверхновой» — «Взорвать звезду».
+// «→ …»), пара — по заданию (сколько C, O, N, P ещё нужно, ST_NEED). На «Бериллии» — сперва ⁴He в ⁸Be. Свою звезду (глава 2) выбирает
+// кликом из зажжённых: ближайшую по массе к opt.mu. На «Сверхновой» куёт углерод про запас и жмёт «Взорвать звезду» (S.buy), когда
+// запас больше нормы на opt.over (по умолчанию 2); opt.idle — на вызовах ничего не делает (замер «без рук»).
 // Правила игры бот не трогает; состояние только читает.
 export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
-  const S0 = G.stage, dt = 1 / 60, R = { throws: 0, cancels: 0, gas: 0, stars: 0, buys: [], chapters: [], why: '' };
+  const S0 = G.stage, dt = 1 / 60, R = { throws: 0, cancels: 0, gas: 0, stars: 0, buys: [], chapters: [], why: '', law: 0 };
   let gw = null, gt = null, gRt = 0, gT = 0, cd = 1.2, job = null, chap = S0.chap, chT = 0, f = 0;
   mouse.has = true; mouse.idle = false; mouse.down = false;
   // ---- облако: яма мышью ----
   const gasAct = S => {
+    if (S.offer) { // своя звезда — из зажжённых: подвести курсор и кликнуть
+      const c = S.cl.filter(c => c.pick).sort((a, b) => Math.abs(a.mu - (opt.mu ?? .3)) - Math.abs(b.mu - (opt.mu ?? .3)))[0];
+      __aimW(c.x, c.y); mouse.down = Math.hypot(c.x - c.tx, c.y - c.ty) < .5 && f % 40 < 10; gw = null; return; // звезда доехала до места — клик
+    }
     const v = S.gas.filter(q => inView(q.x, q.y, -1));
     if (!gw) { if (!v.length) { mouse.down = false; return; } const c = centroid(v); gw = { x: c.x, y: c.y }; gT = 0; gRt = 0; R.gas++; }
     gT += dt;
@@ -60,10 +65,8 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
     if (!p && !(S.rs.syn && S.cnt('4,4'))) p = pick(S, '2,2', '2,2');
     return p;
   };
-  const shop = S => {
-    const it = S.shopItems(), bal = S.bal();
-    const boom = it.findIndex(x => x.k === 'boom'); if (boom >= 0) { S.buy(boom); R.buys.push('boom@' + Math.round(S.clock)); return; }
-    const syn = it.findIndex(x => x.k === 'syn'); if (syn >= 0 && bal >= it[syn].c) { S.buy(syn); R.buys.push('syn@' + Math.round(S.clock)); return; }
+  const shop = S => { // «Взорвать звезду» — когда запаса хватит
+    const boom = S.shopItems().findIndex(x => x.k === 'boom'); if (boom >= 0 && S.novaN(S.exRun) >= ST_NOVA_NEED + (opt.over ?? 2)) { S.buy(boom); R.buys.push('boom@' + Math.round(S.clock)); }
   };
   const coreAct = S => {
     if (job) {
@@ -99,8 +102,10 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
     const S = S0;
     if (S.chap !== chap) { R.chapters.push({ ch: chap, secs: +((f - chT) / 60).toFixed(1) }); chap = S.chap; chT = f; }
     const held = Lore.run || Cine.stop || Spot.on || G.paused;
+    if (S.rs.syn && !R.law) R.law = Math.round(S.clock);
     if (!held) {
-      if (S.doneAt !== null) { mouse.down = false; job = null; gw = null; }
+      if (opt.idle && S.exRun) { mouse.down = false; job = null; gw = null; }
+      else if (S.doneAt !== null) { mouse.down = false; job = null; gw = null; }
       else if (S.phase === 'gas') { job = null; gasAct(S); }
       else { if (gw) { gw = null; R.stars++; } coreAct(S); }
     }
@@ -110,7 +115,7 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
   R.chapters.push({ ch: chap, secs: +((f - chT) / 60).toFixed(1) });
   const left = G.ended || G.stage !== S0;
   R.why = !left ? 'не вышел за ' + maxSec + ' с: ' + ((S0.steps().find(s => !s.d) || {}).t || '') : S0.failed ? 'последняя звезда сгорела без цели' : '';
-  return { ok: left && !S0.failed, why: R.why, secs: +(f / 60).toFixed(1), starN: S0.starN + 1, first: !!S0.first, early: S0.early || 0, mu: +(S0.mu ?? 0).toFixed(2), Ms: S0.Ms, stars: S0.stars.map(s => (s.st === 1 ? '+' : s.st === -1 ? '-' : '?') + s.t).join(' | '),
+  return { ok: left && !S0.failed, why: R.why, secs: +(f / 60).toFixed(1), starN: S0.starN + 1, first: !!S0.first, law: R.law, mu: +(S0.mu ?? 0).toFixed(2), Ms: S0.Ms, stars: S0.stars.map(s => (s.st === 1 ? '+' : s.st === -1 ? '-' : '?') + s.t).join(' | '),
     ex: JSON.stringify(S0.exRes), throws: R.throws, cancels: R.cancels, wells: R.gas, buys: R.buys.join(' '), chapters: R.chapters,
     made: JSON.stringify(S0.made), nuc: ['6,6', '8,8', '7,7', '15,16', '16,16'].map(k => k + ':' + S0.cnt(k)).join(' ') };
 };`;

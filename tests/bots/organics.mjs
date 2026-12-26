@@ -77,10 +77,11 @@ globalThis.__gestOR = (S, log) => {
 `;
 
 // «Органика» (design/7_organics.md): шаги задания по порядку. Буква — в остов, пока пунктир не скажет «нуклеотид» (ровный); буква —
-// та, что ещё не собрана рукой ровно, иначе которой ровных меньше; на «Парах» — буква пары в плашке. Лавка — что просит шаг
-// («Самосборка»); в главе 3 — закон, если хватает ✦. «Повернуть остов» — клик по остову в кадре.
+// та, что ещё не собрана рукой ровно, иначе которой ровных меньше. Лавка — что просит шаг
+// («Самосборка»); в главе 3 — закон, если хватает ✦.
 // «В тень камня» — ровный нуклеотид броском в тень (пунктир «в тень камня»). Засуха — вмёрзшее броском к середине (пока шаг
-// не сделан — любое, потом — нуклеотиды). Застыл — клик дальше. Нечего делать в кадре — тянет карту к ближайшему делу.
+// не сделан — любое, потом — ровные нуклеотиды, сперва буква, которой меньше: цель — S_KEEP_N каждой). Застыл — клик дальше.
+// Нечего делать в кадре — тянет карту к ближайшему делу. keep — сохранил ли цель к застыванию: шаг решается в миг льда.
 export const BOT = GEST + `
 globalThis.__bot_organics = (maxSec = 900) => {
   const S = G.stage, dt = 1 / 60, gap = .45;
@@ -115,13 +116,6 @@ globalThis.__bot_organics = (maxSec = 900) => {
     if (/^Сформировать закон/.test(st)) bi = it.findIndex(x => x.k === 'self');
     else if (S.chap >= 3) bi = it.findIndex(x => x.law);
     if (bi >= 0 && S.bal() >= it[bi].c && !S.exRun) { log.buys.push(it[bi].k + '@' + Math.round(S.clock)); S.buy(bi); return; }
-    // поворот остова: клик
-    if (/^Повернуть остов/.test(st) && S.bal() >= S_TURN) {
-      const L = free('s').filter(o => !o.sg && o.age > .5);
-      const s = L.filter(o => vis(o, -2) && grab(o)).sort(cd0)[0];
-      if (s) { E.click(s); return; }
-      if (L.length && E.pan(L.sort(cd0)[0].x, L[0].y)) return;
-    }
     // УФ: ровный нуклеотид — в тень камня
     if (/^В тень камня/.test(st)) {
       const L = S.n.filter(o => S.idle(o) && o.k === 'nt' && !o.cr && !o.shd && !o.sh && o.age > .3);
@@ -138,12 +132,13 @@ globalThis.__bot_organics = (maxSec = 900) => {
     }
     // засуха: вмёрзшее — к середине лужи
     if (S.dryAt !== null) {
-      const need = S.st.saved < S_SAVE, I = S.n.filter(o => o.ice && !o.dead && !o.held && (need || o.k === 'nt'));
+      const nt = S.count().nt, few = o => o.k === 'nt' && !o.cr ? Math.min(nt[o.l], S_KEEP_N) : S_KEEP_N;
+      const need = !S.st.saved, I = S.n.filter(o => o.ice && !o.dead && !o.held && (need || (o.k === 'nt' && !o.cr)));
       const vs = [12, 16, 20, 26, 9, 32];
-      for (const o of I.filter(o => vis(o, -1) && grab(o)).sort(cd0).slice(0, 5)) {
+      for (const o of I.filter(o => vis(o, -1) && grab(o)).sort((u, v) => few(u) - few(v) || cd0(u, v)).slice(0, 5)) {
         if (aimDir(o, S.C.x, S.C.y, vs, ICE)) { E.throw(o, b => aimDir(b, S.C.x, S.C.y, vs, ICE), ICE); log.ice++; return; }
       }
-      if (need && I.length && E.pan(I.sort(cd0)[0].x, I[0].y)) return;
+      if (I.length && !vis(I.sort((u, v) => few(u) - few(v) || cd0(u, v))[0], -1) && E.pan(I[0].x, I[0].y)) return; // вмёрзло за кадром — к нему
     }
     // буква — в остов, ровно
     const c = S.count();
@@ -177,11 +172,11 @@ globalThis.__bot_organics = (maxSec = 900) => {
     acc(pz); __frame(); f++;
   }
   mouse.down = false;
-  const done = S.steps0().every(s => s.d), out = G.stage !== S || G.ended, ok = out && done && !S.failed;
-  const why = ok ? '' : !out ? 'время вышло: шаг «' + cur() + '», часы ' + Math.round(S.clock) : S.failed ? 'бульон без букв: ' + S.failWhy : 'вышел, шаги не все: ' + S.steps0().filter(s => !s.d).map(s => s.t).join('; ');
-  const fz = S.frozen;
-  return { ok, why, secs: Math.round(f / 60), clock: Math.round(S.doneAt ?? S.clock),
+  const fz = S.frozen, keep = !!fz && NT_L.every(l => fz.nt[l] >= S_KEEP_N);
+  const left = S.steps0().filter((s, i, L) => !s.d && i < L.length - 1), out = G.stage !== S || G.ended, ok = out && !left.length && !S.failed; // последний шаг — цель: keep
+  const why = ok ? '' : !out ? 'время вышло: шаг «' + cur() + '», часы ' + Math.round(S.clock) : S.failed ? 'бульон без букв: ' + S.failWhy : 'вышел, шаги не все: ' + left.map(s => s.t).join('; ');
+  return { ok, why, keep, pts: S.pts, secs: Math.round(f / 60), clock: Math.round(S.doneAt ?? S.clock),
     chapters: chs.map(e => ({ ch: e.ch, secs: Math.round(e.f / 6) / 10, play: Math.round(e.p / 6) / 10 })),
-    soup: fz && { done: fz.done, crn: fz.crn, lost: fz.lost, left: fz.left }, ex: S.exRes, st: { hand: S.st.ntHand, crook: S.st.crook, turn: S.st.turn, shaded: S.st.shaded, faded: S.st.faded, saved: S.st.saved, iced: S.st.iced }, ...log };
+    soup: fz && { done: fz.done, crn: fz.crn, lost: fz.lost, left: fz.left, nt: fz.nt }, ex: S.exRes, st: { hand: S.st.ntHand, crook: S.st.crook, turn: S.st.turn, shaded: S.st.shaded, faded: S.st.faded, saved: S.st.saved, iced: S.st.iced }, ...log };
 };
 `;

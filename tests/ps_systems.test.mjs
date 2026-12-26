@@ -1,4 +1,4 @@
-// Фосфор и сера во всех системах (REVIEW_NEON_6 §4 п. 5, тема Г; урок 128). «Звёзды»: закон до шага фосфора, один
+// Фосфор и сера во всех системах (REVIEW_NEON_6 §4 п. 5, тема Г; урок 128). «Звёзды»: один
 // список ядер звезды (made, reborn, tally, Кодекс), протон из ³¹P — снаружи, предупреждение «фосфор уйдёт в серу»,
 // ★ «лёгкая» не в паре с «быстрее»; «Атомы»: ELEM до S, P и S в Кодексе; «Молекулы»: счётчик не прячет HPO₃ / H₂S,
 // буква S тёмная, факты H₂S и HPO₃ в Кодексе.
@@ -17,13 +17,6 @@ const toStage = (key, seed = 3) => {
 const IGN = `(() => { const S = G.stage; S.gas = S.gas.filter(q => !inView(q.x, q.y, 3)); const n = Math.round(lerp(S.lo, S.hi, .5));
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.2; S.gas.push(S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1)); }
   S.ignite(P.x, P.y, .5); })()`;
-
-test('«Звёзды»: закон «Звёздный синтез» — шагом раньше фосфора', () => {
-  const g = toStage('stars');
-  const t = g.ev('JSON.stringify(G.stage.steps().map(s => s.t))');
-  const L = JSON.parse(t), law = L.findIndex(s => /Звёздный синтез/.test(s)), ph = L.indexOf('Сделать фосфор');
-  assert.ok(law >= 0 && ph > law, t);
-});
 
 test('«Звёзды»: O + O → ³¹P — протон рождается снаружи фосфора; последний нужный ³¹P — пунктир предупреждает', () => {
   const g = toStage('stars'); g.ev(IGN);

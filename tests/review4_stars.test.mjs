@@ -43,7 +43,7 @@ test('№8: пепел в недрах не вытесняет протоны �
 test('№9: после лупа закон не платит в облаке, выключенный — выключен, гелий облака — «с пеплом»', () => {
   const g = toStars();
   g.ev(IGN(1));
-  g.ev(`(() => { const S = G.stage; S.seen.add('6,6'); S.kn = 999; G.started = true; G.paused = false; S.buy(0); Uni.toggle(S, 'syn'); })()`);
+  g.ev(`(() => { const S = G.stage; S.seen.add('6,6'); S.hc = ST_SYN; S.tickLaw(); Uni.toggle(S, 'syn'); })()`);
   assert.equal(g.ev(`Uni.off(G.stage, 'syn')`), true);
   g.ev('G.stage.life = G.stage.clock - G.stage.ignAt + .05'); g.step(60 * 4);
   assert.equal(g.ev('G.stage.phase'), 'gas'); assert.equal(g.ev('G.stage.starN'), 1);

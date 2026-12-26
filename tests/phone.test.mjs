@@ -53,7 +53,7 @@ test('пойманный свет — без надписей «+1 ✦ +1 ⚡»:
   assert.ok(r.sparks > 0, 'искры летят');
 });
 
-test('счётчик «Во Вселенной»: число и вспышка перемены (Counts), новый уровень — без старых вспышек', () => {
+test('общий счётчик Counts: число и вспышка перемены, новый уровень — без старых вспышек', () => {
   const g = lit();
   assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(Counts.note('x', 3))`)), { d: 0, a: 0 }, 'первое число — без вспышки');
   g.ev('G.T += .1');
@@ -65,8 +65,6 @@ test('счётчик «Во Вселенной»: число и вспышка �
   assert.equal(JSON.parse(g.ev(`JSON.stringify(Counts.note('x', 4))`)).d, -1);
   g.ev('Counts.of = null');
   assert.deepEqual(JSON.parse(g.ev(`JSON.stringify(Counts.note('x', 9))`)), { d: 0, a: 0 }, 'другой уровень — счёт с чистого');
-  assert.equal(g.ev(`'bins' in METER[0]`), false, 'корзин-полосок больше нет');
-  g.ev('G.stage.drawMeter(1)'); // рисуется без ошибок
 });
 
 test('законы на телефоне: фишка «Законы · N», тап по шапке разворачивает и сворачивает', () => {

@@ -24,10 +24,10 @@ test('сохранение: снимок наследства лежит в prot
   assert.ok(sv.carry > 0, '✦ с собой тоже в сохранении');
 });
 
-test('«Частицы» → «Адроны»: сбережённые кварки ×2 и поколения (пойман распад s, урок 317) — и после «Продолжить»', () => {
+test('«Частицы» → «Адроны»: каждый сбережённый кварк (урок 336) и поколения (пойман распад s, урок 317) — и после «Продолжить»', () => {
   const prep = `G.stage.decSeen.add('s'); G.stage.handoff = [0, 1, 2, 0, 1].map((col, i) => ({ x: i * .3, y: .5, vx: .1, vy: 0, col, fl: i % 2 ? 'd' : 'u' }))`;
   const { seen, got } = pass(0, prep, `[Thread.nSaved, Thread.nOwn, Thread.gk.s]`);
-  assert.deepEqual(seen, [5, 10, 1.4]); assert.deepEqual(got, seen);
+  assert.deepEqual(seen, [5, 5, 1.4]); assert.deepEqual(got, seen);
 });
 
 test('«Адроны» → «Ядра»: нуклоны ×3 и доля нейтронов', () => {
