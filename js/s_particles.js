@@ -269,7 +269,7 @@ const chOf = p => p < 5 ? 1 : p < 6 ? 2 : p < 8 ? 3 : p < 9 ? 4 : 5;
 const FIN_CH = [5.7]; // части-финалы эпохи 1 (у главы 1 финала нет: «Ливень» убран, урок 325)
 // «Ложный вакуум» (финал главы 2, автор 05.12, урок 247): сперва экран «Вызов», потом пузырь вздувается в кадре WALL_UP с
 // (урок 162). Встаёт на FV_D от детектора радиусом FV_R0 и растёт на FV_V ед./с до FV_RMAX. Свет в нём гаснет; накрыл детектор —
-// раз в FV_CD с забирает FV_DRAIN ⚡ и толкает его на WALL_KICK. Твои лептоны ближе WALL_PULL к краю летят в пузырь: урон
+// раз в FV_CD с забирает FV_DRAIN ⚡ (лечится ими, как фотонами) и толкает его на WALL_KICK. Твои лептоны ближе WALL_PULL к краю летят в пузырь: урон
 // WALL_DMG, и пузырь съёживается на FV_PUSH за единицу урона. Прочность WALL_HP, лопнул — +WALL_PAY ✦. Каждый фотон, что погас в
 // пузыре, лечит его на WALL_HEAL и растит на столько же, не больше WALL_MAX (автор 26.12: «давай поглощая фотоны пузырь будет лечиться и
 // увеличивать здоровье», урок 329); фотон ближе WALL_GRAV к краю заворачивает в пузырь на WALL_TURN рад/с. Здоровье — бусинами по краю: выбитая отлетает, поглощённый фотон становится новой
@@ -2210,7 +2210,7 @@ const Particles = {
     for (const o of this.p) {
       if (!this.isQ(o) || o.dead || o.cap || o.fade >= 0) continue;
       const dx = W.x - o.x, dy = W.y - o.y, d = Math.hypot(dx, dy) || 1;
-      if (d < W.r) { o.fade = .5; if (o.sp === 'ph') this.wallFeed(o); } else if (o.sp === 'ph' && d < W.r + WALL_GRAV) this.steer(o, dx / d, dy / d, WALL_TURN * dt);
+      if (d < W.r) { o.fade = .5; if (o.sp === 'ph' && this.wallFeed(o.x, o.y, 1)) this.caption(this.fvEdge(.6), 'Пузырь поглотил фотон и стал крепче.\nСталкивай фотоны раньше, чем они в него влетят.', CAP_BAD, 'wallFeed'); } else if (o.sp === 'ph' && d < W.r + WALL_GRAV) this.steer(o, dx / d, dy / d, WALL_TURN * dt);
     }
     this.fvTouch(dt);
     for (const o of this.p) {
@@ -2226,17 +2226,17 @@ const Particles = {
   },
   /** повернуть полёт к (ux, uy), не больше m рад @param {Q} o @param {number} ux @param {number} uy @param {number} m */
   steer(o, ux, uy, m) { const er = Math.atan2(o.dx * uy - o.dy * ux, o.dx * ux + o.dy * uy), w = clamp(er, -m, m), c = Math.cos(w), s = Math.sin(w), x = o.dx; o.dx = x * c - o.dy * s; o.dy = x * s + o.dy * c; },
-  /** фотон погас в пузыре: пузырь лечится на бусину и подрастает @param {Q} o */
-  wallFeed(o) {
-    const W = this.wall; if (W.hp >= WALL_MAX) return;
-    W.hp = Math.min(WALL_MAX, W.hp + WALL_HEAL); W.r = Math.min(FV_RMAX, W.r + FV_PUSH * WALL_HEAL); W.healT = G.T;
-    fxRing(o.x, o.y, .05, PH_C, .5, .4); Sfx.play('segment');
-    this.caption(this.fvEdge(.6), 'Пузырь поглотил фотон и стал крепче.\nСталкивай фотоны раньше, чем они в него влетят.', CAP_BAD, 'wallFeed');
+  /** пузырь съел n света в точке (x, y), погасший фотон или ⚡ детектора — всё равно: лечится на бусину за каждый и подрастает.
+   * false — он уже полон @param {number} x @param {number} y @param {number} n */
+  wallFeed(x, y, n) {
+    const W = this.wall, h = Math.min(WALL_MAX - W.hp, WALL_HEAL * n); if (h <= 0) return false;
+    W.hp += h; W.r = Math.min(FV_RMAX, W.r + FV_PUSH * h); W.healT = G.T;
+    fxRing(x, y, .05, PH_C, .5, .4); Sfx.play('segment'); return true;
   },
   /** точка у края пузыря со стороны детектора, на k за краем @param {number} k */
   fvEdge(k) { const W = this.wall, dx = P.x - W.x, dy = P.y - W.y, d = Math.hypot(dx, dy) || 1; return { x: W.x + dx / d * (W.r + k), y: W.y + dy / d * (W.r + k), r: 1 }; },
   // пузырь накрыл детектор: раз в FV_CD с забирает FV_DRAIN ⚡ и толкает прочь; трата видна (урок 231): деление шкалы гаснет
-  // кольцом, ⚡ летят из круга в пузырь, звук, надпись
+  // кольцом, ⚡ летят из круга в пузырь, звук, надпись. Отнятая ⚡ для пузыря — съеденный фотон (автор 26.12, урок 338): +бусина за каждую
   /** @param {number} dt */
   fvTouch(dt) {
     const W = this.wall, r = this.hr(), dx = P.x - W.x, dy = P.y - W.y, d = Math.hypot(dx, dy) || 1;
@@ -2248,7 +2248,8 @@ const Particles = {
     P.vx += dx / d * WALL_KICK; P.vy += dy / d * WALL_KICK;
     fxRing(P.x, P.y, r, WALL_C, r * 1.8, .6); fxFlash(P.x, P.y, r, WALL_C, .35); Sfx.play('fizzle');
     this.float(P.x, P.y - r - .4, lost > 0 ? `пузырь: −${lost} ⚡` : 'пузырь: ⚡ нет', WALL_C, 18);
-    this.caption(atP(), 'Пузырь отнимает у тебя ⚡. Выйди из него\nи сталкивай фотоны у края: новые частицы его пробьют', CAP_BAD, 'fvTouch');
+    if (lost > 0) this.wallFeed(P.x, P.y, Math.ceil(lost));
+    this.caption(atP(), 'Пузырь забирает у тебя ⚡ и крепнет от неё, как от фотона.\nВыйди из него и сталкивай фотоны у края: новые частицы его пробьют', CAP_BAD, 'fvTouch');
   },
   placeWall() {
     // место — не под карточкой задания и не под лавкой (проход 02.12: стена вставала под карточку, рассказ о ней не читался)

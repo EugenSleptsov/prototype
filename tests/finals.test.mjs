@@ -123,6 +123,15 @@ test('«Ложный вакуум»: лопнул — +15 ✦, удар в 4 ⚡
   assert.equal(g.ev('G.stage.chapOf()'), 6);
 });
 
+test('«Ложный вакуум» (урок 338): ⚡, отнятая у детектора, для пузыря — съеденный фотон: +бусина и растёт; нечего отнять или пузырь полон — ничего', () => {
+  const g = toWall(); toFv(g); g.step(100); g.ev('Spot.clear()'); dark(g);
+  const bite = (en, hp) => JSON.parse(g.ev(`(() => { const S = G.stage, W = S.wall; S.p = []; S.en = ${en}; W.hp = ${hp}; W.r = 2; W.cd = 0; W.healT = -9; P.x = W.x + .3; P.y = W.y; P.vx = P.vy = 0; S.fvTouch(1 / 60); return JSON.stringify([S.en, W.hp, W.r, W.healT === G.T]); })()`));
+  const ph = JSON.parse(g.ev(`(() => { const S = G.stage, W = S.wall; W.hp = 10; W.r = 2; S.wallFeed(W.x, W.y, 1); return JSON.stringify([W.hp, W.r]); })()`));
+  const b = bite(5, 10); assert.deepEqual(b, [5 - g.ev('FV_DRAIN'), 10 + g.ev('FV_DRAIN * WALL_HEAL'), ph[1], true], 'как фотон: и здоровье, и рост, и вспышка'); assert.equal(b[1], ph[0]);
+  assert.deepEqual(bite(0, 10), [0, 10, 2, false], 'шкала пуста — пузырю ничего');
+  const M = g.ev('WALL_MAX'); assert.deepEqual(bite(5, M), [5 - g.ev('FV_DRAIN'), M, 2, false], 'полон — не лечится и не растёт'); g.ev('render()');
+});
+
 test('«Ложный вакуум» (урок 329): пузырь ест свет и лечится — +WALL_HEAL за фотон, не больше WALL_MAX; без света одними электронами лопнуть можно', () => {
   const g = toWall(); toFv(g); g.step(100); g.ev('Spot.clear()'); dark(g);
   const eat = n => { for (let k = 0; k < n; k++) { g.ev(`(() => { const S = G.stage, W = S.wall; S.p = []; W.cd = 1e9; P.x = W.x - W.r - 4; P.y = W.y; const o = S.mk('ph', false, W.x + .1, W.y, 0, 2); o.born = 1; })()`); g.step(2); } };
