@@ -127,10 +127,10 @@ test('показ, а не текст: снимка ещё не было — зн
 // «в главе «Собрать весь свет» всё, что за экраном, — маленькими стрелками»
 test('столкновение не освоено: строка у детектора при двух квантах рядом — и после таймера подсказок; курсор-подсказка повторяется', () => {
   const g = lit();
-  const line = 'чтобы столкнуть, зажми у двух квантов и отпусти';
+  const line = 'чтобы столкнуть, зажми у двух фотонов и отпусти';
   g.ev(`${clear} G.stage.learn.smash = false; G.stage.missT = -99; G.stage.focus = null; Tips.m[${JSON.stringify(line)}] = 999;
     const a = G.stage.mk('ph', false, P.x + .3, P.y, 0, 1), b = G.stage.mk('ph', false, P.x + .5, P.y + .1, 1, 1); a.born = b.born = 1; a.v = b.v = 0`);
-  const said = g.ev(`(() => { const L = [], f = label; globalThis.label = (t, ...r) => { L.push(t); return f(t, ...r); }; G.stage.drawHint(300, 300, 40); globalThis.label = f; return L; })()`);
+  const said = g.ev(`(() => { const L = [], f = tipLine; globalThis.tipLine = (t, ...r) => { L.push(t); return f(t, ...r); }; G.stage.drawHint(300, 300, 40); globalThis.tipLine = f; return L; })()`); // у слова «фотонов» свой значок, и label видит строку кусками
   assert.ok(said.includes(line), 'строка не выгорает, пока не сделано: ' + said.join(' | '));
   // курсор-подсказка: уже показан однажды — снова, если долго не зажимал
   g.ev(`G.stage.coachSeen.add('hold'); G.stage.coach.kind = null; G.stage.coach.idle = 0; G.stage.litT = 99; G.stage.learn.buy = true; G.stage.learn.absorb = true; G.stage.learn.snapNew = true; G.stage.en = 9`);

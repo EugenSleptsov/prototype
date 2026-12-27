@@ -32,8 +32,8 @@ test('✦ мало: область вздрагивает и говорит, с�
   const g = toLaw(10); tickN(g, 1); put(g, SZ(g)); tickN(g, 40);
   put(g, 0); tickN(g, 2);
   assert.equal(g.ev('G.stage.rs.ph'), 1); assert.ok(g.ev(`G.stage.szOf('ph').no`) > 0);
-  assert.ok(g.ev(`G.stage.floats.some(f => /нужно ещё 30 ✦/.test(f.txt))`)); assert.equal(g.ev(`G.stage.capts.filter(q => /не хватает ✦/.test(q.txt)).length`), 1);
-  g.ev('G.stage.kn += 30'); tickN(g, 1); assert.equal(g.ev('G.stage.rs.ph'), 2);
+  assert.ok(g.ev(`G.stage.floats.some(f => /нужно ещё 40 ✦/.test(f.txt))`)); assert.equal(g.ev(`G.stage.capts.filter(q => /не хватает ✦/.test(q.txt)).length`), 1);
+  g.ev('G.stage.kn += 40'); tickN(g, 1); assert.equal(g.ev('G.stage.rs.ph'), 2);
 });
 const SZ = g => g.ev('SZ_R') + 1;
 
@@ -69,7 +69,7 @@ test('бонусы: только после «Асимметрии» и перв
   const g = toWar(200); tickN(g, 60 * 6); assert.equal(g.ev('G.stage.sz.length'), 0, 'сперва «Асимметрия»');
   g.ev('G.stage.rs.cp = 1; G.stage.wave.n = 0'); tickN(g, 60); assert.equal(g.ev('G.stage.sz.length'), 0, 'волн ещё не было');
   g.ev('G.stage.wave.n = 1'); tickN(g, 2); assert.deepEqual(js(g, 'G.stage.sz.map(z => z.k)'), ['hit']);
-  let top = 0; const seen = new Set(); for (let k = 0; k < 60 * 12; k++) { tickN(g, 1); const L = js(g, 'G.stage.sz.filter(z => z.out < 0).map(z => z.k)'); top = Math.max(top, L.length); L.forEach(k => seen.add(k)); }
+  let top = 0; const seen = new Set(); for (let k = 0; k < 60 * 14; k++) { tickN(g, 1); const L = js(g, 'G.stage.sz.filter(z => z.out < 0).map(z => z.k)'); top = Math.max(top, L.length); L.forEach(k => seen.add(k)); }
   assert.equal(top, g.ev('SB_N')); assert.ok(seen.size >= 3);
   g.ev('G.stage.kn = G.stage.spent + 5'); tickN(g, 60 * 40); assert.equal(g.ev('G.stage.sz.length'), 0, 'растаяли, а новых не по карману нет');
 });
@@ -95,4 +95,27 @@ test('«Полный щит», «Три кварка», «Замедление»
   tickN(g, 60 * g.ev('SB_SLOW_T') + 2); assert.equal(g.ev('G.stage.antiK()'), 1);
   const r = js(g, `(() => { const S = G.stage, L = [2, 4, 5].map((d, i) => { const o = S.mk(i ? 'b' : 'u', true, P.x + d, P.y, Math.PI, .2); o.born = 1; o.wave = true; if (i) o.hv = 3; return o; }), k0 = S.kn; S.sbBlast(); return { away: L.every(o => o.ej && o.dx > 0), pay: S.kn - k0 }; })()`);
   assert.deepEqual(r, { away: true, pay: 0 }, 'отлетели и тяжёлые; ✦ «Вспышка» не платит');
+});
+
+test('бонусы лежат по всему полю: за кадром, далеко друг от друга; стрелка — только к ближним (автор 27.12, урок 343)', () => {
+  const g = toWar(500); g.ev('G.stage.rs.cp = 1'); tickN(g, 2);
+  const R = g.ev('viewRadius()'), L = g.ev('torL()'), at = () => js(g, `G.stage.sz.filter(z => z.out < 0).map(z => [torD(z.x - P.x), torD(z.y - P.y)])`), d = ([x, y]) => Math.hypot(x, y);
+  const first = d(at()[0]); assert.ok(first > R * 1.2 && first < R * g.ev('SB_SEE'), 'первый — сразу за краем кадра, стрелка его видит: ' + first.toFixed(1));
+  tickN(g, 60 * 14); const Z = at(); assert.equal(Z.length, g.ev('SB_N'));
+  assert.ok(Z.every(z => d(z) >= R * g.ev('SB_NEAR') - .01), 'в кадре ни одного');
+  const gap = []; for (let i = 0; i < Z.length; i++) for (let j = 0; j < i; j++) { const w = v => v - L * Math.round(v / L); gap.push(Math.hypot(w(Z[i][0] - Z[j][0]), w(Z[i][1] - Z[j][1]))); }
+  assert.ok(Math.min(...gap) > R, `не друг за другом: ближе всего ${Math.min(...gap).toFixed(1)} при кадре ${R.toFixed(1)}`);
+  // стрелок у края не больше, чем бонусов ближе SB_SEE
+  const n = g.ev(`(() => { const S = G.stage, old = edgeArrows; let n = 0; edgeArrows = (L, k) => { n += L.filter(p => p[2] === '✦').length; }; try { S.drawArrows(); } finally { edgeArrows = old; } return n; })()`);
+  assert.equal(n, Z.filter(z => d(z) < R * g.ev('SB_SEE')).length);
+  g.ev(`(() => { const S = G.stage, z = S.sz.find(z => z.k !== 'hit'); P.x = z.x; P.y = z.y; globalThis.__k = z.k; })()`); tickN(g, 1);
+  assert.equal(g.ev('G.stage.sb.got[__k]'), 1, 'долетел — куплен');
+});
+
+test('стрелка к тому, что прямо над игроком, — под карточкой задания, а не за ней (урок 343)', () => {
+  const g = loadGame(); g.ev('G.started = true; advance(); G.trans = 99; cam.x = P.x; cam.y = P.y');
+  const at = card => js(g, `(() => { G.taskRect = ${card}; G.taskRectAt = performance.now(); return [edgeAt(P.x, P.y - 40), edgeAt(P.x + 40, P.y), edgeAt(P.x, P.y + 40), [G.W, G.H]]; })()`);
+  const [up, right, down, [W, H]] = at('[G.W / 2 - 220, 78, 440, 110]');
+  assert.ok(up[1] > 188 && up[1] < H / 2 && Math.abs(up[0] - W / 2) < 1, 'ниже карточки'); assert.ok(right[0] > W - 40 && down[1] > H - 40, 'в другие стороны — у края');
+  const [bare] = at('null'); assert.ok(bare[1] >= 74, 'без карточки — ниже плашки очков');
 });

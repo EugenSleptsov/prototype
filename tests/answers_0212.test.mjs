@@ -40,9 +40,9 @@ test('«Ложный вакуум» (урок 325): плашка с кнопко
   g.step(110); assert.equal(g.ev('G.stage.wall.st'), 1);
 });
 
-test('цены законов после главы 1 выше «Света»: «Глюоны» дороже «Света II» (законы вещества убраны, урок 317)', () => {
+test('цены законов после главы 1 выше «Света I»: «Глюоны» не даром (законы вещества убраны, урок 317)', () => {
   const g = loadGame();
-  assert.ok(g.ev('RES_COST.g[0] > RES_COST.ph[1]'));
+  assert.ok(g.ev('RES_COST.g[0] > RES_COST.ph[0] * 4'));
   assert.equal(g.ev('typeof LAW_COST'), 'undefined');
 });
 

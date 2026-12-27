@@ -117,7 +117,7 @@ test('кванты: в кадре не остывают — за улетающ�
     for (const o of S.p) o.dead = true; S.p = []; S.hz[0].x = P.x; S.hz[0].em = 0;
     const N = Math.ceil(S.qCap() * Q_FULL) + 2; for (let i = 0; i < N; i++) { const o = mk(i * .01); o.y = P.y + off(); }
     for (let i = 0; i < 120; i++) update(1 / 60);
-    return { fNear, fFar, full: S.qFull(), born: S.p.filter(o => !o.dead && o.sp === 'ph').length - N };
+    return { fNear, fFar, full: S.qFull(), born: S.p.filter(o => !o.dead && o.sp === 'ph' && !o.duo).length - N };
   })()`);
   assert.equal(r.fFar, true, 'за кадром остыл за Q_LIFE');
   assert.equal(r.fNear, false, 'в кадре ещё живёт');

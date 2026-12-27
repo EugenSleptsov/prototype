@@ -57,5 +57,5 @@ test('новая частица от удара: стоп-кадр говори�
   const sub = g.ev('[Spot.on ? Spot.sub : "", ...Spot.q.map(s => s.sub)].join(" ")');
   assert.match(sub, /Глюон g родился от удара в ⚡⚡/); assert.doesNotMatch(sub, /держит кварки вместе/, 'что это — в кодексе, кадр короткий (урок 192)');
   // «Соединение» — без паузы: надпись у пары фотонов ведёт к первому удару (урок 325)
-  assert.match(g.ev('CHAPTERS[5].line'), /столкнуть два фотона/); assert.equal(g.ev('CHAPTERS[5].hint'), true);
+  assert.match(g.ev('CHAPTERS[5].line'), /Два фотона можно столкнуть/); assert.equal(g.ev('CHAPTERS[5].hint'), true);
 });

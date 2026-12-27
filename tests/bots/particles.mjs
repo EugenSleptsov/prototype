@@ -97,6 +97,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
   // снимок: навести круг на частицу (или вершину) и кликнуть
   const snapAt = o => {
     if (S.focus && mouse.down) { if (S.focus.cap.length) keyX(); else up(); cd = .3; return; }
+    if (S.enOn() && S.en < E_SHOT) return energy(); // снимать не на что: сперва свет (прежде висел у частицы минутами)
     lead(o, .25);
     if (D(o, P) < S.hr() * .8 && cd <= 0 && !mouse.down && S.shotCd <= 0) { tap(); cd = .5; }
   };
@@ -179,7 +180,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     const st = cur(); if (!st) return S.ep === 3 ? ep4(null) : catchLight();
     const t = st.t;
     if (st.res && !st.d) { if (buyRes(st.res)) return; }
-    else if (!mouse.down && buyRes('det')) return; // детектор растёт, когда закон для шага не нужен
+    else if (!mouse.down && (buyRes('g') || buyRes('det'))) return; // область светится рядом — игрок в неё влетит; детектор — когда закон для шага не нужен
     if (/^Задание выполнено$/.test(t)) return catchLight();
     if (S.ep === 0) {
       if (/^Собрать весь свет|^Поймать γ нового|^Закон «Свет» работает|^Сформировать закон «Свет»|^Ещё больше света/.test(t)) return catchLight();
@@ -224,7 +225,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     }
     if (B.open > 0) { if (S.stock) { aim(P.x, P.y); if (cd <= 0) { tap(); cd = .3; } return; } }
     else if (B.shell.length && !(B.back > 0) && B.gone < 0 && S.shield >= SH_MIN && (B.rush || B.wait < BS_AIM || loose)) { aim(P.x, P.y); hold(); return; }
-    if (bonus(B.back > 0 || !(B.wait < 1.5) ? 9 : 3)) return;
+    if (bonus(B.back > 0 || !(B.wait < 1.5) ? 16 : 3)) return;
     let best = null, bd = 9; for (const o of S.p) if (!o.dead && !o.anti && !(o.fade >= 0) && (o.sp === 'u' || o.sp === 'd') && D(o, P) < bd) { bd = D(o, P); best = o; }
     if (best) lead(best, .15); else aim(P.x, P.y);
   };
@@ -253,7 +254,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     }
     const waveNear = wl.some(o => dA(o) < R * 3.2), soup = anti.filter(o => !o.wave && dA(o) < R * 1.4);
     if ((waveNear && S.shield >= SH_MIN) || (!wl.length && soup.length && S.shield >= .55)) { aim(P.x, P.y); hold(); return; }
-    if (!soup.length && bonus(wl.length ? Math.min(...wl.map(dA)) - R * 3 : 12)) return;
+    if (!soup.length && bonus(wl.length ? Math.min(...wl.map(dA)) - R * 3 : viewRadius() * SB_SEE)) return;
     // кварк нужного цвета и аромата (тройка — R, G, B, в ней один или два u)
     const c = S.colCnt(), cmin = Math.min(...c), nu = S.stockQ.filter(q => q.fl === 'u').length, nd = S.stockQ.length - nu;
     const want = o => c[o.col] === cmin ? 2 : c[o.col] === cmin + 1 ? 1 : 0;

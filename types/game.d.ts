@@ -137,6 +137,7 @@ interface Q {
   flung: number; p0?: number; qt?: number; ql?: number; v?: number; thrown?: boolean; thrHit?: boolean; sib?: Q | null; mate?: Q | null;
   /** ступень удара при отпускании (действует 3 с с lvAt) */
   lv: number | null; lvAt: number;
+  /** фотон первой пары: кружит на месте, круг его не ловит (урок 343) */ duo?: boolean;
   /** первая пара e⁻ e⁺ рукой: летит прямо, не аннигилирует */
   calm?: boolean;
   /** получила массу в поле Хиггса: из него не выходит (урок 340) */ inH?: boolean; /** летит в пузырь «Ложного вакуума» (calm поставил пузырь) */ wallC?: boolean; /** сколько уже летит в него, с */ wallT?: number;
@@ -229,8 +230,8 @@ interface ParticlesState {
   p: Q[];
   /** время уровня, с; температура (ГэВ) */
   t: number; T: number;
-  /** «Соединение»: пара фотонов, которую зовём столкнуть; когда вырос детектор (G.T) */
-  duo: [Q, Q] | null; detAt: number;
+  /** «Соединение»: первая пара фотонов, середина её круга и угол; когда вырос детектор (G.T) */
+  duo: [Q, Q] | null; duoC: { x: number; y: number; a: number }; detAt: number;
   /** поле Хиггса 0…1 и его таймер (−1 — ещё не застыло), центр решётки */
   hig: number; higT: number; higC: { x: number; y: number };
   /** ускорение времени (Enter — ×4) */
@@ -268,7 +269,7 @@ interface ParticlesState {
   /** обучение эпохи 1: свет вспышки (сколько, когда кончился), пойманный после закона и у источника, соединение открыто, вспышки трат ⚡ */
   stashN: number; outAt: number; lawCaught: number; hzCaught: number; joinOk: boolean;
   /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
-  /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number, /** рождён на самом вызове: на нём растут только такие (урок 324) */ own?: boolean }[] };
+  /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { /** где бозон снят: отсюда пойдёт поле */ at?: { x: number; y: number }; st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number, /** рождён на самом вызове: на нём растут только такие (урок 324) */ own?: boolean }[] };
   /** финал главы 4 «Каскад»: расколов n, длиннейшая цепочка k, осталось кликов left, в запас кварков q и электронов e */ cs: { st: number, t: number, n: number, k: number, left: number, q: number, e: number }; dk: Decays;
   /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку; k — сколько волн вызова уже вышло */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean, k: number };
   /** дрожь круга и мира после прорыва (урок 340) */ jo?: { k: number, t: number, T: number, a: number, /** добрая дрожь: босс погас, трещин нет */ good?: boolean } | null;

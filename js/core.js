@@ -759,7 +759,7 @@ const Capts = {
 let tagTop = 0, tagAt = -9; // верх ярлыка сбоку от кнопки и когда он рисовался: полоса встаёт над ним
 /** короткая плашка у кнопки или панели на краю экрана (кодекс), полосу не занимает @param {any} o @param {string} txt @param {number} a */
 function nearTag(o, txt, a) {
-  if (cardT > 0) return; // под кодексом стоит карточка открытия
+  if (cardT > 0 || o.sel === '') return; // под кодексом стоит карточка открытия; кнопки на экране нет — и ярлыка нет
   const [x, y] = o.scr(), t = tr(txt), gs = gestOf(t), gw = gs.length ? gestW(gs, 22) + 6 : 0; ctx.font = '700 13px system-ui,sans-serif';
   // телефон: кнопки стоят столбцом, ярлык — сбоку от своей, иначе он лежит на соседней
   const el = isTouch() && o.sel ? document.querySelector(o.sel) : null, r = el && el.getBoundingClientRect(), side = !!r && r.width > 0 && r.left > G.W / 2;
@@ -1089,11 +1089,14 @@ function hudBanner(b, kicker, name, sub, alpha, why) {
   if (why) wrapText(why, 15, 700, maxW).forEach((l, k) => label(l, G.W / 2, y + 44 + ls.length * 20 + k * 20, 15, [255, 215, 120], .95 * a * smooth(.8, 1.3, b), 700));
 }
 const EDGE_M = 34;
-// где у края экрана стрелка к точке мира за кадром: [x, y, угол] (на неё же может показать стоп-кадр)
+// где у края экрана (или под карточкой задания) стрелка к точке мира за кадром: [x, y, угол] (на неё же может показать стоп-кадр)
 /** @param {number} wx @param {number} wy @returns {[number, number, number]} */
 function edgeAt(wx, wy) {
   const m = EDGE_M, cx = G.W / 2, cy = G.H / 2, [x, y] = W2S(wx, wy);
-  const dx = x - cx, dy = y - cy, k = Math.min((cx - m) / Math.abs(dx || 1e-9), (cy - m) / Math.abs(dy || 1e-9));
+  const dx = x - cx, dy = y - cy; let k = Math.min((cx - m) / Math.abs(dx || 1e-9), (cy - m) / Math.abs(dy || 1e-9));
+  // вверху плашка очков и карточка задания: стрелка под ними не видна, поэтому встаёт сразу ниже (урок 343)
+  const r = G.taskRect, on = r && performance.now() - G.taskRectAt < 1000, b = on ? r[1] + r[3] + 26 : 74, w = on ? r[2] / 2 + 20 : 200;
+  if (cy + dy * k < b && Math.abs(dx * k) < w && b < cy - 60) k = (b - cy) / dy;
   return [cx + dx * k, cy + dy * k, Math.atan2(dy, dx)];
 }
 // Стрелки у края экрана к целям за кадром: pts = [[x, y, подпись или цвет, цвет подписи?]]; не больше n ближайших

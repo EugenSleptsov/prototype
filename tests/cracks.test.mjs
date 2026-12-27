@@ -1,5 +1,5 @@
 // «Распады» и «Каскад» (автор 26.12, урок 330): тяжёлые частицы заполняют Вселенную, клик раскалывает одну, волна — соседей;
-// детектор V–VI (урок 331); переход к антивеществу и волны, которые растут (урок 332)
+// детектор IV–V (уроки 331, 343); переход к антивеществу и волны, которые растут (урок 332)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -56,8 +56,8 @@ test('волна раскола идёт по соседям: шесть час�
   assert.match(cur(g), /Набрать лёгкие частицы/, 'шаг с цепочкой сделан');
   const h = toEp(2); row(h, six, 2); h.ev('G.stage.snapshot()'); h.step(60 * 3);
   assert.equal(h.ev('G.stage.dk.best'), 1, 'дальше DK_R волна не достаёт');
-  // детектор V: волна дальше
-  h.ev('G.stage.rs.det = 4'); assert.equal(h.ev('G.stage.dkR()'), h.ev('DK_R * DK_DET'));
+  // детектор IV: волна дальше
+  h.ev('G.stage.rs.det = 3'); assert.equal(h.ev('G.stage.dkR()'), h.ev('DK_R * DK_DET'));
 });
 
 test('тяжёлое тяжелее звена: t раскалывается на глазах до самых лёгких', () => {
@@ -119,16 +119,23 @@ test('конец «Распадов»: тяжёлое распадается с�
   assert.ok(g.ev(`Known.has('capt:') || G.stage.capts.some(c => /оба погасли/.test(c.txt))`), 'надпись говорит, зачем беречь вещество');
 });
 
-test('детектор V — с «Распадов», VI — после «Асимметрии»: щит держится вдвое дольше', () => {
+test('детектор: в главах 1 и 2 не продаётся; дальше по одной ступени: после «Глюонов», на «Хиггсе», в «Распадах», после «Асимметрии» (урок 343)', () => {
   const g = toEp(1), det = () => js(g, `G.stage.resList().filter(r => r.k === 'det').map(r => r.name)`);
-  g.ev('G.stage.rs.ph = 2; G.stage.rs.det = 3'); assert.deepEqual(det(), [], 'в «Массе» IV — последняя');
-  g.ev('G.stage.startEpoch(2)'); assert.deepEqual(det(), ['Детектор V']);
-  g.ev('G.stage.rs.det = 4'); assert.deepEqual(det(), [], 'VI ещё не время');
-  g.ev('G.stage.startEpoch(3); G.stage.rs.cp = 1'); assert.deepEqual(det(), ['Детектор VI']);
+  const at = (ep, chap, l, rs = '') => { g.ev(`(() => { const S = G.stage; S.rs = { ph: 2, g: 0, coll: 1, cp: 0, det: ${l}${rs} }; if (S.ep !== ${ep}) S.startEpoch(${ep}); S.chap = ${chap}; })()`); return det(); };
+  for (const c of [2, 3, 4, 5, 5.5, 5.7]) assert.deepEqual(at(0, c, 0, ', g: 1'), [], `часть ${c}: рано`);
+  assert.deepEqual(at(0, 6, 0), [], 'сперва закон «Глюоны»'); assert.deepEqual(at(0, 6, 0, ', g: 1'), ['Детектор II']);
+  assert.deepEqual(at(0, 6, 1, ', g: 1'), [], 'второй — позже'); assert.deepEqual(at(1, 7, 0), ['Детектор II'], 'закон так и не взял — ступень не пропала');
+  assert.deepEqual(at(1, 7, 1), []); assert.deepEqual(at(1, 7.5, 1), ['Детектор III']); assert.deepEqual(at(1, 7.5, 2), []);
+  assert.deepEqual(at(2, 8, 2), ['Детектор IV']); assert.deepEqual(at(2, 8.5, 3), []);
+  assert.deepEqual(at(3, 9, 3), [], 'сперва «Асимметрия»'); assert.deepEqual(at(3, 9, 3, ', cp: 1'), ['Детектор V']); assert.deepEqual(at(3, 9, 4, ', cp: 1'), []);
+});
+
+test('детектор V: щит держится вдвое дольше', () => {
+  const g = toEp(1); g.ev('G.stage.rs.ph = 2; G.stage.startEpoch(3); G.stage.rs.cp = 1');
   const spent = l => g.ev(`(() => { const S = G.stage; S.rs.det = ${l}; S.shield = 1; S.focus = { cap: [], q: 0, E: 0, lv: 0, ang: 0, t: .1 }; S.tickShield(.5); S.focus = null; return 1 - S.shield; })()`);
-  const a = spent(4), b = spent(5);
+  const a = spent(3), b = spent(4);
   assert.ok(a > .05 && Math.abs(a / b - g.ev('DET_SH')) < .35, `заряд за секунду: ${a.toFixed(3)} и ${b.toFixed(3)}`);
-  assert.ok(g.ev('G.stage.up("r")') > g.ev('DET_UP[3].r') - .2, 'круг шире');
+  assert.ok(g.ev('G.stage.up("r")') > g.ev('DET_UP[2].r') - .2, 'круг шире');
 });
 
 test('волны антивещества: каждая больше прежней, с WAVE_TWO — с двух сторон; предупреждение знает, сколько придёт', () => {
