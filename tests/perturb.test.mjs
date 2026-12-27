@@ -67,7 +67,7 @@ test('шаг у источника — 20 γ; глава «Горячие ист
   const g = loadGame({ seed: 5 });
   assert.equal(g.ev('HZ_CATCH'), 20);
   assert.equal(g.ev('!!CHAPTERS[4].stop'), false, 'лента главы не ставит игру на паузу');
-  assert.match(g.ev('CHAPTERS[4].line'), /Улучши закон «Свет»/);
+  assert.match(g.ev('CHAPTERS[4].line'), /Залети в шестиугольник «Свет II»/);
 });
 
 test('чужое огибает: глюон и электрон не входят в горячий источник, фотон входит; в вихрь не входит свет (урок 109)', () => {

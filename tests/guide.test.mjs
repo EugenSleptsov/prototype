@@ -1,5 +1,5 @@
 // Просьбы 28.11 (урок 63): что поймал — словами в детекторе; не получилось — объяснить стоп-кадром (один раз на причину);
-// в кодексе — рецепты; в главе «Распады» — провести через кодекс (выбрать c: «создай сам») и, если закон не сформирован, в лавку,
+// в кодексе — рецепты; в главе «Распады» — провести через кодекс (выбрать c: «создай сам») и, если закон не сформирован, к его шестиугольнику,
 // добавив недостающие ✦.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +33,7 @@ test('неудача: ⚡ не хватило, клетка закрыта, ✦ 
   assert.match(caps(), /родить c, сначала открой s[\s\S]*по порядку/);
   g.ev(`G.stage.whySpot('t: нужен удар сильнее: 3⚡', P.x, P.y)`); g.play(1);
   assert.match(caps(), /t тяжелее, чем может родить этот удар[\s\S]*3⚡ на кольце/);
-  assert.equal(g.ev('G.stage.capts.length'), 2, 'на экране не больше двух надписей');
+  assert.ok(g.ev('G.stage.capts.length') <= 2, 'на экране не больше двух надписей');
   g.ev(`G.stage.kn = G.stage.spent; G.stage.buy(0)`); g.play(1);
   assert.match(caps(), /не хватает ✦: нужно/);
   assert.equal(g.ev('Spot.on || Spot.q.length > 0'), false, 'ни одного кадра');
@@ -53,29 +53,6 @@ test('кодекс: у частицы — рецепт; у поколения II
   assert.match(g.ev(`CX.sm.items().find(it => it.k === 'c').how`), /γ \+ g · силу удара подбери/);
   g.ev(`Codex.see('c'); Cine.clear()`);
   assert.equal(g.ev(`CX.sm.items().find(it => it.k === 'c').rows.find(r => r[0] === 'создать')[1]`), 'γ + g · ⚡⚡');
-});
-
-// Просьба 28.11: «Свет II» не куплен NUDGE_T с, хотя ✦ хватает, — стрелка к кнопке и просьба нажать, без паузы (урок 107: 4 с, было 10)
-test('«Свет II»: через NUDGE_T с шага — стрелка к кнопке и пульс, время идёт; купил — пропала', () => {
-  const g = lit();
-  g.ev(`(() => { const b = { cls: new Set(), offsetParent: {}, classList: { add: c => b.cls.add(c), remove: c => b.cls.delete(c) },
-    getBoundingClientRect: () => ({ left: 300, top: 600, right: 500, bottom: 640, width: 200, height: 40 }) };
-    globalThis.BTN = b; document.querySelector = q => q === '#shop button.pri.ok' ? b : null; })()`);
-  g.ev(`const S = G.stage; S.outAt = 1; S.rs.ph = 1; S.lawCaught = 15; S.joinOk = false; S.nudgeT = 0; Known.add("done:light"); Cine.clear(); Spot.clear()`); // свет объяснён (урок 69): стоп-кадры фотона не крадут время
-  assert.equal(g.ev('G.stage.taskRes()'), 'ph');
-  const run = s => { for (let i = 0; i < s * 2; i++) { g.play(30); g.ev('Cine.clear(); Spot.clear()'); } }; // карточка главы — мимо
-  run(g.ev('NUDGE_T') - 1);
-  assert.equal(g.ev('G.stage.nudgeEl()'), null, 'первые NUDGE_T с — не мешаем');
-  const T0 = g.ev('G.T'); run(2);
-  assert.equal(g.ev('G.stage.nudgeEl() === BTN'), true);
-  assert.equal(g.ev('Spot.on || !!Cine.stop'), false, 'не пауза');
-  assert.ok(g.ev('G.T') > T0 + 1, 'время идёт');
-  g.ev('G.stage.drawHint(100, 100, 40)');
-  assert.equal(g.ev(`BTN.cls.has('point')`), true, 'кнопка пульсирует');
-  g.ev('G.stage.rs.ph = 2'); g.play(2);
-  assert.equal(g.ev('G.stage.nudgeEl()'), null);
-  g.ev('G.stage.drawHint(100, 100, 40)');
-  assert.equal(g.ev(`BTN.cls.has('point')`), false);
 });
 
 // Просьба 28.11: «можно исследовать кварки I и II, хотя c ни разу не создал» — закон только из сделанного руками

@@ -94,7 +94,6 @@ interface Stage {
   renderUpg?(el: HTMLElement): void;
   renderShop?(el: HTMLElement): void;
   /** игрок занят делом главы — лавка тускнеет (урок 193) */
-  shopBusy?(): boolean;
   /** сколько px над лавкой занимают строки уровня (часы, остаток, счёт): сводка законов встаёт выше (урок 134) */
   restH?(): number;
   /** «Частицы»: школа жестов в прологе (пока идёт) и её конец (done — пройдена, иначе пропущена) */
@@ -206,8 +205,10 @@ interface Wave { n: number; /** сила следующей волны (урок
 interface Safe { a: number; r: number; w: number; t0: number; q: string[] }
 interface Stored { fl: string; col: number; res?: boolean }
 interface Handoff { x: number; y: number; vx: number; vy: number; fl: string; col: number }
-interface CoachPick { kind: string; o?: Q; o2?: Q; el?: HTMLElement }
-interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2?: Q | null; el?: HTMLElement | null }
+interface CoachPick { kind: string; o?: Q; o2?: Q }
+interface Coach { idle: number; t: number; kind: string | null; o?: Q | null; o2?: Q | null }
+/** Область покупки на поле (урок 342): k — закон, ступень детектора или бонус, c — цена, L — сколько стоит, out — уходит (с), got — куплена, no — ✦ не хватило, in — круг внутри */
+interface ShopZone { k: string; c: number; x: number; y: number; r: number; t: number; L: number; out: number; got: boolean; /** ✦ хватало в прошлый кадр */ can: boolean; no: number; in: boolean; dead: boolean }
 /** Освоенные жесты (подсказки гаснут) */
 interface Learn {
   absorb?: boolean; pert?: boolean; snap?: boolean; snapNew?: boolean; hold?: boolean; smash?: boolean; lv?: boolean; throw?: boolean; drop?: boolean;
@@ -254,7 +255,7 @@ interface ParticlesState {
   chap: number;
   inVoid: boolean; voidT: number;
   focus: Focus | null; holding: boolean; hold: number; shield: number;
-  learn: Learn; coach: Coach; coachSeen: Set<string>; hzIdle: number; nudgeT: number; smashN: number; unsnapHits: number;
+  learn: Learn; coach: Coach; coachSeen: Set<string>; hzIdle: number; smashN: number; unsnapHits: number;
   /** что уже показано стоп-кадром (Spot) в этом забеге; когда жест «зажми у двух» не вышел */
   spotted: Set<string>; missT: number;
   /** энергия детектора ⚡ */
@@ -272,6 +273,8 @@ interface ParticlesState {
   /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку; k — сколько волн вызова уже вышло */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean, k: number };
   /** дрожь круга и мира после прорыва (урок 340) */ jo?: { k: number, t: number, T: number, a: number, /** добрая дрожь: босс погас, трещин нет */ good?: boolean } | null;
   /** босс уровня (урок 340) */ bs: Boss;
+  /** области покупок (урок 342), когда каждую стало можно предложить, и зерно их мест */ sz: ShopZone[]; szAt: Record<string, number>; szS: number;
+  /** бонусы аннигиляции: ступени «Удар +1», сколько ещё длится замедление, до следующего бонуса, сколько уже было, кварки в пути, что куплено */ sb: { hit: number, slow: number, cd: number, n: number, fly: { x: number, y: number, t: number, fl: string, col: number }[], got: Record<string, number> };
   /** кварки, сожжённые тяжёлым антикварком: разлетаются и гаснут (урок 339) */ burns: { x: number, y: number, vx: number, vy: number, fl: string, col: number, t: number }[];
   /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, /** проигрышей */ n: number, /** множитель роста */ ease: number, /** когда поглотил фотон (урок 329) */ healT?: number, /** выбитые бусины: место и когда */ lost?: { i: number, t: number }[], idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
   spendFx: { k: number, t: number, c?: RGB }[];

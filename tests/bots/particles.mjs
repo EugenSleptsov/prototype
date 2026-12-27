@@ -1,7 +1,7 @@
 // Бот уровня 1 «Частицы» для сквозного прогона (автор 04.12: «Пусть бот пройдет игру от и до и скажите среднее время которое
 // потратит новичок»). Весь путь новичка с новым именем: пустота, вспышка, пять
 // глав с проверками — до перехода в «Адроны». Каждый кадр — __frame() из common.mjs; действия только как у игрока: мышь
-// (mouse.x/y, down, clicked), кнопка лавки S.buy(i) по видимой кнопке, клавиша X (разжать) событием окна.
+// (mouse.x/y, down, clicked), покупка — влететь в область на поле, клавиша X (разжать) событием окна.
 // Состояние читается (G.stage, шаги задания), не меняется. Возврат: { ok, why, secs, chapters: [{ ch, secs }], log }:
 // ch — глава по шапке задания (1–5) или кусок до глав ('лор', 'пустота'), secs — секунды кадров (с паузами);
 // log.marks — смены шага, log.slow — шаги дольше 90 с игры, log.buys — законы, log.end — итог эпохи 4.
@@ -57,13 +57,12 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     aim(z.x, z.y);
     if (D(z, P) < z.r * .6 && S.en >= PERT_E && cd <= 0 && !mouse.down && S.shotCd <= 0) { tap(); cd = 1; }
   };
-  // лавка: закон, которого просит шаг, — по видимой кнопке, когда хватает ✦
-  const buyRes = k => {
-    if (!S.shopOk()) return false;
-    const i = S.shopItems().findIndex(it => it.r && it.r.k === k); if (i < 0) return false;
-    if (S.bal() < S.shopItems()[i].c) return false;
-    log.buys.push(k + '@' + Math.round(f / 60)); S.buy(i); return true;
-  };
+  // покупки (урок 342): область закона на поле, ✦ хватает — влететь в неё; куплено или лететь некуда — false
+  let zGo = '', nGo = 0;
+  const flyTo = z => { if (mouse.down) up(); if (zGo !== z.k) { zGo = z.k; nGo = 0; } nGo++; aim(z.x, z.y); return true; };
+  const buyRes = k => { const z = S.szOf(k); return !!z && S.bal() >= z.c && flyTo(z); };
+  // бонусы аннигиляции: ближайший, пока волна далеко
+  const bonus = far => { const L = S.sz.filter(z => z.out < 0 && z.k in SB && S.bal() >= z.c && z.L - z.t > 1.5 && D(z, P) < far); const z = near(L); return !!z && flyTo(z); };
   // столкнуть два кванта a + b (виды 'ph' / 'g') ударом в k ⚡; удар сделан — true
   let cT = 0, after = 0; // after — пауза после удара: пара летит навстречу, рождённое появится через миг
   const collide = (a, b, k, at) => {
@@ -225,6 +224,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     }
     if (B.open > 0) { if (S.stock) { aim(P.x, P.y); if (cd <= 0) { tap(); cd = .3; } return; } }
     else if (B.shell.length && !(B.back > 0) && B.gone < 0 && S.shield >= SH_MIN && (B.rush || B.wait < BS_AIM || loose)) { aim(P.x, P.y); hold(); return; }
+    if (bonus(B.back > 0 || !(B.wait < 1.5) ? 9 : 3)) return;
     let best = null, bd = 9; for (const o of S.p) if (!o.dead && !o.anti && !(o.fade >= 0) && (o.sp === 'u' || o.sp === 'd') && D(o, P) < bd) { bd = D(o, P); best = o; }
     if (best) lead(best, .15); else aim(P.x, P.y);
   };
@@ -253,6 +253,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     }
     const waveNear = wl.some(o => dA(o) < R * 3.2), soup = anti.filter(o => !o.wave && dA(o) < R * 1.4);
     if ((waveNear && S.shield >= SH_MIN) || (!wl.length && soup.length && S.shield >= .55)) { aim(P.x, P.y); hold(); return; }
+    if (!soup.length && bonus(wl.length ? Math.min(...wl.map(dA)) - R * 3 : 12)) return;
     // кварк нужного цвета и аромата (тройка — R, G, B, в ней один или два u)
     const c = S.colCnt(), cmin = Math.min(...c), nu = S.stockQ.filter(q => q.fl === 'u').length, nd = S.stockQ.length - nu;
     const want = o => c[o.col] === cmin ? 2 : c[o.col] === cmin + 1 ? 1 : 0;
@@ -271,7 +272,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     if (best) lead(best, .15); else catchLight();
   };
   // ---------- цикл ----------
-  let f = 0, lastSt = '', stT = 0, stAt = 0;
+  let f = 0, lastSt = '', stT = 0, stAt = 0, rsN = JSON.stringify(S.rs);
   for (; f < maxSec * 60 && G.stage === S && !G.ended; f++) {
     if (rel > 0 && --rel === 0) mouse.down = false;
     cd -= dt; after -= dt;
@@ -280,6 +281,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       if (S.inVoid) { if (S.voidT > VOID_MIN + VOID_TXT.length * VOID_STEP + 1 && cd <= 0) { mouse.x = G.W / 2; mouse.y = G.H / 2; mouse.has = true; tap(); cd = 1; } }
       else play();
     }
+    const rn = JSON.stringify(S.rs); if (rn !== rsN) { const A = JSON.parse(rsN); for (const k in S.rs) if ((A[k] || 0) !== S.rs[k]) log.buys.push(k + '@' + Math.round(f / 60)); rsN = rn; }
     const s = cur(), t = s ? s.t : '';
     if (t !== lastSt) { if (stT > SLOW) log.slow.push([stAt, lastSt, Math.round(stT)]); log.marks.push([Math.round(f / 6) / 10, part(), t]); lastSt = t; stT = 0; stAt = Math.round(f / 60); } else if (!busy()) stT += dt;
     if (globalThis.__botHook) __botHook(f);

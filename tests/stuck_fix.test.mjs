@@ -17,12 +17,11 @@ test('«Звёзды»: кнопка с now (Взорвать звезду) — 
 
 // автор 07.12: «Нажми закон свет и ... — надписи и вообще глава про закон появляется раньше чем закон можно купить. то есть
 // 3 секунды ничего нельзя сделать»; «текст перекрывается» (урок 287)
-test('«Частицы»: кнопка, которую велит купить текущий шаг (shopNow), — сразу; строки надписи до 45 знаков', () => {
+test('«Частицы»: область, которую велит купить текущий шаг (shopNow), — сразу, прочие ждут SZ_LATE; строки надписи до 45 знаков', () => {
   const g = loadGame(); g.ev(PREP.start); g.ev(PREP.pump());
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; G.T = 200; S.steps = () => [{ t: 'x', d: false, res: 'ph' }];
-    const mk = k => ({ dataset: { k }, style: {} }), a = mk('ph'), b = mk('g'), el = { style: { display: 'flex' }, querySelectorAll: () => [a, b] };
-    Shop.tick(el); return JSON.stringify({ now: S.shopNow(), ph: a.style.display, g: b.style.display, late: Shop.late('ph') }); })()`));
-  assert.deepEqual(r, { now: 'ph', ph: '', g: 'none', late: false }, 'нужная шагу — сразу, прочие ждут Shop.LATE');
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.chap = 4; S.lit = true; S.sz = []; S.szAt = {}; S.steps = () => [{ t: 'x', d: false, res: 'ph' }]; const L = () => S.sz.map(z => z.k).join();
+    S.shopItems = () => [{ r: { k: 'ph' }, c: 10 }, { r: { k: 'g' }, c: 10 }]; S.tickSz(.01); const a = L(); S.t += SZ_LATE + .1; S.tickSz(.01); return JSON.stringify({ now: S.shopNow(), a, b: L() }); })()`));
+  assert.deepEqual(r, { now: 'ph', a: 'ph', b: 'ph,g' }, 'нужная шагу — сразу, прочие ждут SZ_LATE');
   for (const L of JSON.parse(g.ev(`JSON.stringify([CHAPTERS[4].line, PH_DIFF[1]])`))) for (const s of L.split('\n')) assert.ok(s.length <= 45, `строка надписи ${s.length}: ${s}`);
 });
 

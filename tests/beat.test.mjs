@@ -15,7 +15,7 @@ const toLight = () => {
   return g;
 };
 
-test('собрал весь свет — «Закон» и лавка не сразу, а через BEAT_T с; и это подсказка у лавки, а не пауза: висит, пока не купишь (урок 340)', () => {
+test('собрал весь свет — «Закон» и продажа не сразу, а через BEAT_T с; и это подсказка, а не пауза: висит, пока не купишь (урок 340)', () => {
   const g = toLight(); g.ev('Spot.gap = SPOT_GAP'); // прошлая пауза давно: иначе лента ждала бы ещё и перерыва (урок 321)
   assert.ok(g.ev('BEAT_T') >= 3 && g.ev('BEAT_T') <= 5, 'просьба: 3–5 с');
   g.ev(`for (const o of G.stage.p) if (o.sp === 'ph') o.dead = true`); // весь свет собран
@@ -25,17 +25,17 @@ test('собрал весь свет — «Закон» и лавка не ср�
   g.play(60 * 2);
   assert.equal(ribbon(g), '', 'через 2 с ленты ещё нет: мир живёт');
   assert.equal(g.ev('G.stage.chap'), 2);
-  assert.equal(g.ev('G.stage.shopOk()'), false, 'лавка ждёт главу');
+  assert.equal(g.ev('G.stage.shopOk()'), false, 'продажа ждёт главу');
   assert.equal(g.ev('Spot.on'), false, 'и стоп-кадра нет');
   g.play(60 * 2);
   assert.equal(g.ev('G.stage.chap'), 3); assert.equal(g.ev('G.stage.shopOk()'), true);
   assert.equal(ribbon(g), '', 'ленты нет'); assert.equal(g.ev('Cine.stop || Spot.on'), false, 'мир идёт');
   const hint = () => g.ev(`G.stage.capts.map(c => c.txt).join('|')`), text = g.ev('CHAPTERS[3].line');
-  g.play(60 * 4); assert.match(hint(), /закон «Свет»/, 'строка у лавки: ' + text);
+  g.play(60 * 4); assert.match(hint(), /шестиугольник «Свет»/, 'строка о законе: ' + text);
   const t = g.ev('G.stage.t'); g.play(60 * 40); assert.ok(g.ev('G.stage.t') > t + 30);
-  assert.match(hint(), /закон «Свет»/, 'прочитать успеешь: висит, пока закон не куплен');
+  assert.match(hint(), /шестиугольник «Свет»/, 'прочитать успеешь: висит, пока закон не куплен');
   g.ev(`(() => { const S = G.stage; S.kn += 500; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); })()`); g.play(60 * 2);
-  assert.doesNotMatch(hint(), /закон «Свет»/, 'купил — строка ушла');
+  assert.doesNotMatch(hint(), /шестиугольник «Свет»/, 'купил — строка ушла');
 });
 
 test('пауза после успеха: первый закон — кадр «Закон сформирован» через BEAT_T с, свет за это время уже рождается', () => {

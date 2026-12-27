@@ -1,4 +1,4 @@
-// Поток вызова (урок 193, без паузы — урок 325): «Задание выполнено», плашка с кнопкой, плашка счёта, итог без паузы; лавка тускнеет в волну
+// Поток вызова (урок 193, без паузы — урок 325): «Задание выполнено», плашка с кнопкой, плашка счёта, итог без паузы
 import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,10 +51,3 @@ test('урок 230: конец вызова — «Вызов пройден» б
   assert.equal(g.ev(`document.getElementById('cine').classList.contains('exam')`), true, 'рамка вызова');
 });
 
-test('урок 193: волна антивещества — лавка тускнеет (shopBusy), между волнами — нет', () => {
-  const g = loadGame({ seed: 3 });
-  g.ev(PREP.start);
-  assert.equal(g.ev('G.stage.shopBusy()'), false);
-  assert.equal(g.ev(`(() => { const S = G.stage; S.ep = 3; S.wave = { n: 1, lv: 1, miss: 0, cd: 5, dir: null, cur: { list: [] }, old: [], edu: false }; return S.shopBusy(); })()`), true);
-  assert.equal(g.ev(`(() => { const S = G.stage; S.wave.cur = null; S.wave.cd = 5; return S.shopBusy(); })()`), false);
-});

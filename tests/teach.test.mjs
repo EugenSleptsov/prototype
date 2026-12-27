@@ -104,13 +104,14 @@ test('жест не вышел (зажал — пары нет): подсказ�
 const spy = `globalThis.__g = []; hintIcons = (k) => { __g.push(k); };`;
 const shown = g => g.ev(`(() => { __g.length = 0; G.stage.capts = []; G.stage.coach.kind = null; G.stage.coach.idle = 0; render(); return __g.join(); })()`);
 
-test('показ, а не текст: закон по карману — стрелка к лавке', () => {
+test('показ, а не текст: закон по карману — «залети в шестиугольник»', () => {
   const g = loadGame({ seed: 7 });
   g.ev(PREP.start); g.ev(spy);
   g.ev(PREP.pump()); g.ev(`Cine.clear(); Cine.tick(99); Spot.clear(); G.stage.capts = []; G.stage.kn += 50`);
-  assert.notEqual(shown(g), 'shop', 'до главы «Закон» лавки нет — и стрелки к ней');
+  const says = `(() => { const t = [], l = tipLine; tipLine = (...a) => { t.push(String(a[0])); return l(...a); }; G.stage.capts = []; G.stage.coach.kind = null; G.stage.coach.idle = 0; render(); tipLine = l; return t.join('|'); })()`;
+  assert.doesNotMatch(g.ev(says), /шестиугольник/, 'до главы «Закон» областей нет — и слов о них');
   g.ev(`G.stage.chap = 4; G.stage.capts = []`);
-  assert.equal(shown(g), 'shop', 'глава «Закон», хватает на закон света — стрелка к кнопке');
+  assert.match(g.ev(says), /залети в шестиугольник «Свет»/, 'глава «Закон», хватает на закон света');
 });
 
 test('показ, а не текст: снимка ещё не было — значок клика; жест не вышел — «зажми → отпусти»', () => {

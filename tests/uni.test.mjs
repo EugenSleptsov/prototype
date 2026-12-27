@@ -27,10 +27,8 @@ test('законы Вселенной: каждый закон — строка 
 
 test('законы Вселенной: лавка говорит, сколько ✦/мин принесёт закон; «Столкновения» не продаются, законов вещества нет', () => {
   const g = lit();
-  g.ev('G.stage.renderShop(document.getElementById("shop"))');
-  const sh = g.ev('document.getElementById("shop").innerHTML');
-  assert.match(sh, /<s class="pm">\+\d+ ✦\/мин<\/s>/, 'метка в углу кнопки (урок 161)');
-  assert.doesNotMatch(sh, /понемногу/, 'фразы о доходе нет');
+  const sh = g.ev(`(() => { const S = G.stage, t = [], l = label; label = (...a) => { t.push(a[0]); l(...a); }; S.sz = []; S.szAdd('ph', 40).t = 2; S.drawSz(1); label = l; return t.join('|'); })()`);
+  assert.match(sh, /\+\d+ ✦\/мин/, 'доход закона — на его области (уроки 161, 342)');
   assert.equal(buy(g, 'coll'), null, '«Столкновения» в лавке не продаются: приходят с первым веществом руками (урок 317)');
   assert.ok(g.ev(`G.stage.resList().every(r => ['ph', 'g', 'cp', 'det'].includes(r.k))`), 'законов вещества в лавке нет (урок 317)');
 });

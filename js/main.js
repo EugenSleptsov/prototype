@@ -363,7 +363,7 @@ addEventListener('keydown', e => {
   // Esc везде одно: разжать, иначе главное меню (и в школе; пропуск школы — её кнопкой, ответ автора на REVIEW_FABLE_5 §5 в. 7)
   if (e.code === 'Escape' && !G.paused && !stDrop()) Menu.open();
   if (e.code === 'KeyH' && !G.paused) helpAgain();
-  if (/^Digit[1-9]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (G.paused) G.stage.pick && G.stage.pick(i); else if (G.stage.buy && !Shop.hid(i)) G.stage.buy(i); }
+  if (/^Digit[1-9]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (G.paused) G.stage.pick && G.stage.pick(i); else if (G.stage.renderShop && G.stage.buy && !Shop.hid(i)) G.stage.buy(i); }
   if (G.paused && (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); G.stage.closeCard && G.stage.closeCard(); return; }
   if (G.paused) return;
   if (e.code === 'BracketRight' && DEV && G.stage.cheat) { G.stage.cheat(); G.cheat = true; } // забег с читом — мимо таблиц и после «Продолжить»
@@ -642,7 +642,6 @@ function hud() {
   touchBar();
   const shop = document.getElementById('shop');
   if (G.stage.renderShop) { G.stage.renderShop(shop); Shop.tick(shop); } else shop.style.display = 'none';
-  shop.classList.toggle('busy', !!(G.stage.shopBusy && G.stage.shopBusy())); // игрок занят делом главы — лавка тускнеет (урок 193)
   if (shop.style.display !== 'none' && isTouch()) document.getElementById('controls').style.display = 'none'; // лавка внизу — подсказку управления не накладываем
   Uni.render(byId('uni')); // после лавки: встаёт над ней
   h.laws.forEach(([, w], i) => { const el = document.getElementById('law' + i); if (el) el.style.width = (clamp(w, 0, 1) * 100).toFixed(0) + '%'; });
