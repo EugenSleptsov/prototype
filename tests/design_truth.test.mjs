@@ -13,6 +13,7 @@ import { loadGame, ROOT } from './harness.mjs';
 export const LEVELS = [
   { key: 'particles', doc: 'design/1_particles.md', src: ['js/s_particles.js'], min: 60 },
   { key: 'hadrons', doc: 'design/2_hadrons.md', src: ['js/s0_thread.js'], only: /^TH_/, min: 40 },
+  { key: 'tangles', doc: 'design/2_hadrons_tangles.md', src: ['js/s0_tangle.js'], only: /^TG_/, min: 30, draft: true }, // прототип ?hadron=1 (урок 346)
   { key: 'nuclei', doc: 'design/3_nuclei_evolution.md', src: ['js/s1_evo.js', 'js/s1_nuclei.js'], min: 40 },
   { key: 'stars', doc: 'design/4_stars.md', src: ['js/s_stars.js'], min: 30 },
   { key: 'atoms', doc: 'design/5_atoms.md', src: ['js/s2_atoms.js'], min: 40 },

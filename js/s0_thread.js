@@ -540,8 +540,10 @@ const Thread = {
    * не на «Зоопарке» — 0 @param {string} k */
   zooV(k) { const F = this.fin; return F && F.k === 'zoo' && TH_EX[k] ? Math.max(0, TH_EX[k][2] - (F.made[k] || 0)) : 0; },
   finOver() { const F = this.fin; return !!F && !this.mrg.length && F.left <= 0; },
+  /** норма вызова (у клубков своя) @param {string} k @returns {number} */
+  need(k) { return TH_NEED[/** @type {keyof typeof TH_NEED} */ (k)]; },
   endFin() {
-    const F = this.fin, key = 'th.' + F.k, need = TH_NEED[/** @type {keyof typeof TH_NEED} */ (F.k)], g = Exam.grade(F.n, need), pts = Exam.settle(/** @type {any} */ (this), key, g), pay = g > 0 ? TH_FINP[0] + TH_FINP[1] * Math.min(F.n, TH_FINP[2]) : 0;
+    const F = this.fin, key = 'th.' + F.k, need = this.need(F.k), g = Exam.grade(F.n, need), pts = Exam.settle(/** @type {any} */ (this), key, g), pay = g > 0 ? TH_FINP[0] + TH_FINP[1] * Math.min(F.n, TH_FINP[2]) : 0;
     this.fins[F.k] = F.n; this.fin = null; this.nextT = Math.max(this.nextT, 1.6); this.kn += pay;
     if (F.k === 'zoo') this.zooK = Object.keys(F.made).length;
     const r = Exam.record(key, F.n, this.cheated); Sfx.play(r.rec ? 'star' : g > 0 ? 'goal' : 'fizzle');
@@ -1482,9 +1484,9 @@ const Thread = {
     // как и глюоны», урок 289; были точками в строке под нитями). Глюоны — у точки запаса gp (туда летят), прочие — следом
     const P = this.pools(); this.poolBot = 0; if (P.length) {
       // плашка: гнёзда, справа подпись «глюоны 1 из 3»; плашки в ряд по своей ширине (на высоком экране — столбиком)
-      const [x0, y0] = W2S(this.gp.x, this.gp.y), s = clamp(this.u * z * .2, 9, 13), tall = this.tall(), fs = 13, gap = 12;
+      const [x0, y0] = W2S(this.gp.x, this.gp.y), s = clamp(this.u * z * .2, 9, 13), row = this.poolRow && this.tall(), tall = this.tall() && !row, fs = 13, gap = 12; // poolRow: на телефоне в ряд, без подписей (клубки)
       ctx.font = `700 ${fs}px system-ui,sans-serif`;
-      const L = P.map(p => { const t = tall ? p.name + (p.more || '') : `${p.name} ${p.n} из ${p.N}${p.more || ''}`, tw = ctx.measureText(t).width; return { p, t, tw, w: p.N * s * 2.4 + tw + s * 1.6 }; });
+      const L = P.map(p => { const t = row && P.length > 1 ? '' : tall || row ? p.name + (p.more || '') : `${p.name} ${p.n} из ${p.N}${p.more || ''}`, tw = ctx.measureText(t).width; return { p, t, tw, w: p.N * s * 2.4 + tw + s * (t ? 1.6 : .2) }; });
       const tot = L.reduce((a, l) => a + l.w, 0) + gap * (L.length - 1), g0 = L[0].p.k === 'g' ? L[0].w : 0;
       // весь ряд стоит посередине под нитями (автор 26.12: «глюоны и замены не выровнены по центру»); точка запаса gp, куда летят
       // глюоны, — середина их плашки (gOff)
