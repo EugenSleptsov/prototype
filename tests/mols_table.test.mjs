@@ -177,12 +177,11 @@ test('из «Атомов» ни C, ни N, ни O — на ленте стар�
   const o = fromAtoms([1, 8]); assert.equal(o.ev('[...Table.locked].join()'), 'C,N,P,S', 'принёс хоть кислород — замки как были');
 });
 
-test('законов нет (урок 256): ни «Закона», ни шагов о нём; глава 2 «Мир» — распространение и что мир делает сам; ★ «шкал соединений»', () => {
+test('законов нет (урок 256): ни «Закона», ни шагов о нём; глава 2 «Мир» — распространение и что мир делает сам', () => {
   const g = table();
   assert.equal(g.ev('[typeof Table.teachLaw, typeof Table.mCost, typeof Table.tickLaws, typeof Table.geo().law].join()'), 'undefined,undefined,undefined,undefined');
   assert.equal(g.ev('TB_CH[2].n'), 'Мир');
   assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.goals(2).map(x => x.t))')), ['первое в мире', 'облако родило', 'ударила молния', 'достроить рождённое', 'две шкалы соединений']);
-  assert.equal(g.ev('Table.starPool().some(s => s.t === "шкал соединений сразу: " + TB_STAR_SP)'), true);
   assert.equal(g.ev('Table.shopItems().length'), 0, 'в лавке пусто, пока нет трёх одинаковых в облаке');
 });
 
@@ -382,8 +381,6 @@ test('главы без рельсов (урок 263): три главы; «Ру
   assert.ok(pre.includes('ударила молния') && pre.includes('две шкалы соединений') && !pre.includes('первое в мире'), `сделанное заранее — уже отмечено: ${pre}`);
   assert.equal(st()[2].h, 'отпусти в облаке три одинаковые молекулы, и в лавке появится покупка «в мир». Купи её', 'строка «как» — один путь');
   assert.equal(g.ev(`Table.bowlBy('b')`), 'молния сделала за тебя', 'миска оснований от молнии называет путь');
-  // ★ — потолок глав
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.starPool().map(x => x.t))')), ['глицин из атома твоей звезды', 'все пять целей главы «Руки»', 'шкал соединений сразу: 6', 'все четыре миски жизни', 'шестнадцать открытий', 'кольцо из шести C']);
 });
 
 test('вызовы общим потоком (урок 271): глава закрыта — «Задание выполнено», через BEAT_T с плашка с кнопкой (урок 325); без очка — «Вызов не пройден», дальше глава 2', () => {
@@ -643,25 +640,19 @@ test('урок 267: без N — основания «принесёт бере�
   assert.equal(bowlStep(g).pr, 1);
 });
 
-test('урок 267: ★ живут до выхода — «все четыре миски» после конца глав засчитана; очки сырья — в миг «Дальше»', () => {
+test('урок 267: очки сырья — в миг «Дальше», а не на конце глав', () => {
   const g = table();
   run(g, 120);
-  g.ev(`Table.stars = Table.starPool().filter(s => /четыре миски|шестнадцать/.test(s.t)).map(s => ({ ...s, st: 0 }))`);
   g.ev(`Table.cheat(); Table.chap = 2; Table.cheat(); Table.chap = 3; Table.st.bowls = true; Object.assign(Table.exRes, { crown: 0 })`);
   g.ev('globalThis.__sc = []; const a0 = addScore; addScore = n => { __sc.push(n); a0(n); }'); // очки по одному начислению
   run(g, 60);
   assert.notEqual(g.ev('Table.doneAt'), null, 'три миски — главы пройдены');
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(Table.stars.map(s => s.st))')), [0, 0], 'конец глав ★ не проваливает');
-  assert.equal(g.ev('__sc.every(n => n === STEP_PTS || n === STAR_PTS)'), true, 'на конце глав — только вехи шагов, очков сырья нет: ' + g.ev('__sc.join()'));
+  assert.equal(g.ev('__sc.every(n => n === STEP_PTS)'), true, 'на конце глав — только вехи шагов, очков сырья нет: ' + g.ev('__sc.join()'));
   assert.equal(g.ev('Table.ptsN'), null);
-  const kn = g.ev('Table.kn');
   g.ev(`for (const f of ['HCN', 'H₂CO', 'HPO₃']) Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`); run(g, 2);
-  assert.equal(g.ev('Table.stars[0].st'), 1, 'четвёртая миска после конца глав — ★');
-  assert.equal(g.ev('Table.kn') - kn, 10, '★ +10 ✦');
   const pts = g.ev('Table.rawPtsN()');
   assert.ok(pts > 0);
   g.ev('__sc.length = 0; Spot.clear(); Table.next()');
-  assert.equal(g.ev('Table.stars[1].st'), -1, 'несделанное ★ — провал в миг выхода');
   assert.equal(g.ev('Table.ptsN'), pts);
   assert.equal(g.ev('__sc[0]'), pts * TB(g, 'TB_RAW_PTS'), 'очки сырья — при выходе, первым начислением');
 });

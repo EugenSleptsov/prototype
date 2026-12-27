@@ -115,7 +115,7 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
   R.chapters.push({ ch: chap, secs: +((f - chT) / 60).toFixed(1) });
   const left = G.ended || G.stage !== S0;
   R.why = !left ? 'не вышел за ' + maxSec + ' с: ' + ((S0.steps().find(s => !s.d) || {}).t || '') : S0.failed ? 'последняя звезда сгорела без цели' : '';
-  return { ok: left && !S0.failed, why: R.why, secs: +(f / 60).toFixed(1), starN: S0.starN + 1, first: !!S0.first, law: R.law, mu: +(S0.mu ?? 0).toFixed(2), Ms: S0.Ms, stars: S0.stars.map(s => (s.st === 1 ? '+' : s.st === -1 ? '-' : '?') + s.t).join(' | '),
+  return { ok: left && !S0.failed, why: R.why, secs: +(f / 60).toFixed(1), starN: S0.starN + 1, first: !!S0.first, law: R.law, mu: +(S0.mu ?? 0).toFixed(2), Ms: S0.Ms,
     ex: JSON.stringify(S0.exRes), throws: R.throws, cancels: R.cancels, wells: R.gas, buys: R.buys.join(' '), chapters: R.chapters,
     made: JSON.stringify(S0.made), nuc: ['6,6', '8,8', '7,7', '15,16', '16,16'].map(k => k + ':' + S0.cnt(k)).join(' ') };
 };`;

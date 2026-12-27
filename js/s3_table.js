@@ -35,10 +35,10 @@ const TB_HEAVY = /** @type {[string, number][]} */ ([['C', 2], ['N', 1], ['O', 2
 // покупка убирает их из облака, роняет шкалы их элементов, как будто столько атомов собрано, и заводит шкалу соединения: по полной
 // оно рождается раз в TB_CT с, несобранного не больше TB_POOL; TB_SPAY ✦ — за каждое рождённое, которое ты забрал (урок 267: без кликов
 // дохода нет, сбор роняет шкалу — доход конечен; урок 256: доход уровня, прежде — от законов). Шкал соединений сколько угодно (урок 257): облако держит не больше TB_CAP кусков, рождённого каждой — не больше TB_POOL;
-// испытание ★ — шкал соединений сразу TB_STAR_SP. Шкала соединения упала ниже TB_REFILL — ту же покупку можно
+// Шкала соединения упала ниже TB_REFILL — ту же покупку можно
 // сделать снова: шкала опять полная (урок 320; прежде купленное один раз больше не продавалось, и пустую миску нечем было наполнить). Полоса шкал над столом — ряд TB_BAR_H px; тесно — шкала атома TB_BAR_MIN px,
 // соединения не уже TB_BAR_CW px, не влезло — следующий ряд (полоса растёт вверх, стол над ней)
-const TB_IDROP = .04, TB_IMIN = .01, TB_THREE = 3, TB_BUY = 16, TB_CT = 8, TB_POOL = 3, TB_SPAY = 3, TB_REFILL = .75, TB_STAR_SP = 6, TB_BAR_H = 28, TB_BAR_MIN = 26, TB_BAR_CW = 40;
+const TB_IDROP = .04, TB_IMIN = .01, TB_THREE = 3, TB_BUY = 16, TB_CT = 8, TB_POOL = 3, TB_SPAY = 3, TB_REFILL = .75, TB_BAR_H = 28, TB_BAR_MIN = 26, TB_BAR_CW = 40;
 // ввод: дальше TB_DRAG px — перетаскивание, а не клик; задержать палец на связи TB_LP с — разорвать (сенсор)
 const TB_DRAG = 8, TB_LP = .5;
 // место под лавкой от низа экрана, px: лента встаёт над ним и не прыгает, когда лавка появляется; карточка ленты не шире TB_CW px
@@ -219,7 +219,7 @@ const Table = {
   },
 
   enter(prev) {
-    Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], uniOff: new Set(), found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
+    Object.assign(this, { t: 0, clock: 0, doneAt: null, goOn: false, kn: 0, spent: 0, uni: [], found: [], failed: false, banner: -1.5, advanced: false, cheated: false,
       floats: [], said: false, tk: {}, cloud: [], flyers: [], bench: [], ribOff: 0, ribT: 0, press: null, exCh: 0, exRun: null, exRes: {}, hand: null, exMade: new Set(), gl: {}, last3: [], bornK: new Set(), glyOld: {}, catOpen: false, barTip: null, zaps: [], zapAt: null, drag: null, hov: null, idle: 0, chap: 0, praised: 0, crownAt: null, art: null, soupList: [],
       st: { bonds: 0, frag: 0, mined: 0, took: 0, dbl: 0, tri: 0, broke: 0, auto: 0, hand: 0, held: 0, crownStar: 0, thrown: 0, spread: 0, trio: 0, zap: 0, gly: 0, life: /** @type {Record<string, boolean>} */ ({}), bowls: false, ring: 0, placed: 0, multi: 0, grew: 0, born: 0, paid: 0 }, ptsN: null });
     // карточка — пул целей: подсказка в ней только при застревании (лестница 30/60 с), не с первой секунды (урок 263)
@@ -254,7 +254,6 @@ const Table = {
       const [hw, hh] = halfView(zoomFor(this));
       for (const e of ['H', 'H', 'H', 'H', 'H', ...TB_HEAVY.map(([q]) => q).filter(q => !this.locked.has(q))]) this.addCloud(tbMk([e], []), P.x + rnd(-hw, hw) * .9, P.y + rnd(-hh, hh) * .8).age = 2;
     }
-    this.stars = pickStars(this.starPool());
   },
   float(x, y, txt, c = [140, 220, 255], sz = 14) { this.floats.push({ x, y, t: 0, txt, c, sz }); Fly.from(x, y, txt); },
   /** точка экрана → мир, для всплывающих и стоп-кадров @param {number} sx @param {number} sy @param {number} [r] радиус в px */
@@ -1109,17 +1108,6 @@ const Table = {
     if (this.exRun) for (const x of L) if (!x.d) x.wait = true; // идёт вызов: шаг главы стоит не от застревания — без лестницы «как», её счёт пойдёт заново после
     return L;
   },
-  // испытания ★ — потолок глав: все пять целей, шесть шкал, кольцо из шести C, все четыре миски, шестнадцать открытий
-  starPool() {
-    return [
-      { t: 'глицин из атома твоей звезды', ok: () => this.st.crownStar > 0, can: () => this.starN > 0 },
-      { t: 'все пять целей главы «Руки»', ok: () => this.goals(1).every(g => !!this.gl[g.k]) },
-      { t: `шкал соединений сразу: ${TB_STAR_SP}`, ok: () => this.bars.filter(B => !B.atom).length >= TB_STAR_SP },
-      { t: 'все четыре миски жизни', ok: () => this.bowls().every(x => x.full) },
-      { t: 'шестнадцать открытий', ok: () => this.found.length >= 16 },
-      { t: 'кольцо из шести C', ok: () => this.found.includes('C₆H₆') || this.found.includes('C₆H₁₂'), can: () => !this.locked.has('C') },
-    ];
-  },
   /** в куске есть два тяжёлых атома с точками не по соседству — можно замкнуть кольцо @param {TbPiece} p */
   canRing(p) {
     const hv = p.el.map((e, i) => e !== 'H' && tbFree(p, i) > 0 ? i : -1).filter(i => i >= 0);
@@ -1222,20 +1210,18 @@ const Table = {
     const LR = this.lifeRaw();
     // кнопка «Дальше» (урок 259): в шкалах сырьё на все части нуклеотида (без непринесённого — на те, что можно, lifeNeed) или всё сделано; раз появилась — остаётся
     if (!this.goOn && (this.doneAt !== null || this.lifeNeed().every(k => LR[k] >= TB_RAW_PART))) this.goOn = true;
-    // ★ живут до выхода (урок 267): доиграл четвёртую миску после конца глав — засчитана; провал ★ и очки сырья — в next()
-    tickStars(this.stars, false, () => { this.kn += 10; this.float(P.x, P.y - 10, '★ +10 ✦', GOLD, 17); });
     if (this.doneAt === null && this.steps().every(s => s.d)) this.finish();
   },
-  // главы пройдены: похвала; играть можно дальше, кнопка «Дальше» над столом. ★ и очки сырья — при выходе (next, урок 267)
+  // главы пройдены: похвала; играть можно дальше, кнопка «Дальше» над столом. Очки сырья — при выходе (next, урок 267)
   finish() {
     this.doneAt = this.clock; Sfx.play('goal');
     const g = this.geo(), o = this.wo(G.W / 2, g.y - 10); this.float(o.x, o.y, 'Мир готов. Играй, сколько хочешь', [140, 235, 170], 18);
   },
-  // кнопка «Дальше» (урок 259): уйти можно и раньше, чем сделаны все шаги. Испытания ★ и сырьё в очки — на этот миг (урок 267)
+  // кнопка «Дальше» (урок 259): уйти можно и раньше, чем сделаны все шаги. Сырьё в очки — на этот миг (урок 267)
   next() {
     if (this.advanced || (!this.goOn && this.doneAt === null)) return;
     if (this.doneAt === null) this.doneAt = this.clock;
-    tickStars(this.stars, true, () => { this.kn += 10; }); this.ptsN = this.rawPtsN(); addScore(this.ptsN * TB_RAW_PTS); Sfx.play('goal');
+    this.ptsN = this.rawPtsN(); addScore(this.ptsN * TB_RAW_PTS); Sfx.play('goal');
     this.soupList = this.rawList(); // сырьё «Органики» — шкалы на этот миг (урок 254)
     if (G.stageI < STAGES.length - 1) { this.art = this.endArt(); this.advanced = true; advance(); return; }
     this.advanced = true; Tally.show(this); endGame(this.endText());
@@ -1320,7 +1306,7 @@ const Table = {
   tally() {
     const s = this.st;
     return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['связей рукой', s.bonds], ['из облака на ленту', s.mined], ['в мир из лавки', s.spread], ['облако родило · ты забрал', `${s.auto} · ${s.took}`], ['вызов: мастерская', this.exRes.shop ?? 'нет'], ['вызов: венец', this.exRes.crown ? `${this.exRes.crown} с` : 'нет'],
-      [`сырьё для «Органики» ${this.soupList.length || this.rawSum()}`, '+' + (this.ptsN ?? this.rawPtsN()) * TB_RAW_PTS, 'tb']], auto: [s.took, Math.max(1, s.mined + s.bonds)], stars: this.stars,
+      [`сырьё для «Органики» ${this.soupList.length || this.rawSum()}`, '+' + (this.ptsN ?? this.rawPtsN()) * TB_RAW_PTS, 'tb']], auto: [s.took, Math.max(1, s.mined + s.bonds)],
       ...(this.art ? { svg: soupSvg(this.soupList, true), foot: this.endText(true), rec: this.art.rec } : {}) };
   },
   cheat() {
@@ -1492,7 +1478,7 @@ const Table = {
     if (!G.started || this.advanced) return;
     const end = this.doneAt !== null;
     hudClock(al, (end ? '✓ ' : '') + fmtClock(this.doneAt ?? this.clock), end ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${TB_CHN}`, this.steps(), this.stars, 'Мир готов');
+    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 6 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${TB_CHN}`, this.steps(), 'Мир готов');
     this.drawBowls(al);
     // вызов: время и счёт плашкой над экспериментальным столом (core.js Exam)
     const R = this.exRun;

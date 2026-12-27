@@ -29,7 +29,7 @@ function toSun(g) {
   assert.equal(g.ev('G.stage.sunAt'), null, 'до шага «В тень» звезды нет');
   g.ev('G.stage.res.add("self")');
   g.play(2);
-  assert.match(cur(g), /^В тень камня: 3 нуклеотида/);
+  assert.match(cur(g), /^В тень камня: спрятать нуклеотиды/);
   assert.notEqual(g.ev('G.stage.sunAt'), null, 'шаг «В тень» — звезда взошла');
 }
 

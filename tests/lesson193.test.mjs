@@ -55,6 +55,6 @@ test('урок 193: волна антивещества — лавка туск�
   const g = loadGame({ seed: 3 });
   g.ev(PREP.start);
   assert.equal(g.ev('G.stage.shopBusy()'), false);
-  assert.equal(g.ev(`(() => { const S = G.stage; S.ep = 3; S.wave = { n: 1, cd: 5, dir: null, cur: { list: [] }, edu: false }; return S.shopBusy(); })()`), true);
+  assert.equal(g.ev(`(() => { const S = G.stage; S.ep = 3; S.wave = { n: 1, lv: 1, miss: 0, cd: 5, dir: null, cur: { list: [] }, old: [], edu: false }; return S.shopBusy(); })()`), true);
   assert.equal(g.ev(`(() => { const S = G.stage; S.wave.cur = null; S.wave.cd = 5; return S.shopBusy(); })()`), false);
 });

@@ -74,7 +74,7 @@ test('законы на телефоне: фишка «Законы · N», та
   assert.match(html, /<button id="t-help" data-key="KeyH"/, '«?» на сенсоре — в столбце кнопок');
   assert.match(html, /body\.touch #help\{display:none!important\}/, 'слева внизу она ложилась на лавку');
   const main = readFileSync(`${ROOT}/js/main.js`, 'utf8');
-  assert.match(main, /closest\('\.uh'\)\) \{ uni\.classList\.toggle\('open'\)/);
+  assert.match(main, /closest\('\.uh'\)\)[^\n]*classList\.toggle\('open'\)/);
   const g = lit();
   g.ev(`(() => { const S = G.stage; S.kn += 99; S.buy(S.resList().findIndex(r => r.k === 'g') >= 0 ? 0 : 0); Uni.learn(S, 'ph', 'γ', 'Свет', 5); Uni.learn(S, 'g', 'g', 'Глюоны', 3); })()`);
   assert.match(g.ev(`(() => { const el = byId('uni'); el._h = ''; Uni.render(el); return el.innerHTML; })()`), /Законы · \d/);

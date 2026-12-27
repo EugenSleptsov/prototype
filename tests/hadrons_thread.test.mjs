@@ -89,7 +89,7 @@ test('«Зоопарк»: повтор того же вида дешевле н�
   g.ev(`board('0u0d1u1d2u2d')`); assert.equal(g.ev('S.exoPath()'), null, 'гексакварк уже ничего не даёт'); assert.ok(g.ev('!!S.exoPath(true)'), 'но собрать его можно: ход есть');
   g.ev('globalThis.md = S.fin.made; S.fin.made = {}'); assert.equal(g.ev('S.kind(S.exoPath().map(c => c.q))'), 'hexa'); g.ev('S.path = S.exoPath()'); assert.match(g.ev('S.judge().txt'), /очки: 2/); g.ev('S.path = []; S.fin.made = md');
   g.ev('S.fin.left = 0'); g.step(1); assert.equal(g.ev('S.fins.zoo'), 11); assert.equal(g.ev('S.zooK'), 4);
-  assert.ok(g.ev(`S.starPool().find(s => s.t.startsWith('«Зоопарк»')).ok()`), 'испытание «все четыре вида»'); assert.equal(g.ev(`S.zooV('penta')`), 0, 'вне вызова цен нет');
+  assert.equal(g.ev(`S.zooV('penta')`), 0, 'вне вызова цен нет');
 });
 
 test('нить: ходов нет — нить рвётся, остаток уходит, приходит новая (тупика нет)', () => {

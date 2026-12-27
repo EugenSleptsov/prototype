@@ -189,13 +189,12 @@ function endGame(text) {
   const tl = document.getElementById('tally'); document.getElementById('endtl').innerHTML = tl.innerHTML;
   setTimeout(() => Lore.wait(() => { tl.classList.remove('on'); Tally.t = 0; document.getElementById('end').style.display = 'flex'; }), 1500);
 }
-// портрет забега: по уровню — очки, ★ и доля сделанного руками (у кого она есть)
+// портрет забега: по уровню — очки и доля сделанного руками (у кого она есть)
 function runPortrait() {
   const cells = STAGES.map((S, i) => {
     if (G.lv[i] == null) return '';
-    const m = S.paidRun === G.run && S.mile || { st: 0, star: 0 };
     let hand = null; try { const a = S.tally && S.tally().auto; if (a && a[1] > 0) hand = Math.round(100 * (1 - a[0] / a[1])); } catch (e) { /* без итогов */ }
-    return `<div><b>${S.name}</b><span>${fmtScore(G.lv[i])}</span><i>${m.star ? '★'.repeat(m.star) : '·'}${hand != null ? ` · руками ${hand} %` : ''}</i></div>`;
+    return `<div><b>${S.name}</b><span>${fmtScore(G.lv[i])}</span><i>${hand != null ? `руками ${hand} %` : '·'}</i></div>`;
   }).join('');
   return cells ? `<div class="runp">${cells}</div>` : '';
 }
@@ -331,22 +330,10 @@ function touchBar() {
   document.getElementById('t-mute').textContent = Sfx.muted ? '🔇' : '🔊';
 }
 // Колесо — зум: вглубь до ×2,2, наружу до ×0,55 от обзора этапа.
-// «Законы Вселенной»: строка — тумблер закона
-// строку запоминаем при нажатии: сводка перерисовывается каждые полсекунды, и щелчок мог прийти уже на новый узел
-{
-  const uni = /** @type {HTMLElement} */ (document.getElementById('uni'));
-  /** @param {EventTarget | null} t */
-  const rowK = t => { const r = t instanceof Element ? t.closest('.ur') : null; return r instanceof HTMLElement ? r.dataset.k || '' : ''; };
-  let downK = '', downT = 0;
-  uni.addEventListener('pointerdown', e => { downK = rowK(e.target); downT = performance.now(); });
-  uni.addEventListener('click', e => {
-    // телефон: шапка сводки — свернуть / развернуть список законов
-    if (isTouch() && e.target instanceof Element && e.target.closest('.uh')) { uni.classList.toggle('open'); downK = ''; return; }
-    const k = rowK(e.target) || (performance.now() - downT < 800 ? downK : '');
-    downK = '';
-    if (k) Uni.toggle(G.stage, k);
-  });
-}
+// «Законы Вселенной» на телефоне: шапка сводки сворачивает и разворачивает список
+/** @type {HTMLElement} */ (document.getElementById('uni')).addEventListener('click', e => {
+  if (isTouch() && e.target instanceof Element && e.target.closest('.uh')) /** @type {HTMLElement} */ (e.currentTarget).classList.toggle('open');
+});
 addEventListener('wheel', e => {
   if (e.target !== cv) return;
   G.inT = G.T;
@@ -364,6 +351,7 @@ addEventListener('keydown', e => {
   if (Ctl.on) { if (e.code === 'Escape' || e.code === 'KeyK') Ctl.close(); return; }
   if (Laws.on) { if (e.code === 'Escape') Laws.close(); return; } // «Законы Вселенной» поверх меню: Esc закрывает их, а не открывает меню
   if (recM.style.display === 'flex') { if (e.code === 'Escape') recM.style.display = 'none'; return; } // рекорды заставки — так же
+  if (Lose.on) { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); Lose.retry(); } return; } // экран проигрыша: «Ещё раз»
   if (Menu.on) { if (e.code === 'Escape') Menu.close(); else if (e.code === 'KeyK') { Menu.close(); Ctl.open(); } else if (e.code === 'KeyH') { Menu.close(); helpAgain(); } else if (e.code === 'KeyC') { Menu.close(); Codex.open(); } return; }
   if (e.code === 'KeyC' && G.started && document.activeElement !== pname) { Codex.open(); return; }
   if (e.code === 'KeyK' && document.activeElement !== pname && !Cine.stop) { Ctl.open(); return; }
@@ -419,6 +407,25 @@ const Menu = {
   },
   home() { if (!this.sure) { this.sure = true; this.draw(); return; } Tel.ev('home'); Tel.flush(true); location.reload(); },
 };
+// Проигрыш (автор 27.12, урок 340: «если заполнит все, то игра проигрывается»): Вселенная стоит, на экране, что случилось, и две кнопки:
+// «Ещё раз» — again() уровня, то же место с начала; «Начать сначала» — первая страница. Открывает уровень (пузырь «Ложного вакуума»)
+const Lose = {
+  on: false, /** @type {(() => void) | null} */ again: null,
+  /** @param {() => void} again */
+  open(again) {
+    if (this.on) return;
+    this.on = true; this.again = again; G.paused = true; mouse.down = false; mouse.clicked = false;
+    /** @type {HTMLElement} */ (document.getElementById('lose')).style.display = 'flex';
+  },
+  retry() {
+    if (!this.on) return;
+    this.on = false; G.paused = false; mouse.down = false; mouse.clicked = false;
+    /** @type {HTMLElement} */ (document.getElementById('lose')).style.display = 'none';
+    const f = this.again; this.again = null; if (f) f();
+  },
+};
+/** @type {HTMLElement} */ (document.getElementById('ls-again')).onclick = () => Lose.retry();
+/** @type {HTMLElement} */ (document.getElementById('ls-home')).onclick = () => { Tel.ev('home'); Tel.flush(true); location.reload(); };
 /** @type {HTMLElement} */ (document.getElementById('menu')).onclick = () => { Menu.open(); /** @type {HTMLElement} */ (document.getElementById('menu')).blur(); };
 /** @type {HTMLElement} */ (document.getElementById('gm')).onclick = e => {
   const t = /** @type {HTMLElement} */ (e.target), id = t.closest('button') ? /** @type {HTMLElement} */ (t.closest('button')).id : '';
@@ -492,7 +499,7 @@ function update(dt) {
   if (G.stage.sling) tickPan(dt);
   G.stage.update(dt, true);
   if (G.stage.wrap) G.stage.wrap(torL()); // тор: всё — в образ, ближайший к камере (шов — за краем экрана)
-  payMilestones(G.stage); // очки — за вехи (шаг задания, ★), не за ✦; забег кончен — счёт стоит
+  payMilestones(G.stage); // очки — за вехи (шаг задания), не за ✦; забег кончен — счёт стоит
   if (G.started && !G.ended) Uni.tick(G.stage, dt * (G.stage.ff > 1 ? G.stage.ff : 1)); // чему научил — приносит ✦ само (на ×4 — вчетверо, как и всё время уровня)
   // принесённые с прошлого уровня ✦ — искрами к счётчику, как только он на виду
   if (G.stage.carryIn && !G.prev) {

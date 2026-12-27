@@ -75,22 +75,22 @@ test('запас виден дугой: ровно по DK_GET u, d и e⁻, л�
   assert.match(cur(g), /^(Задание выполнено|Каскад)$/);
 });
 
-test('«Каскад»: шесть кликов без ⚡, в счёт каждый раскол; кликов нет и волны улеглись — итог, рекорд и конец главы', () => {
+test('«Каскад»: десять кликов без ⚡, в счёт каждый раскол; кликов нет и волны улеглись — итог, рекорд и конец главы', () => {
   const g = toEp(2);
   g.ev(`G.stage.dk.n = 9; G.stage.dk.best = 9; for (let k = 0; k < DK_GET; k++) { G.stage.dkTake('u'); G.stage.dkTake('d'); G.stage.dkTake('e'); }`); g.step(1);
   g.ev('G.stage.chap = 8.5; Cine.clear(); Spot.clear(); Exam.accept()'); g.step(1);
-  assert.equal(g.ev('G.stage.cs.st'), 1); assert.equal(g.ev('G.stage.cs.left'), 6);
+  assert.equal(g.ev('G.stage.cs.st'), 1); assert.equal(g.ev('G.stage.cs.left'), g.ev('CS_N')); assert.equal(g.ev('CS_N'), 10);
   const en0 = g.ev('(G.stage.en = 3)');
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 10; k++) {
     row(g, [['mu', false], ['mu', true]], .8); g.ev('G.stage.en = 3; G.stage.snapshot()');
-    assert.equal(g.ev('G.stage.en'), en0, 'клик вызова ⚡ не тратит'); assert.equal(g.ev('G.stage.cs.left'), 5 - k);
-    g.step(k < 5 ? 90 : 1);
+    assert.equal(g.ev('G.stage.en'), en0, 'клик вызова ⚡ не тратит'); assert.equal(g.ev('G.stage.cs.left'), 9 - k);
+    g.step(k < 9 ? 90 : 1);
   }
   assert.equal(g.ev('G.stage.cs.st'), 1, 'последняя волна ещё идёт');
   g.step(60 * 2);
   assert.equal(g.ev('G.stage.cs.st'), 2);
-  assert.equal(g.ev('G.stage.cs.n'), 12, 'шесть пар');
-  assert.equal(g.ev(`LB.best('crack').s`), 12); assert.ok(g.ev(`Exam.lost(G.stage, 'crack')`), 'меньше CS_NEED — не пройден');
+  assert.equal(g.ev('G.stage.cs.n'), 20, 'десять пар');
+  assert.equal(g.ev(`LB.best('crack').s`), 20); assert.ok(g.ev(`Exam.lost(G.stage, 'crack')`), 'меньше CS_NEED — не пройден');
   assert.ok(g.ev('G.stage.epDone'), 'глава сделана');
 });
 
@@ -103,18 +103,19 @@ test('«Каскад» (урок 336): каждый осколок идёт в �
   const now = js(g, `['u', 'd', 'e'].map(k => G.stage.dkHave(k))`), cs = js(g, 'G.stage.cs');
   assert.ok(cs.q > 0 && now[0] + now[1] + js(g, 'G.stage.dk.fly').filter(f => f.sp !== 'e').length === have[0] + have[1] + cs.q, `кварков в запас: ${cs.q}, было ${have}, стало ${now}`);
   assert.ok(now[2] <= g.ev('E_FORGE'));
-  g.step(60 * (g.ev('CS_T') + 3)); assert.equal(g.ev('G.stage.cs.st'), 2, 'пять кликов осталось, а время вышло'); assert.ok(g.ev(`Exam.lost(G.stage, 'crack')`));
+  g.step(60 * (g.ev('CS_T') + 3)); assert.equal(g.ev('G.stage.cs.st'), 2, 'клики остались, а время вышло'); assert.ok(g.ev(`Exam.lost(G.stage, 'crack')`));
   assert.match(g.ev(`document.getElementById('cinein').innerHTML + Cine.q.map(c => c.html).join('')`), /Вызов не пройден/);
 });
 
 test('конец «Распадов»: тяжёлое распадается само, остаются кварки и антикварки, пары гаснут на глазах — и только потом глава 5', () => {
   const g = toEp(2); g.step(60 * 8);
   g.ev('G.stage.epDone = true; G.stage.epGap = OUT_GAP; G.stage.dk.cd = 0');
-  const n0 = g.ev('G.stage.dk.n'); g.step(60 * 4);
+  const n0 = g.ev('G.stage.dk.n'); let anti = 0;
+  for (let k = 0; k < 46; k++) { g.step(6); if (g.ev(`G.stage.p.some(o => !o.dead && o.anti && SM[o.sp].kind === 'quark')`)) anti++; }
   assert.equal(g.ev('G.stage.p.filter(o => !o.dead && HEAVY.includes(o.sp)).length'), 0, 'тяжёлых нет');
   assert.equal(g.ev('G.stage.dk.n'), n0, 'само распавшееся — не твой раскол');
-  assert.ok(g.ev(`G.stage.p.some(o => !o.dead && o.anti && SM[o.sp].kind === 'quark')`), 'антикварки остались');
-  g.step(60 * 2); assert.ok(g.ev('G.stage.dk.duel') > 0, 'пары встречаются');
+  assert.ok(anti > 20, `антикварки остаются на виду: ${(anti / 10).toFixed(1)} с`);
+  g.step(60 * 1.4); assert.ok(g.ev('G.stage.dk.duel') > 0, 'пары встречаются');
   assert.ok(g.ev(`Known.has('capt:') || G.stage.capts.some(c => /оба погасли/.test(c.txt))`), 'надпись говорит, зачем беречь вещество');
 });
 
@@ -135,7 +136,7 @@ test('волны антивещества: каждая больше прежн�
   const L = js(g, `Array.from({ length: 20 }, (_, k) => G.stage.waveHard(k + 1))`);
   for (let k = 1; k < 20; k++) assert.ok(L[k].n >= L[k - 1].n && L[k].v >= L[k - 1].v);
   assert.equal(L[0].n, 4); assert.equal(L[19].n, g.ev('WAVE_N_MAX')); assert.equal(L[19].v, g.ev('WAVE_UP_MAX'));
-  const next = () => js(g, `(() => { const S = G.stage, W = S.wave; W.cur = null; W.cd = 0; W.dir = null; S.tickWave(1 / 60); const N = S.waveHard(W.n).n;
+  const next = () => js(g, `(() => { const S = G.stage, W = S.wave; W.cur = null; W.old = []; W.cd = 0; W.dir = null; const lv = W.lv; S.tickWave(1 / 60); const N = S.waveHard(lv).n;
     const a = W.cur.all.filter(o => !o.hv0).map(o => Math.atan2(o.y - P.y, o.x - P.x)); return { n: a.length, N, spread: Math.max(...a.map(v => Math.cos(v - a[0]))) - Math.min(...a.map(v => Math.cos(v - a[0]))) }; })()`);
   for (let k = 1; k <= 6; k++) { const w = next(); assert.equal(w.n, w.N); assert.equal(w.spread > .8, k >= g.ev('WAVE_TWO'), `волна ${k}: разброс ${w.spread.toFixed(2)}`); }
 });
@@ -144,11 +145,11 @@ test('волны антивещества: каждая больше прежн�
 const hvIn = (g, sp, d = 3) => g.ev(`(() => { const S = G.stage; S.p = []; S.wave.cur = null; S.wave.cd = 99; const o = S.mk('${sp}', true, P.x + ${d}, P.y, Math.PI, .2);
   o.wave = true; o.hv = o.hv0 = AH['${sp}'].hits; o.wv = 1; o.cd = 1.5; o.born = 1; window.HV = o; return S.p.length; })()`);
 
-test('тяжёлые антикварки: c с третьей волны, b с пятой, дальше больше; t — только в последней волне вызова', () => {
+test('тяжёлые антикварки: c со второй волны, b с четвёртой, дальше больше; t — только в последней волне вызова', () => {
   const g = toEp(3), hv = k => js(g, `G.stage.waveHv(${k})`).join('');
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 9, 20].map(hv), ['', '', 'c', 'c', 'ccb', 'ccb', 'cccbb', 'cccbbb', 'cccbbb']);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 9, 20].map(hv), ['', 'c', 'c', 'cb', 'ccb', 'ccb', 'ccb', 'cccbb', 'cccbb']);
   g.ev(`G.stage.aw.st = 1; G.stage.aw.k = AW_N - 1`); assert.equal(hv(7), 'cct');
-  g.ev(`G.stage.aw.k = 0`); assert.equal(hv(7), 'cccbb');
+  g.ev(`G.stage.aw.k = 0`); assert.equal(hv(7), 'ccb');
 });
 
 test('тяжёлого антикварка одним ударом не прогнать: отлетает и возвращается, удар вдогонку не в счёт', () => {
@@ -174,7 +175,7 @@ test('тяжёлый антикварк долетел: сгорает неск�
 
 test('вызов «Волны»: AW_N волн, и конец; без рук не пройден, дальше антивещество не приходит', () => {
   const g = toEp(3);
-  g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.wave.n = 4; S.aw = { st: 1, t: 0, n: 0, w: 0, lost: 0, go: true, k: 0 }; S.wave.cur = null; S.wave.cd = .1; S.wave.dir = null; })()`);
+  g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.wave.n = 4; S.wave.lv = AW_LV; S.wave.old = []; S.aw = { st: 1, t: 0, n: 0, w: 0, lost: 0, go: true, k: 0 }; S.wave.cur = null; S.wave.cd = .1; S.wave.dir = null; })()`);
   let t = 0; for (; t < 120 && g.ev('G.stage.aw.st') === 1; t++) { g.ev('Cine.stop && Cine.skip(); Spot.on && Spot.skip();'); g.step(60); }
   assert.equal(g.ev('G.stage.aw.st'), 2, `кончился за ${t} с`); assert.equal(g.ev('G.stage.aw.k'), g.ev('AW_N'));
   assert.ok(g.ev('G.stage.aw.n < AW_NEED')); assert.equal(g.ev(`Exam.lost(G.stage, 'anti')`), true);

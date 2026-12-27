@@ -73,9 +73,9 @@ test('лавка: обязательные законы по-прежнему з
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev(`Cine.clear(); Cine.tick(99); G.stage.pairs = 1; G.stage.full = true; G.stage.kn += 60; Codex.see('e'); Codex.see('g'); Codex.see('mu'); Codex.see('ta'); G.stage.wall.st = 2`); // электрон, глюон, мюон и тау сняты, барьер пробит (урок 97); свет скуп до закона — ✦ на глюоны доложим
   assert.notEqual(g.ev('G.stage.taskRes()'), 'g', 'закон глюонов не обязателен: глюоны создаёшь ударом (урок 242)');
-  g.ev(`['u', 'd', 'e'].forEach(k => Codex.see(k)); G.stage.checkGoals()`); // «Белого» нет (урок 315): эпоха 1 кончается первым поколением
+  g.ev(`['u', 'd', 'e', 'c', 's'].forEach(k => Codex.see(k)); G.stage.gq = Array(GQ_N).fill('u'); G.stage.checkGoals()`); // «Белого» нет (урок 315): эпоха 1 кончается главой «Глюоны» — c, s и запас кварков (урок 340)
   assert.equal(g.ev('G.stage.rs.g'), 0);
-  assert.equal(g.ev('G.stage.epDone'), true, 'эпоха 1 выполнена без закона глюонов: свет — закон, первое поколение открыто');
+  assert.equal(g.ev('G.stage.epDone'), true, 'эпоха 1 выполнена без закона глюонов: свет — закон, кварки открыты и набраны');
   // эпоха 4: тройки руками → «Асимметрия» → Вселенная сберегает тройки сама
   g.ev(`(() => { const S = G.stage; S.startEpoch(3); S.hig = 1; S.stockQ = Array.from({ length: 15 }, (_, i) => ({ fl: i % 3 ? 'u' : 'd', col: i % 3 })); S.stock = 15; Cine.clear(); Cine.tick(99); })()`);
   assert.equal(g.ev('G.stage.taskRes()'), 'cp');
@@ -85,12 +85,12 @@ test('лавка: обязательные законы по-прежнему з
   g.step(60 * 14);
   assert.equal(g.ev('G.stage.safe.length'), 1, 'стоя — больше не сберегает (урок 126: не по таймеру)');
   // отбитая волна (все антикварки отброшены щитом) — ещё SAVE_WAVE троек
-  const repel = () => g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.wave.cur = { list: [], all: [{ ej: true }, { ej: true }], t: 0, eaten0: 0, lost: 0 }; S.tickWave(0); })()`);
+  const repel = () => g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.wave.cur = { n: 9, list: [], all: [{ ej: true }, { ej: true }], t: 0, eaten0: 0, lost: 0 }; S.tickWave(0); })()`);
   repel();
   assert.equal(g.ev('G.stage.safe.length'), 1 + g.ev('SAVE_WAVE'));
-  g.ev(`(() => { const S = G.stage; S.wave.cur = { list: [], all: [{ ej: true }], t: 0, eaten0: 0, lost: 1 }; S.tickWave(0); })()`);
+  g.ev(`(() => { const S = G.stage; S.wave.cur = { n: 9, list: [], all: [{ ej: true }], t: 0, eaten0: 0, lost: 1 }; S.tickWave(0); })()`);
   assert.equal(g.ev('G.stage.safe.length'), 1 + g.ev('SAVE_WAVE'), 'прорвалась — сбережения нет');
-  repel(); repel();
+  for (let k = 0; k < g.ev('AUTO_TRIO'); k++) repel();
   assert.ok(g.ev('G.stage.safe.length') >= g.ev('AUTO_TRIO'));
   assert.equal(g.ev('G.stage.steps()[1].d'), true, 'шаг «сберечь вещество» выполнен законом и отбитыми волнами');
 });

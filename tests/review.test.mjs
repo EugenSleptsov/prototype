@@ -12,16 +12,12 @@ function toStage(key, seed = 3) {
   return g;
 }
 
-test('законы: выключенный закон себе не пишет; научил заново — снова включён; журнал строки не растёт без предела', () => {
+test('законы: журнал строки не растёт без предела', () => {
   const g = toStage('nuclei');
   g.ev(`Uni.learn(G.stage, 'tun', '⇝', 'Туннель', UNI_LVL)`);
-  g.ev(`Uni.toggle(G.stage, 'tun')`);
   const r0 = g.ev(`G.stage.uni[0].kn`), k0 = g.ev('G.stage.kn');
   g.ev(`Uni.pay(G.stage, 'tun', 5)`);
-  assert.equal(g.ev(`G.stage.uni[0].kn`), r0, 'строка выключенного закона стоит');
-  assert.equal(g.ev('G.stage.kn'), k0 + 5, 'но ✦ уровня — честно');
-  g.ev(`Uni.learn(G.stage, 'tun', '⇝', 'Туннель', UNI_LVL)`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), false, 'научил заново — работает');
+  assert.equal(g.ev(`G.stage.uni[0].kn`), r0 + 5); assert.equal(g.ev('G.stage.kn'), k0 + 5);
   g.ev(`for (let i = 0; i < 2000; i++) Uni.pay(G.stage, 'tun', 1)`);
   assert.ok(g.ev(`G.stage.uni[0].log.length`) <= 400);
 });
@@ -34,15 +30,6 @@ test('забег кончен — счёт стоит: ни ✦ уровня, н
   const s = g.ev('G.score');
   g.ev('G.stage.kn += 50'); g.step(120);
   assert.equal(g.ev('G.score'), s);
-});
-
-test('частицы: «Свет» выключен — и в эпохах 2–3 Вселенная не держит запас квантов; в эпоху 4 — то же для глюонов', () => {
-  const g = toStage('particles');
-  const cap = (ep, off) => g.ev(`(() => { const S = G.stage, e = S.ep, o = S.uniOff; S.ep = ${ep}; S.uniOff = new Set(${JSON.stringify(off)}); const c = S.qCap(); S.ep = e; S.uniOff = o; return c; })()`);
-  assert.ok(cap(1, []) > 0);
-  assert.equal(cap(1, ['ph']), g.ev('G.stage.gOn') ? cap(1, ['ph', 'g']) + cap(1, ['ph']) : 0);
-  assert.equal(cap(3, ['ph', 'g']), 0, 'ни света, ни глюонов');
-  assert.equal(cap(3, ['ph']), g.ev('G_MAX4'), 'только глюоны');
 });
 
 test('частицы: тройки кварков считаются точно — ddd не барион, а d̄-раскладку жадность не теряет', () => {

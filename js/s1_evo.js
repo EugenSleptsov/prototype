@@ -110,15 +110,15 @@ const Evo = {
   controls: 'Вести частицу · зажать и отпустить: рывок',
   // «Туннель» — барьер ниже для тебя; с мюоном барьера нет
   vBar(a, b) { return this.mu && (a === this.me || b === this.me) ? 0 : Nuclei.vBar(a, b) * (this.has('tun') && (a === this.me || b === this.me) ? .75 : 1); },
-  has(k) { return this.laws.has(k) && !Uni.off(this, k); },
+  has(k) { return this.laws.has(k); },
   gest() { return { obj: 'лететь в частицу: встреча', empty: isTouch() ? 'палец ведёт, ◉ держать и отпустить: рывок' : 'курсор ведёт, зажать и отпустить: рывок' }; },
   mk: Nuclei.mk, float: Nuclei.float, drawNuc: Nuclei.drawNuc, coulomb: Nuclei.coulomb, split: Nuclei.split, vMax: Nuclei.vMax, fragile: Nuclei.fragile,
 
   enter(prev) {
-    Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(),
+    Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [],
       failed: false, banner: -1.5, advanced: false, cheated: false, npMsg: '', capts: [], captAt: {}, gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
       me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: false, bought: 0, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE, idle0: false,
-      st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, slHit: 0, laws: 0, mu: 0, muF: 0, pi: 0, led: 0 } });
+      st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, laws: 0, mu: 0, muF: 0, pi: 0, led: 0 } });
     this.offer = Object.keys(EV_LAWS); for (let i = this.offer.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.offer[i], this.offer[j]] = [this.offer[j], this.offer[i]]; }
     this.hr = prev && prev.hr != null ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
     P.vx = P.vy = 0; P.dashT = 0; if (!prev) P.x = P.y = 0;
@@ -151,7 +151,6 @@ const Evo = {
     // выбор, кем быть: два тела рядом, кликни по одному (на узком экране — одно над другим, иначе подписи налезают)
     const tall = G.W < G.H, d = 3.4;
     this.choice = [['1,0', -1], ['0,1', 1]].map(([k, s]) => ({ k, x: P.x + (tall ? 0 : s * d), y: P.y + (tall ? s * d : 0) }));
-    this.stars = pickStars(this.starPool());
   },
   // сгусток энергии: свободный или на орбите электрона (половина)
   clump(x, y, orb) { this.cl.push({ x, y, t: rnd(0, 9), e: orb && this.es.length ? this.es[Math.random() * this.es.length | 0] : null, a: rnd(0, TAU), r: rnd(.9, 1.6) }); },
@@ -225,7 +224,6 @@ const Evo = {
     const out = [...j.r.out].sort((a, b) => b[0] + b[1] - a[0] - a[1]), a0 = Math.random() * TAU;
     if (mu && Nuclei.vBar(m, q) > 0) this.st.muF++;
     if (m.Z === 0) this.nLife = m.life;
-    if (this.sd && this.vBar(m, q) > 0) this.st.slHit++;
     this.E -= this.need(); this.burst();
     q.dead = true; const [Z, N] = out.shift(); P.vx *= .4; P.vy *= .4; P.dashT = 0;
     const me = this.become(Z, N); q.into = me; this.inv = Math.max(this.inv, .8);
@@ -263,7 +261,6 @@ const Evo = {
   finish() {
     this.doneAt = this.clock; this.endCd = EV_END; this.ch = null; this.g = []; Sfx.play('goal');
     this.yEnd = this.Y();
-    tickStars(this.stars, true, () => { this.kn += 10; }, false);
     // Вселенная повторяет твой путь: гелия становится столько, сколько доля (для «Звёзд» — те же ядра на местах)
     const n = Math.round(this.yEnd * Y_B / 4) - 1, ps = this.o.filter(o => !o.dead && o.Z === 1 && o.N === 0).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
     this.he = ps.slice(0, n).map((p, i) => ({ p, t: 1 + i * .35, ok: false }));
@@ -443,7 +440,6 @@ const Evo = {
     }
     this.o = this.o.filter(o => !o.dead);
     if (!live) return;
-    if (this.doneAt === null) tickStars(this.stars, false, () => { this.kn += 10; });
     if (this.endCd > 0 && (this.endCd -= dt) <= 0 && !this.advanced) { this.advanced = true; addScore(Math.round(this.Y() * 2000)); advance(); }
   },
   // ты: ведение, рывок, поле (на рывке поле молчит: прицел обещает то, что выйдет)
@@ -741,7 +737,6 @@ const Evo = {
       if (this.fin.k === 'bar' && q.Z) {
         if (v >= b && P.dashT > 0) {
           const k = this.sd ? 2 : 1, d = Math.hypot(P.vx, P.vy) || 1; this.fin.n += k; this.E = Math.min(EV_CAP, this.E + 8); q.nb = 1.5; q.vx = -P.vy / d * 6; q.vy = P.vx / d * 6;
-          if (k > 1) this.st.slHit++;
           fxFlash(q.x, q.y, 1.4, [255, 240, 200], .4); fxRing(q.x, q.y, .3, N_OK, 2, .5); this.float(q.x, q.y - .6, k > 1 ? 'пробил с разгона +2' : 'пробил +1', N_OK, 15); Sfx.play('segment'); continue;
         }
         q.nb = .6; this.recoil(q); this.float(q.x, q.y - .6, 'барьер: нужен рывок сильнее', N_BAR, 13); return;
@@ -793,7 +788,7 @@ const Evo = {
     if (!Spot.had('Вселенная повторяет тебя')) { const q = near(this.o, 8, o => N_BIND[nkey(o)] && !o.mine && o.nb <= 0); if (q && this.seen.has(nkey(q))) this.spot(q, 'Вселенная повторяет тебя', 'Готовые ядра теперь появляются и вокруг. Слейся с таким, и путь до гелия станет короче.'); }
   },
 
-  // ---------- задание, ★, итог ----------
+  // ---------- задание, итог ----------
   bal() { return Math.floor(this.kn - this.spent); },
   how() {
     const k = this.kMe(), dash = isTouch() ? 'держи ◉ и отпусти' : 'зажми кнопку мыши и отпусти';
@@ -837,21 +832,9 @@ const Evo = {
       { t: 'Стать атомом гелия', h: 'поймай второй электрон: подлети к нему медленно и побудь рядом', hx: 'нужен второй электрон. Подлети медленно и держись рядом: дуга у него замыкается дольше', s: 'атом гелия', d: this.en > 1, ch: 5 },
     ];
   },
-  starPool() {
-    return [
-      { t: 'не больше трёх шагов назад', bad: () => this.st.back > 3, atEnd: true },
-      { t: 'ни одного слишком сильного удара', bad: () => this.st.shat > 0, atEnd: true },
-      { t: 'побывать и ³H, и ³He', ok: () => this.seen.has('1,2') && this.seen.has('2,1') },
-      { t: 'ни разу не затянуло в яму', bad: () => this.st.pit > 0, atEnd: true },
-      { t: 'пробить барьер разгоном из ямы', ok: () => this.st.slHit > 0 },
-      { t: 'поймать мюон, будучи дейтерием', ok: () => this.seen.has('mu') },
-      { t: '«Гроза света» без единого попадания', bad: () => this.fins.storm !== undefined && this.fins.storm < EV_WAVES, ok: () => this.fins.storm >= EV_WAVES },
-      { t: 'шесть ядер в «Четверти»', bad: () => this.fins.four !== undefined && this.fins.four < 6, ok: () => this.fins.four >= 6 },
-    ];
-  },
   tally() {
     const st = this.st, p = this.path.map(evSym);
-    return { name: 'Ядра', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['твой путь', p.length > 9 ? p.slice(0, 4).join(' → ') + ' → … → ' + p.slice(-4).join(' → ') : p.join(' → ')], ['твой портрет', this.portrait()], ['«Гроза света»', `${this.fins.storm || 0}/${EV_WAVES}`], ['«Барьер» · «Четверть»', `${this.fins.bar || 0} · ${this.fins.four || 0}`], ['шагов назад', st.back], ['рывков', st.dash], ['сгустков собрано', st.got], ['из них в ямах', st.rich], ['законов взято', st.laws], ['гелия во Вселенной', Math.round(this.Y() * 100) + ' %'], ['очки за гелий', Math.round(this.Y() * 2000)]], stars: this.stars };
+    return { name: 'Ядра', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['твой путь', p.length > 9 ? p.slice(0, 4).join(' → ') + ' → … → ' + p.slice(-4).join(' → ') : p.join(' → ')], ['твой портрет', this.portrait()], ['«Гроза света»', `${this.fins.storm || 0}/${EV_WAVES}`], ['«Барьер» · «Четверть»', `${this.fins.bar || 0} · ${this.fins.four || 0}`], ['шагов назад', st.back], ['рывков', st.dash], ['сгустков собрано', st.got], ['из них в ямах', st.rich], ['законов взято', st.laws], ['гелия во Вселенной', Math.round(this.Y() * 100) + ' %'], ['очки за гелий', Math.round(this.Y() * 2000)]] };
   },
   // кем ты был на этом пути: самое заметное в забеге
   portrait() {
@@ -1023,7 +1006,7 @@ const Evo = {
     if (!G.started) return;
     const end = this.doneAt !== null;
     hudClock(al, (end ? '✓ ' : '') + fmtClock(this.doneAt ?? this.clock), end ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
-    if (!G.prev) { hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 3 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${EV_CHN}`, this.steps(), this.stars, 'Ты стал атомом гелия'); ctx.globalAlpha = 1; this.drawScheme(al); }
+    if (!G.prev) { hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 3 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${EV_CHN}`, this.steps(), 'Ты стал атомом гелия'); ctx.globalAlpha = 1; this.drawScheme(al); }
     hudBanner(this.banner, 'УРОВЕНЬ 3 · первые минуты', 'Ядра', 'ты одна частица, и каждая встреча меняет тебя', al, 'протон или нейтрон → ядра → гелий → атом');
     ctx.globalAlpha = 1;
   },

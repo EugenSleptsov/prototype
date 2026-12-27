@@ -27,7 +27,7 @@ const Online = {
   name() { return (LB.name() || 'Игрок').replace(/[<>]/g, '').trim().slice(0, 24) || 'Игрок'; },
   /** @type {[string, number, number | null, (number | null)[] | null][]} результаты, пока имени нет: уйдут, когда его впишут (flush) */
   pending: [],
-  /** @type {[string, number, number, number][]} очки уровней, пока имени нет (уровень, очки, с, ★) */
+  /** @type {[string, number, number, number][]} очки уровней, пока имени нет (уровень, очки, с, 0) */
   pendingLv: [],
   flush() {
     const p = this.pending, q = this.pendingLv; this.pending = []; this.pendingLv = [];
@@ -49,11 +49,12 @@ const Online = {
     // база со старой проверкой (lv до 7 уровней, до supabase/rna_fix.sql) не примет строку из 8 — тогда хотя бы сумма
     return await post({ ...body, lv }) || post(body);
   },
-  /** очки одного уровня — в level_scores; true — принято @param {string} lvl @param {number} score @param {number} secs @param {number} stars */
-  async sendLevel(lvl, score, secs, stars) {
+  // stars в таблице осталась от звёздных заданий (их убрал урок 340): всегда 0
+  /** очки одного уровня — в level_scores; true — принято @param {string} lvl @param {number} score @param {number} secs */
+  async sendLevel(lvl, score, secs) {
     if (!this.on()) return false;
-    if (!LB.named()) { this.pendingLv.push([lvl, score, secs, stars]); return false; }
-    const body = { lvl, name: this.name(), score: Math.max(0, Math.round(score)), secs: Math.max(0, Math.round(secs)), stars, v: ONLINE.v };
+    if (!LB.named()) { this.pendingLv.push([lvl, score, secs]); return false; }
+    const body = { lvl, name: this.name(), score: Math.max(0, Math.round(score)), secs: Math.max(0, Math.round(secs)), stars: 0, v: ONLINE.v };
     return this.req('level_scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }).then(() => true, () => false);
   },
   /** лучшие на уровне (по одному на имя) или null, если сети или таблицы нет

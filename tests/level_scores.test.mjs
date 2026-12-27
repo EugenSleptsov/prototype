@@ -18,7 +18,7 @@ function played(name) {
   return g;
 }
 
-test('конец уровня: очки уровня, часы и ★ уходят строкой level_scores; место в мире — в итогах', async () => {
+test('конец уровня: очки и часы уходят строкой level_scores; место в мире — в итогах', async () => {
   const g = played('Аня');
   g.ev(`globalThis.__rows = []; document.getElementById('tally').insertAdjacentHTML = (w, h) => __rows.push(h);
     __top = [{ name: 'Боб', score: 9000, secs: 70, stars: 2 }, { name: 'аня', score: 800, secs: 80, stars: 1 }];
@@ -30,7 +30,7 @@ test('конец уровня: очки уровня, часы и ★ уходя
   assert.equal(path, 'level_scores');
   assert.equal(b.lvl, 'nuclei'); assert.equal(b.name, 'Аня'); assert.equal(b.secs, 83);
   assert.equal(b.score, g.ev('G.lv[G.stageI]'));
-  assert.equal(typeof b.stars, 'number');
+  assert.equal(b.stars, 0, 'звёздных заданий нет (урок 340)');
   assert.match(g.ev('__rows.join()'), /#2 в мире на этом уровне/);
 });
 

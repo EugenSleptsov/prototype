@@ -42,24 +42,24 @@ test('№7c эпоха 3: у шагов нет плашки «для задан�
   const g = field();
   g.ev(`(() => { ['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 'mu', 'ta'].forEach(k => Codex.see(k)); const S = G.stage; S.startEpoch(2); S.hig = 1; Cine.clear(); Cine.tick(99); })()`);
   assert.ok(g.ev('G.stage.steps().every(s => !s.res)')); assert.ok(!g.ev('G.stage.taskRes()'));
-  assert.equal(g.ev('G.stage.steps().map(s => s.t).join()'), 'Расколоть тяжёлую частицу,Расколоть 6 частиц одним кликом,Набрать лёгкие частицы,Каскад');
+  assert.equal(g.ev('G.stage.steps().map(s => s.t).join()'), 'Расколоть тяжёлую частицу,Расколоть много частиц одним кликом,Набрать лёгкие частицы,Каскад');
 });
 
-test('№11 эпоха 4: Вселенная остывает за ~81 с без «пола»; не успел — сбережённое уходит дальше без бонуса', () => {
+test('№11 эпоха 4: Вселенная остывает за ~111 с без «пола»; не успел — всё равно оба вызова, потом дальше (урок 340)', () => {
   const g = field();
   g.ev(`(() => { const S = G.stage; S.stock = 0; S.stockQ = []; S.udRes = []; S.startEpoch(3); S.T = EPOCHS[3].startT; Cine.clear(); Cine.tick(99);
     globalThis.__note = null; const n = Tally.note; Tally.note = function (kick, name, rows, ...r) { globalThis.__note = { kick, rows }; return n.call(this, kick, name, rows, ...r); }; })()`);
   const left = g.ev('G.stage.coolLeft()');
-  assert.ok(left > 75 && left < 90, `остынет через ${left.toFixed(1)} с`);
+  assert.ok(left > 105 && left < 118, `остынет через ${left.toFixed(1)} с`);
   const clock = drawn(g, 'G.stage.drawClock(1)');
-  assert.ok(clock.some(t => /^⏳ 1:[12]\d$/.test(t)), `часы — обратный отсчёт: ${clock}`);
+  assert.ok(clock.some(t => /^⏳ 1:[45]\d$/.test(t)), `часы — обратный отсчёт: ${clock}`);
   assert.ok(!clock.some(t => /тройки|сбережено|остынет/.test(t)), `нижней строки со счётчиками нет (автор 26.12): ${clock}`);
-  // ничего не делаем: Вселенная не застывает на 0,5 ГэВ, а догорает
-  const r = g.ev(`(() => { const S = G.stage; let t = 0, minT = 9; while (!S.advanced && t < 120) { update(1 / 60); t += 1 / 60; minT = Math.min(minT, S.T); } return { t, minT, failed: S.failed, done: S.epDone }; })()`);
-  assert.equal(r.done, false);
+  // ничего не делаем: Вселенная не застывает на 0,5 ГэВ, холод приходит — и начинаются вызовы с тем, что есть (урок 340)
+  const r = g.ev(`(() => { const S = G.stage; let t = 0, minT = 9, go = 0; while (!S.advanced && t < 280) { update(1 / 60); t += 1 / 60; minT = Math.min(minT, S.T); if (!go && S.aw.go) go = t; if (Cine.on) Cine.clear(); if (Spot.on) Spot.clear(); if (Exam.asking) Exam.accept(); } return { t, minT, go, aw: S.aw.st, bs: S.bs.st, won: S.bs.won, failed: S.failed }; })()`);
+  assert.deepEqual([r.aw, r.bs, r.won], [2, 2, false], 'оба вызова сыграны, без рук не пройдены');
   assert.ok(r.minT < .5, `ниже прежнего «пола»: ${r.minT}`);
-  assert.ok(r.t > 75 && r.t < 90, `аннигиляция догорела за ${r.t.toFixed(1)} с`);
-  assert.equal(r.failed, true, 'уровень не пройден');
+  assert.ok(r.go > 100 && r.go < 118, `остыло за ${r.go.toFixed(1)} с`);
+  assert.equal(r.failed, true, 'и холод, и сгусток — уровень не пройден');
   const S = 'G.stageI';
   const i0 = g.ev(S); g.step(60 * 4);
   assert.equal(g.ev(S), i0 + 1, 'и всё равно дальше — в «Адроны»');
@@ -71,7 +71,7 @@ test('№11 эпоха 4: Вселенная остывает за ~81 с без
 test('№11 эпоха 4: цель выполнена — бонус есть; поле Хиггса застывает за 3 с', () => {
   const g = field();
   g.ev(`(() => { const S = G.stage; S.udRes = []; S.startEpoch(3); S.T = EPOCHS[3].startT; S.stockQ = Array.from({ length: 15 }, (_, i) => ({ fl: i % 3 ? 'u' : 'd', col: i % 3 })); S.stock = 15;
-    S.rs.cp = 1; for (let k = 0; k < AUTO_TRIO; k++) S.addSafe(); S.aw.go = true; S.aw.st = 2; Cine.clear(); Cine.tick(99); })()`); // проверка «Волны» пройдена
+    S.rs.cp = 1; for (let k = 0; k < AUTO_TRIO; k++) S.addSafe(); S.aw.go = true; S.aw.st = 2; S.bs.st = 2; Cine.clear(); Cine.tick(99); })()`); // «Волны» и «Сгусток» позади
   const r = g.ev(`(() => { const S = G.stage; let t = 0; while (!S.advanced && t < 120) { update(1 / 60); t += 1 / 60; } return { t, failed: S.failed, done: S.epDone }; })()`);
   assert.equal(r.done, true); assert.equal(r.failed, false);
   assert.ok(r.t < 30, `выполнил — догорает быстро: ${r.t.toFixed(1)} с`);

@@ -12,7 +12,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   /** низ панели задания и когда она рисовалась (заголовки встают ниже) */
   taskY: 0, laneAt: /** @type {number | undefined} */ (undefined), taught: /** @type {string[]} */ ([]), taskBox: /** @type {[number, number, number] | null} */ (null), taskBar: /** @type {[number, number, number] | null} */ (null), taskCard: /** @type {[number, number, number] | null} */ (null), taskAt: /** @type {number | undefined} */ (undefined),
   /** вся панель задания на экране [x, y, w, h], когда рисовалась (performance.now) и что в ней: курсор над ней карту не ведёт, клик — taskCard */
-  taskRect: /** @type {[number, number, number, number] | null} */ (null), taskRectAt: 0, taskCur: /** @type {{ kicker: string, steps: Step[], stars: Star[], i: number, after?: string } | null} */ (null),
+  taskRect: /** @type {[number, number, number, number] | null} */ (null), taskRectAt: 0, taskCur: /** @type {{ kicker: string, steps: Step[], i: number, after?: string } | null} */ (null),
   /** заводит main.js: масштаб щипком/колесом, начало забега, идёт обучение, ✦ уже обращённые в очки (у какого этапа), лестница */
   zoom: 1, runT0: 0, run: 0, ctlT: 0, /** в забеге был чит «]» (и до «Продолжить»): мимо таблиц */ cheat: false,
   /** очки каждого уровня этого забега (индекс — уровень; матрица рекордов в конце) */ lv: /** @type {(number | null)[]} */ ([]),
@@ -21,7 +21,7 @@ const G = { W: 1, H: 1, DPR: 1, T: 0, stageI: 0,
   prevU: { s: 1, ox: 0, oy: 0 },
   /** когда игрок последний раз касался, жал клавишу или крутил колесо (законы платят, пока он здесь) */ inT: /** @type {number | undefined} */ (undefined) };
 // Очки — только для счёта: копятся весь забег, не тратятся (✦ — валюта уровня, её тратят на исследования).
-// Очки — за вехи, не за ✦ (payMilestones): шаг задания, испытание ★, пройденный уровень и вехи уровней; ✦ в очки не идут.
+// Очки — за вехи, не за ✦ (payMilestones): шаг задания, пройденный уровень и вехи уровней; ✦ в очки не идут.
 /** @param {number} n */
 function addScore(n) { G.score += Math.max(0, Math.round(n)); }
 const fmtScore = (/** @type {number} */ n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -1112,7 +1112,7 @@ function edgeArrows(pts, n, sc = 1) {
   }
 }
 
-// ---------- задание и испытания ★ ----------
+// ---------- задание ----------
 // Значок частицы рядом с её именем (игрок 03.12, урок 174: «показывать [μ] рядом с названием мюон»): первое упоминание имени
 // в тексте получает метку [μ]; на холсте её рисует labelR плашкой, в разметке — symHtml тем же значком, что в кодексе
 const SYM_N = /** @type {[string, string, string][]} */ ([['антимюон', 'μ⁺', 'lepton'], ['антитау', 'τ⁺', 'lepton'], ['мюон', 'μ', 'lepton'], ['тау(?:-лептон)?', 'τ', 'lepton'], ['электрон', 'e⁻', 'lepton'], ['позитрон', 'e⁺', 'lepton'],
@@ -1175,30 +1175,6 @@ function wrapBal(t, px, weight, maxW) {
   for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (wrapText(t, px, weight, m).length > L.length) lo = m; else hi = m; }
   return wrapText(t, px, weight, hi);
 }
-// Испытания ★ — два случайных из набора эпохи, каждый забег разные.
-// ok() — выполнено; bad() — провалено; atEnd — засчитывается в конце, если не провалено.
-/** @template {object} T @param {T[]} pool @param {number} [n] @returns {(T & { st: number })[]} */
-function pickStars(pool, n = 2) {
-  const a = pool.filter(s => { const can = /** @type {{ can?: () => boolean }} */ (s).can; return !can || can(); });
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
-  // off — выключенное испытание (бросок, урок 232): тасуется вместе со всеми, чтобы случайный ряд забега не сдвинулся, и уходит после
-  for (let i = a.length - 1; i >= 0; i--) if (/** @type {{ off?: boolean }} */ (a[i]).off) a.splice(i, 1);
-  // grp — взаимоисключающие (тяжёлая и лёгкая звезда): из группы — не больше одного; список — в нескольких группах сразу
-  // («лёгкая» и с «тяжёлой», и с «быстрее 1:30»: лёгкая живёт дольше норматива, урок 128)
-  const g = new Set();
-  return a.filter(s => { const k = /** @type {{ grp?: string | string[] }} */ (s).grp; if (!k) return true; const ks = Array.isArray(k) ? k : [k]; if (ks.some(x => g.has(x))) return false; ks.forEach(x => g.add(x)); return true; }).slice(0, n).map(s => ({ ...s, st: 0 }));
-}
-// end — эпоха закончилась (всё несделанное проваливается); onWin(s) — награда
-/** @param {Star[]} stars @param {boolean} end @param {(s: Star) => void} onWin @param {boolean} [failed] цель не выполнена: «до конца без ошибок» не засчитывается */
-function tickStars(stars, end, onWin, failed = false) {
-  for (const s of stars) {
-    if (s.st) continue;
-    if (s.bad && s.bad()) s.st = -1;
-    else if ((s.ok && s.ok()) || (end && s.atEnd && !failed)) { s.st = 1; onWin(s); } // «до конца без ошибок» — только если цель выполнена
-    else if (end) s.st = -1;
-  }
-}
-const starsWon = (/** @type {Star[]} */ stars) => stars.filter(s => s.st === 1).length;
 // строка статуса внизу: над лавкой, сколько бы рядов она ни заняла (раньше — фиксированно G.H − 118, и на телефоне — поверх кнопок)
 function aboveShop() {
   const el = byId('shop'); if (el.style.display !== 'flex') return G.H - 52;
@@ -1314,7 +1290,7 @@ function overTask(x, y) {
 function taskCard() {
   const c = G.taskCur; if (!c || Cine.stop || Spot.on || Spot.q.length) return;
   Tel.ev('task');
-  const { kicker, steps, stars, i, after } = c, cur = i < 0 ? null : steps[i], k0 = kicker.split(' · ').slice(1).join(' · ');
+  const { kicker, steps, i, after } = c, cur = i < 0 ? null : steps[i], k0 = kicker.split(' · ').slice(1).join(' · ');
   const its = cur && cur.items ? `<div class="cg">${cur.items.map(([t, d]) => (d ? '✓ ' : '· ') + t).join('   ')}</div>` : '';
   const how = cur ? (cur.hx || cur.h ? `<div class="cp">${symHtml(cur.hx || cur.h || '')}</div>` : '') : `<div class="cp">${after || 'Задание выполнено'}</div>`; // метки [b] — плашками, как на панели
   // список — только виденное: сделанные шаги этой главы зачёркнуты, текущий — «▸»; будущих нет, их игрок ещё не видел
@@ -1322,9 +1298,8 @@ function taskCard() {
   const chOf = (/** @type {Step} */ s) => Math.floor(s.ch || 0), ch = cur && cur.ch ? chOf(cur) : 0;
   const vis = cur ? steps.map((s, k) => /** @type {[Step, number]} */ ([s, k])).filter(([s, k]) => k === i || (s.d && (!ch || chOf(s) === ch))) : [];
   const list = vis.length > 1 ? vis.map(([s, k]) => s.d ? `<s style="opacity:.6">✓ ${k + 1}. ${symHtml(s.t)}</s>` : `▸ ${k + 1}. ${symHtml(s.t)}`).join('<br>') : '';
-  const st = stars.length ? `<div class="cg">${stars.map(s => (s.st === 1 ? '★ ' : s.st < 0 ? '✗ ' : '☆ ') + s.t).join('<br>')}</div>` : '';
   const html = `<div class="ck">Задание${k0 ? ' · ' + k0.toLowerCase() : ''}</div><div class="cn">${cur ? `Шаг ${i + 1}: ${symHtml(cur.t)}` : 'Все шаги сделаны'}</div>` +
-    (cur && cur.rx ? rxHtml(cur.rx) : '') + (cur && cur.pic ? picHtml(cur.pic) : '') + how + its + (list ? `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` : '') + st;
+    (cur && cur.rx ? rxHtml(cur.rx) : '') + (cur && cur.pic ? picHtml(cur.pic) : '') + how + its + (list ? `<div class="cg" style="text-align:left;display:inline-block">${list}</div>` : '');
   Cine.now(html);
 }
 const TASK_Y = 58; // верх карточки задания
@@ -1426,20 +1401,18 @@ function countRow(s, i, cx, y, W, a) {
 }
 // Задание — одна карточка под часами (раньше — стопка: выполненные и следующий отвлекали). Шаг: {t: что сделать
 // словами, rx: рецепт значками, h: как (мелко), items: [[метка, есть]], p: [сколько, из], s: коротко — вспыхивает
-// «✓ s», d: сделано}. В шапке — полоска шагов; испытания ★ — фишками под карточкой.
+// «✓ s», d: сделано}. В шапке — полоска шагов.
 // tk — состояние панели у этапа (сбрасывать на новой эпохе), after — текст, когда все шаги сделаны.
-/** @param {number} alpha @param {TaskPanel} tk @param {string} kicker @param {Step[]} steps @param {Star[]} stars @param {string} [after] */
-function hudTask(alpha, tk, kicker, steps, stars, after) {
+/** @param {number} alpha @param {TaskPanel} tk @param {string} kicker @param {Step[]} steps @param {string} [after] */
+function hudTask(alpha, tk, kicker, steps, after) {
   if (!G.started) return;
-  const ds = steps.map(s => !!s.d), ss = stars.map(s => s.st);
-  const pd = tk.ds, ps = tk.ss || [];
+  const ds = steps.map(s => !!s.d);
+  const pd = tk.ds;
   if (pd) {
     const j = ds.findIndex((d, k) => d && !pd[k]);
     if (j >= 0) { if (!Exam.lost(G.stage, steps[j].ex)) Talk.say({ k: 'flash', t: '✓ ' + steps[j].s, c: [140, 235, 170], d: FLASH_T, s: 0 }); tk.doneAt = G.T; hintCut(); Sfx.play('goal'); Known.add(stepKey(steps[j])); const pre = learntK(''); for (const k of G.taught) if (k.startsWith(pre)) Known.add(k); G.taught = []; }
-    const w = ss.findIndex((v, k) => v === 1 && ps[k] !== 1);
-    if (w >= 0) { Talk.say({ k: 'flash', t: '★ ' + stars[w].t, c: [255, 215, 110], d: FLASH_T, s: 0 }); Sfx.play('star'); }
   }
-  tk.ds = ds; tk.ss = ss;
+  tk.ds = ds;
   const i = ds.indexOf(false), n = steps.length, cur = i < 0 ? null : steps[i], a = alpha, small = G.H < 720 || G.W < 520;
   const W = Math.min(440, G.W - 24), x0 = (G.W - W) / 2, pad = 12, GOLD = [255, 210, 122], GREEN = [150, 240, 185];
   // TASK_Y: ниже плашки часов (её низ на 46) с зазором — строка уровня не липнет к часам и знаниям (автор 04.12, урок 188)
@@ -1491,44 +1464,36 @@ function hudTask(alpha, tk, kicker, steps, stars, after) {
   G.taskBox = [x0 + W / 2, y + h / 2, Math.min(W / 2, h) + 6]; // карточка шага: цель стоп-кадра о цели уровня (TASK_AT)
   y += h + 5;
   if (cur && !soon && !cur.wait) y += countRow(cur, i, (G.W) / 2, y + 2, W, a);
-  // испытания ★; во время вызова их строк нет: место под карточкой — счёту вызова (урок 329)
-  if (stars.length && !(cur && cur.wait && !soon)) {
-    /** @type {Chip[]} */
-    const st = stars.map(s => s.st === 1 ? ['★ ' + s.t, [[255, 215, 110], .26], [255, 225, 140]]
-      : s.st < 0 ? ['✗ ' + s.t, [[255, 255, 255], .05], [150, 150, 165], true] : ['☆ ' + s.t, [[10, 9, 18], .62], [225, 228, 240]]);
-    y += chipRows(st, x0, y + 1, W, 13, true, a) + 6;
-  }
   G.taskY = y; G.taskAt = G.T; // низ панели — заголовок эпохи встаёт ниже
-  if (a > .3) { G.taskRect = [x0, TASK_Y, W, y - TASK_Y]; G.taskRectAt = performance.now(); G.taskCur = { kicker, steps, stars, i, after }; }
+  if (a > .3) { G.taskRect = [x0, TASK_Y, W, y - TASK_Y]; G.taskRectAt = performance.now(); G.taskCur = { kicker, steps, i, after }; }
   ctx.globalAlpha = 1;
 }
 
 // ---------- итоги уровня: ненавязчиво, сбоку, игру не останавливают ----------
-// Уровень даёт tally(): { name, rows: [[подпись, значение]], auto: [сама, всего] | null, stars }.
-// Здесь же: бонус за пройденный уровень и вехи (шаги, ★); доля Вселенной — только полоской, очков не даёт; рекорд — молча в таблицу.
-const TALLY_T = 8, TALLY_ART = 14, LVL_BONUS = 500, STEP_PTS = 150, STAR_PTS = 300;
+// Уровень даёт tally(): { name, rows: [[подпись, значение]], auto: [сама, всего] | null }.
+// Здесь же: бонус за пройденный уровень и вехи (шаги); доля Вселенной — только полоской, очков не даёт; рекорд — молча в таблицу.
+const TALLY_T = 8, TALLY_ART = 14, LVL_BONUS = 500, STEP_PTS = 150;
 // ✦ переходят на следующий уровень: остаток ÷ CARRY_DIV (у каждого уровня свои цены — копилка не переносится целиком)
 const CARRY_DIV = 10;
 /** @param {Stage} st */
 const carryOf = st => st.bal ? Math.floor(Math.max(0, st.bal()) / CARRY_DIV) : 0;
 // Очки забега — за вехи, не за ✦: ✦ — только валюта уровня, и «копить или тратить» — честный выбор (закон не печатает очки).
-// Шаг задания — STEP_PTS, испытание ★ — STAR_PTS (один раз за забег), пройденный уровень — LVL_BONUS.
+// Шаг задания — STEP_PTS (один раз за забег), пройденный уровень — LVL_BONUS.
 /** @param {Stage} S */
 function payMilestones(S) {
   if (!G.started || G.ended || !S.steps) return;
-  if (S.paidRun !== G.run) { S.paidRun = G.run; S.paid = new Set(); S.mile = { st: 0, star: 0 }; }
-  const paid = /** @type {Set<unknown>} */ (S.paid), m = /** @type {{ st: number, star: number }} */ (S.mile);
+  if (S.paidRun !== G.run) { S.paidRun = G.run; S.paid = new Set(); S.mile = { st: 0 }; }
+  const paid = /** @type {Set<unknown>} */ (S.paid), m = /** @type {{ st: number }} */ (S.mile);
   // шаг-вызов (ex — ключ вызова), который не пройден, очков не даёт (урок 336)
   const sl = S.steps();
   for (const [i, s] of sl.entries()) if (s.d && !Exam.lost(S, s.ex)) { const k = (S.ep ?? '') + ':' + i + ':' + s.t.replace(/\d+/g, '#'); if (!paid.has(k)) { paid.add(k); m.st++; addScore(STEP_PTS); Tel.step(i, s, sl.length, /** @type {any} */ (S).ep ?? /** @type {any} */ (S).chap); } }
-  for (const s of S.stars || []) if (s.st === 1 && !paid.has(s)) { paid.add(s); m.star++; addScore(STAR_PTS); Tel.ev('star', { t: s.t }); }
 }
 const Tally = {
   t: 0,
   // итоги пройденного уровня (из advance)
   /** @param {Stage} st */
   show(st) {
-    payMilestones(st); // вехи последнего кадра (испытания «до конца») — в очки до итогов
+    payMilestones(st); // вехи последнего кадра — в очки до итогов
     /** @type {TallyData} */
     const d = st.tally ? st.tally() : { name: st.name, rows: [] };
     const won = !st.failed, auto = won && d.auto && d.auto[1] > 0 ? clamp(d.auto[0] / d.auto[1], 0, 1) : null;
@@ -1537,7 +1502,7 @@ const Tally = {
     G.lv[G.stageI] = lvl; // строка забега в матрице рекордов
     /** @type {number | null} */
     let place = null;
-    const secs = Math.floor(st.clock ?? st.t ?? 0), m = st.paidRun === G.run && st.mile || { st: 0, star: 0 };
+    const secs = Math.floor(st.clock ?? st.t ?? 0), m = st.paidRun === G.run && st.mile || { st: 0 };
     const off = !!st.cheated; // чит уровня — мимо таблиц
     if (!off) place = LB.add('run.' + st.key, { n: LB.name(), s: lvl, t: secs, d: Date.now() }).place;
     const uk = Math.floor(Uni.total(st));
@@ -1549,21 +1514,20 @@ const Tally = {
     const fw = /** @type {any} */ (st).failWhy; // уровень знает, чего не хватило («Адроны» №5)
     rows.push(won ? ['уровень пройден', '+' + LVL_BONUS, 'tb'] : [fw ? `не хватило: ${fw}` : 'уровень не пройден', 'без бонуса', 'tx']);
     if (m.st) rows.push([`шаги задания × ${m.st}`, '+' + m.st * STEP_PTS, 'tb']);
-    if (m.star) rows.push([`испытания ★ × ${m.star}`, '+' + m.star * STAR_PTS, 'tb']);
     rows.push(['очки за уровень', fmtScore(lvl), 'tl'], ['всего', fmtScore(G.score), 'tt']);
-    this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ВСЕЛЕННАЯ НЕ ЖДЁТ' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, d.stars || [], place, d.foot || '', auto, d.svg, d.rec);
-    if (!off) this.world(st.key, lvl, secs, m.star);
+    this.note(`УРОВЕНЬ ${G.stageI + 1} · ${won ? 'ПРОЙДЕН' : /** @type {any} */ (st).failWhy ? 'ВСЕЛЕННАЯ НЕ ЖДЁТ' : 'ВРЕМЯ ВЫШЛО'}`, d.name, rows, place, d.foot || '', auto, d.svg, d.rec);
+    if (!off) this.world(st.key, lvl, secs);
     let sd = null; try { const l = st.steps ? st.steps() : []; sd = [l.filter(s => s.d).length, l.length]; } catch (e) { /* шагов нет */ }
-    Tel.ev('level_end', { won, why: fw || null, secs, score: lvl, stars: m.star, st: (d.stars || []).map(s => [s.t, s.st]), steps: sd,
+    Tel.ev('level_end', { won, why: fw || null, secs, score: lvl, steps: sd,
       throws: Tel.c.throw || 0, cancels: Tel.c.cancel || 0, ...Tel.fps(), zoom: telR(G.zoom || 1, 2), auto: auto == null ? null : telR(auto, 2), cheated: !!st.cheated });
   },
   /** номер сводки: место в мире дописывается только в ту, к которой относится */
   seq: 0,
   // очки уровня — в общую таблицу уровня; место в мире — строкой в итогах, если они ещё на экране
-  /** @param {string} key @param {number} lvl @param {number} secs @param {number} stars */
-  async world(key, lvl, secs, stars) {
+  /** @param {string} key @param {number} lvl @param {number} secs */
+  async world(key, lvl, secs) {
     const seq = this.seq;
-    if (!(await Online.sendLevel(key, lvl, secs, stars))) return;
+    if (!(await Online.sendLevel(key, lvl, secs))) return;
     const l = await Online.topLevel(key, 100), me = Online.name().toLowerCase();
     const i = l ? l.findIndex(r => r.name.toLowerCase() === me) : -1;
     if (i < 0 || seq !== this.seq) return;
@@ -1571,15 +1535,14 @@ const Tally = {
     el.insertAdjacentHTML('beforeend', row);
     const end = document.getElementById('endtl'); if (end && end.innerHTML) end.insertAdjacentHTML('beforeend', row); // конец игры уже скопировал итоги
   },
-  // любая сводка сбоку: шапка, имя, строки [подпись, значение, класс], ★, место в таблице, сноска, доля Вселенной
-  /** @param {string} kick @param {string} name @param {TallyData['rows']} rows @param {Star[]} stars @param {number | null} place @param {string} [foot] @param {number | null} [auto] @param {string} [svg] @param {string} [rec] */
-  note(kick, name, rows, stars, place, foot, auto, svg, rec) {
+  // любая сводка сбоку: шапка, имя, строки [подпись, значение, класс], место в таблице, сноска, доля Вселенной
+  /** @param {string} kick @param {string} name @param {TallyData['rows']} rows @param {number | null} place @param {string} [foot] @param {number | null} [auto] @param {string} [svg] @param {string} [rec] */
+  note(kick, name, rows, place, foot, auto, svg, rec) {
     const row = (/** @type {TallyData['rows'][number]} */ [k, v, c = 'tx']) => `<div class="${c}"><span>${k}</span><b>${v}</b></div>`;
     const el = byId('tally'); this.seq++;
     el.innerHTML = `<div class="tk">${kick}</div><div class="tn">${name}</div>` +
       (auto != null ? `<div class="ta"><i style="width:${Math.round(auto * 100)}%"></i><span>Вселенная: ${Math.round(auto * 100)} %</span></div>` : '') +
       rows.map(row).join('') +
-      (stars && stars.length ? `<div class="ts">${stars.map(s => `<em class="${s.st === 1 ? 'y' : 'n'}">${s.st === 1 ? '★' : '✗'} ${s.t}</em>`).join('')}</div>` : '') +
       (svg ? `<div class="tp">${svg}</div>` : '') + (rec ? `<div class="tr">${rec}</div>` : '') +
       (place === 0 ? '<div class="tr">🏆 рекорд</div>' : place != null ? `<div class="tr">#${place + 1} в таблице</div>` : '') +
       (foot ? `<div class="tf">${foot}</div>` : '');
@@ -1645,8 +1608,7 @@ const Counts = {
 // События, за которые Вселенная платит и так (её барионы, вспышки e⁺e⁻, снятые распады…), идут через pay() —
 // в ту же строку. Сводка — справа (#uni); в итогах уровня — «✦ от Вселенной».
 // Уровень может дать uniOn(k) — работает ли это сейчас — и uniPop(k) — где показать «+1 ✦».
-// Закон — тумблер: щелчок по строке выключает/включает его (S.uniOff), уровень спрашивает Uni.off(S, k) там, где закон действует,
-// и может дать uniSet(k, on) — что поменять в мире. Уровень (эпоха) завершён — все законы снова включены.
+// Закон не выключается (автор 27.12: «убираем возможность переключать законы, они не имеют ценности», урок 340).
 const UNI_WIN = 60, UNI_LVL = 3; // UNI_LVL — ✦/мин от закона на уровнях после частиц (их события платят ещё)
 // Вселенная платит, пока ты играешь: UNI_AFK секунд без касания, клавиши, колеса — законы работают, но ✦ не приносят
 // (раньше пока эпоха не закрыта, можно было уйти от игры на ×4 и вернуться к бесконечной копилке — а ÷10 из неё — в следующий уровень)
@@ -1665,7 +1627,6 @@ const Uni = {
     let r = L.find(x => x.k === k);
     if (!r) L.push(r = { k, ic, name, lv: 0, rate: 0, acc: 0, kn: 0, en: 0, n: 0, t0: G.T, fl: G.T, log: [] });
     r.lv++; r.rate = rate; r.fl = G.T; Tel.ev('law', { k, name, lv: r.lv });
-    if (S.uniOff && S.uniOff.delete(k) && S.uniSet) S.uniSet(k, true); // научил заново — закон снова работает
     return r;
   },
   /** Вселенная сработала сама: +v ✦ уровню (en — ⚡, только для сводки)
@@ -1673,36 +1634,14 @@ const Uni = {
   pay(S, k, v, en = 0) {
     if (afk()) return;
     S.kn = (S.kn || 0) + v;
-    const r = S.uni && S.uni.find(x => x.k === k); if (!r || this.off(S, k)) return; // выключенный закон себе не пишет
+    const r = S.uni && S.uni.find(x => x.k === k); if (!r) return;
     r.kn += v; r.en += en; r.n++; r.fl = G.T;
     if (v) { r.log.push([G.T, v]); if (r.log.length > 400) r.log.splice(0, r.log.length - 300); } // строку не смотрят — журнал всё равно не растёт без предела
   },
   /** @param {Stage} S @param {string} k */
-  on(S, k) { return !this.off(S, k) && (!S.uniOn || S.uniOn(k)); },
-  /** игрок выключил закон @param {Stage} S @param {string} k */
-  off(S, k) { return !!(S && S.uniOff && S.uniOff.has(k)); },
-  /** тумблер строки (на финише уровня не переключается — там все включены) @param {Stage} S @param {string} k */
-  toggle(S, k) {
-    if (!S || S.doneAt != null || !(S.uni || []).some(r => r.k === k)) return;
-    const L = S.uniOff || (S.uniOff = new Set()), on = L.has(k);
-    if (on) L.delete(k); else L.add(k);
-    if (S.uniSet) S.uniSet(k, on);
-    const r = /** @type {UniRow} */ ((S.uni || []).find(x => x.k === k)); r.fl = G.T;
-    Sfx.play(on ? 'upgrade' : 'fizzle');
-    // первое выключение за жизнь имени — стоп-кадр: что выключилось, что из этого следует и зачем (автор 04.12, урок 191).
-    // Уровень с надписями без паузы (captionEl, «Частицы») — надпись у строки закона, раз за жизнь (урок 227)
-    const Sc = /** @type {any} */ (S);
-    if (!on && Sc.captionEl) Sc.captionEl(`#uni .ur[data-k="${k}"]`, `Закон «${r.name}» выключен, ✦ он не приносит.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'}, чтобы включить снова.`, undefined, 'lawoff');
-    else if (!on) Spot.show({ x: 0, y: 0, sel: `#uni .ur[data-k="${k}"]` }, 'Закон выключен', `Закон «${r.name}» выключен, ✦ он не приносит.\n${isTouch() ? 'Коснись строки' : 'Щёлкни по строке'}, чтобы включить снова.`, 0, null, true); // сам нажал — сразу
-  },
-  /** уровень завершён — все законы снова работают @param {Stage} S */
-  allOn(S) {
-    if (!S.uniOff || !S.uniOff.size) return;
-    for (const k of [...S.uniOff]) { S.uniOff.delete(k); if (S.uniSet) S.uniSet(k, true); }
-  },
+  on(S, k) { return !S.uniOn || S.uniOn(k); },
   /** ровный доход: копится и выплачивается по 1 ✦ @param {Stage} S @param {number} dt */
   tick(S, dt) {
-    if (S.doneAt != null) this.allOn(S);
     for (const r of S.uni || []) {
       if (!r.rate || !this.on(S, r.k) || (r.acc += r.rate / 60 * dt) < 1) continue;
       r.acc -= 1; this.pay(S, r.k, 1);
@@ -1723,14 +1662,12 @@ const Uni = {
     const S = G.stage, L = (S && S.uni) || [];
     if (!G.started || G.ended || !L.length) { el.style.display = 'none'; return; }
     let tot = 0;
-    const fin = S.doneAt != null;
     const rows = L.map(r => {
-      const pm = this.perMin(S, r), dis = this.off(S, r.k); tot += pm;
+      const pm = this.perMin(S, r); tot += pm;
       const got = `+${Math.floor(r.kn)} ✦` + (r.en >= 1 ? ` <s>+${Math.round(r.en)} ⚡</s>` : '');
-      const how = dis ? 'выключен' : pm ? `${fmtPm(pm)} ✦ в минуту` : 'сейчас не работает';
-      return `<div data-k="${r.k}" class="ur${G.T - r.fl < .6 ? ' fl' : ''}${pm ? '' : ' off'}${dis ? ' dis' : ''}${fin ? '' : ' tg'}" title="${r.name}: ${how} · принесла ${Math.floor(r.kn)} ✦${fin ? '' : ` · щелчок: ${dis ? 'включить' : 'выключить'}`}">` +
-        `<span class="ic">${r.ic}</span><b>${r.name}${r.lv > 1 ? ` <small>×${r.lv}</small>` : ''}</b><em>${got}</em><u class="sw${dis ? '' : ' on'}"></u>` +
-        `<i>${dis ? 'выключен (щелчок включает)' : pm ? fmtPm(pm) + '/мин' : 'не сейчас'}</i></div>`;
+      return `<div data-k="${r.k}" class="ur${G.T - r.fl < .6 ? ' fl' : ''}${pm ? '' : ' off'}" title="${r.name}: ${pm ? `${fmtPm(pm)} ✦ в минуту` : 'сейчас не работает'} · принесла ${Math.floor(r.kn)} ✦">` +
+        `<span class="ic">${r.ic}</span><b>${r.name}${r.lv > 1 ? ` <small>×${r.lv}</small>` : ''}</b><em>${got}</em>` +
+        `<i>${pm ? fmtPm(pm) + '/мин' : 'не сейчас'}</i></div>`;
     }).join('');
     const html = `<div class="uh" title="Законы Вселенной"><span>Законы Вселенной</span><span class="un">Законы · ${L.length}</span><em>${afk() ? 'ждут тебя' : `+${fmtPm(tot)} ✦/мин`}</em></div>` + rows;
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
@@ -1876,7 +1813,7 @@ function msgPlace(el) {
 }
 // ---------- Голос игры: посреди экрана одна реплика за раз (автор 30.11: «два типа подсказок не должны закрывать друг друга,
 // машина подсказок строго последовательная с очередью») ----------
-// Полоса сообщений (msg) и вспышка шага («✓ …», «★ …») идут строго по очереди. Стоп-кадр (Spot) и лента (Cine) важнее:
+// Полоса сообщений (msg) и вспышка шага («✓ …») идут строго по очереди. Стоп-кадр (Spot) и лента (Cine) важнее:
 // пока они на экране, текущая реплика спрятана и стоит, потом договаривает. Строки подсказок (Tips) и «зачем это» (Hint)
 // под ними молчат. Ждут несколько — каждая короче (MSG_Q), чтобы очередь не копилась.
 const MSG_Q = 3.5, TALK_GAP = .3, FLASH_T = 1.8;

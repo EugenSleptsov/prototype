@@ -120,7 +120,7 @@ test('атомы: «Волна» без рук кончается в срок, �
 
 test('атомы: глава «Запас» — тяжёлые сверх цели на выбор: голые ядра обведены, каждый вид есть, шаг считает новые (урок 336)', () => {
   const g = toAtoms(); toChap(g, 3);
-  assert.match(cur(g), /^Собрать в запас ещё 4 тяжёлых атома на выбор$/); assert.equal(g.ev('G.stage.resOn()'), true);
+  assert.match(cur(g), /^Собрать в запас тяжёлые атомы на выбор$/); assert.equal(g.ev('G.stage.resOn()'), true);
   g.ev('G.stage.ions = G.stage.ions.filter(i => i.Z < 15); G.stage.clock = 99; G.stage.dustAt = {}'); g.step(2);
   assert.ok(g.ev('[15, 16].every(Z => G.stage.ions.some(i => i.Z === Z && i.dust))'), 'чего рядом нет — принесла пыль');
   assert.ok(g.ev('G.stage.huntList().length > 0 && G.stage.huntList().every(i => i.Z > 2)'), 'обведены только тяжёлые');

@@ -23,10 +23,3 @@ test('урок 230: отпустил детектор на ходу — пара
   assert.equal(r.smash, 1, 'удар засчитан');
 });
 
-test('урок 231: бросок выключен — испытания «пара броском» нет ни в одной главе', () => {
-  const g = loadGame({ seed: 5 });
-  for (const i of [0, 1, 2]) {
-    assert.ok(g.ev(`G.stage.starPool(${i}).filter(s => /броском/.test(s.t)).every(s => s.off)`), `эпоха ${i + 1}: выключено`);
-    for (let k = 0; k < 30; k++) assert.ok(!g.ev(`pickStars(G.stage.starPool(${i}), 6).some(s => /броском/.test(s.t))`), `эпоха ${i + 1}: не выпадает`);
-  }
-});

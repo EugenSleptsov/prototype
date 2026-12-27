@@ -46,9 +46,8 @@ test('шапка задания: «УРОВЕНЬ 1 · ГЛАВА M ИЗ 5» —
   assert.equal(kick, 'УРОВЕНЬ 1 · ГЛАВА 3 ИЗ 5'); // «Масса» — глава 3 с урока 315
 });
 
-test('норматива нет: в итогах эпохи нет строки «быстрее», ★ «быстрее» нет ни в одной эпохе', () => {
+test('норматива нет: в итогах эпохи нет строки «быстрее»', () => {
   const g = toEpoch(1);
-  for (const i of [0, 1, 2, 3]) assert.ok(!g.ev(`G.stage.starPool(${i}).some(s => /быстрее/.test(s.t))`), `эпоха ${i + 1}`);
   const rows = g.ev(`(() => { let r = null; const n = Tally.note; Tally.note = function (k, nm, rows, ...x) { r = rows; return n.call(this, k, nm, rows, ...x); };
     const S = G.stage; S.doneAt = 10; S.showResult(); Tally.note = n; return JSON.stringify(r); })()`);
   assert.ok(!/быстрее/.test(rows), rows);
@@ -81,7 +80,7 @@ test('глава 9: впервые первая волна учебная — д
   // глава 9 уже была в этом забеге — первая волна обычная
   const g2 = toEpoch(3, undefined, `Known.add('chap:9')`);
   assert.equal(g2.ev('G.stage.wave.edu'), false);
-  assert.equal(g2.ev('G.stage.wave.cd'), 8);
+  assert.equal(g2.ev('G.stage.wave.cd'), 6);
   for (let k = 0; k < 60 * 10 && !g2.ev('G.stage.wave.cur'); k++) g2.step(1);
   assert.equal(g2.ev('G.stage.wave.cur.list.length'), 4, 'первая обычная волна — четыре');
 });

@@ -16,9 +16,6 @@ interface Species {
 /** Строка таблицы рекордов (localStorage, LB в s_particles.js) */
 interface LBEntry { n: string; s: number; t: number | null; d: number; h?: number; p?: number }
 
-/** Испытание ★ (pickStars / tickStars в core.js); st: 0 — идёт, 1 — выполнено, -1 — провалено */
-interface Star { t: string; ok?: () => boolean; bad?: () => boolean; atEnd?: boolean; can?: () => boolean; grp?: string | string[]; st: number }
-
 // ---------- общее (core.js) ----------
 
 /** Вспышка или кольцо в мире (fxRing / fxFlash) */
@@ -26,7 +23,7 @@ interface Fx { x: number; y: number; r0: number; r1: number; t: number; dur: num
 /** Фишка в строке: [текст, [цвет фона, прозрачность], цвет текста, зачёркнуто] */
 type Chip = [string, [RGB, number], RGB, boolean?];
 /** Состояние панели задания у этапа (hudTask): прошлые галочки шагов и ★, вспышка «✓ …», когда закрыт шаг */
-interface TaskPanel { ds?: boolean[]; ss?: number[]; fl?: { txt: string; c: RGB; at: number }; doneAt?: number;
+interface TaskPanel { ds?: boolean[]; fl?: { txt: string; c: RGB; at: number }; doneAt?: number;
   /** лестница «как»: ключ шага, с какого G.T стоит, лучшее p и галочки, шаги с показанной паузой «Как выполнить» */
   hk?: string | null; hAt?: number; hp?: number; hi?: number; help?: string[];
   /** телеметрия: для какого шага уже ушло help1 (строка «как» раскрылась) */ h1?: string | null }
@@ -35,7 +32,7 @@ interface TaskPanel { ds?: boolean[]; ss?: number[]; fl?: { txt: string; c: RGB;
 interface UniRow { k: string; ic: string; name: string; lv: number; rate: number; acc: number; kn: number; en: number; n: number; t0: number; fl: number; log: [number, number][] }
 
 /** Итоги уровня (tally): строки [подпись, значение, класс], доля Вселенной [сама, всего] */
-interface TallyData { name: string; rows: [string, string | number, string?][]; auto?: [number, number] | null; stars?: Star[];
+interface TallyData { name: string; rows: [string, string | number, string?][]; auto?: [number, number] | null;
   /** портрет (SVG), строка рекорда и текст конца — «Молекулы» (урок 146) */
   svg?: string; rec?: string; foot?: string }
 
@@ -52,15 +49,13 @@ interface Stage {
   kn?: number;
   /** задание уровня (шаги) и испытания ★ — вехи для очков; эпоха (частицы) */
   steps?(): { t: string; d?: boolean; ex?: string }[];
-  stars?: Star[]; ep?: number;
+  ep?: number;
   /** оплаченные вехи этого забега (payMilestones) */
-  paidRun?: number; paid?: Set<unknown>; mile?: { st: number; star: number };
+  paidRun?: number; paid?: Set<unknown>; mile?: { st: number };
   /** «Законы Вселенной» (core.js Uni): строки научённого; работает ли сейчас; где показать «+1 ✦» */
   uni?: UniRow[];
   uniOn?(k: string): boolean;
-  uniOff?: Set<string>;
   doneAt?: number | null;
-  uniSet?(k: string, on: boolean): void;
   /** открыто впервые в забеге — что дальше (строка на карточке открытия) */
   uniPop?(k: string): boolean;
   cheated?: boolean;
@@ -145,7 +140,7 @@ interface Q {
   lv: number | null; lvAt: number;
   /** первая пара e⁻ e⁺ рукой: летит прямо, не аннигилирует */
   calm?: boolean;
-  /** летит в пузырь «Ложного вакуума» (calm поставил пузырь) */ wallC?: boolean;
+  /** получила массу в поле Хиггса: из него не выходит (урок 340) */ inH?: boolean; /** летит в пузырь «Ложного вакуума» (calm поставил пузырь) */ wallC?: boolean; /** сколько уже летит в него, с */ wallT?: number;
   /** рождён твоим ударом: только такие бьют барьер (урок 194) */ own?: boolean;
   /** вне круга поля Хиггса: без массы, летит со скоростью света (calm поставило поле, урок 244) */ fzF?: boolean;
   /** «Распады» (урок 330): через сколько секунд расколется сам и в какой цепочке */ fuse?: number; ch?: Chain | null;
@@ -193,14 +188,20 @@ interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: numb
 /** цепочка расколов от одного клика (урок 330): длина n, где и когда последний, fin — в счёт «Каскада», end — когда кончилась (−1 — идёт) */
 interface Chain { n: number; x: number; y: number; t: number; fin: boolean; end: number }
 /** «Распады»: до рождения тяжёлого cd, мир полон full, всего расколов n, лучшая цепочка best, волны w, цепочки ch, осколки в запас fly, конец главы out, встреч duel */
-interface Decays { cd: number; full: boolean; n: number; best: number; w: { x: number, y: number, t: number, ch: Chain, x0: number, y0: number }[]; ch: Chain[]; fly: { sp: string, x: number, y: number, t: number, col: number }[]; out: number; duel: number }
+interface Decays { cd: number; full: boolean; n: number; best: number; w: { x: number, y: number, t: number, /** докуда дойдёт волна */ r: number, ch: Chain, x0: number, y0: number }[]; ch: Chain[]; fly: { sp: string, x: number, y: number, t: number, col: number }[]; out: number; duel: number }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */
 interface HotZone { x: number; y: number; r: number; t: number; L: number; em?: number; /** первая жизнь: доля остатка — кольцом (урок 191) */ L0?: number }
 /** возмущение в источнике (урок 108): зона, вид квантов отклика, точка клика, возраст */
 interface Pert { z: HotZone; sp: string; x: number; y: number; t: number; done?: boolean }
 /** Эпоха 4: волна антивещества (cur — летящая сейчас) */
 /** edu — впервые первая волна учебная (две медленные античастицы) */
-interface Wave { n: number; cd: number; dir: number | null; /** вторая сторона (урок 332) */ dir2?: number | null; /** тяжёлые антикварки идущей следом волны (урок 339) */ hv?: string[]; cur: { list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number } | null; edu?: boolean }
+/** Босс «Сгусток антивещества» (урок 340): st 0 — ждёт, 1 — бой, 2 — позади; rd — заход, hit — погашено в нём, open — ядро открыто ещё столько с,
+ *  back — отброшен, wait — до рывка, rush — летит в детектор, dir — куда кружит, spit — до броска антикварка, feed — до нового свободного кварка, cd — до следующего выстрела, gone — секунд после гибели, a — поворот, fx — дрожь от удара */
+interface Boss { st: number; t: number; x: number; y: number; vx: number; vy: number; rd: number; hit: number; open: number; back: number; wait: number; rush: boolean; dir: number; spit: number; feed: number; cd: number; gone: number; a: number; fx: number; won: boolean;
+  shell: { a: number, sp: string, k: number }[]; core: string[]; shots: { x: number, y: number, fl: string, col: number }[]; gift: { x: number, y: number, t: number, fl: string, col: number }[] }
+/** Волна антивещества в полёте */
+interface WaveRun { /** номер */ n?: number; list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number }
+interface Wave { n: number; /** сила следующей волны (урок 340) */ lv: number; /** прорвались подряд */ miss: number; /** до следующей волны, с */ cd: number; dir: number | null; /** вторая сторона (урок 332) */ dir2?: number | null; /** тяжёлые антикварки идущей следом волны (урок 339) */ hv?: string[]; cur: WaveRun | null; /** прежние, ещё в полёте */ old: WaveRun[]; edu?: boolean }
 /** Тройка, сбережённая Вселенной */
 interface Safe { a: number; r: number; w: number; t0: number; q: string[] }
 interface Stored { fl: string; col: number; res?: boolean }
@@ -215,7 +216,7 @@ interface Learn {
   taught?: boolean;
 }
 /** Статистика эпохи для испытаний */
-interface EpochStat { pairs: number; thr: number; thr2?: number; empty: number; kinds: number; dry: number; eaten: number; recol: number; waves: number; ann?: number }
+interface EpochStat { pairs: number; empty: number; dry: number; eaten: number; waves: number; ann?: number }
 /** Исследование в лавке ✦ */
 interface Research { k: string; ic: string; name: string; cost: number[]; about: (l: number) => string; /** нужно для задания эпохи (порядок в лавке) */ nd?: boolean }
 /** Строка лавки: исследование (r) или улучшение детектора за ★ (up); c — цена, pri — нужно для задания */
@@ -269,12 +270,14 @@ interface ParticlesState {
   /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number, /** рождён на самом вызове: на нём растут только такие (урок 324) */ own?: boolean }[] };
   /** финал главы 4 «Каскад»: расколов n, длиннейшая цепочка k, осталось кликов left, в запас кварков q и электронов e */ cs: { st: number, t: number, n: number, k: number, left: number, q: number, e: number }; dk: Decays;
   /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку; k — сколько волн вызова уже вышло */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean, k: number };
+  /** дрожь круга и мира после прорыва (урок 340) */ jo?: { k: number, t: number, T: number, a: number, /** добрая дрожь: босс погас, трещин нет */ good?: boolean } | null;
+  /** босс уровня (урок 340) */ bs: Boss;
   /** кварки, сожжённые тяжёлым антикварком: разлетаются и гаснут (урок 339) */ burns: { x: number, y: number, vx: number, vy: number, fl: string, col: number, t: number }[];
-  /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, /** когда поглотил фотон (урок 329) */ healT?: number, /** выбитые бусины: место и когда */ lost?: { i: number, t: number }[], idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
+  /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, /** проигрышей */ n: number, /** множитель роста */ ease: number, /** когда поглотил фотон (урок 329) */ healT?: number, /** выбитые бусины: место и когда */ lost?: { i: number, t: number }[], idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
   spendFx: { k: number, t: number, c?: RGB }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; strongAt: number | null; decSeen: Set<string>;
-  hz: HotZone[]; hzCd: number; hzSeen: boolean; /** глава вызова, который сейчас начинается */ exCh: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[]; uniOff: Set<string>;
+  hz: HotZone[]; hzCd: number; hzSeen: boolean; /** глава вызова, который сейчас начинается */ exCh: number; chPend?: boolean; chapAt?: number; trioN: number; cz: HotZone[]; czCd: number; czSeen: boolean; perts: Pert[];
   /** эпоха 4: запас кварков в детекторе */
   stock: number; stockQ: Stored[]; soupCd: number;
   /** u и d, что Вселенная накопила к эпохе 4 (фора) */
@@ -284,14 +287,13 @@ interface ParticlesState {
   /** эпоха 4 остыла, а цели нет — уровень дальше без бонуса */
   failed: boolean;
   /** цели забега: эпоха 1 — что открыть */
-  need0: string[];
+  need0: string[]; /** запас кварков из ударов глюонов (урок 340) и летящие в него */ gq: string[]; gqFly: { fl: string, x: number, y: number, t: number, col: number }[];
   st: EpochStat;
   /** состояние карточек задания (hudTask) */
   tk: TaskPanel;
-  stars: Star[];
   wave?: Wave;
   /** исследование для текущего шага задания (кэш на кадр) */
-  _pk: string | null | undefined; starsShown: boolean; /** «Асимметрия» уже была в лавке эпохи 4 */ cpOpen: boolean;
+  _pk: string | null | undefined; /** «Асимметрия» уже была в лавке эпохи 4 */ cpOpen: boolean; /** остыло раньше, чем сделано задание главы 5 */ cold: boolean; /** во сколько раз быстрее догорает Вселенная, когда вызовы главы 5 позади */ endK: number;
 }
 
 /** Шаг задания эпохи (hudTask в core.js): t — заголовок, h — подсказка, d — выполнен, res — нужное исследование,

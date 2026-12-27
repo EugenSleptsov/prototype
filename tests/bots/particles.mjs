@@ -183,7 +183,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     else if (!mouse.down && buyRes('det')) return; // детектор растёт, когда закон для шага не нужен
     if (/^Задание выполнено$/.test(t)) return catchLight();
     if (S.ep === 0) {
-      if (/^Собрать весь свет|^Поймать \\d+ γ нового|^Закон «Свет» работает|^Сформировать закон «Свет»|^Ещё больше света/.test(t)) return catchLight();
+      if (/^Собрать весь свет|^Поймать γ нового|^Закон «Свет» работает|^Сформировать закон «Свет»|^Ещё больше света/.test(t)) return catchLight();
       if (/у горячего источника/.test(t)) return hotLight();
       if (/^Столкнуть два фотона/.test(t)) return collide('ph', 'ph', 1);
       if (/^Снять электрон/.test(t)) { const o = findSp('e'); return o ? snapAt(o) : catchLight(); }
@@ -191,7 +191,9 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       if (/^Исследовать удары посильнее/.test(t)) return !(S.handSp.has('mu') || Codex.has('mu')) ? makeAndSnap('mu') : !(S.handSp.has('ta') || Codex.has('ta')) ? makeAndSnap('ta') : catchLight();
       if (st.k === 'Ложный вакуум') return barrier();
       if (/^Исследовать максимальный удар/.test(t)) return makeAndSnap('g');
-      if (st.items && st.rx !== undefined || /Генерация|первое поколение|^Исследовать удары глюонов/.test(t)) { const sp = S.need0.find(sp => !Codex.has(sp)); return sp ? makeAndSnap(sp) : catchLight(); }
+      if (st.items && st.rx !== undefined && !/сильные/.test(t) || /Генерация|первое поколение|^Исследовать удары глюонов/.test(t)) { const sp = S.need0.find(sp => !Codex.has(sp)); return sp ? makeAndSnap(sp) : catchLight(); }
+      if (/^Исследовать сильные удары глюонов/.test(t)) return makeAndSnap(NEED1.find(sp => !Codex.has(sp)) || 'c');
+      if (/^Набрать кварки/.test(t)) { if (S.p.filter(o => o.sp === 'g' && live(o) && !o.calm).length < 2 && !(S.focus && S.focus.cap.some(o => o.sp === 'g'))) return collide('ph', 'ph', LV_N); return collide('g', 'g', 2); }
     }
     if (S.ep === 1) {
       if (/бозон Хиггса|максимальный удар глюонов/.test(t)) return makeAndSnap('H');
@@ -208,8 +210,23 @@ globalThis.__bot_particles = (maxSec = 3600) => {
   // «Ложный вакуум» (урок 247): тау-лептоны (3 ⚡) рождать в 1,6 за краем пузыря со стороны детектора; энергию — в источнике
   const barrier = () => {
     const W = S.wall; if (W.st !== 1) return energy();
-    const fo = S.focus, d = D(P, W) || 1, k = W.r + 1.6, at = { x: W.x + (P.x - W.x) / d * k, y: W.y + (P.y - W.y) / d * k };
+    const fo = S.focus, dx = torD(P.x - W.x), dy = torD(P.y - W.y), d = Math.hypot(dx, dy) || 1, k = W.r + 1.6 - d, at = { x: P.x + dx / d * k, y: P.y + dy / d * k };
     collide('ph', 'ph', 3, fo && fo.cap.length === 2 ? at : null);
+  };
+  // «Сгусток»: оболочка цела — щит, удар, как только она в радиусе удара; ядро открыто — клики; иначе собирать свободные кварки
+  const boss = anti => {
+    const B = S.bs, d = D(B, P), PR = S.pulseR(), loose = anti.some(o => o.wave && D(o, P) < PR);
+    if (mouse.down) {
+      if (!S.holding && !rel) { up(); return; }
+      const fo = S.focus; if (!fo) return;
+      aim(P.x, P.y);
+      if (fo.off || B.open > 0 || B.gone >= 0 || S.shield < .1 || (B.shell.length && d < PR + BS_RS * .5 - .2) || (loose && d > PR + BS_RS + 1)) up();
+      return;
+    }
+    if (B.open > 0) { if (S.stock) { aim(P.x, P.y); if (cd <= 0) { tap(); cd = .3; } return; } }
+    else if (B.shell.length && !(B.back > 0) && B.gone < 0 && S.shield >= SH_MIN && (B.rush || B.wait < BS_AIM || loose)) { aim(P.x, P.y); hold(); return; }
+    let best = null, bd = 9; for (const o of S.p) if (!o.dead && !o.anti && !(o.fade >= 0) && (o.sp === 'u' || o.sp === 'd') && D(o, P) < bd) { bd = D(o, P); best = o; }
+    if (best) lead(best, .15); else aim(P.x, P.y);
   };
   // Эпоха 4 «Аннигиляция»: щит (зажать) держит антикварки на краю, отпустил рядом с ними — ударная волна; кварки недостающего
   // цвета — ловить кругом; глюон в золотом кольце — в круг (перекрасит лишний); закон «Асимметрия» — когда хватает троек и ✦
@@ -217,7 +234,8 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     if (!S.rs.cp && S.handTrios() >= HAND_CP && !mouse.down && buyRes('cp')) return; // закон — как только можно (вторая строка карточки)
     const R = S.shR(), PR = S.pulseR(), W = S.wave;
     const anti = S.p.filter(o => !o.dead && o.anti && SM[o.sp].kind === 'quark' && !o.ej && !(o.fade >= 0));
-    const wl = W && W.cur ? W.cur.list.filter(o => !o.dead && !o.ej) : [];
+    const wl = anti.filter(o => o.wave); // волны идут по часам: в полёте бывает и две
+    if (S.bs.st === 1) return boss(anti);
     const dA = o => D(o, P), pressed = anti.filter(o => dA(o) < PR);
     if (mouse.down) {
       if (!S.holding && !rel) { up(); return; }
@@ -226,7 +244,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       aim(P.x, P.y);
       if (wl.length) { // волна: держать, пока не прижаты все её антикварки, потом ударить
         const coming = wl.filter(o => dA(o) >= PR && dA(o) < R * 5);
-        if ((!coming.length && pressed.length) || S.shield < .1) up();
+        if ((!coming.length && pressed.length) || pressed.length >= 4 || pressed.some(o => o.hv && !(o.rep > 0) && dA(o) < R * .8) || S.shield < .1) up(); // тяжёлый у щита или собрались четверо — бить, не ждать хвоста волны
         return;
       }
       const near2 = anti.filter(o => dA(o) >= PR && dA(o) < R * 2);

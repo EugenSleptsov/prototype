@@ -69,6 +69,10 @@ const Sfx = {
     grab() { this.tone('sine', 300, 440, .08, .08); },
     throw() { this.noise(.18, .1, 900, true); this.tone('sine', 500, 260, .15, .06); },
     collide() { this.tone('sine', 200, 50, .3, .3); this.noise(.14, .16, 1400); },
+    /** прорыв антивещества: глухой удар, k 0…1 — сила (урок 340) */
+    jolt(k) { this.tone('sine', 130 - 50 * k, 28, .3 + .5 * k, .22 + .25 * k); this.noise(.16 + .4 * k, .12 + .2 * k, 420, true); if (k > .3) this.tone('sawtooth', 90, 34, .5 * k + .2, .1 * k, .04); },
+    // босс сейчас кинется
+    rush() { this.tone('sawtooth', 70, 210, .55, .1); this.tone('square', 95, 260, .5, .05, .05); },
     pop() { this.tone('sine', 260, 120, .12, .06); },
     fizzle() { this.tone('sine', 240, 140, .15, .07); },
     annih() { this.tone('sine', 1200, 2200, .14, .1); this.noise(.08, .08, 4000); },

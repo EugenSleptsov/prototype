@@ -150,8 +150,6 @@ test('«Органика»: «Сахар» — когда букв без ост
   const s0 = cnt(g, `o.k === 's' && o.sg`);
   assert.ok(s0 >= 6, 'остовов сварено: ' + s0);
   assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's' && o.sg).every(s => G.stage.straight(s.sg, { o: s }))`), 'каждый смотрит дугой на свою букву');
-  g.ev('Uni.toggle(G.stage, "sugar")'); g.step(10 * 60);
-  assert.equal(cnt(g, `o.k === 's' && o.sg`), s0, 'выключен — не варит');
   g.ev(`for (const l of NT_L) G.stage.made.add(l); G.stage.res.add('self')`); g.step(60 * 20);
   const nt = cnt(g, `o.k === 'nt'`); assert.ok(nt >= 4, 'собрано нуклеотидов: ' + nt);
   assert.equal(cnt(g, `o.k === 'nt' && o.cr`), 0, 'на остовах «Сахара» «Самосборка» собирает ровно');

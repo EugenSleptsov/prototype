@@ -226,11 +226,10 @@ test('лавка: после ²H, три закона на выбор, за ✦;
   assert.equal(g.ev('S.uni.length'), 6);
 });
 
-test('законы работают: Туннель снижает барьер, Экран слабит поле, Связь держит луч раз в 25 с, выключенный молчит', () => {
+test('законы работают: Туннель снижает барьер, Экран слабит поле, Связь держит луч раз в 25 с', () => {
   const g = evo(); g.ev('globalThis.LIGHT = Evo.light'); be(g, '1, 1'); g.ev('globalThis.q = put(1, 0, 2)');
   const b0 = g.ev('S.vBar(S.me, q)'), f0 = g.ev('Math.abs(S.field()[0])');
   g.ev('S.laws.add("tun"); S.laws.add("scr")'); assert.equal(g.ev('S.vBar(S.me, q)'), b0 * .75); assert.ok(g.ev('Math.abs(S.field()[0])') < f0 * .6);
-  g.ev('S.uniOff.add("tun")'); assert.equal(g.ev('S.vBar(S.me, q)'), b0);
   g.ev('quiet(); S.light = LIGHT; S.gT = -1e9; S.laws.add("bond")'); const ray = () => { g.ev('S.inv = 0; S.g.push({ x: P.x, y: P.y, vx: 1, vy: 0, E: 5, t: 0 })'); g.step(1); };
   ray(); assert.equal(g.ev('S.kMe()'), '1,1'); ray(); assert.equal(g.ev('S.kMe()'), '1,0');
 });
@@ -243,7 +242,6 @@ test('пионы и мюон залетают в любом забеге, и в 
   for (let i = 0; i < 60; i++) { g.ev('S.ex = []; S.xT = 0; S.inv = 9; Spot.clear()'); g.step(1); }
   assert.deepEqual(JSON.parse(g.ev('JSON.stringify([...XS].sort())')), ['mu', 'pi+', 'pi-']);
   assert.ok(g.ev('S.offer.includes("cat")'), 'мюонный катализ продаётся'); assert.equal(g.ev('Object.keys(EV_LAWS).length'), 6);
-  assert.ok(g.ev('S.starPool().some(s => /мюон/.test(s.t) && (!s.can || s.can()))'), 'и ★ за мюон в наборе');
   const p = evo(); be(p); p.ev('S.chap = 1; for (let i = 0; i < 50; i++) { S.ex = []; S.spawnX(); }'); assert.deepEqual(JSON.parse(p.ev('JSON.stringify([...S.xSeen].sort())')), ['pi+', 'pi-'], 'до главы 3 — только пионы');
 });
 

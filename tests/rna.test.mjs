@@ -164,23 +164,21 @@ test('перепись: при равном счёте выше та, что д�
   assert.equal(g.ev('G.stage.held(G.stage.census()[0], G.stage.census())'), '', 'счёт разный — времени нет');
 });
 
-test('исход уровня: вымирание, выживание, доминирование — свои очки, заголовок, картинка; вымирание без бонуса и ★ «до конца» (урок 336)', () => {
+test('исход уровня: вымирание, выживание, доминирование — свои очки, заголовок, картинка; вымирание без бонуса (урок 336)', () => {
   /** семьи в пузырьках: [буквы, нитей, твоя] */
   const run = L => {
     const g = toRna();
     g.ev(`(() => { const S = G.stage; S.chap = 4; S.startFat(); S.c = []; S.me = null; S.species = []; S.myKeys = new Set();
-      S.stars = [{ t: 'ни разу не лопнуть', bad: () => false, atEnd: true, st: 0 }];
       S.species.push({ id: 0, key: rvKey([...'GACAU']), s: [...'GACAU'], col: [140, 235, 170], from: 0, at: 0, crook: false }); S.spCur = 0;
       for (const [s, n, mine] of ${JSON.stringify(L)}) { if (mine) S.myKeys.add(rvKey([...s])); for (let i = 0; i < n; i++) S.mkC('wild', [...s], [...s].map(() => false), 0, 0, 0).bub = i % RV_BUB; }
       globalThis.__s0 = G.score; S.fatDone = true; S.fix(); globalThis.__s1 = G.score; S.finish(); })()`);
-    return JSON.parse(g.ev(`(() => { const S = G.stage, A = S.endArt(); return JSON.stringify({ out: S.out, pts: __s1 - __s0, failed: S.failed, star: S.stars[0].st, title: A.title, svg: A.svg, text: S.endText(), row: S.tally().rows.at(-1), lost: Exam.lost(S, 'fat') }); })()`));
+    return JSON.parse(g.ev(`(() => { const S = G.stage, A = S.endArt(); return JSON.stringify({ out: S.out, pts: __s1 - __s0, failed: S.failed, title: A.title, svg: A.svg, text: S.endText(), row: S.tally().rows.at(-1), lost: Exam.lost(S, 'fat') }); })()`));
   };
   const no = run([['CCCCC', 3, 0], ['AAAAA', 1, 0]]), some = run([['CCCCC', 3, 0], ['GACAU', 1, 1], ['AAAAA', 1, 0]]), most = run([['GACAU', 3, 1], ['CCCCC', 1, 0], ['AAAAA', 1, 0], ['GGACA', 1, 1], ['UUUUU', 1, 0]]), none = run([]);
   assert.deepEqual([no.out, some.out, most.out, none.out], [0, 1, 2, 0]);
   assert.deepEqual([no.title, some.title, most.title], ['Вымирание', 'Выживание', 'Доминирование']);
   assert.equal(no.pts, 0); assert.ok(some.pts > 0 && most.pts > some.pts, 'лучше исход — больше очков');
   assert.deepEqual([no.failed, some.failed, most.failed], [true, false, false]);
-  assert.deepEqual([no.star, some.star], [-1, 1], '★ «до конца» при вымирании не засчитана');
   assert.deepEqual([no.lost, some.lost], [true, false], 'шаг «заведи своих» без своих не засчитан');
   assert.match(no.text, /остался в луже.*CCCCC/); assert.match(some.text, /GACAU успела.*чужая CCCCC/); assert.match(most.text, /GACAU, .*Твоя первая в переписи/); assert.match(none.text, /пустыми/);
   assert.match(no.svg, /в луже/); assert.doesNotMatch(some.svg, /в луже/); assert.equal(new Set([no.svg, some.svg, most.svg]).size, 3);
@@ -217,7 +215,7 @@ test('финал: свои заходят в пузырёк за твоей ни
     const g = toRna(5);
     return JSON.parse(g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 4; S.warm = false; m.s = [...'GACA']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [P.x - i * RV_D, P.y]); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = 1; S.found(); S.c = [m];
       for (let i = 0; i < 3; i++) S.mkC(i ? 'wild' : 'kin', [...'GACA'], [false, false, false, false], P.x - 12 - i * 5, P.y + 6 * (i - 1), 0).sp = i ? -1 : 0;
-      S.startFat(); Spot.clear(); const b = S.fat.bub[0], own = S.c.filter(c => c !== m && S.mineC(c));
+      S.startFat(); Spot.clear(); const b = S.fat.bub[0], own = S.c.filter(c => c !== m && S.mineC(c)); b.g = Math.atan2(torD(own[0].p[0][1] - b.y), torD(own[0].p[0][0] - b.x)); // щель со стороны своих: иначе исход решает случай
       for (let i = 0; i < 60 * (b.T + .5); i++) { if (Spot.on) Spot.skip(); if (${lead}) { P.x = b.x; P.y = b.y; P.vx = P.vy = 0; m.p.forEach(p => { p[0] = b.x; p[1] = b.y; }); } else { P.vx = P.vy = 0; } S.fat.t += 1 / 60; for (const c of own) S.ai(c, 1 / 60); }
       return JSON.stringify([own.length, own.filter(c => S.fat.bub.some(q => S.inBub(c, q))).length]); })()`));
   };

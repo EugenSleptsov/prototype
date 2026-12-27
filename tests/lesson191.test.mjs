@@ -36,18 +36,6 @@ test('урок 191: стоп-кадр «Мягкий и жёсткий свет�
   }
 });
 
-test('урок 191: первое выключение закона — объяснено: что не работает; в «Частицах» надписью у строки (урок 227); включение — без неё', () => {
-  const g = ready();
-  g.ev(`Uni.learn(G.stage, 'ph', 'γ', 'Свет', 5); Spot.clear()`);
-  g.ev(`Uni.toggle(G.stage, 'ph')`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'ph')`), true);
-  const q = () => g.ev(`G.stage.capts.map(c => c.txt).join('|')`);
-  assert.match(q(), /«Свет» выключен[\s\S]*включить снова/);
-  assert.equal(g.ev('Spot.on || Spot.q.length > 0'), false, 'без паузы');
-  g.ev('G.stage.capts = []'); g.ev(`Uni.toggle(G.stage, 'ph')`);
-  assert.equal(q(), '', 'включил — без надписи');
-});
-
 test('урок 191: значки кварков — «[u]» и «[ū]» в тексте дают плашку кварка', () => {
   const g = loadGame();
   assert.equal(g.ev(`SYM_K['u']`), 'quark');

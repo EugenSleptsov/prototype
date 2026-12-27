@@ -1,4 +1,4 @@
-// Законы — тумблеры (выключил — Вселенная этого не делает; уровень завершён — все снова включены);
+// Купленный закон работает всегда: выключателя нет (урок 340);
 // частицы: второй квант выбираешь сам (ближайший любого вида, с короткой подсветкой), горячие области на карте;
 // мир за краем кадра уже заполнен — сдвинул карту, там не пусто.
 import test from 'node:test';
@@ -20,39 +20,13 @@ const lit = (seed = 3) => {
 };
 const buy = (g, k) => g.ev(`(() => { const S = G.stage, it = S.shopItems(), i = it.findIndex(x => x.r && x.r.k === '${k}'); S.buy(i); Cine.clear(); Cine.tick(99); })()`);
 
-test('тумблер закона: «Туннель» выключен — барьер прежний и ✦ строка не капает; финиш — снова включён', () => {
-  const g = toStage('nuclei');
-  g.ev(`G.stage.pick('1,0'); G.stage.laws.add('tun'); Uni.learn(G.stage, 'tun', '⇝', 'Туннель', UNI_LVL)`);
-  const bar = () => g.ev(`G.stage.vBar(G.stage.me, { Z: 1, N: 2 })`), full = g.ev(`Nuclei.vBar({ Z: 1, N: 0 }, { Z: 1, N: 2 })`);
-  assert.ok(bar() < full, 'закон работает — барьер ниже');
-  g.ev(`Uni.toggle(G.stage, 'tun')`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), true);
-  assert.equal(bar(), full, 'выключен — барьер прежний');
-  assert.equal(g.ev(`Uni.on(G.stage, 'tun')`), false);
-  const html = g.ev(`(() => { const el = document.getElementById('uni'); G.started = true; Uni.render(el); return el.innerHTML; })()`);
-  assert.match(html, /class="ur[^"]* dis/, 'строка — выключенная');
-  assert.match(html, /выключен \(щелчок включает\)/);
-  const kn = g.ev(`G.stage.uni[0].kn`);
-  g.ev(`for (let i = 0; i < 60 * 40; i++) Uni.tick(G.stage, 1 / 60)`);
-  assert.equal(g.ev(`G.stage.uni[0].kn`), kn, 'ровный доход стоит');
-  g.ev(`G.stage.doneAt = 1; Uni.tick(G.stage, 1 / 60)`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), false, 'уровень завершён — закон снова включён');
-  g.ev(`Uni.toggle(G.stage, 'tun')`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'tun')`), false, 'на финише не выключить');
-});
-
-test('тумблер закона: частицы — «Глюоны» выключены, Вселенная g не рождает; «Столкновения» (с первым веществом, урок 317) — тоже тумблер', () => {
+test('урок 340: закон не выключить — в окне «Законы Вселенной» нет ни переключателя, ни слов о нём, щелчок по строке ничего не меняет', () => {
   const g = lit();
-  g.ev(`Codex.see('g'); G.stage.collSelf(P.x, P.y)`); buy(g, 'g');
-  assert.equal(g.ev(`Codex.auto.has('g')`), true);
-  g.ev(`Uni.toggle(G.stage, 'g')`);
-  assert.equal(g.ev(`Codex.auto.has('g')`), false);
-  assert.equal(g.ev(`G.stage.rs.g`), 1, 'научено остаётся — лавка не предложит заново');
-  assert.ok(!g.ev(`G.stage.shopItems().some(x => x.r && x.r.k === 'g')`));
-  g.ev(`Uni.toggle(G.stage, 'coll')`);
-  assert.equal(g.ev(`(() => { const S = G.stage; S.spCd = 0; S.hz = []; const a = S.mk('ph', false, P.x + 3, P.y, 0, 1), b = S.mk('ph', false, P.x + 3.1, P.y, 0, 1); a.born = b.born = 1; const n = S.p.length; S.spontaneous(1 / 60); return S.p.length === n && !a.dead; })()`), true, '«Столкновения» выключены — кванты не сталкиваются сами');
-  g.ev(`Uni.toggle(G.stage, 'g'); Uni.toggle(G.stage, 'coll')`);
-  assert.equal(g.ev(`Codex.auto.has('g') && !Uni.off(G.stage, 'coll')`), true);
+  g.ev(`Uni.learn(G.stage, 'ph', 'γ', 'Свет', 5)`);
+  assert.equal(g.ev('[typeof Uni.toggle, typeof Uni.off, typeof Uni.allOn, typeof G.stage.uniOff].join()'), 'undefined,undefined,undefined,undefined');
+  const html = g.ev(`(() => { const el = document.getElementById('uni'); G.started = true; Uni.render(el); return el.innerHTML; })()`);
+  assert.match(html, /Свет/); assert.doesNotMatch(html, /выключ|включ|щелчок|switch|class="tg/i);
+  assert.equal(g.ev(`Uni.on(G.stage, 'ph')`), true);
 });
 
 // поле с одним пойманным фотоном у детектора; рядом — глюон (ближе) и второй фотон (дальше)
@@ -145,9 +119,6 @@ test('частицы: после закона «Глюоны» — цветны�
   }
   const share = rs.reduce((s, r) => s + r.share, 0) / rs.length, area = rs[0].area;
   assert.ok(share > area * 1.8, `в вихре ${Math.round(share * 100)} % глюонов при ${Math.round(area * 100)} % площади (${rs.map(r => Math.round(r.share * 100)).join(', ')})`);
-  const g = rs[0].g;
-  g.ev(`Uni.off(G.stage, 'g') || G.stage.uniOff.add('g')`); g.step(2);
-  assert.equal(g.ev('G.stage.cz.length'), 0, 'закон выключен — вихрей нет');
 });
 
 for (const key of ['atoms']) test(`мир без края: ${key} — за краем кадра уже Вселенная: сдвинул карту — в кадре не пусто`, () => {

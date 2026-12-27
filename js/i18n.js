@@ -124,7 +124,7 @@ function i18nCore(s, d) {
     () => { const m = /^([+−\-×]?[\d.,]+\s*[%×]?|[+−\-×]?\d+\s*\/\s*\d+)\s+([\s\S]+)$/.exec(s); if (!m || !I18N_CY.test(m[2])) return null; const w = i18nCore(m[2], d + 1); return w == null ? null : m[1] + ' ' + w; },
     // слово с числом после него («Глава 2», «углерод 12»)
     () => { const m = /^([\s\S]+?)\s+([+−\-×]?[\d.,]+(?:\s*\/\s*\d+)?\s*[%×]?)$/.exec(s); if (!m || !I18N_CY.test(m[1])) return null; const w = i18nCore(m[1], d + 1); return w == null ? null : w + ' ' + m[2]; },
-    // начальные знаки, которых нет в ключе («✓ Глава 2…», «★ без пустых снимков»)
+    // начальные знаки, которых нет в ключе («✓ Глава 2…»)
     () => { const m = /^([^\p{L}\p{N}«(\[]+)([\s\S]+)$/u.exec(s); if (!m) return null; const w = i18nCore(m[2], d + 1); return w == null ? null : m[1] + w; },
     // концевые знаки, которых нет в ключе
     () => { const m = /^([\s\S]+?)([.:!?…,]+)$/.exec(s); if (!m) return null; const w = i18nCore(m[1], d + 1); return w == null ? null : w + m[2]; },

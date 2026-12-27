@@ -33,6 +33,7 @@ globalThis.__frame = () => {
     L.play++;
     if (Exam.asking) { if (!__askT) { __askT = G.T; L.exams++; L.chars += __txt(document.getElementById('chal').innerHTML).length; } if (G.T - __askT > 1.5) { __askT = 0; Exam.accept(); } } else __askT = 0; // вызов — кнопкой «Принять вызов», как игрок (урок 325)
   }
+  if (Lose.on) { L.lost = (L.lost || 0) + 1; Lose.retry(); } // пузырь закрыл Вселенную (урок 340): «Ещё раз»
   tick(1 / 60);
   const S = G.stage; if (S) L.clock = +(S.clock ?? S.t ?? 0) || L.clock;
 };

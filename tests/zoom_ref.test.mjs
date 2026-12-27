@@ -44,7 +44,7 @@ test('«Частицы»: волна антивещества рождается
   const g = to('particles');
   zoom(g, g.ev('ZOOM_MAX'));
   assert.ok(g.ev('viewRadius() < refRadius() * .6'), 'приблизил');
-  g.ev('G.stage.wave = { n: 1, cd: 0, dir: 0, cur: null, edu: false }; G.stage.tickWave(1 / 60)');
+  g.ev('G.stage.wave = { n: 1, lv: 1, miss: 0, cd: 0, dir: 0, cur: null, old: [], edu: false }; G.stage.tickWave(1 / 60)');
   const d = g.ev('Math.min(...G.stage.wave.cur.list.map(o => Math.hypot(o.x - P.x, o.y - P.y)))'), want = g.ev('Math.min(refRadius(), torL() / 2 - .3)');
   assert.ok(d >= want - 1e-6, `волна в ${d.toFixed(1)} — нужно не ближе ${want.toFixed(1)}`);
 });

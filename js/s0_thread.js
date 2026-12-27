@@ -128,7 +128,7 @@ const Thread = {
   fly: /** @type {any[]} */ ([]), // сцена входа: кварки из «Частиц» в полёте (enter, tickFly, gather)
 
   enter(prev) {
-    Object.assign(this, { t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], uniOff: new Set(), failed: false, banner: -1.5, advanced: false, cheated: false, iceI: 0, zooK: 0, pool: [], nOwn: 0, far: { p: 0, n: 0 },
+    Object.assign(this, { t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [], failed: false, banner: -1.5, advanced: false, cheated: false, iceI: 0, zooK: 0, pool: [], nOwn: 0, far: { p: 0, n: 0 },
       floats: [], tk: {}, bd: null, nextT: 0, lock: 0, mrg: [], pend: false, allD: false, pi: [], gf: [], gp: { x: 0, y: 0 }, glNo: 0, glPop: 0, pPop: {}, pLast: {}, poolBot: 0, an: [], anS: [], anG: [], anNo: -1, arcs: [], anT: 0, away: [], white: [], sg: null, gOff: 0, id: 1, capI: 0, capAsk: -1, go: false, res: null, lk: null, tipS: false, path: [], hov: null, gl: 0, buys: new Set(['delta']), sh: 0, oa: null, oShake: 0, oPos: null, pw: [], pwFx: [], rp: 0, rpN: 0, cap: { g: 1, s: 1, r: 1 }, tipK: null, swapOn: false,
       chap: 0, inf: false, bag: [], fin: null, fins: {}, idle: 0, tip: null, mk: null, wasFin: false, deadT: 0,
       made: { p: 0, n: 0, delta: 0 }, st: { turns: 0, swaps: 0, shifts: 0, clean: 0, torn: 0, lost: 0, cross: 0, bad: 0, big: 0, glu: 0, am: 0, r2: 0, r3: 0, e3: 0, hb: 0, sw3: 0, brn: 0 } });
@@ -139,7 +139,6 @@ const Thread = {
     this.hr = prev && prev.hr ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.C = { x: P.x, y: P.y }; this.u = 1;
-    this.stars = pickStars(this.starPool());
     // сцена входа: спасённые кварки вырываются из детектора и разлетаются, из них соберётся первая нить (gather)
     this.fly = src.filter(h => isFinite(h.x) && isFinite(h.y)).slice(0, TH_FLYN).map(h => {
       const dx = h.x - this.C.x, dy = h.y - this.C.y, a = Math.hypot(h.vx || 0, h.vy || 0) > .01 ? Math.atan2(h.vy, h.vx) : Math.hypot(dx, dy) > .01 ? Math.atan2(dy, dx) : Math.random() * TAU;
@@ -1128,14 +1127,6 @@ const Thread = {
     if (this.capAsk !== this.capI) { if (Cine.on || Spot.on || this.mrg.length) return; this.capAsk = this.capI; Exam.offer(TH_EXIT, { n: `${c} протонов и ${c} нейтронов`, line: `Можно идти к ядрам. Или купи в лавке ещё ${TH_CAP[this.capI + 1] - c} мест для каждых: чем больше вещества возьмёшь, тем легче строить ядра.${this.capI ? '' : ' Но антинить вернётся.'}`, hd: 'Все места заполнены', go: 'К ядрам' }, ''); return; }
     if (Exam.ready(TH_EXIT)) this.go = true;
   },
-  starPool() {
-    return [
-      { t: '«Заказ»: восемь из двенадцати', bad: () => this.fins.order !== undefined && this.fins.order < 8, ok: () => this.fins.order >= 8 },
-      { t: '«Редкие»: тридцать очков', bad: () => this.fins.rare !== undefined && this.fins.rare < 30, ok: () => this.fins.rare >= 30 },
-      { t: '«Зоопарк»: все четыре вида частиц', bad: () => this.fins.zoo !== undefined && this.zooK < 4, ok: () => this.zooK >= 4 },
-      { t: 'собрать пентакварк', bad: () => this.doneAt !== null && !this.st.penta, ok: () => this.st.penta > 0 },
-    ];
-  },
   bal() { return Math.floor(this.kn - this.spent); },
   shopItems() {
     if (this.doneAt !== null || !this.bd || this.lock > 0) return [];
@@ -1332,9 +1323,8 @@ const Thread = {
       const all = this.steps().every(s => s.d);
       if (!all && !this.bd && !waitFin && !waitCh && !this.mrg.length && (this.nextT -= dt) <= 0) this.nextBoard();
       this.allD = all;
-      if (all && Beat.held('th:end', !this.mrg.length, 2.5)) { this.doneAt = this.clock; this.endCd = 5; tickStars(this.stars, true, () => { this.kn += 10; }, false); Sfx.play('goal'); this.float(this.C.x, this.C.y - 1, this.capI ? `с тобой больше вещества: ${this.capN()} и ${this.capN()} ✓` : 'протонов и нейтронов хватит ✓', [140, 235, 170], 20); }
+      if (all && Beat.held('th:end', !this.mrg.length, 2.5)) { this.doneAt = this.clock; this.endCd = 5; Sfx.play('goal'); this.float(this.C.x, this.C.y - 1, this.capI ? `с тобой больше вещества: ${this.capN()} и ${this.capN()} ✓` : 'протонов и нейтронов хватит ✓', [140, 235, 170], 20); }
       this.teach(dt);
-      tickStars(this.stars, false, () => { this.kn += 10; this.float(this.C.x, this.C.y - 2, '★ +10 ✦', GOLD, 17); });
     } else mouse.clicked = false;
     if (this.endCd > 0 && (this.endCd -= dt) <= 0 && !this.advanced) { this.advanced = true; advance(); }
   },
@@ -1646,7 +1636,7 @@ const Thread = {
     if (!G.started || this.advanced) return;
     const end = this.doneAt !== null, { p, n } = this.np();
     hudClock(al, (end ? '✓ ' : '') + fmtClock(this.doneAt ?? this.clock), end ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 2 · '}ГЛАВА ${thN(this.chap)} ИЗ ${TH_CHN}`, this.steps(), this.stars, `К ядрам: ${p} p⁺ · ${n} n⁰`);
+    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 2 · '}ГЛАВА ${thN(this.chap)} ИЗ ${TH_CHN}`, this.steps(), `К ядрам: ${p} p⁺ · ${n} n⁰`);
     if (!G.prev && !end && this.chap >= 1) {
       const y = Math.min(Math.max(Math.min(aboveShop() - 2, G.H - (isTouch() ? 114 : 84)), (this.poolBot || 0) + 18), G.H - (isTouch() ? 60 : 30)); // сдвиги и замены — плашки у нити (drawGlu, урок 289); строка — под ними
       const tx = this.has('anti') ? this.anTxt() : ''; // счёт нуклонов — под их сетками

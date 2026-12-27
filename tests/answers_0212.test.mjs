@@ -8,7 +8,7 @@ const cur = g => g.ev('(G.stage.steps().find(s => !s.d) || {}).t');
 const start = (seed = 5) => { const g = loadGame({ seed }); g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()'); return g; };
 const catchPh = (g, n = 1) => g.ev(`(() => { const S = G.stage; for (let i = 0; i < ${n}; i++) { const o = S.mk('ph', false, P.x, P.y, 0, S.T); o.born = 1; S.absorb(o); } })()`);
 
-test('закон «Свет»: пока его не показали, новый свет не считается и задания «Поймать 15 γ» нет', () => {
+test('закон «Свет»: пока его не показали, новый свет не считается и задания «Поймать новый свет» нет', () => {
   const g = start();
   g.ev(`(() => { const S = G.stage; for (const o of S.p) if (o.sp === 'ph') o.dead = true; S.kn += 100; S.outAt = 1; S.chap = 3; S.buy(S.shopItems().findIndex(it => it.r && it.r.k === 'ph')); })()`);
   catchPh(g, 20);
@@ -19,7 +19,7 @@ test('закон «Свет»: пока его не показали, новый
   g.ev('G.stage.lawCaught = 0');
   assert.equal(cur(g), 'Закон «Свет» работает');
   for (let k = 0; k < 120; k++) { g.step(1); g.ev('Cine.clear(); Spot.clear()'); }
-  assert.match(cur(g), /^Поймать 15 γ/);
+  assert.equal(cur(g), 'Поймать новый свет');
   const n = g.ev('G.stage.lawCaught'); catchPh(g, 3);
   assert.equal(g.ev('G.stage.lawCaught'), n + 3);
 });

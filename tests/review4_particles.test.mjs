@@ -14,12 +14,6 @@ function ep4() {
   return g;
 }
 
-test('№5: ★ эпохи 1 — без разогрева и без «поймать жёсткий γ»: их решал пролог (урок 325)', () => {
-  const pool = JSON.parse(lit().ev('JSON.stringify(G.stage.starPool(0).filter(s => !s.off).map(s => s.t))'));
-  assert.ok(pool.length >= 3, `из чего выбрать три: ${pool}`);
-  assert.ok(!pool.some(t => /разогрев|жёсткий/.test(t)), String(pool));
-});
-
 test('№8: шаг «Столкнуть два фотона» — до снимка электрона удар не дотянуть до 4 ⚡: родится электрон (30.11)', () => {
   const g = lit();
   g.ev(PREP.light); g.ev(PREP.hit); g.ev('Cine.clear(); Spot.clear()');

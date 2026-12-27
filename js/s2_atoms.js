@@ -184,7 +184,7 @@ const Atoms = {
 
   enter(prev) {
     this.t = 0; this.clock = 0; this.Ta = 1; this.deepT = 0; this.ions = []; this.el = []; this.ph = []; this.tr = []; this.floats = [];
-    this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.rs = { rec: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
+    this.kn = 0; this.uni = []; this.spent = 0; this.rs = { rec: 0 }; this.banner = -1.5; this.tk = {}; this.doneAt = null; this.endCd = -1;
     this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
     this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null;
     this.fe = []; this.recT = 0; // электроны горсти, что летят к своему иону; накопитель закона
@@ -255,7 +255,6 @@ const Atoms = {
     // (G.eRes — снят на выходе из «Частиц» и сохранён: «Продолжить» с «Звёзд» или «Атомов» их не теряет)
     this.eForge = Math.min(E_FORGE, G.eRes || 0);
     this.bk.n = Math.min(BK_CAP, BK_START + this.eForge);
-    this.stars = pickStars(this.starPool());
     // течения: вихри по всему тору (один — у места сверхновой: движение видно сразу), чередуя направление
     const nv = Math.max(4, Math.round(L * L / FLOW_A));
     this.vort = Array.from({ length: nv }, (_, i) => ({ x: i ? this.zc.x + rnd(-L / 2, L / 2) : this.zc.x + rnd(-4, 4), y: i ? this.zc.y + rnd(-L / 2, L / 2) : this.zc.y + rnd(-4, 4), r: rnd(VORT_R[0], VORT_R[1]), s: (i % 2 ? -1 : 1) * FLOW_V }));
@@ -429,7 +428,7 @@ const Atoms = {
   /** @param {number} L */
   wrap(L) { for (const a of [this.ions, this.el, this.ph, this.tr, this.floats, this.clouds]) torWrap(a, L); },
   // доля нейтральных — по ионам в кадре и рядом: электроны живут только здесь, и улетевшие далеко ядра сверхновой не держат уровень
-  recOn() { return !!this.rs.rec && !Uni.off(this, 'rec'); },
+  recOn() { return !!this.rs.rec; },
   // знаменатель — не меньше A_SPARSE обычного числа ионов кадра: увёл камеру в пустоту, где пара нейтральных, —
   // это не «туманность прозрачна», недостающие ионы считаются голыми (игрок: «отодвинул где ничего нет — 100 %»)
   counted(i) { return !i.dead && this.inNeb(i.x, i.y); },
@@ -727,7 +726,6 @@ const Atoms = {
     const vis = this.ions.filter(i => inRef(i.x, i.y, 2)), free = vis.reduce((s, i) => s + Math.max(0, i.Z - i.ne), 0);
     const nE = this.el.filter(e => !e.cl && inRef(e.x, e.y, 2)).length; // облака — сверх обычного притока
     if (this.doneAt === null) for (let i = 0; i < 2 && nE + i < Math.min(A_ECAP, free + 8); i++) this.spawnE(false);
-    if (this.doneAt === null) this.tickStars(false);
     if (this.doneAt === null && this.coolAt === null && ((this.neutral() > HUNT_AT && this.age() >= A_EARLY) || this.age() > A_LATE) && !this.steps().every(s => s.d)) { // часы остывания — новое понятие: стоп-кадр
       this.coolAt = this.age();
       // срок — от оставшейся работы: A_COOL и по секунде на электрон, которого не хватает счётчикам (не больше A_COOL_MAX сверху;
@@ -740,14 +738,12 @@ const Atoms = {
     }
     if (this.doneAt === null && this.steps().every(s => s.d)) {
       this.doneAt = this.clock; this.endCd = 2; this.tr = []; this.nEnd = this.neutral(); this.aEnd = this.atomsN();
-      this.tickStars(true);
       fxRing(P.x, P.y, 1, GOLD, viewRadius() * 1.3, 1.8); fxFlash(P.x, P.y, viewRadius(), [255, 240, 210], .35);
       msg('Атомы собраны! Газ остывает, и скоро атомы начнут сцепляться друг с другом.');
     } else if (this.doneAt === null && this.coolAt !== null && this.age() - this.coolAt >= this.coolLen) { // не успел — остыла сама
       const todo = this.left();
       this.failed = true; this.nEnd = this.neutral(); this.aEnd = this.atomsN(); this.doneAt = this.clock; this.endCd = 2.4; this.tr = [];
       this.fe = []; for (const io of this.ions) io.pend = 0; // горсти в полёте не долетели
-      this.tickStars(true);
       this.float(P.x, P.y - 1, `остыла сама · не успел: ${todo}`, [255, 170, 140], 16);
       msg(`Туманность остыла. Не сделано: ${todo}. Дальше перейдут только целые атомы.`);
     }
@@ -772,7 +768,7 @@ const Atoms = {
     }
     io.ne--;
     // выбит посаженный тобой — он больше не твой: ручная цена атома — по оставшимся («Атомы» №12);
-    // ★ «свет не выбил» — только твоих: туманность одевает и раздевает ионы и до первого касания (REVIEW_DESIGN тема Е)
+    // в счёт сорванных — только твои: туманность одевает и раздевает ионы и до первого касания (REVIEW_DESIGN тема Е)
     if ((io.hN || 0) > io.ne) { io.hN = Math.max(0, (io.hN || 0) - 1); this.st.ionized++; }
     const a = Math.atan2(p.vy, p.vx) + randn() * .5, v = 12;
     this.el.push({ x: io.x, y: io.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: 1, slow: 0, brk: .5, by: null, age: 1 });
@@ -827,7 +823,7 @@ const Atoms = {
       { t: `Улов: поймать как можно больше электронов за ${A_UL_T} с`, h: `${touch ? 'зажми ◉' : 'зажми кнопку мыши'} у облака и отпусти. Следующая сеть не позже чем через ${A_UL_GAP} с: растёт комбо`, s: `«Улов»: счёт ${X.ul ?? 0}`, d: X.ul !== undefined, ch: 1.5, ex: 'ul', wait: true },
       { t: 'Собрать тяжёлые атомы', h: 'C нужно 6 электронов, N 7, O 8, P 15, S 16. Неси горсть сразу на весь атом: неполный теряет электроны.' + dust(2), ...grp(2), s: 'тяжёлые атомы', ch: 2 },
       { t: `Волна: погасить лучи за ${A_WV_T} с`, h: 'закидывай сеть на пути волны: каждый пойманный луч даёт очко', s: `«Волна»: счёт ${X.wv ?? 0}`, d: X.wv !== undefined, ch: 2.5, ex: 'wv', wait: true },
-      { t: `Собрать в запас ещё ${AT_RES} тяжёлых атома на выбор`, h: 'голые ядра обведены. Под полем видно, что выйдет из каждого вида атомов', p: [Math.min(this.res3, AT_RES), AT_RES], s: 'запас', d: this.res3 >= AT_RES, ch: 3 },
+      { t: 'Собрать в запас тяжёлые атомы на выбор', h: 'голые ядра обведены. Под полем видно, что выйдет из каждого вида атомов', p: [Math.min(this.res3, AT_RES), AT_RES], s: 'запас', d: this.res3 >= AT_RES, ch: 3 },
       { t: 'Ударная волна: собрать атомы, пока фронт не дошёл', h: 'за волной газ горячий, и электроны не садятся. Собирай атомы впереди неё', s: `«Ударная волна»: счёт ${X.sh ?? 0}`, d: X.sh !== undefined, ch: 3.5, ex: 'sh', wait: true },
     ];
   },
@@ -844,7 +840,7 @@ const Atoms = {
   examCh(ch) { return !!A_CH[ch] && !!A_CH[ch].exam; },
   // часы остывания стоят: текущий шаг — проверка (плашка с кнопкой и сама проверка)
   frozen() { const cur = this.steps0().find(s => !s.d); return !!cur && !!cur.ch && this.examCh(cur.ch); },
-  // сколько туманность остывала: часы уровня без проверок (часы остывания, ★ «быстрее»)
+  // сколько туманность остывала: часы уровня без проверок (часы остывания)
   age() { return this.clock - this.frz; },
   /** идущая проверка с ключом k @param {string} k @returns {ExamRun | null} */
   exOn(k) { return this.exRun && this.exRun.k === k ? this.exRun : null; },
@@ -935,17 +931,6 @@ const Atoms = {
     for (const c of this.clouds) if (c.gone < 0 && this.hotAt(c.x, c.y)) c.gone = 0;
     this.fe = this.fe.filter(f => { if (!this.hotAt(f.io.x, f.io.y)) return true; f.io.pend = Math.max(0, (f.io.pend || 0) - 1); return false; });
   },
-  starPool() {
-    return [
-      { t: 'свет не выбил ни одного твоего электрона', bad: () => this.st.ionized > 0, atEnd: true },
-      { t: '6 электронов одной сетью', ok: () => this.st.best >= 6 },
-      { t: 'погасить сетью 5 лучей УФ', ok: () => this.st.cut >= 5 },
-      { t: 'одной горстью собрать 2 атома', ok: () => this.st.multi >= 2 },
-      { t: 'быстрее 2:30', bad: () => this.age() > 150, atEnd: true }, // счётчики подняли работу: 2:00 не брал никто («Атомы» №8); часы проверок не в счёт
-      { t: 'собрать кислород раньше углерода', ok: () => this.seenN.has(8) && !this.seenN.has(6), bad: () => this.seenN.has(6) && !this.seenN.has(8) },
-    ];
-  },
-  tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 1, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   tally() {
     const n = this.caps.hand + this.caps.auto, [at, all] = this.aEnd ?? this.atomsN(); // те же атомы, что в доле, и на тот же миг
     return { name: 'Атомы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['доля нейтральных', `${aPct(this.nEnd ?? this.neutral())} %`], ['нейтральных атомов', `${at} из ${all}`], ['собрано H · He · C · N · O · P · S', AT_NEED.map(Z => this.dressed[Z] || 0).join(' · ')], ...(this.dnOwn ? [['тяжёлых своей звезды', this.dnOwn]] : []), ['электроны горстями', this.caps.hand], ['электроны от Вселенной', this.caps.auto], ['зачерпнуто · горстей', `${this.st.scoop} · ${this.st.throws}`], ['УФ перечёркнуто', this.st.cut], ['тяжёлых в запас', AT_HV.reduce((a, Z) => a + this.resN(Z), 0)], ['вызовы: улов · волна · ударная волна', ['ul', 'wv', 'sh'].map(k => this.exRes[k] ?? 'нет').join(' · ')]], auto: [this.caps.auto, n], stars: this.stars };
@@ -1127,7 +1112,7 @@ const Atoms = {
     if (!G.started) return;
     const left = this.doneAt === null ? fmtClock(this.clock) : (this.failed ? '' : '✓ ') + fmtClock(this.doneAt);
     hudClock(al, left, this.doneAt === null ? [255, 255, 255] : this.failed ? [255, 170, 140] : [140, 235, 170], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 5 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${A_CHN}`, this.steps(), this.stars, 'Атомы собраны');
+    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 5 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${A_CHN}`, this.steps(), 'Атомы собраны');
     // проверка: время и счёт плашкой под карточкой задания (core.js Exam)
     const EC = A_CH[this.exRun ? this.exRun.ch : this.exCh];
     if (EC && EC.k && !G.prev && !Spot.on && !Cine.stop) Exam.draw(Exam.hud(this, this.exSpec(EC.k)));

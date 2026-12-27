@@ -40,15 +40,12 @@ test('№8: пепел в недрах не вытесняет протоны �
   assert.ok(Math.abs(r.he0 - r.he / (r.he + r.p)) < 1e-9, 'строка — та же доля');
 });
 
-test('№9: после лупа закон не платит в облаке, выключенный — выключен, гелий облака — «с пеплом»', () => {
+test('№9: после лупа закон не платит в облаке, гелий облака — «с пеплом»', () => {
   const g = toStars();
   g.ev(IGN(1));
-  g.ev(`(() => { const S = G.stage; S.seen.add('6,6'); S.hc = ST_SYN; S.tickLaw(); Uni.toggle(S, 'syn'); })()`);
-  assert.equal(g.ev(`Uni.off(G.stage, 'syn')`), true);
+  g.ev(`(() => { const S = G.stage; S.seen.add('6,6'); S.hc = ST_SYN; S.tickLaw(); })()`);
   g.ev('G.stage.life = G.stage.clock - G.stage.ignAt + .05'); g.step(60 * 4);
   assert.equal(g.ev('G.stage.phase'), 'gas'); assert.equal(g.ev('G.stage.starN'), 1);
-  assert.equal(g.ev(`Uni.off(G.stage, 'syn')`), true, 'выключенный закон — выключен и у новой звезды');
-  g.ev(`Uni.toggle(G.stage, 'syn')`);
   const kn = g.ev('G.stage.kn'); g.ev('G.inT = G.T'); g.step(60 * 30);
   assert.equal(g.ev('G.stage.kn'), kn, 'в облаке закон ✦ не приносит');
   assert.match(g.ev('G.stage.hud().sub'), /с пеплом/);

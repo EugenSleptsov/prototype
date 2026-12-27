@@ -41,13 +41,6 @@ test('«Звёзды»: ³²S и ³¹P в пепле новой звезды —
   assert.ok(r.nuc && r.fact, 'P и S в Кодексе ядер');
 });
 
-test('«Звёзды»: ★ «лёгкая звезда» не выпадает в паре ни с «тяжелее 40», ни с «быстрее»', () => {
-  const g = toStage('stars');
-  const bad = g.ev(`(() => { let n = 0; for (let i = 0; i < 400; i++) { const t = pickStars(G.stage.starPool()).map(s => s.t).join('|');
-    if (/лёгкая/.test(t) && /(тяжелее|быстрее)/.test(t)) n++; } return n; })()`);
-  assert.equal(bad, 0);
-});
-
 test('«Атомы»: P и S — фосфор и сера (не «магний»), в Кодексе атомов', () => {
   const g = toStage('atoms');
   assert.equal(g.ev('elemOf(15)[1] + "," + elemOf(16)[1] + "," + elemOf(16)[0]'), 'Фосфор,Сера,S');

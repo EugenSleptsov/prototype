@@ -50,8 +50,8 @@ const O_FLY_V = 20;
 const O_SUGAR = 2, O_SUGAR_GAP = 4, O_SUGAR_D = 4; // O_SUGAR_D — на сколько от буквы рождается остов
 // предупреждение до застывания (с); цены «Самосборки» и «Сахара»; ✦ за ровный рукой
 const S_WARN = 20, S_COST = [40, 40], S_KN = 2;
-// ровных рогаткой в ★; итог на экране после застывания (с), клик раньше — дальше
-const S_HAND = 30, S_FREEZE = 9;
+// итог на экране после застывания (с), клик раньше — дальше
+const S_FREEZE = 9;
 // цель главы 3 (урок 336): когда бульон застынет, в нём по S_KEEP_N ровных каждой буквы; кривые, выцветшие и вмёрзшие не в счёт. Очки за
 // застывший бульон: S_EVEN_PTS за ровный нуклеотид, S_CROOK_PTS за кривой
 const S_KEEP_N = 6, S_EVEN_PTS = 60, S_CROOK_PTS = 10;
@@ -97,7 +97,7 @@ const Orgs = {
   enter(prev) {
     for (const o of this.n || []) o.dead = true; // стоп-кадр в очереди о части прошлого захода («Продолжить») снимается
     this.n = []; this.floats = []; this.t = 0; this.clock = 0; this.doneAt = null; this.endCd = -1; this.advanced = false; this.cheated = false; this.failed = false; this.failWhy = '';
-    this.kn = 0; this.uni = []; this.uniOff = new Set(); this.spent = 0; this.res = new Set(); this.tk = {}; this.banner = -1.5; this.dripT = O_DRIP;
+    this.kn = 0; this.uni = []; this.spent = 0; this.res = new Set(); this.tk = {}; this.banner = -1.5; this.dripT = O_DRIP;
     this.st = { ntHand: 0, ntAuto: 0, crook: 0, crookAuto: 0, sugar: 0, turn: 0, saved: 0, iced: 0 }; this.made = new Set(); this.nAutoT = O_NAUTO; this.sugarT = O_SUGAR; this.sugarSeen = false;
     this.fullShown = false; this.warned = false; this.life = Infinity; this.dryAt = null; this.frozen = null; this.iceT = 0; this.rec = null;
     // главы и проверки (core.js Exam): глава, когда была лента; идущая проверка, итоги
@@ -123,7 +123,6 @@ const Orgs = {
       : !soup ? `сырья из «Молекул» нет: ${parts}, остальное принесёт берег` : `из «Молекул»: ${parts}, мест в луже ${this.cap}`;
     this.startMsg += ` · много ${this.rich.join(' и ')}, мало ${this.poor.join(' и ')}`;
     this.shown = false;
-    this.stars = pickStars(this.starPool());
     this.sl = new Sling(this);
     // УФ (О4): звезда ещё не взошла; направление на неё и камни-островки — на забег
     this.st.shaded = this.st.faded = 0; this.sunAt = null; this.rocks = this.mkRocks();
@@ -408,8 +407,8 @@ const Orgs = {
     if (!live || G.prev) return;
     this.tickChapter(); this.tickExam(dt);
     if (this.sunAt === null && this.chap >= 2) { const c = this.steps0().find(s => !s.d); if (c && c.uv) this.rise(); } // шаг «В тень камня» — звезда восходит
-    if (this.res.has('self') && Uni.on(this, 'self') && this.made.size && (this.nAutoT -= dt) <= 0) { this.nAutoT = O_NAUTO; this.autoNt(); }
-    if (this.res.has('sugar') && Uni.on(this, 'sugar') && (this.sugarT -= dt) <= 0) { this.sugarT = O_SUGAR; this.autoSugar(); }
+    if (this.res.has('self') && this.made.size && (this.nAutoT -= dt) <= 0) { this.nAutoT = O_NAUTO; this.autoNt(); }
+    if (this.res.has('sugar') && (this.sugarT -= dt) <= 0) { this.sugarT = O_SUGAR; this.autoSugar(); }
     // приток с берега (в засуху — к нынешнему берегу, в полосу льда): мало того, из чего выйдут нуклеотиды (пары основание–остов), — чаще; по одной части, чего меньше
     const nb = this.n.filter(o => o.k === 'b').length, ns = this.n.filter(o => o.k === 's').length;
     if (this.n.length < (this.cap || O_FULL)) {
@@ -418,7 +417,6 @@ const Orgs = {
         if (nb <= ns) this.addPart('b', this.letter(), x, y); else this.addPart('s', '', x, y);
       }
     } else if (!this.fullShown) { this.fullShown = true; msg('Лужа полна, и пока в ней тесно, берег не приносит новых букв и остовов', 4); }
-    this.tickStars(false);
     if (!this.warned && this.rest() < S_WARN) { this.warned = true; msg(`Бульон застынет через ${Math.ceil(this.rest())} с. Что останется во льду или не будет собрано, так и застынет`, 4); Sfx.play('fizzle'); }
     if (this.rest() <= 0) this.freeze();
   },
@@ -441,7 +439,7 @@ const Orgs = {
     this.failed = miss.length > 0; this.failWhy = this.failed ? `нуклеотидов ${miss.join(', ')}` : '';
     this.pts = this.frozen.crn * S_CROOK_PTS + (this.frozen.done - this.frozen.crn) * S_EVEN_PTS; addScore(this.pts); // спасать выгодно: очки — за то, что уцелело (урок 336)
     this.rec = Exam.record('o.dry', this.frozen.done, this.cheated); // рекорд уровня: нуклеотидов в застывшем бульоне
-    this.tickStars(true); Sfx.play('segment');
+    Sfx.play('segment');
     this.endCd = S_FREEZE;
   },
   endNow() { if (G.stageI < STAGES.length - 1) { this.advanced = true; advance(); return; } Tally.show(this); endGame(this.endText()); },
@@ -541,22 +539,11 @@ const Orgs = {
       { t: 'Все четыре буквы: A, U, G, C', h: 'из каждой буквы собери сам ровный нуклеотид: оттяни букву и отпусти точно в светлую дугу остова', p: [this.made.size, 4], s: 'четыре буквы', d: this.made.size >= 4, ch: 1 },
       { t: `Ровно: ровные подряд за ${S_EVEN_T} с`, h: 'попадай буквой в светлую дугу. Ровные подряд дают комбо, кривой его сбивает', s: `«Ровно»: счёт ${X.even ?? 0}`, d: X.even !== undefined, ch: 1.5, wait: true, ex: 'even' },
       { t: 'Сформировать закон «Самосборка»', h: `${isTouch() ? 'в лавке' : 'клавиша 1'}: «Самосборка» за ${S_COST[0]} ✦`, s: 'закон самосборки', d: this.res.has('self'), ch: 2 },
-      { t: `В тень камня: ${S_SHADE} ${ruN(S_SHADE, 'нуклеотид', 'нуклеотида', 'нуклеотидов')}`, h: 'свет портит ровные нуклеотиды. Оттяни нуклеотид и отпусти в тень камня', p: [Math.min(this.st.shaded, S_SHADE), S_SHADE], s: 'нуклеотиды в тени', d: this.st.shaded >= S_SHADE, ch: 2, uv: true },
+      { t: 'В тень камня: спрятать нуклеотиды', h: 'свет портит ровные нуклеотиды. Оттяни нуклеотид и отпусти в тень камня', p: [Math.min(this.st.shaded, S_SHADE), S_SHADE], s: 'нуклеотиды в тени', d: this.st.shaded >= S_SHADE, ch: 2, uv: true },
       { t: 'Отбить часть изо льда к середине', h: 'зажми вмёрзшую часть у берега, оттяни и отпусти к середине лужи, и она вернётся в бульон', s: 'отбито изо льда', d: this.st.saved > 0, ch: 3 },
       { t: `Сохранить по ${S_KEEP_N} ровных каждой буквы`, h: 'собирай букву, которой меньше, и отбивай её изо льда. Кривые и вмёрзшие не в счёт', items: NT_L.map(l => /** @type {[string, boolean, number]} */ ([l, has(l), c.nt[l] / S_KEEP_N])), s: 'ровные каждой буквы', d: !!this.frozen && NT_L.every(has), ch: 3 },
     ];
   },
-  starPool() {
-    const end = () => this.frozen;
-    return [
-      { t: `${S_HAND} ровных рогаткой`, ok: () => this.st.ntHand >= S_HAND },
-      { t: 'кривых не больше четверти', ok: () => { const f = end(); return !!f && f.done >= 20 && f.crn * 4 <= f.done; } },
-      { t: 'каждой буквы по 8 ровных', ok: () => { const f = end(); return !!f && NT_L.every(l => f.nt[l] >= 8); } },
-      { t: 'лишних частей вдвое меньше, чем нуклеотидов', ok: () => { const f = end(); return !!f && f.done >= 20 && f.rest < .5; } },
-      { t: 'выбить изо льда 10', ok: () => this.st.saved >= 10 },
-    ];
-  },
-  tickStars(end) { tickStars(this.stars, end, () => { this.kn += 10; this.float(P.x, P.y - 4, '★ +10 ✦', [255, 215, 110], 17); }, this.failed); },
   // буквы строкой: «A 12 · U 9 · G 4 · C 3»
   /** @param {Record<string, number>} r */
   byL(r) { return NT_L.map(l => `${l} ${r[l]}`).join(' · '); },
@@ -565,7 +552,7 @@ const Orgs = {
     return { name: 'Органика', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['нуклеотидов', f.done], ['ровные', this.byL(f.nt)], ['кривые', this.byL(f.cr)],
       ['остаток бульона', `${f.left} · ${f.rest.toFixed(2).replace('.', ',')} на нуклеотид`], ['очки за бульон', '+' + this.pts], ['во льду у берега', `${f.lost}, из них нуклеотидов ${f.lostNt} · выбито ${this.st.saved}`], ['рогаткой', this.st.ntHand + this.st.crook], ['Вселенной', auto], ['на свету выцвело', `${this.st.faded} · в тень ${this.st.shaded}`],
       ['вызов «Ровно»', this.exRes.even ?? 'нет']],
-    auto: [auto, auto + this.st.ntHand + this.st.crook], stars: this.stars };
+    auto: [auto, auto + this.st.ntHand + this.st.crook] };
   },
   // чит: главы 1 и 2 сделаны (буквы, «Самосборка», проверка со счётом 0) — дальше «Засуха»
   cheat() {
@@ -681,7 +668,7 @@ const Orgs = {
     const left = this.doneAt !== null ? '✓ ' + fmtClock(this.doneAt) : fmtClock(this.clock);
     hudClock(al, left, this.doneAt === null ? [255, 255, 255] : [170, 215, 255], this.bal(), []);
     if (!G.prev && this.doneAt === null) {
-      hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 7 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${O_CHN}`, this.steps(), this.stars);
+      hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 7 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${O_CHN}`, this.steps());
       // проверка: время и счёт плашкой под карточкой задания (core.js Exam)
       const EC = O_CH[this.exRun ? this.exRun.ch : this.exCh];
       if (EC && EC.k && !Spot.on && !Cine.stop) Exam.draw(Exam.hud(this, this.exSpec(EC.k)));

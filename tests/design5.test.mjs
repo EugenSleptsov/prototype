@@ -36,11 +36,3 @@ test('быстрый тап, когда поле уже взяло пару, —
   assert.equal(g.ev('G.stage.p.length'), g.ev('__n0'), 'ничего не родилось');
 });
 
-test('эпоха 4 выиграна: «антикварки не съели» засчитана сразу, съеденный потом кварк её не отнимает', () => {
-  const g = toField();
-  g.ev(`G.stage.startEpoch(3); G.stage.stars = [{ t: 'антикварки не съели ни одного', bad: () => G.stage.st.eaten > 0, atEnd: true, st: 0 }]`);
-  g.ev('G.stage.epDone = true; G.stage.failed = false; G.stage.tickStars(false)');
-  assert.equal(g.ev('G.stage.stars[0].st'), 1);
-  g.ev('G.stage.st.eaten = 1; G.stage.tickStars(false)');
-  assert.equal(g.ev('G.stage.stars[0].st'), 1);
-});
