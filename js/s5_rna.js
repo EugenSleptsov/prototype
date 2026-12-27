@@ -1068,7 +1068,9 @@ const Rna = {
     const own = this.c.filter(c => c.k !== 'me' && this.mineC(c)).flatMap(c => c.p); /** @type {number[][]} */ const at = [], [hw, hh] = halfView(refZ());
     this.fat = { t: 0, bub: Array.from({ length: RV_BUB }, (_, i) => {
       const [x, y] = at[i] = i ? this.bubAt(refRadius() * lerp(RV_BUB_D[0], RV_BUB_D[1], i / (RV_BUB - 1)), own, at) : this.bubAt(hh > hw ? RV_BUB1 * hh : refRadius() * RV_BUB_D[0], own, at, hh > hw ? Math.PI / 2 : 0);
-      return { x, y, g: rnd(0, TAU), T: RV_BUB_T0 + i * RV_BUB_DT, shut: false, n: 0,
+      // щель первого пузырька смотрит на твои нити (их середина; нитей нет — на тебя): со щелью сзади они не успевали обойти стенку
+      const to = own.length ? own : [[P.x, P.y]], g = i ? rnd(0, TAU) : Math.atan2(to.reduce((q, p) => q + torD(p[1] - y), 0), to.reduce((q, p) => q + torD(p[0] - x), 0));
+      return { x, y, g, T: RV_BUB_T0 + i * RV_BUB_DT, shut: false, n: 0,
         dr: Array.from({ length: RV_DROPS }, () => { const r = rimPos(2); return { x0: r.x, y0: r.y }; }) };
     }) };
     this.warm = false; this.cyc = 0; this.ch = null;

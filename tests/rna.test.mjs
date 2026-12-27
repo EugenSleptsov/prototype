@@ -211,15 +211,15 @@ test('пузырьки встают там, где своих нитей нет,
 });
 
 test('финал: свои заходят в пузырёк за твоей нитью; стоишь снаружи — ни одна сама не войдёт (урок 336)', () => {
-  const run = lead => {
-    const g = toRna(5);
+  const run = (lead, seed = 5) => {
+    const g = toRna(seed);
     return JSON.parse(g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 4; S.warm = false; m.s = [...'GACA']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [P.x - i * RV_D, P.y]); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = 1; S.found(); S.c = [m];
       for (let i = 0; i < 3; i++) S.mkC(i ? 'wild' : 'kin', [...'GACA'], [false, false, false, false], P.x - 12 - i * 5, P.y + 6 * (i - 1), 0).sp = i ? -1 : 0;
-      S.startFat(); Spot.clear(); const b = S.fat.bub[0], own = S.c.filter(c => c !== m && S.mineC(c)); b.g = Math.atan2(torD(own[0].p[0][1] - b.y), torD(own[0].p[0][0] - b.x)); // щель со стороны своих: иначе исход решает случай
+      S.startFat(); Spot.clear(); const b = S.fat.bub[0], own = S.c.filter(c => c !== m && S.mineC(c));
       for (let i = 0; i < 60 * (b.T + .5); i++) { if (Spot.on) Spot.skip(); if (${lead}) { P.x = b.x; P.y = b.y; P.vx = P.vy = 0; m.p.forEach(p => { p[0] = b.x; p[1] = b.y; }); } else { P.vx = P.vy = 0; } S.fat.t += 1 / 60; for (const c of own) S.ai(c, 1 / 60); }
       return JSON.stringify([own.length, own.filter(c => S.fat.bub.some(q => S.inBub(c, q))).length]); })()`));
   };
-  assert.deepEqual(run(true), [3, 3], 'повёл — все внутри');
+  for (const seed of [1, 2, 4, 5, 6]) assert.deepEqual(run(true, seed), [3, 3], `повёл — все внутри, зерно ${seed}: щель первого пузырька смотрит на них (урок 341)`);
   assert.deepEqual(run(false), [3, 0], 'стоишь — все снаружи');
 });
 
