@@ -147,7 +147,7 @@ interface Q {
   /** струя первого глюона, которую не исследовать: гаснет */
   veil?: boolean;
   /** гаснет (−1 — нет); «твоё» на виду, секунды; отброшен щитом; втягивается щитом */
-  fade: number; mine: number; rep: number; /** отброшен ударом щита — уходит насовсем */ ej?: boolean; pull: number;
+  fade: number; mine: number; rep: number; /** отброшен ударом щита — уходит насовсем */ ej?: boolean; /** до осколков, с */ ejT?: number; pull: number;
   /** антикварк волны эпохи 4 */
   wave?: boolean;
   wv?: number;
@@ -213,7 +213,7 @@ interface ShopZone { k: string; c: number; x: number; y: number; r: number; t: n
 /** Освоенные жесты (подсказки гаснут) */
 interface Learn {
   absorb?: boolean; pert?: boolean; snap?: boolean; snapNew?: boolean; hold?: boolean; smash?: boolean; lv?: boolean; throw?: boolean; drop?: boolean;
-  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; recol?: boolean; /** кадр карточки задания поставлен (урок 318) */ card?: boolean;
+  hit?: boolean; heavy?: boolean; pair2?: boolean; ann?: boolean; buy?: boolean; shield?: boolean; pulse?: boolean; glu?: boolean; /** кадр карточки задания поставлен (урок 318) */ card?: boolean;
   /** первая покупка в лавке показана сценой обучения */
   taught?: boolean;
 }
@@ -276,8 +276,9 @@ interface ParticlesState {
   /** босс уровня (урок 340) */ bs: Boss;
   /** области покупок (урок 342), когда каждую стало можно предложить, и зерно их мест */ sz: ShopZone[]; szAt: Record<string, number>; szS: number;
   /** бонусы аннигиляции: ступени «Удар +1», сколько ещё длится замедление, до следующего бонуса, сколько уже было, кварки в пути, что куплено */ sb: { hit: number, slow: number, cd: number, n: number, fly: { x: number, y: number, t: number, fl: string, col: number }[], got: Record<string, number> };
+  /** осколки побеждённых антикварков (урок 345) */ shards: { x: number, y: number, vx: number, vy: number, a: number, w: number, r: number, c: RGB, t: number }[]; /** глюон зарядил щит: вспышка дуги, с */ shGl: number;
   /** кварки, сожжённые тяжёлым антикварком: разлетаются и гаснут (урок 339) */ burns: { x: number, y: number, vx: number, vy: number, fl: string, col: number, t: number }[];
-  /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, /** проигрышей */ n: number, /** множитель роста */ ease: number, /** когда поглотил фотон (урок 329) */ healT?: number, /** выбитые бусины: место и когда */ lost?: { i: number, t: number }[], idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number }
+  /** финал главы 2 «Ложный вакуум» (урок 247): пузырь растёт к детектору */ wall: { st: number, x: number, y: number, /** радиус пузыря */ r: number, hp: number, hits: Record<string, number>, fx: number, /** проигрышей */ n: number, /** множитель роста */ ease: number, /** когда поглотил фотон (урок 329) */ healT?: number, /** выбитые бусины: место и когда */ lost?: { i: number, t: number }[], idle?: number, off?: number, hitT?: number, /** до следующего укуса ⚡, с */ cd?: number, /** забрал ⚡: когда и откуда (урок 231) */ drT?: number, fxX?: number, fxY?: number, /** капли (урок 344) */ sh: { x: number, y: number, dx: number, dy: number, t: number, hit: boolean, by: boolean }[], /** прицел, с; −1 — молчит */ aim: number, /** капель в очереди; меньше нуля — остаток после первой */ left: number, /** до очереди, с */ fcd: number, /** угол бугра */ fa: number, /** очередей было */ vol: number, /** капель поймал */ got: number, /** об этой очереди уже сказано «мимо» */ near?: boolean, /** после стоп-кадра бугор растёт заново */ re?: boolean }
   spendFx: { k: number, t: number, c?: RGB }[];
   ep: number; epDone: boolean; epGap: number; /** пол T передышки, взят на входе в неё */ gapFl: number | null; bannerFor: number; banner: number; epT: number;
   pairs: number; handSp: Set<string>; strongAt: number | null; decSeen: Set<string>;

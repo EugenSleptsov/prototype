@@ -96,7 +96,7 @@ test('новое понятие — пауза и объяснение: перв
   assert.match(g.ev('Spot.sub'), /Здесь много глюонов[\s\S]*за 2 ⚡ родятся новые/);
 });
 
-test('новое понятие — пауза и объяснение: поле Хиггса, перекраска (аннигиляция — без паузы, урок 319; масса — в кадре поля, урок 321) — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
+test('новое понятие — пауза и объяснение: поле Хиггса (аннигиляция — без паузы, урок 319; масса — в кадре поля, урок 321) — по одному, не посреди зажатия и не до ленты главы; вершина, щит — лентой, волна — надписью (урок 227)', () => {
   const g = loadGame();
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev('Cine.clear(); Spot.clear()');
   const ex = js => g.ev(`(() => { const S = G.stage; Spot.clear(); Cine.clear(); ${js}; S.tickExplain(1 / 60); return Spot.on ? Spot.txt : null; })()`);
@@ -113,14 +113,13 @@ test('новое понятие — пауза и объяснение: поле
   assert.equal(ex(e2 + '; S.chap = 7.5'), null, 'второго кадра о массе нет: он вставал посреди вызова «Хиггс»');
   // эпоха 3: вершина распада — без кадра, о ней лента «Распады» (урок 227)
   assert.equal(ex(`S.ep = 2; S.chap = 8; S.tracks = []; const b = S.mk('b', false, P.x + 1, P.y, 0, 1); S.event([S.mk('c', false, P.x + 1, P.y, 0, 1)], P.x + 1, P.y, b)`), null);
-  // эпоха 4: щит и ядро — лента «Аннигиляция» (урок 227); волна — надпись у неё; глюон, который достроит тройку — кадр
+  // эпоха 4: щит и ядро — лента «Аннигиляция» (урок 227); волна — надпись у неё
   assert.equal(ex('S.ep = 3; S.chap = 9; S.learn.shield = false'), null);
   assert.equal(ex(`S.learn.shield = true; const w = S.mk('u', true, P.x + 1.5, P.y, Math.PI, .1); w.wave = true`), null);
   assert.match(g.ev('G.stage.capts.map(q => q.txt).join()'), /антивещество/, 'волна — надпись у неё');
-  const glu = `S.p.forEach(o => { if (o.wave) o.dead = true; }); S.stock = 2; S.stockQ = [{ fl: 'u', col: 0 }, { fl: 'd', col: 0 }]; const q = S.mk('g', false, P.x + 1.2, P.y, 0, 1); q.col = 1; q.col2 = 0`;
-  assert.equal(ex(glu), 'Глюон перекрашивает');
-  // каждое — раз за игру
-  assert.equal(ex(glu), null, 'во второй раз — без паузы');
+  // глюон у разряженного щита — надпись, без паузы (урок 345)
+  assert.equal(ex(`S.p.forEach(o => { if (o.wave) o.dead = true; }); S.capts = []; S.shield = .3; S.mk('g', false, P.x + 1.2, P.y, 0, 1)`), null);
+  assert.match(g.ev('G.stage.capts.map(q => q.txt).join()'), /Глюон в зелёном кольце заряжает щит/);
 });
 
 test('поле (соединение) включается после «Света II», пойманного света источника (урок 97; «Ливень» убран, урок 325)', () => {

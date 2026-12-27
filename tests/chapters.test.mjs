@@ -113,7 +113,7 @@ test('глава 9: перезарядка щита зависит от игры
   const g = toEpoch(3);
   const rate = n => g.ev(`(() => { const S = G.stage; S.stockQ = Array.from({ length: ${n} * 3 }, (_, i) => ({ fl: i % 3 === 2 ? 'd' : 'u', col: i % 3 })); /* тройки — нуклоны uud: uuu не тройка (REVIEW_NEON_4 №9) */ S.stock = ${n} * 3; S.focus = null; S.shield = 0; S.tickShield(1); return S.shield; })()`);
   const r0 = rate(0), r2 = rate(2), r9 = rate(9);
-  assert.ok(Math.abs(r0 - .2) < 1e-9, `без троек — 5 с до полного: ${r0}`);
+  assert.ok(Math.abs(r0 - 1 / g.ev("SH_T")) < 1e-9, `без троек — SH_T с до полного (урок 345: было 5): ${r0}`);
   assert.ok(Math.abs(r2 / r0 - 1.1) < 1e-9, `2 тройки — +10 %: ${r2 / r0}`);
   assert.ok(Math.abs(r9 / r0 - 1.2) < 1e-9, `потолок +20 %: ${r9 / r0}`);
   const pulse = n => g.ev(`(() => { const S = G.stage; S.p.forEach(o => { if (o.anti) o.dead = true; }); for (let k = 0; k < ${n}; k++) { const o = S.mk('u', true, P.x + Math.cos(k) * 2, P.y + Math.sin(k) * 2, 0, .1); o.born = 1; } S.shield = .6; S.shieldPulse(); return S.shield; })()`);

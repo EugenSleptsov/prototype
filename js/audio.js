@@ -74,6 +74,8 @@ const Sfx = {
     // босс сейчас кинется
     rush() { this.tone('sawtooth', 70, 210, .55, .1); this.tone('square', 95, 260, .5, .05, .05); },
     pop() { this.tone('sine', 260, 120, .12, .06); },
+    charge() { this.tone('sawtooth', 70, 190, .8, .035); this.tone('sine', 140, 320, .8, .05); }, // пузырь готовит каплю (урок 344)
+    spit() { this.tone('sine', 420, 110, .16, .13); this.noise(.06, .06, 900, true); },
     fizzle() { this.tone('sine', 240, 140, .15, .07); },
     annih() { this.tone('sine', 1200, 2200, .14, .1); this.noise(.08, .08, 4000); },
     decay() { this.tone('sine', 900, 480, .09, .05); },

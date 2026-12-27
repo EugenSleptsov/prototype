@@ -212,6 +212,12 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     const W = S.wall; if (W.st !== 1) return energy();
     const fo = S.focus, dx = torD(P.x - W.x), dy = torD(P.y - W.y), d = Math.hypot(dx, dy) || 1, k = W.r + 1.6 - d, at = { x: P.x + dx / d * k, y: P.y + dy / d * k };
     collide('ph', 'ph', 3, fo && fo.cap.length === 2 ? at : null);
+    // капля летит в круг или вот-вот вылетит (бугор замер, урок 344) — вбок с её пути, удар не отпуская
+    const L = W.aim >= (W.left < 0 ? FB_GAP : FB_AIM) - FB_LOCK ? [...W.sh, { ...S.fbAt(), dx: Math.cos(W.fa), dy: Math.sin(W.fa) }] : W.sh;
+    if (!globalThis.__noDodge) for (const b of L) {
+      const x = torD(P.x - b.x), y = torD(P.y - b.y), al = x * b.dx + y * b.dy, side = x * -b.dy + y * b.dx, R = S.hr() + FB_R + .3;
+      if (al > -.3 && al < FB_V * 1.2 && Math.abs(side) < R) { const k = (side < 0 ? -1 : 1) * 4; aim(P.x - b.dy * k, P.y + b.dx * k); break; }
+    }
   };
   // «Сгусток»: оболочка цела — щит, удар, как только она в радиусе удара; ядро открыто — клики; иначе собирать свободные кварки
   const boss = anti => {
@@ -263,7 +269,7 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     for (const o of S.p) {
       if (o.dead || o.anti || (o.fade >= 0)) continue;
       let sc;
-      if (o.sp === 'g') { if (!S.helpGlu(o)) continue; sc = 2.5; }
+      if (o.sp === 'g') { if (S.shield > .7 || globalThis.__noGlu) continue; sc = 2 + 2 * (1 - S.shield); } // глюон заряжает щит (урок 345)
       else if (o.sp === 'u' || o.sp === 'd') sc = want(o) + flv(o);
       else continue;
       const d = D(o, P), danger = anti.some(a => D(a, o) < 1.5);
