@@ -3661,6 +3661,16 @@ const Particles = {
     L.forEach((s, i) => { const q = w(s); tag(s, clamp(x, q, Math.max(q, G.W - rt - q)), y + (i - (up ? L.length - 1 : 0)) * (px + 7), px, c, a, 800); });
     return L.length;
   },
+  /** покупка на поле в «Адронах» и «Ядрах»: шестиугольник радиуса r ед. со значком, ценой, именем и (near) пояснением; ✦ мало — серый, золотая часть границы: сколько накоплено
+   * @param {any} s @param {{ n: string, ab: string, ic: string, col: RGB }} S @param {number} b сколько ✦ есть @param {number} al @param {number} r @param {boolean} near */
+  hexCard(s, S, b, al, r, near) {
+    let [x, y] = W2S(s.x, s.y); const can = b >= s.c, out = s.out >= 0 ? s.out / .45 : 0, k = smooth(0, .5, s.t), R = r * cam.z * popIn(k) * (s.got ? 1 + .6 * out : 1 - .3 * out), a = al * k * (1 - out); if (!onScreen(x, y, R + 60) || !(a > 0)) return;
+    const c = /** @type {RGB} */ (can || s.got ? S.col : [150, 158, 180]); if (s.no > 0) x += Math.sin(G.T * 55) * 14 * s.no;
+    const g = ctx.createRadialGradient(x, y, R * .1, x, y, R); g.addColorStop(0, rgb([10, 14, 26], .55 * a)); g.addColorStop(.75, rgb(mixc([10, 14, 26], c, .35), .5 * a)); g.addColorStop(1, rgb(c, (can ? .34 : .12) * a)); ctx.fillStyle = g; this.hexPath(x, y, R); ctx.fill();
+    ctx.lineJoin = 'round'; ctx.strokeStyle = rgb(c, .35 * a); ctx.lineWidth = 2; this.hexPath(x, y, R); ctx.stroke(); ctx.strokeStyle = rgb(can ? c : GOLD, .9 * a); ctx.lineWidth = 4; this.hexPath(x, y, R, can || s.got ? 1 : b / s.c); ctx.stroke();
+    label(S.ic, x, y - R * .2, R * .5, c, a, 800); label(s.c ? `${s.c} ✦` : 'даром', x, y + R * .5, clamp(R * .3, 13, 24), can ? [255, 255, 255] : [185, 192, 210], a, 800); if (s.out >= 0 || !onScreen(x, y, -R * .4)) return;
+    this.szText(S.n, x, y - R * .87 - 15, 15, c, a); if (near) this.szText(S.ab, x, y + R * .87 + 15, 13, [225, 232, 245], .95 * a);
+  },
   // Области покупок (урок 342). ✦ хватает — граница горит, от неё бежит волна; мало — серая, золотая часть границы: сколько уже накоплено.
   // У бонуса граница тает: сколько ему ещё стоять. Внутри рисунок того, что получишь, и цена
   /** @param {number} alpha */

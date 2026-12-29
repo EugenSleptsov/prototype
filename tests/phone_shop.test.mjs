@@ -17,8 +17,7 @@ const toStage = (key, opt = {}) => {
 test('узкий экран: название у второстепенных кнопок лавки не прячется; у всех лавок title', () => {
   const html = src('index.html');
   assert.ok(!/#shop button\.sec b\{display:none\}/.test(html), 'sec b не display:none');
-  for (const f of ['s1_evo', 's4_organics']) // «Мир РНК» — через Shop.row (core.js); у «Частиц» лавки нет (урок 342)
-    assert.match(src(`js/${f}.js`), /class="res [^`]*" title="\$\{/, f);
+  assert.match(src('js/s4_organics.js'), /class="res [^`]*" title="\$\{/); // «Мир РНК» — через Shop.row (core.js); у «Частиц», «Адронов» и «Ядер» покупки на поле (уроки 342, 353, 354)
 });
 
 test('#uni — над строками уровня над лавкой (до двух рядов), а не впритык к лавке', () => {

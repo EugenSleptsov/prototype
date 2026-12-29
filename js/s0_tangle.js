@@ -687,17 +687,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     }
     for (const [s, L] of /** @type {[number, any[]][]} */ ([[-1, r.L], [1, r.R]])) if (L.length) { const [x, y] = W2S(...this.coilAt(k, r, s)); const n = s < 0 ? 'cl' : 'cr'; r[n] = lerp(r[n] ?? L.length, L.length, .1); this.yarn(x, y, u * Math.min(.64, .26 + .1 * Math.sqrt(r[n])), L, k * 3 + s, L.length > 6 ? 3 : 2, al, G.T * .5 - r[n] * 1.1 * s); } // отдаёт кварк — прокручивается
   },
-  drawZs(al) {
-    const b = this.bal(), z = cam.z;
-    for (const s of this.zs) {
-      let [x, y] = W2S(s.x, s.y); const S = TG_SZ[s.k], can = b >= s.c, out = s.out >= 0 ? s.out / .45 : 0, R = TG_SZR * z * popIn(smooth(0, .5, s.t)) * (s.got ? 1 + .6 * out : 1 - .3 * out), a = al * smooth(0, .5, s.t) * (1 - out); if (!onScreen(x, y, R + 60) || !(a > 0)) continue;
-      const c = /** @type {RGB} */ (can || s.got ? S.col : [150, 158, 180]); if (s.no > 0) x += Math.sin(G.T * 55) * 14 * s.no;
-      const g = ctx.createRadialGradient(x, y, R * .1, x, y, R); g.addColorStop(0, rgb([10, 14, 26], .55 * a)); g.addColorStop(.75, rgb(mixc([10, 14, 26], c, .35), .5 * a)); g.addColorStop(1, rgb(c, (can ? .34 : .12) * a)); ctx.fillStyle = g; Particles.hexPath(x, y, R); ctx.fill();
-      ctx.lineJoin = 'round'; ctx.strokeStyle = rgb(c, .35 * a); ctx.lineWidth = 2; Particles.hexPath(x, y, R); ctx.stroke(); ctx.strokeStyle = rgb(can ? c : GOLD, .9 * a); ctx.lineWidth = 4; Particles.hexPath(x, y, R, can || s.got ? 1 : b / s.c); ctx.stroke();
-      label(S.ic, x, y - R * .2, R * .5, c, a, 800); label(`${s.c} ✦`, x, y + R * .5, clamp(R * .3, 13, 24), can ? [255, 255, 255] : [185, 192, 210], a, 800); if (s.out >= 0 || !onScreen(x, y, -R * .4)) continue;
-      Particles.szText(S.n, x, y - R * .87 - 15, 15, c, a); if (Math.hypot(P.x - s.x, P.y - s.y) < this.hr + TG_SZR + 4 || !this.zN[s.k]) Particles.szText(S.ab, x, y + R * .87 + 15, 13, [225, 232, 245], .95 * a);
-    }
-  },
+  drawZs(al) { for (const s of this.zs) Particles.hexCard(s, TG_SZ[s.k], this.bal(), al, TG_SZR, Math.hypot(P.x - s.x, P.y - s.y) < this.hr + TG_SZR + 4 || !this.zN[s.k]); },
   draw(al) {
     ctx.globalAlpha = 1; const T = this.T(), z = cam.z; Particles.drawGrid(al);
     for (const o of this.tg) this.drawTg(o, al);

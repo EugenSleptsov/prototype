@@ -7,7 +7,7 @@
    - протон и ядра чувствуют поле: к минусу тянет, от плюса отталкивает; нейтрон не чувствует, но живёт EV_NLIFE;
    - сгустки энергии — запас и на рывок, и на слияние (EV_NEED): потратить сейчас или расти. Крупные кружат у электронов;
    - ямы (шаг 2, урок 157): край тянет и разгоняет, со склона выход только рывком, на дне без энергии затягивает; в ямах
-     крупные сгустки, за ними тень от лучей. Лавка: законы за ✦, энергия — только на рывок и слияние (урок 336);
+     крупные сгустки, за ними тень от лучей. Законы — за ✦, шестиугольниками на поле (урок 354), энергия — только на рывок и слияние (урок 336);
    - залётные частицы (шаг 3, урок 158): пионы меняют p и n местами, мюон закрывает заряд — боковая ветка μD;
    - пять глав (шаг 4, урок 159), у трёх глав вызовы: «Гроза света», «Барьер», «Четверть», у каждого норма EV_FNEED. Ядро тяжелее
      дейтерия держится с главы 3 (дейтериевое горлышко). Гелием ты проводник: берёшь ядро и ведёшь его по той же схеме. В конце
@@ -26,11 +26,13 @@ const EV_ERN = 8, EV_ERE = 9, EV_ERCD = 20, EV_ERW = .8;
 const EV_W = 6, EV_WR = 6, EV_W2 = 3.4, EV_W1 = 1.1, EV_WC = 5, EV_GETW = 12, EV_WOFF = 25;
 const EV_WE = 5, EV_WS = 6.9, EV_WM = 10; // скорость, с которой тянет: у внутреннего края, в начале склона, потолок у дна
 const EV_SL = 1.1, EV_SLT = 2.5, EV_DRAIN = 5; // праща: сколько кружить в крае, сколько хранится; дно пьёт энергии в секунду
-// законы лавки: цена в ✦, и каждый купленный поднимает её остальным на EV_LAWUP: сколько ни принеси из «Адронов», на все не хватит.
+// законы: цена в ✦, и каждый купленный поднимает её остальным на EV_LAWUP: сколько ни принеси из «Адронов», на все не хватит.
 // Предлагаются по три, в случайном порядке; за обычный забег купишь два, ещё по одному дарят «Гроза» и «Барьер», пройденные по норме,
 // и до двух приносят места, купленные в «Адронах» (EV_GIFTN)
 // До урока 336 цена была в энергии, а ✦ на уровне потратить было не на что
 const EV_LAWUP = 60;
+// покупки на поле: радиус шестиугольника, пауза между ними, сколько закон ждёт за кадром, прежде чем уступить место другому
+const EV_SZR = 1.6, EV_SZT = 1.2, EV_SZO = 45;
 const EV_LAWS = /** @type {Record<string, { ic: string, name: string, about: string, c: number }>} */ ({
   pull: { ic: '◎', name: 'Притяжение', about: 'сгустки рядом летят к тебе', c: 40 },
   sling: { ic: '↻', name: 'Праща', about: 'в яме разгон вдвое быстрее', c: 40 },
@@ -124,7 +126,7 @@ const Evo = {
   enter(prev) {
     Object.assign(this, { o: [], g: [], es: [], cl: [], el: [], cb: [], floats: [], t: 0, clock: 0, doneAt: null, endCd: -1, kn: 0, spent: 0, uni: [],
       failed: false, banner: -1.5, advanced: false, cheated: false, npMsg: '', capts: [], captAt: {}, gT: 0, tk: {}, seen: new Set(), seenAt: {}, path: [],
-      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: 0, bought: 0, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE, idle0: false, giftH: 0,
+      me: null, born: '', E: EV_E0, ch: null, was: false, held0: false, inv: 0, hd: [1, 0], f: [0, 0], cd: 3, w: [0, 0], wells: [], at: null, sl: 0, slT: 0, qd: 0, qT: 0, sd: false, sh: 0, suck: 0, laws: new Set(), offer: [], ex: [], xT: 6, xSeen: new Set(), mu: null, chap: 0, sling0: 0, fin: null, fins: {}, cargo: null, gift: 0, bought: 0, zs: [], zT: 0, zSeen: false, Tv: 1, waves: [], en: 0, eAng: 0, et: 0, eHot: null, shade: 0, hold: 0, he: null, yEnd: null, nLife: EV_NLIFE, idle0: false, giftH: 0,
       st: { back: 0, light: 0, shat: 0, bounce: 0, dash: 0, got: 0, pit: 0, rich: 0, sling: 0, laws: 0, mu: 0, muF: 0, pi: 0, led: 0 } });
     this.offer = Object.keys(EV_LAWS); for (let i = this.offer.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.offer[i], this.offer[j]] = [this.offer[j], this.offer[i]]; }
     this.hr = prev && prev.hr != null ? (typeof prev.hr === 'function' ? prev.hr() : prev.hr) : 1.4;
@@ -161,7 +163,7 @@ const Evo = {
   },
   // сгусток энергии: свободный или на орбите электрона (половина)
   clump(x, y, orb) { this.cl.push({ x, y, t: rnd(0, 9), e: orb && this.es.length ? this.es[Math.random() * this.es.length | 0] : null, a: rnd(0, TAU), r: rnd(.9, 1.6) }); },
-  wrap(L) { for (const l of [this.o, this.g, this.es, this.cl, this.ex, this.floats, this.wells, this.waves]) torWrap(l, L); this.el = this.el.filter(e => !farOff(e)); if (this.choice) torWrap(this.choice, L); },
+  wrap(L) { for (const l of [this.o, this.g, this.es, this.cl, this.ex, this.floats, this.wells, this.waves, this.zs]) torWrap(l, L); this.el = this.el.filter(e => !farOff(e)); if (this.choice) torWrap(this.choice, L); },
   T() { return this.Tv; },
   free(o) { return !o.dead && o !== this.me; },
   // пауза — только новому понятию и опасности; отклик на сделанное, неудача и совет — надпись у цели, раз за забег (EV_NOTE)
@@ -371,7 +373,7 @@ const Evo = {
     fxFlash(w.x, w.y, 1.6, EV_HARD, .5); fxRing(w.x, w.y, r0, EV_HARD, 3, .5); Sfx.play('decay');
   },
 
-  // ---------- лавка: законы за ✦ ----------
+  // ---------- покупки: законы за ✦ ----------
   lawsLeft() { return this.offer.filter(k => !this.laws.has(k) && !(this.seen.has('2,2') && EV_LAWHE.has(k))); },
   shopItems() { return this.seen.has('1,1') && this.doneAt === null && this.chap < 5 ? this.lawsLeft().slice(0, 3).map(k => ({ k, ...EV_LAWS[k], c: this.gift ? 0 : EV_LAWS[k].c + EV_LAWUP * this.bought })) : []; },
   buy(i) {
@@ -380,10 +382,38 @@ const Evo = {
     this.spent += it.c; if (it.c || this.st.laws < this.giftH) this.bought++; /* закон за места «Адронов» цену остальных тоже поднимает: иначе с двумя такими хватало на все шесть */ this.gift = Math.max(0, this.gift - 1); this.laws.add(it.k); this.st.laws++; Sfx.play('upgrade'); Uni.learn(this, it.k, it.ic, it.name, UNI_LVL);
     fxRing(P.x, P.y, 1, GOLD, viewRadius() * .6, 1.2); this.float(P.x, P.y - 1.5, `${it.ic} ${it.name}`, GOLD, 16);
   },
-  // лавка — общая core.js Shop.render, кнопка своя: у подарка вместо цены «даром»
-  renderShop(el) {
-    Shop.render(this, el, (r, i, b) => `<button data-i="${i}" data-k="${r.k}" class="res ${b >= r.c ? 'ok' : 'no'}" title="${r.name}: ${r.about}">${pmTag(UNI_LVL)}<span class="k">${i + 1}</span><span class="ic">${r.ic}</span><b>${r.name}</b><i>${r.about}</i><em>${r.c ? r.c + ' ✦' : 'даром'}</em></button>`);
+  // покупки — шестиугольники на поле (автор 29.12: «этот магазин в ядрах же должен быть шестиугольниками», урок 354): влетел, ✦ хватает — закон
+  // твой. Первый и подаренные загораются рядом, остальные искать по карте. Не нашёл за EV_SZO с — закон уходит в конец очереди, а на другом месте
+  // загорается следующий. На время вызова они гаснут: поле занято им
+  tickZs(dt) {
+    const A = this.fin ? [] : this.shopItems();
+    for (const z of this.zs) {
+      z.t += dt; z.no = Math.max(0, z.no - dt); if (z.out >= 0) { if ((z.out += dt) > .45) z.dead = true; continue; }
+      const i = A.findIndex(r => r.k === z.k); if (i < 0) { z.out = 0; continue; } z.c = A[i].c;
+      if (z.t > EV_SZO && !onScreen(...W2S(z.x, z.y), 80)) { this.offer = [...this.offer.filter(k => k !== z.k), z.k]; z.out = 0; continue; }
+      const was = z.in; z.in = Particles.hexIn(torD(P.x - z.x), torD(P.y - z.y), EV_SZR + .3); if (!z.in || was && this.bal() < z.c) continue;
+      this.buy(i); if (!this.laws.has(z.k)) { z.no = .5; continue; }
+      z.got = true; z.out = 0; fxRing(z.x, z.y, .3, GOLD, 4, .8); return; // купил: цены у остальных уже другие
+    }
+    this.zs = this.zs.filter(z => !z.dead); if ((this.zT -= dt) > 0) return;
+    const r = A.find(r => !this.zs.some(z => z.k === r.k)); if (!r) return;
+    const p = this.zPos((this.gift > 0 || !this.zSeen) && this.zT > -1); if (!p) return; // рядом места нет (узкий экран, ямы) — через секунду где придётся
+    this.zT = EV_SZT; this.zSeen = true; this.zs.push({ k: r.k, c: r.c, x: p[0], y: p[1], t: 0, out: -1, no: 0, in: false });
   },
+  /** место покупки: не в яме, не впритык к другой; near — в кадре, не под заданием и выше полосы подсказки. Нет такого — null, попробует в следующем кадре @param {boolean} near */
+  zPos(near) {
+    for (let n = 0; n < 40; n++) {
+      const a = rnd(0, TAU), d = rnd(3.8, 9), [x, y] = near ? [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d] : torPos(EV_SZR + 1), D = o => Math.hypot(torD(o.x - x), torD(o.y - y));
+      if (this.wells.some(w => D(w) < EV_WR + EV_SZR) || this.zs.some(z => D(z) < (near ? 4.2 : 12))) continue;
+      if (near) { // с подписями: сверху имя, снизу до двух строк
+        const [sx, sy] = W2S(x, y), R = EV_SZR * cam.z, K = G.taskRect; if (!onScreen(sx, sy, -R - 30) || G.W <= 700 && sy > G.H * .42 && sx > G.W - R - 100 || this.zs.some(z => { const [a, b] = W2S(z.x, z.y); return Math.abs(a - sx) < 2 * R + 70 && Math.abs(b - sy) < 1.74 * R + 85; }) || sy > this.schemeY() - Math.min(175, G.H * .2) - R * .87 || (K && sx > K[0] - R - 60 && sx < K[0] + K[2] + R + 60 && sy < K[1] + K[3] + R + 30)) continue;
+      }
+      return [x, y];
+    }
+    return null;
+  },
+  // пояснение — у того, что рядом; на узком экране — только у ближайшего
+  drawZs(al) { const D = z => Math.hypot(P.x - z.x, P.y - z.y), n = Math.min(...this.zs.map(D)); for (const s of this.zs) { const L = EV_LAWS[s.k]; Particles.hexCard(s, { n: L.name, ab: L.about, ic: L.ic, col: GOLD }, this.bal(), al, EV_SZR, D(s) < EV_SZR + 7 && (G.W > 700 || D(s) === n)); } },
 
   // поле: ускорение от зарядов рядом («Экран» — слабее и с меньшего расстояния)
   field() {
@@ -439,7 +469,7 @@ const Evo = {
     this.moveE(dt); this.moveCargo();
     for (const e of this.el) { e.age += dt; e.x += e.vx * dt; e.y += e.vy * dt; }
     this.el = this.el.filter(e => e.age < 3);
-    if (run) this.moveX(dt);
+    if (run) { this.moveX(dt); this.tickZs(dt); }
     if (run && this.doneAt === null) { this.light(dt, Tn); this.energy(dt); if (!this.fin) this.side(dt); this.contacts(dt); this.repeat(dt); this.tickTask(dt); this.teach(); }
     if (this.he) for (const h of this.he) if (!h.ok && (h.t -= dt) <= 0) {
       h.ok = true; const p = h.p; if (p.dead) continue;
@@ -673,7 +703,7 @@ const Evo = {
     for (const q of this.o) if (q !== this.me && Math.hypot(q.x - P.x, q.y - P.y) < 4) q.nb = 2;
     const need = EV_FNEED[F.k], g = Exam.grade(n, need), pay = g > 0 ? n * EV_FPAY : 0, pts = Exam.settle(/** @type {any} */ (this), F.k, g), r = Exam.record('n.' + F.k, n, this.cheated);
     this.kn += pay; if (pay) this.float(P.x, P.y - 2, `+${pay} ✦`, GOLD, 18);
-    // закон в подарок — только за пройденный вызов; после «Четверти» лавка закрывается, и дарить нечего
+    // закон в подарок — только за пройденный вызов; после «Четверти» законов не продают, и дарить нечего
     if (g > 0 && F.k !== 'four' && this.lawsLeft().length > this.gift) this.gift++;
     Sfx.play(r.rec ? 'star' : g > 0 ? 'goal' : 'fizzle'); Tel.ev('fin', { k: F.k, st: 'end', n, rec: r.rec, ok: g > 0 });
     const main = F.k === 'storm' ? `волн мимо: ${n} из ${EV_WAVES}` : F.k === 'bar' ? `ударов: ${n}` : `доведено до гелия: ${n}`;
@@ -790,15 +820,16 @@ const Evo = {
   },
   // новое понятие — стоп-кадр, по одному (очередь Spot)
   teach() {
+    const z = !this.fin && this.zs.find(z => z.out < 0 && z.t > .5 && onScreen(...W2S(z.x, z.y), -60)), ok = () => z.out < 0 && !this.fin; // о покупках — подсказкой в полосе, игра идёт
+    if (z && this.gift) Note.how(z, 'Закон в подарок', `${this.st.laws < this.giftH ? `Ты собрал в «Адронах» больше обычного, поэтому ${this.giftH > 1 ? 'два закона достанутся' : 'один закон достанется'} тебе даром.` : 'За пройденный вызов один закон достанется тебе даром.'} Влети в любой шестиугольник.`, EV_SZR, () => ok() && this.gift > 0);
+    else if (z) Note.how(z, 'Закон за ✦', 'Влети в шестиугольник, и закон твой до конца уровня. Каждый следующий дороже, а лежат они по всей карте.', EV_SZR, ok);
     const m = this.me; if (!m || !Spot.gapOk()) return; // ищет цель, когда её уже можно показать: за перерыв она ушла бы из кадра
     const clear = q => { const [, y] = W2S(q.x, q.y); return inView(q.x, q.y, -1) && y > (G.taskY || 0) + 20 && y < Math.min(G.H - 150, aboveShop() - 115); }; // не под заданием и не на схеме
     const near = (l, d, f) => l.find(q => q !== m && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < d && clear(q) && (!f || f(q)));
     if (m.Z && Math.hypot(...this.f) > 1.2 && !Spot.had('Поле')) { const e = near(this.es, 3), q = e || near(this.o, 3, o => o.Z > 0); if (q) this.spot({ x: q.x, y: q.y }, 'Поле', e ? 'У электрона отрицательный заряд, и тебя к нему тянет. А протоны тебя отталкивают.' : 'У протона такой же заряд, как у тебя, и вы отталкиваетесь. А к электрону тебя тянет.', .9); }
     if (!Spot.had('Яма')) { const w = this.wells.find(w => clear(w) && Math.hypot(w.x - m.x, w.y - m.y) < EV_WR + 4); if (w) { this.spot(w, 'Яма', 'Яма затягивает всё, а внутри кружат крупные сгустки энергии. Из-за второго кольца выбраться можно только рывком. Тлеет фиолетовым: сейчас выбросит жёсткий свет, отойди.', EV_W2); return; } }
-    if (this.gift && !this.fin && !Spot.had('Закон в подарок') && this.shopItems()[0]) { const it = this.shopItems()[0]; this.spot({ x: 0, y: 0, sel: `#shop button[data-k="${it.k}"]` }, 'Закон в подарок', this.st.laws < this.giftH ? `Ты собрал в «Адронах» больше обычного, поэтому ${this.giftH > 1 ? 'два закона достанутся' : 'один закон достанется'} тебе даром. Выбирай любой в лавке.` : 'За пройденный вызов ты получаешь один закон бесплатно. Выбери любой закон в лавке.'); return; }
     if (this.chap >= 5 && !Spot.had('Холодный электрон')) { const e = near(this.es, 7); if (e) { this.spot(e, 'Холодный электрон', 'Электрон больше не отскакивает. Подлети медленно и побудь рядом, пока вокруг него не замкнётся дуга.'); return; } }
     if (this.gift || this.fin) return;
-    if (!Spot.had('Лавка') && this.t - this.seenAt['1,1'] > Shop.LATE + 1) { const it = this.shopItems().find(r => this.bal() >= r.c); if (it && !Shop.late(it.k)) { this.spot({ x: 0, y: 0, sel: `#shop button[data-k="${it.k}"]` }, 'Лавка', 'Законы покупаются за ✦, а ✦ дают новые ядра и пройденные вызовы. Каждый следующий закон дороже, поэтому выбирай самый нужный.'); return; } }
     if (!m.Z && !Spot.had('Нейтрон не чувствует поля') && near(this.o, 4, o => o.Z > 0)) this.spot(m, 'Нейтрон не чувствует поля', 'У тебя нет заряда, и ты летишь прямо. Дуга показывает, сколько осталось до распада.');
     for (const [t, f, txt] of /** @type {[string, (e: any) => boolean, string][]} */ ([
       ['Пион', e => !this.st.pi && e.sp !== 'mu' && this.useX(e), 'Пион превращает протон в нейтрон, а нейтрон в протон. Ловить его или нет, решай сам.'],
@@ -867,6 +898,7 @@ const Evo = {
   draw(al) {
     const z = cam.z;
     for (const w of this.wells) this.drawWell(w, z, al);
+    this.drawZs(al);
     for (const w of this.wells) if (w.erGo != null) { // тлеет перед выбросом: поверх темноты ямы, пульс чаще к выбросу
       const [x, y] = W2S(w.x, w.y), k = clamp(1 - (w.erGo - this.t) / EV_ERW, 0, 1), pu = .6 + .4 * Math.sin(G.T * (14 + 26 * k));
       glow(x, y, (EV_W1 + 2.2) * z, EV_HARD, (.35 + .5 * k) * pu * al); ring(x, y, (EV_W1 + .3 + 1.2 * k) * z, EV_HARD, pu * al, 4); ring(x, y, EV_W1 * .6 * z, [255, 220, 255], (.4 + .6 * k) * al, 3);
@@ -995,7 +1027,7 @@ const Evo = {
     ctx.strokeStyle = rgb(c, .85 * al); ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); S2.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.setLineDash([]);
     if (A.q) { const [tx, ty] = W2S(A.q.x, A.q.y); ring(tx, ty, A.q.rad * z + 6, c, .9 * al, 2); labelIn(A.j.label, tx, ty - A.q.rad * z - 20, 14, c, .95 * al, 700); } else ball(ex, ey, 3, c, .8 * al);
   },
-  /** середина схемы по высоте: над лавкой, а на узком экране и над сводкой законов — лавка закрылась, и сводка ложилась на схему (урок 336) */
+  /** середина схемы по высоте: у нижнего края, а на узком экране над сводкой законов (урок 336) */
   schemeY() {
     const y = aboveShop() - 58, el = G.W <= 700 ? byId('uni') : null, r = el && el.style.display !== 'none' ? el.getBoundingClientRect() : null;
     return r && r.height > 0 && r.top < y + 34 && r.bottom > y - 53 ? r.top - 40 : y;
@@ -1030,7 +1062,6 @@ const Evo = {
     hudBanner(this.banner, 'УРОВЕНЬ 3 · первые минуты', 'Ядра', 'ты одна частица, и каждая встреча меняет тебя', al, 'протон или нейтрон → ядра → гелий → атом');
     ctx.globalAlpha = 1;
   },
-  restH() { return 118; }, // над лавкой — схема пути
   showCodex() { return false; },
   viewR() { return N_VIEW; },
   hud() { return { title: '', sub: this.chap >= 5 ? 'T ≈ 3000 K' : `T ≈ ${(this.T() * 1.2).toFixed(1).replace('.', ',')}·10⁹ K`, lines: [], goal: '', laws: [] }; },

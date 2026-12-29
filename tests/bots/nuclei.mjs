@@ -4,13 +4,13 @@
 // нужному, ямы обходит по касательной, из ямы выходит рывком, копит рывок (зажать) и отпускает, когда прицел говорит «слияние»;
 // энергию добирает сгустками; на шагах главы 2–3 — тень ямы и рывок с разгона; на вызовах: «Четверть» — проводник,
 // «Гроза» — в просвет волны, «Барьер» — рывком в протоны; глава 5 — ловит электроны. Уклоняется от жёсткого света,
-// ловит годных залётных (зелёная дуга), берёт подарок лавки и покупает законы за ✦, как только хватает (o.shop — не больше стольких всего).
+// ловит годных залётных (зелёная дуга), за законом влетает в шестиугольник, когда тот в кадре и ✦ хватает (o.shop — не больше стольких всего).
 // o.idle — для замеров: в вызовах руки убраны, в остальном играет как обычно.
 // Отмена рывка — S.drop() (клавиша X / правая кнопка у игрока).
 // globalThis.__bot_nuclei(maxSec, pick = '1,0', o = { dodge: true, br: true }) → { ok, why, secs, chapters: [{ ch, secs }], ... }
 export const BOT = `
 globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: true }) => {
-  const S = G.stage; let n = 0, buyT = 0; const ch = {}, order = [];
+  const S = G.stage; let n = 0; const ch = {}, order = [];
   const live = () => G.stage === S && !G.ended && n < maxSec * 60;
   const fr = () => { const c = String(S.chap); if (!(c in ch)) { ch[c] = 0; order.push(c); } ch[c]++; n++; __frame(); };
   const to = (x, y) => { __aimW(x, y); mouse.idle = false; };
@@ -33,12 +33,13 @@ globalThis.__bot_nuclei = (maxSec = 1800, pick = '1,0', o = { dodge: true, br: t
     if (o.idle && S.fin) { mouse.down = false; mouse.idle = true; fr(); continue; }
     const F = S.fin, w = inW(P, EV_W2), t = near(S.o, q => q !== S.me && !q.dead && S.use(q) && !inW(q, EV_W2 + .5));
     const need = S.need() + (t && S.use(t) === 2 ? 14 : 0);
-    if ((buyT -= 1 / 60) < 0) { buyT = 1; const i = S.shopItems().findIndex(it => S.bal() >= it.c); if (i >= 0 && (S.gift || S.st.laws < (o.shop ?? 99))) S.buy(i); }
+    const sz = !F && (S.gift || S.st.laws < (o.shop ?? 99)) && near(S.zs, z => z.out < 0 && S.bal() >= z.c && inView(z.x, z.y, 0)); // покупка в кадре и по карману — летит в шестиугольник
     const step = S.steps().find(s => !s.d), clump = () => near(S.cl, c => !(c.off > 0) && !c.w && !inW(c, EV_W2 + .6));
     if (w) {
       const c = o.dive && !mouse.down && D(w) > 1.8 && (S.sl >= 1 || S.E > 24) && near(S.cl, c => c.w === w && !(c.off > 0));
       if (c && S.E < 90 && !F) { up(); to(c.x, c.y); } else leave(w);
-    } else if (F && F.k === 'storm') {
+    } else if (sz && !S.cargo) { up(); go(sz.x, sz.y); }
+    else if (F && F.k === 'storm') {
       up(); const v = S.waves[S.waves.length - 1];
       if (v) { const c = Math.cos(v.a), s = Math.sin(v.a), u = -(P.x - v.x) * s + (P.y - v.y) * c; go(P.x - s * (v.gap - u) * 1.5, P.y + c * (v.gap - u) * 1.5); } else { const c = clump(); if (c) go(c.x, c.y); }
     } else if (S.leads()) { up(); const q = S.cargo ? near(S.o, q => S.partner(q) && !inW(q, EV_W2 + .5)) : near(S.o, q => S.pickable(q) && !inW(q, EV_W2 + .5)); if (q) go(q.x, q.y); }

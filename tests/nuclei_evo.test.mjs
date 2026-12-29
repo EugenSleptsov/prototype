@@ -216,14 +216,42 @@ test('дно ямы глотает свет: за ней тень', () => {
   assert.equal(g.ev('S.g.length'), 0); assert.equal(g.ev('S.kMe()'), '1,1');
 });
 
-test('лавка: после ²H, три закона на выбор, за ✦; энергию не трогает, каждый купленный поднимает цену остальным (урок 336)', () => {
+test('законы: после ²H, три на выбор, за ✦; энергию не трогает, каждый купленный поднимает цену остальным (урок 336)', () => {
   const g = evo(); be(g); assert.equal(g.ev('S.shopItems().length'), 0);
   g.ev('S.become(1, 1); S.E = 100; S.spent = S.kn'); assert.equal(g.ev('S.shopItems().length'), 3); g.ev('S.buy(0)'); assert.equal(g.ev('S.laws.size'), 0, 'за энергию не купить');
   g.ev('globalThis.IT = S.shopItems()[0]; S.kn += IT.c; S.E = 50; S.buy(0)'); assert.ok(g.ev('S.laws.has(IT.k) && S.bal() === 0 && S.E === 50')); assert.ok(g.ev('!S.shopItems().some(r => r.k === IT.k)'));
   assert.ok(g.ev('S.shopItems().every(r => r.c === EV_LAWS[r.k].c + EV_LAWUP)'), 'второй дороже');
-  assert.ok(g.ev('(() => { const el = document.getElementById("shop"); el._h = ""; S.renderShop(el); return /\\d ✦/.test(el.innerHTML) && !/⚡/.test(el.innerHTML); })()'), 'на кнопке ✦, а не ⚡');
   for (let i = 0; i < 5; i++) g.ev('S.kn += 999; S.buy(0)'); assert.equal(g.ev('S.laws.size'), 6); assert.equal(g.ev('S.shopItems().length'), 0);
   assert.equal(g.ev('S.uni.length'), 6);
+});
+
+// автор 29.12: «этот магазин в ядрах же должен быть шестиугольниками» (урок 354)
+const zones = (g, kn = 0) => { be(g, '1, 1'); g.ev(`S.kn = S.spent + ${kn}; Known.add('note:x')`); g.step(300); };
+const fly = (g, i = 0) => { g.ev(`{ const z = S.zs[${i}]; P.x = z.x; P.y = z.y; P.vx = P.vy = 0; }`); g.step(2); };
+test('покупки «Ядер» — шестиугольники на поле: внизу лавки нет, их три, первый в кадре, ни одного в яме (урок 354)', () => {
+  for (const [seed, touch] of [[1, false], [2, true], [3, false], [4, true]]) {
+    const g = evo(seed, { touch }); g.ev('globalThis.W0 = S.wells'); be(g, '1, 1'); g.ev('S.wells = W0'); g.step(1);
+    assert.ok(g.ev('!S.renderShop'), 'карточек внизу нет'); assert.equal(g.ev('S.zs.length'), 1);
+    assert.ok(g.ev('(() => { const z = S.zs[0], [x, y] = W2S(z.x, z.y), R = EV_SZR * cam.z; return onScreen(x, y, -R) && y < S.schemeY() - R; })()'), 'первый целиком в кадре и не на схеме');
+    g.step(300); assert.equal(g.ev('S.zs.length'), 3);
+    assert.ok(g.ev('S.zs.every(z => S.wells.every(w => Math.hypot(torD(w.x - z.x), torD(w.y - z.y)) > EV_WR + EV_SZR - .1))'), 'не в яме');
+    assert.ok(g.ev('S.zs.slice(1).every(z => !inView(z.x, z.y, 0))'), 'остальные искать по карте');
+  }
+});
+test('влетел в шестиугольник: ✦ хватает — закон твой, мало — он дрожит и ничего не берёт; цены остальных растут на глазах', () => {
+  const g = evo(); zones(g, 0); const k = g.ev('S.zs[0].k'); fly(g);
+  assert.ok(g.ev('S.laws.size === 0 && S.zs[0].no > 0 && S.zs[0].out < 0'), 'мало ✦ — дрогнул'); assert.ok(g.ev("S.floats.some(f => /^нужно \\d+ ✦$/.test(f.txt))"));
+  g.ev('S.kn += S.zs[0].c; globalThis.C1 = S.zs[1].c'); g.step(2); assert.ok(g.ev(`S.laws.has('${k}') && S.bal() === 0`), '✦ накопились, пока стоял в нём, — куплено');
+  g.step(60); assert.ok(g.ev(`!S.zs.some(z => z.k === '${k}')`)); assert.equal(g.ev('S.zs[0].c - C1'), g.ev('EV_LAWUP'));
+});
+test('подарок загорается рядом: шестиугольники «даром» в кадре, берёшь один; во время вызова покупок на поле нет', () => {
+  const g = evo(); zones(g); fin(g, 'storm', 2.5); g.step(60); assert.equal(g.ev('S.zs.length'), 0, 'вызов: поле свободно');
+  g.ev('S.fin.pass = 9; S.endFin(); Cine.clear(); Spot.clear()'); g.step(300, true); assert.ok(g.ev('S.zs.length === 3 && S.zs.every(z => z.c === 0) && S.zs.filter(z => inView(z.x, z.y, 0)).length >= 2'), 'выбор виден сразу');
+  fly(g, 1); assert.deepEqual(JSON.parse(g.ev('JSON.stringify([S.laws.size, S.gift, S.zs.filter(z => z.out < 0).every(z => z.c > 0)])')), [1, 0, true]);
+});
+test('шестиугольник не нашли за EV_SZO с — на другом месте другой закон', () => {
+  const g = evo(); zones(g); const a = g.ev('S.zs[1].k'); g.ev('S.zs[1].t = EV_SZO + 1'); g.step(120);
+  assert.ok(g.ev(`S.zs.length === 3 && !S.zs.some(z => z.k === '${a}')`)); assert.equal(g.ev('S.offer[5]'), a, 'ушёл в конец очереди');
 });
 
 test('законы работают: Туннель снижает барьер, Экран слабит поле, Связь держит луч раз в 25 с', () => {
@@ -470,7 +498,7 @@ test('«Четверть»: фиолетовый луч разбивает то�
   const r = evo(); r.ev('globalThis.LIGHT = Evo.light'); be(r, '2, 2'); fin(r, 'four', 4.5); r.ev('S.light = LIGHT; mouse.idle = true; globalThis.RAYN = 0; { const L = S.light; S.light = function (dt, T) { const n = S.g.length; L.call(this, dt, T); RAYN = Math.max(RAYN, S.g.length); }; }'); r.step(300); assert.ok(r.ev("RAYN > 0"), 'лучи идут');
 });
 
-test('ступени «Адронов» — законы даром: 48 мест один, 60 мест два; лавка показывает «даром», письмо о них говорит (в11)', () => {
+test('ступени «Адронов» — законы даром: 48 мест один, 60 мест два; цена 0, письмо о них говорит (в11)', () => {
   for (const [n, k] of [[18, 0], [24, 1], [30, 2]]) {
     const g = loadGame({ seed: 5 }); g.ev(`G.started = true; while (G.stage.key !== 'nuclei') { advance(); G.trans = 99; } G.prev = null; globalThis.S = G.stage; const M = new Map(); for (let i = 0; i < ${n}; i++) M.set(i, { kind: i % 2 ? 'p' : 'n', m: [{ x: i % 6, y: i / 6 | 0 }] }); S.enter({ groups: M });`);
     assert.equal(g.ev('S.gift'), k, `${n} нуклонов`); assert.equal(/даром/.test(g.ev('S.npMsg')), k > 0);

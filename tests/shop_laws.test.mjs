@@ -17,7 +17,7 @@ const HAS = {
   organics: /^(self|sugar)$/, rna: /^(sl:[AUGC]|forget|stop|go)$/,
 };
 
-test('лавка: во всех главах «Органики», «Мира РНК» — только законы и действия; у «Звёзд» и «Атомов» её нет (урок 336), у «Адронов» покупки на карте (урок 353)', () => {
+test('лавка: во всех главах «Органики», «Мира РНК» — только законы и действия; у «Звёзд» и «Атомов» её нет (урок 336), у «Адронов» и «Ядер» покупки на карте (уроки 353, 354)', () => {
   for (const [key, re] of Object.entries(HAS)) {
     const g = toStage(key), met = new Set();
     g.ev('G.stage.kn += 900');
@@ -28,15 +28,16 @@ test('лавка: во всех главах «Органики», «Мира Р
     assert.equal(g.ev(`G.stage.steps().some(s => /улучшени|одно из/i.test(s.t + ' ' + (s.h || '')))`), false, `${key}: шага «взять улучшение» нет`);
   }
   for (const key of ['quarks', 'stars', 'atoms']) assert.equal(toStage(key).ev('!G.stage.renderShop && !G.stage.shopItems && !G.stage.buy'), true, key + ': внизу лавки нет');
+  assert.equal(toStage('nuclei').ev('!G.stage.renderShop'), true, '«Ядра»: внизу лавки нет, законы шестиугольниками на поле');
 });
 
 test('Shop.render: кнопки из shopItems, клик покупает; первая покупка ждёт LATE с, действие с now — сразу', () => {
-  const g = toStage('nuclei');
+  const g = toStage('organics');
   g.ev(`globalThis.__el = document.getElementById('shop'); __el._h = ''; const S = G.stage, L = S.shopItems; S.shopItems = () => [{ k: 'boom', ic: '✸', name: 'Действие', about: '', c: 0, now: true }]; S.renderShop(__el); S.shopItems = L`);
   const html = g.ev('__el.innerHTML');
   assert.match(html, /data-i="0" data-k="boom"/); assert.match(html, /title="Действие/); assert.doesNotMatch(html, /одно из трёх/);
   g.ev('Shop.mark("law")'); assert.equal(g.ev('Shop.late("law")'), true, 'закон проступает через LATE с');
   assert.equal(g.ev('Shop.late("boom")'), false, 'действие с now — сразу');
-  g.ev('G.stage.seen.add("1,1"); G.stage.kn = 900; G.stage.spent = 0; G.stage.gift = 0'); const [k, c] = g.ev('[G.stage.shopItems()[0].k, G.stage.shopItems()[0].c]');
+  g.ev('G.stage.made.add("A"); G.stage.chap = 4; G.stage.kn = 900; G.stage.spent = 0'); const [k, c] = g.ev('[G.stage.shopItems()[0].k, G.stage.shopItems()[0].c]');
   g.ev('G.stage.buy(0)'); assert.equal(g.ev('G.stage.spent'), c, 'клик — куплено'); assert.ok(!g.ev('G.stage.shopItems().map(i => i.k)').includes(k), 'и кнопки его больше нет');
 });
