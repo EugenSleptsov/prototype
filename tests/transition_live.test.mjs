@@ -27,10 +27,3 @@ test('часы уровня на ленте перехода стоят — у �
   g.step(60); assert.ok(g.ev('G.stage.clock') > .9, 'после перехода часы идут');
 });
 
-test('«Звёзды»: облако не схлопывается само раньше ST_AUTO из-за ленты', () => {
-  const g = toStage('nuclei');
-  g.ev('advance()'); assert.equal(g.ev('G.stage.key'), 'stars');
-  g.step(170); // 2,8 с ленты
-  assert.equal(g.ev('G.stage.clock'), 0);
-});
-

@@ -46,11 +46,11 @@ test('«Звёзды»: кадр о газе не показывается в н
   g.ev('Cine.clear(); Spot.clear(); mouse.down = true');
   const ph = g.ev('G.stage.phase');
   g.ev(`G.stage.spot({ x: cam.x, y: cam.y }, 'Проба фазы', 'о газе')`);
-  g.ev(`G.stage.phase = ${JSON.stringify(ph === 'gas' ? 'core' : 'gas')}; mouse.down = false; Spot.tick(0)`);
+  assert.equal(ph, 'gas'); g.ev(`G.stage.swap('core'); Spot.q = Spot.q.filter(s => s.txt === 'Проба фазы'); mouse.down = false; Spot.tick(0)`);
   assert.equal(g.ev('Spot.on'), false, 'фаза сменилась — кадр не нужен');
   assert.equal(queued(g, 'Проба фазы'), false);
   // ядро прежней звезды: reborn() метит dead — кадр о нём снимается
-  g.ev(`G.stage.phase = ${JSON.stringify(ph)}; mouse.down = true; globalThis.__n = { x: cam.x, y: cam.y, Z: 2, N: 2, vx: 0, vy: 0 }; G.stage.o.push(__n);
+  g.ev(`mouse.down = true; globalThis.__n = { x: cam.x, y: cam.y, Z: 2, N: 2, vx: 0, vy: 0 }; G.stage.o.push(__n);
     Spot.show(__n, 'Ядро недр', 'о ядре')`);
   assert.equal(g.ev('__n.dead === true'), false);
   g.ev('G.stage.reborn(); mouse.down = false; Spot.tick(0)');

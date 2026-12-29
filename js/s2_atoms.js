@@ -556,12 +556,12 @@ const Atoms = {
     // срыв — понятие: стоп-кадр на ионе, а не пузырь (REVIEW_NEON_6 «Атомы» №11, урок 127)
     this.spot(io, 'Сеть срывает', 'Широкая сеть срывает электроны с атомов. Рядом с ними отпускай её раньше красного круга.');
   },
-  // электрон вырвался из лукошка: летит прочь, его можно поймать снова
+  // электрон вырвался из лукошка: летит прочь, его можно поймать снова. О течи — не раньше рассказа о фронте: тот стоит у края и ждёт своего кадра
   leakOne() {
     const b = this.bk; b.n--; const a = Math.random() * TAU;
     this.el.push({ x: b.x, y: b.y, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, k: 1, slow: 0, brk: .6, by: null, age: 1 });
     if (G.T - (b.lkT || -9) > 2) { b.lkT = G.T; this.float(b.x, b.y + 1.6, 'e⁻ утёк из лукошка', [255, 190, 150], 11); }
-    if (b.n >= BK_CAP / 2) this.spot(Object.assign(this.bk, { calm: true }), 'Электроны утекают', 'Полное лукошко утекает быстрее. Копи большую горсть только для тяжёлого иона.', 1.4);
+    if (b.n >= BK_CAP / 2 && !(this.frs.length && !Spot.had('Горячий фронт'))) this.spot(Object.assign(this.bk, { calm: true }), 'Электроны утекают', 'Полное лукошко утекает быстрее. Копи большую горсть только для тяжёлого иона.', 1.4);
   },
   // недоодетый ион потерял внешний электрон: с него уходит и твоя работа
   /** @param {any} io */
@@ -1127,7 +1127,8 @@ const Atoms = {
     if (!F.ch) return; // черты финала ведёт shTick
     const wait = F.t < A_FR_WARN;
     if (this.exRun || this.doneAt !== null || wait && !this.frOn()) { if (wait) F.dead = true; else F.out = 0; return; } // глава кончилась
-    if (F.seen && !Spot.had('Горячий фронт') && (F.wait += dt) < A_FR_HOLD) return; // самый первый стоит у края, пока его не объяснят: перед ним могла быть другая пауза
+    // самый первый стоит у края кадра, пока его не объяснят: перед ним могла быть другая пауза. Отошёл от него — он идёт следом и ждёт снова
+    if (F.seen && !Spot.had('Горячий фронт') && this.frSeen(F) && (F.wait += dt) < A_FR_HOLD) return;
     F.t += dt; if (F.t < A_FR_WARN) return;
     if (wait) { F.x = P.x; F.y = P.y; F.D = this.frD(F.ux); } // выходит там, где ты сейчас
     F.pos = -F.D + F.V * (F.t - A_FR_WARN);
@@ -1138,13 +1139,15 @@ const Atoms = {
       if (n) { this.kn += n; this.float(P.x, P.y - 2.2, `фронт прошёл, твои атомы целы +${n} ✦`, [160, 240, 255], 16); }
     }
     // новое понятие: черта вошла в кадр — стоп-кадр на ней; о гребне — строкой со следующего фронта (одно понятие за раз)
-    const [x, y] = this.frNear(F), at = { x: x + F.ux, y: y + F.uy };
-    if (!F.past && inView(at.x, at.y, -1.5)) {
+    if (!F.past && this.frSeen(F)) {
+      const [x, y] = this.frNear(F), at = { x: x + F.ux, y: y + F.uy };
       F.seen = true; this.spot(at, 'Горячий фронт', 'Это ударная волна от взрыва звезды. Она срывает электроны с неполных атомов и из лукошка, а целые атомы не трогает. Доделай начатое, пока она не дошла, и проскочи её насквозь.', 3, () => this.frs.includes(F) && F.out === undefined);
       if (this.frN > 1 && Spot.had('Горячий фронт')) this.once('ridge', 'Фронт гонит перед собой электроны. Раскрой сеть прямо перед ним и отходи вместе с ним.');
       if (F.id && this.frs.filter(o => o.ch && !o.past).length > 1 && Spot.had('Горячий фронт')) this.once('cross', 'Теперь фронта два, крест-накрест. Между ними остаётся холодный угол: держись в нём.');
     }
   },
+  /** черта вошла в кадр @param {any} F */
+  frSeen(F) { const [x, y] = this.frNear(F); return inView(x + F.ux, y + F.uy, -1.5); },
   /** точка черты фронта, ближайшая к камере @param {any} F @returns {[number, number]} */
   frNear(F) { const d = torD(this.frBack(F, cam.x, cam.y)); return [cam.x + F.ux * d, cam.y + F.uy * d]; },
   /** электрон сорван чертой F: летит к гребню перед ней @param {number} x @param {number} y @param {any} F */

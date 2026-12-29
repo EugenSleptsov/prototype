@@ -12,26 +12,12 @@ function toStage(key, seed = 3) {
   return g;
 }
 
-test('рогатка: бросок в 1,75 раза быстрее, пороги ядер — вместе с ним; при броске — отдача', () => {
+test('рогатка: при броске — отдача', () => {
   const g = toStage('organics');
-  assert.equal(g.ev('Nuclei.vmax()'), 15 * 1.75);
-  assert.equal(g.ev(`Nuclei.vBar({ Z: 1, N: 0 }, { Z: 1, N: 0 })`), 4.5 * 1.75);
   g.ev(`const S = G.stage, sl = S.sl, b = S.bodies()[0]; sl.held = b; sl.pull = [S.full() * .6, 0]; const k = sl.kick(); sl.held = null; S.launch(b, k[0], k[1]); sl.kickFx(b); globalThis.__b = b`);
   assert.ok(Math.abs(g.ev('G.stage.sl.snap.k') - .6) < 1e-9);
   g.ev('render()'); g.step(40); g.ev('render()');
   assert.equal(g.ev('G.stage.sl.snap'), null, 'отдача гаснет за полсекунды');
-});
-
-// молекула из двух H, связанных рукой; возвращает её
-const pairH = `(() => { const S = G.stage, A = S.newMol('H', P.x, P.y), B = S.newMol('H', P.x + 3, P.y); A.age = B.age = 2;
-  S.merge(A, 0, 0, B, 0, 0, 'hand'); return S.m.filter(m => !m.dead && m.bonds.length).length; })()`;
-
-test('звёзды: два ⁴He в ядре звезды сами сливаются в ⁸Be (скорость — в окне нового барьера)', () => {
-  const g = toStage('stars');
-  g.ev(`const S = G.stage, a = S.mk(2, 2, P.x, P.y), b = S.mk(2, 2, P.x + .5, P.y); a.age = b.age = 2;
-    globalThis.__ok = S.collide(a, b, lerp(S.vBar(a, b), S.vMax(a, b), .3), null)`);
-  assert.equal(g.ev('__ok'), true);
-  assert.ok(g.ev(`G.stage.o.some(o => !o.dead && o.Z === 4 && o.N === 4)`), '⁸Be родился');
 });
 
 test('✦ с собой: остаток уровня ÷ 10 — в копилку следующего (очки не растут), в итогах — строка', () => {

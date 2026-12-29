@@ -1,4 +1,4 @@
-// Регрессии из ревью: звёздный синтез не ест собранный углерод, рогатка варит бульон молекул,
+// Регрессии из ревью: рогатка варит бульон молекул,
 // лавка не теряет пункт «для задания», ×4 ускоряет всю игру уровня частиц.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,21 +10,6 @@ function toStage(key, seed = 3) {
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   return g;
 }
-
-test('звёзды: «Звёздный синтез» куёт только углерод — ⁴He в ¹²C (кислород) и протоны (азот) бросаешь ты', () => {
-  const g = toStage('stars');
-  g.ev('G.stage.ignite(P.x, P.y)');
-  // в недрах — ровно два ¹²C и гелий рядом; кислорода нет — он ещё нужен
-  const put = (Z, N, dx) => `Object.assign({}, __t, { Z: ${Z}, N: ${N}, x: P.x + ${dx}, y: P.y, vx: 0, vy: 0, age: 5, dead: false, held: false, fly: 0, thrown: null })`;
-  const setup = (nC) => g.ev(`(() => { const S = G.stage; globalThis.__t = S.o[0];
-    S.o = [${[...Array(nC)].map((_, i) => put(6, 6, i * 1.5)).join(', ')}, ${put(2, 2, -1.5)}, ${put(1, 0, -3)}];
-    S.rs.syn = 1; S.autoCd = 0; S.autoFuse(1 / 60); return S.o.filter(o => o.thrown === 'auto').length; })()`);
-  assert.equal(setup(2), 0, 'два ¹²C — не трогаем');
-  assert.equal(setup(3), 0, 'и лишний ¹²C закон в кислород не превращает: это твой бросок');
-  // ⁸Be и ⁴He рядом — тройная альфа: это закон делает
-  const be = g.ev(`(() => { const S = G.stage; S.o = [${put(4, 4, 0)}, ${put(2, 2, -1.5)}]; S.autoCd = 0; S.autoFuse(1 / 60); return S.o.filter(o => o.thrown === 'auto').length; })()`);
-  assert.equal(be, 1, '⁸Be + ⁴He → ¹²C — закон куёт');
-});
 
 test('×4: вся игра уровня частиц вчетверо быстрее — и время, и остывание', () => {
   const run = (ff) => {

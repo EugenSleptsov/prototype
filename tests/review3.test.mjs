@@ -41,17 +41,6 @@ test('REVIEW_DESIGN 5.3: отмена броска — одна на игру: �
   }
 });
 
-test('REVIEW_DESIGN 5.3: «Звёзды» — яма газа отменяется без решения (на ПК раньше никак)', () => {
-  const g = toStage('stars');
-  assert.equal(g.ev('G.stage.phase'), 'gas');
-  g.ev(`(() => { const [x, y] = W2S(P.x, P.y); mouse.x = x; mouse.y = y; mouse.down = true; for (let i = 0; i < 90; i++) update(1 / 60); })()`);
-  assert.ok(g.ev('!!G.stage.well'), 'яма');
-  assert.equal(g.ev('stCanDrop() && stDrop()'), true);
-  g.ev('for (let i = 0; i < 10; i++) update(1 / 60)');
-  assert.equal(g.ev('G.stage.well'), null, 'ямы нет');
-  assert.equal(g.ev('G.stage.phase'), 'gas', 'облако не зажглось и не схлопнулось');
-});
-
 test('REVIEW_DESIGN 5.3: сенсор — ✕ видна, пока что-то в руке, звук и ×4 тогда спрятаны; столбец кнопок снизу вверх', () => {
   const g = loadGame({ seed: 3, touch: true });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);

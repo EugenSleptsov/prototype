@@ -119,12 +119,7 @@ test('урок 321: повод прошёл, пока кадр ждал, — к�
   assert.equal(g.ev('Spot.on && Spot.txt'), 'Событие');
 });
 
-test('урок 321: опоздавшее не встаёт — «Три гелия» после первого углерода, «Обрывок» без своего куска на столе', () => {
-  const s = level(3);
-  s.ev('G.stage.phase = "core"; Spot.gap = 0; G.stage.spotOk = () => true; Spot.show(atP(), "Три гелия", "", 0, () => !G.stage.seen.has("6,6"))');
-  assert.match(s.ev('G.stage.collide.toString()'), /Три гелия[\s\S]*\(\) => !this\.seen\.has\('6,6'\)/);
-  s.ev('G.stage.seen.add("6,6"); Spot.gap = 99; Spot.pump()');
-  assert.equal(s.ev('Spot.on || Spot.q.some(q => q.txt === "Три гелия")'), false);
+test('урок 321: опоздавшее не встаёт — «Обрывок» без своего куска на столе', () => {
   const m = level(5);
   m.ev(`Known.add('spot:Свободная связь'); Spot.gap = 0; G.stage.bench = [{ p: tbMk(['C', 'H'], [[0, 1, 1]]), star: false }]; G.stage.made(G.stage.bench[0].p, false, 300, 300)`);
   assert.equal(m.ev('Spot.q.some(q => q.txt === "Обрывок")'), true);
@@ -134,7 +129,7 @@ test('урок 321: опоздавшее не встаёт — «Три гели
 
 // бот уровня играет первые две с половиной минуты (SECS — меньше): каждая пауза — не раньше SPOT_GAP после прошлой. Без перерыва встают только кадры now и первая
 // лента уровня (в «Частицах» это лента «Свет»: она следом за кадром о круге)
-const MODS = ['particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules', 'organics', 'rna'], SECS = { stars: 80, atoms: 60 }; // эти два бота считают бросок дольше всех
+const MODS = ['particles', 'quarks', 'nuclei', 'stars', 'atoms', 'molecules', 'organics', 'rna'], SECS = { atoms: 60 }; // этот бот считает бросок дольше всех
 MODS.forEach((k, i) => test(`урок 321: «${k}» — между паузами не меньше SPOT_GAP игры`, { timeout: 120000 }, async () => {
   const g = loadGame({ seed: 2 });
   g.ev(FRAME); g.ev((await import(`./bots/${k === 'molecules' ? 'table' : k}.mjs`)).BOT);

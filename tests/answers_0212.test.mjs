@@ -70,25 +70,6 @@ const toStage = (key, seed = 3) => {
   g.step(60); g.ev('Cine.clear(); Spot.clear()'); return g;
 };
 
-test('«Звёзды»: твои облачка ×2 входят в недра сверх гелия Вселенной; чужие — нет; потолок ST_HEMAX', () => {
-  const he = own => {
-    const g = toStage('stars');
-    return JSON.parse(g.ev(`(() => { const S = G.stage; S.heP = .25; S.gas = [];
-      for (let i = 0; i < 40; i++) { const a = i * 2.4, d = Math.sqrt(i / 40) * 2.4, q = S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1); q.he = false; S.gas.push(q); }
-      for (let i = 0; i < ${own}; i++) { const q = S.puff(P.x + .1 * i, P.y, 0, 0, 1); q.he = true; q.mine = q.own = true; S.gas.push(q); }
-      const x = P.x, y = P.y; S.ignite(x, y, .5); const C = S.o.filter(o => Math.hypot(o.x - x, o.y - y) < ST_CORE * 1.05);
-      return JSON.stringify({ he: C.filter(o => nkey(o) === '2,2').length, n: C.length, own: S.ownHe, he0: S.he0 }); })()`));
-  };
-  const a = he(0), b = he(5), c = he(60);
-  assert.equal(a.own, 0); assert.ok(b.he >= a.he + 3, `${a.he} → ${b.he}`); assert.equal(b.own > 0, true);
-  assert.ok(c.he <= Math.ceil(c.n * .72), 'протоны азоту остаются'); assert.ok(b.he0 < .3, 'глубина — по Вселенной');
-  // вход: твоё ядро — own, чужое — нет
-  const g = toStage('nuclei');
-  g.ev(`G.stage.o.forEach((o, i) => { o.mine = i < 4; }); advance(); G.trans = 99`);
-  assert.equal(g.ev('G.stage.key'), 'stars');
-  assert.equal(g.ev('G.stage.gas.filter(q => q.own).length'), 8); assert.equal(g.ev('G.stage.gas.filter(q => q.mine).length'), 8);
-});
-
 test('«Атомы»: волна сбивает одетый атом из счёта, доодел — снова в счёте; гелий держит; свет туманности одетого не берёт', () => {
   const g = toStage('atoms');
   const r = JSON.parse(g.ev(`(() => { const S = G.stage, io = S.ion(6, P.x, P.y, 1); io.ne = 6; io.hN = 6; io.dn = true; S.ions.push(io); S.dressed[6] = 2;

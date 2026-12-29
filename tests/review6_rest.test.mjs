@@ -37,19 +37,9 @@ test('³¹P и ³²S не стена: плотнее ¹⁶O, но крупнее
   assert.ok(r[2] > 2.53 && r[2] < 3 && r[3] > r[2] && r[3] < 3, r.join());
 });
 
-test('«Звёзды»: пепел прошлой звезды весь в недрах, протоны и гелий рядом с ним есть; доля гелия тора не обнуляется', () => {
-  const g = toStage('stars');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.starN = 1; S.heP = .25; S.gas = []; const at = (d, m) => { const a = Math.random() * TAU, q = S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1); if (m) q.m = m; S.gas.push(q); };
-    for (let i = 0; i < 30; i++) at(1 + Math.random(), '6,6'); const [hw] = halfView(refZ()); const q = S.puff(cam.x + hw * .9, cam.y, 0, 0, 1); q.m = '15,16'; S.gas.push(q);
-    P.x = cam.x; P.y = cam.y; for (let i = 0; i < 12; i++) at(1, null); S.ignite(P.x, P.y, .5);
-    const c = k => S.o.filter(o => nkey(o) === k).length; return JSON.stringify({ C: c('6,6'), P: c('15,16'), light: Math.min(12, S.o.filter(o => o.Z <= 2 && Math.hypot(o.x - S.C.x, o.y - S.C.y) < ST_CORE * 1.2).length), he0: S.he0 > 0 }); })()`));
-  assert.deepEqual(r, { C: 30, P: 1, light: 12, he0: true });
-});
-
 test('«Звёзды»: цель одними словами — C, N, O, P', () => {
   const g = toStage('stars');
-  g.ev('G.stage.phase = "core"');
-  assert.match(g.ev('G.stage.steps0().find(s => s.ch === 3 && s.s === "цель звезды").h'), /^накопи C, N, O, P/);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([ST_GOAL, ...G.stage.steps0().find(s => s.t === "Заполнить оболочку до взрыва").items.map(r => r[0])])')), ['C, N, O, P', '¹²C', '¹⁶O', '¹⁴N', '³¹P']);
   const src = readFileSync(new URL('../js/s_stars.js', import.meta.url), 'utf8');
   const L = strings(src).map(x => x.s).filter(s => /C, N, O(?!, P)/.test(s));
   assert.deepEqual(L, []);

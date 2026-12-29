@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 function toStage(key, seed = 3) {
-  const g = loadGame({ seed, last: 'molecules' });
+  const g = loadGame({ seed, last: 'organics' });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   while (g.ev('G.stage.key') !== key) g.ev('advance(); G.trans = 99');
   g.step(240);
@@ -20,7 +20,7 @@ test('ядра: ⁴He + ⁴He — не реакция (без «нового» �
 });
 
 test('рогатка: щипок без тела в руке не отменяет следующий бросок', () => {
-  const g = toStage('stars');
+  const g = toStage('organics');
   g.ev('mouse.cancel = true; G.stage.sl.update()');
   assert.equal(g.ev('mouse.cancel'), false);
 });

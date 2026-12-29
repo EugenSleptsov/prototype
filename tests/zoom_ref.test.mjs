@@ -1,6 +1,6 @@
 // Экран снова решал игру (REVIEW_NEON_4 тема Б, урок 47): волна «Частиц», γ «Ядер», приток тяжёлых «Молекул» — от зума;
-// зона «Атомов» поворачивалась вместе с телефоном и растворялась, когда карта уезжала; «Звёзды» схлопывали облако в
-// центре газа всего мира. Теперь всё это — по кадру-эталону (масштаб этапа без зума) и по месту, где ты играешь.
+// зона «Атомов» поворачивалась вместе с телефоном и растворялась, когда карта уезжала.
+// Теперь всё это — по кадру-эталону (масштаб этапа без зума) и по месту, где ты играешь.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -57,32 +57,5 @@ test('«Ядра»: γ приходят из-за края кадра-этало
     const ds = g.ev('G.stage.g.map(q => Math.hypot(q.x - P.x, q.y - P.y))'), R = g.ev('refRadius() * 1.05');
     assert.ok(ds.length > 0);
     for (const d of ds) assert.ok(Math.abs(d - R) < 1, `зум ${z}: γ в ${d.toFixed(1)}, эталон ${R.toFixed(1)}`);
-  }
-});
-
-test('«Звёзды»: облако схлопывается само там, где ты собираешь, а не в центре газа всего мира', () => {
-  const g = to('stars');
-  // далеко за кадром — большое облако чужого газа: центр всего газа мира уехал к нему
-  g.ev(`(() => { const S = G.stage; for (let i = 0; i < 300; i++) S.gas.push(S.puff(cam.x + 200 + Math.random(), cam.y + Math.random(), 0, 0, 0)); })()`);
-  g.ev(`globalThis.__ig = null; G.stage.ignite = (x, y) => { __ig = [x, y]; }; G.stage.chap = 2; G.stage.gasAt = 0; G.stage.clock = ST_AUTO + 1; G.stage.tickGas(1 / 60, true)`);
-  const at = g.ev('__ig');
-  assert.ok(at, 'схлопнулось');
-  assert.ok(g.ev(`Math.hypot(${at[0]} - cam.x, ${at[1]} - cam.y) < refRadius()`), `звезда в ${JSON.stringify(at)} — далеко от камеры`);
-});
-
-// REVIEW_FABLE_5, «Звёзды» №1, «Ядра» №7: подвоз недр — тоже по эталону
-const run = (g, secs) => { for (let i = 0; i < secs * 2; i++) { g.step(30); g.ev('Spot.clear(); Cine.clear()'); } };
-
-test('недра «Звёзд»: в кадре-эталоне вещества столько же при любом зуме', () => {
-  for (const z of [.55, 2.2]) {
-    const g = to('stars');
-    g.ev(`(() => { const S = G.stage; S.gas = S.gas.filter(q => q.m || !inView(q.x, q.y, 3));
-      for (let i = 0; i < S.hi; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.2; S.gas.push(S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1)); }
-      S.ignite(P.x, P.y, 1); })()`);
-    zoom(g, z);
-    run(g, 20);
-    const have = g.ev(`G.stage.o.filter(o => !o.dead && inRef(o.x, o.y, 1) && (nkey(o) === '1,0' || nkey(o) === '2,2')).length`);
-    const want = g.ev('popWant(ST_CORE_D, ST_CORE_CAP, refZ())');
-    assert.ok(have >= want * .6, `зум ${z}: p и ⁴He в эталоне ${have}, ждём около ${want}`);
   }
 });

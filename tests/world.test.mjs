@@ -14,7 +14,7 @@ function toStage(key, seed = 3) {
 // чем этап хранит свои тела и сколько их держать в кадре
 const WORLD = {
   quarks: ['o', null],
-  stars: ['gas', 'popWant(ST_GAS_D, ST_GAS_CAP)'],
+  stars: ['gas', 'Math.PI * viewRadius() ** 2 / SU_CL * SU_CLN * .6'], // газ — облаками, их в кадре мало: треть от среднего
   atoms: ['ions', 'popWant(A_DENS, A_CAP)'],
 };
 
@@ -59,16 +59,6 @@ test('переход ядра → звёзды: газ — твои ядра, т
   g.step(90);
   // уходящее ядро гаснет там, где проявляется облачко
   assert.ok(g.ev('G.stage.gas.filter(q => q.src).every(q => Math.hypot(q.src.x - q.x, q.src.y - q.y) < .05)'));
-});
-
-test('звезда зажглась: мир растягивается, а на экране ничего не прыгает', () => {
-  const g = toStage('stars');
-  const before = scr(g, 'G.stage.gas');
-  g.ev('G.stage.ignite(P.x, P.y)');
-  const after = scr(g, 'G.stage.gas');
-  assert.deepEqual(after, before);
-  assert.ok(g.ev('G.stage.o.length') >= 18, 'газ комка стал ядрами недр');
-  assert.ok(g.ev('G.stage.o.filter(o => o.age === 0).every(o => G.stage.gas.some(q => q.core && Math.hypot(q.x - o.x, q.y - o.y) < 1e-9))'), 'ядро — там, где было облачко комка');
 });
 
 test('переход звёзды → атомы: ионы — ядра сверхновой там, куда их вынесло', () => {

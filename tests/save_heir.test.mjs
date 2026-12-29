@@ -38,7 +38,7 @@ test('«Адроны» → «Ядра»: нуклоны ×3 и доля нейт
 
 test('«Ядра» → «Звёзды»: гелий Y и твои ядра ×2', () => {
   const prep = `for (const o of G.stage.o.slice(0, 5)) { o.mine = true; o.Z = 2; o.N = 2; } G.stage.seen.add('2,2')`;
-  const { seen, got } = pass(2, prep, `[Stars.Yin, Stars.ownGas, Stars.heP]`);
+  const { seen, got } = pass(2, prep, `[Stars.Yin, Stars.gas.filter(q => q.own).length, Stars.heP]`);
   assert.ok(seen[0] > 0 && seen[1] > 0); assert.deepEqual(got, seen);
 });
 

@@ -14,26 +14,8 @@ const toStage = (key, seed = 3) => {
   g.ev('Cine.clear(); Spot.clear()');
   return g;
 };
-const IGN = `(() => { const S = G.stage; S.gas = S.gas.filter(q => !inView(q.x, q.y, 3)); const n = Math.round(lerp(S.lo, S.hi, .5));
-  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.2; S.gas.push(S.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 1)); }
-  S.ignite(P.x, P.y, .5); })()`;
-
-test('«Звёзды»: O + O → ³¹P — протон рождается снаружи фосфора; последний нужный ³¹P — пунктир предупреждает', () => {
-  const g = toStage('stars'); g.ev(IGN);
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.o = S.o.filter(o => !inView(o.x, o.y, 4));
-    const a = S.mk(8, 8, P.x - 2, P.y, 0, 0), b = S.mk(8, 8, P.x, P.y, 0, 0); a.age = b.age = 1;
-    const v = (S.vBar(a, b) + S.vMax(a, b)) / 2; S.collide(a, b, v, 'hand');
-    const ph = S.o.find(o => !o.dead && nkey(o) === '15,16'), p = S.o.find(o => !o.dead && nkey(o) === '1,0' && Math.hypot(o.x - ph.x, o.y - ph.y) < 6);
-    const q = S.mk(1, 0, ph.x + 5, ph.y, 0, 0); q.age = 1;
-    const j = S.judge(q, ph, (S.vBar(q, ph) + S.vMax(q, ph)) / 2);
-    return JSON.stringify({ d: Math.hypot(p.x - ph.x, p.y - ph.y), rad: ph.rad, label: j.label, made: S.made.hand }); })()`));
-  assert.ok(r.d > r.rad, `протон в ${r.d.toFixed(2)} от центра, радиус ³¹P ${r.rad.toFixed(2)}`);
-  assert.match(r.label, /^→ ³²S · фосфор уйдёт в серу/, r.label);
-  assert.equal(r.made, 1, '³¹P в счёте выкованного');
-});
-
 test('«Звёзды»: ³²S и ³¹P в пепле новой звезды — пепел, а не облачко гелия; итог и Кодекс знают серу', () => {
-  const g = toStage('stars'); g.ev(IGN);
+  const g = toStage('stars'); g.ev('G.stage.cheat(); for (const o of G.stage.o) o.dead = true; G.stage.o = []');
   const r = JSON.parse(g.ev(`(() => { const S = G.stage; for (const [Z, N] of [[16, 16], [15, 16]]) { const o = S.mk(Z, N, P.x + 1, P.y, 0, 0); o.age = 1; }
     S.reborn(); return JSON.stringify({ m: S.gas.filter(q => q.m).map(q => q.m), tally: S.tally().rows.map(r => r[0]).join('|'), nuc: NUC_ORDER.includes('16,16') && NUC_ORDER.includes('15,16'), fact: !!NUC_FACT['16,16'] }); })()`));
   assert.ok(r.m.includes('16,16') && r.m.includes('15,16'), JSON.stringify(r.m));

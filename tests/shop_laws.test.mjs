@@ -17,7 +17,7 @@ const HAS = {
   organics: /^(self|sugar)$/, rna: /^(sl:[AUGC]|forget|stop|go)$/,
 };
 
-test('лавка: во всех главах «Органики», «Мира РНК» — только законы и действия; у «Звёзд» и «Атомов» её нет (урок 336), у «Адронов» и «Ядер» покупки на карте (уроки 353, 354)', () => {
+test('лавка: во всех главах «Органики», «Мира РНК» — только законы и действия; у «Атомов» её нет (урок 336), у «Звёзд» одна кнопка слоя, у «Адронов» и «Ядер» покупки на карте (уроки 353, 354)', () => {
   for (const [key, re] of Object.entries(HAS)) {
     const g = toStage(key), met = new Set();
     g.ev('G.stage.kn += 900');
@@ -27,7 +27,8 @@ test('лавка: во всех главах «Органики», «Мира Р
     assert.ok(met.size > 0, `${key}: лавка бывает`);
     assert.equal(g.ev(`G.stage.steps().some(s => /улучшени|одно из/i.test(s.t + ' ' + (s.h || '')))`), false, `${key}: шага «взять улучшение» нет`);
   }
-  for (const key of ['quarks', 'stars', 'atoms']) assert.equal(toStage(key).ev('!G.stage.renderShop && !G.stage.shopItems && !G.stage.buy'), true, key + ': внизу лавки нет');
+  for (const key of ['quarks', 'atoms']) assert.equal(toStage(key).ev('!G.stage.renderShop && !G.stage.shopItems && !G.stage.buy'), true, key + ': внизу лавки нет');
+  { const g = toStage('stars'); assert.equal(g.ev('G.stage.shopItems().length'), 0, 'пока гелий не горит, нырять некуда'); g.ev('G.stage.cheat(); G.stage.readyAt = null; G.stage.doneAt = null'); assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.shopItems().map(i => [i.k, i.c]))')), [['up', 0]]); }
   assert.equal(toStage('nuclei').ev('!G.stage.renderShop'), true, '«Ядра»: внизу лавки нет, законы шестиугольниками на поле');
 });
 

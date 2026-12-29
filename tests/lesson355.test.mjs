@@ -68,13 +68,6 @@ test('«Молекулы»: в «Мастерской» куски, собран
   assert.equal(g.ev('Table.exRun.s'), 1, 'вода из отдельных атомов — очко');
 });
 
-test('«Звёзды»: в «Сверхновой» +1 виден и за ядро, которое звезде не нужно; звезда заново — плашка ждёт с новых часов', () => {
-  const g = lvl('stars');
-  const n = g.ev(`(() => { S.seen.add('6,7'); globalThis.FL = []; const f = S.float; S.float = function (x, y, t, ...a) { FL.push(String(t)); return f.call(this, x, y, t, ...a); }; S.gain(S.mk(6, 7, P.x, P.y), 'hand', 1); return FL.join('|'); })()`);
-  assert.match(n, /¹³C \+1/);
-  assert.match(g.ev('S.reborn.toString()'), /Exam\.ask\.t0 = G\.T/);
-});
-
 test('«Атомы»: с почти полным лукошком сеть золотой не притворяется — считает только то, что влезет', () => {
   const g = lvl('atoms');
   assert.equal(g.ev('S.bk.n = BK_CAP - 2; S.el = S.el.filter(e => e.fly === undefined); S.room()'), 2);

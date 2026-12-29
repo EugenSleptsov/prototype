@@ -2,9 +2,7 @@
 // уровень 2 — клубки (s0_tangle.js, урок 353; правила нити — s0_thread.js), уровень 6 — «Стол элементов» (s3_table.js, урок 235); прежние версии
 // (?had=0, ?mol=0) убраны (урок 279)
 // уровень 8 — «Путь буквы» (s5_rna.js, урок 312): прототип стал уровнем, ключ в адресе и прежний уровень матриц убраны
-// ?stars=1 — прототип уровня 4 с внешним слоем (s_star2.js, автор 29.12): ты сам звезда; без ключа уровень прежний
-const STAR2 = /[?&]stars=1(&|$)/.test(location.search || '');
-const STAGES = [Particles, Tangle, Evo, STAR2 ? Star2 : Stars, Atoms, Table, Orgs, Rna];
+const STAGES = [Particles, Tangle, Evo, Stars, Atoms, Table, Orgs, Rna];
 // чит «]» — только при разработке: localhost, файл или ?dev=1 (REVIEW_NEON_9 а1, урок 272)
 const DEV = /[?&]dev=1(&|$)/.test(location.search || '') || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname || '') || location.protocol === 'file:';
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
@@ -33,7 +31,7 @@ const Ctl = {
     /** @type {HTMLElement} */ (document.getElementById('ctlb')).innerHTML =
       (rows ? `<h4>Сейчас: ${S.name}</h4><div class="lv">${rows}</div>` : '') +
       (det ? `<h4>Детектор (уровень «Частицы»)</h4><div class="mo gests">${GDESK}</div><ul class="to gl">${GTOUCH.map(l => `<li>${l}</li>`).join('')}</ul>` : '') +
-      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b><span>${gestHtml('зажать, отпустить')}зажми, оттяни и отпусти, как рогатку. В «Адронах» так ведут линию, в «Ядрах» летишь ты сам</span></div><div><b>по пустому</b>тяни, чтобы сдвинуть карту</div></div>`) +
+      (!det || inRun ? '' : `<h4>Уровни 2–${STAGES.length}</h4><div class="lv"><div><b>по предмету</b><span>${gestHtml('зажать, отпустить')}зажми, оттяни и отпусти, как рогатку. В «Адронах» так ведут линию, в «Ядрах» и «Звёздах» летишь ты сам</span></div><div><b>по пустому</b>тяни, чтобы сдвинуть карту</div></div>`) +
       `<h4>Всегда</h4><ul class="gl">${keysL.filter(l => !det || t || !/^(M|Колесо|X или)/.test(l)).map(l => `<li>${gestHtml(l)}${l}</li>`).join('')}</ul>`; // у детектора M, колесо и X уже есть
     /** @type {HTMLElement} */ (document.getElementById('ctlm')).style.display = 'flex';
   },
@@ -288,7 +286,7 @@ addEventListener('blur', () => {
   mouse.down = false; keys.clear(); ptrs.clear(); steerId = null; pinch0 = null; mpan = null; mouse.idle = true;
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
-// отмена — одна на игру (словарь жестов): у этапа свой drop (частицы, яма звёзд) или рогатка этапа
+// отмена — одна на игру (словарь жестов): у уровня свой drop (частицы) или рогатка уровня
 const stDrop = () => { const s = G.stage; return s.drop ? s.drop() : !!(s.sl && s.sl.drop && s.sl.drop()); };
 const stCanDrop = () => { const s = G.stage; return s.canDrop ? s.canDrop() : !!(s.sl && s.sl.canDrop && s.sl.canDrop()); };
 // правая кнопка — разжать взятое без удара (mousedown приходит и второй кнопкой при зажатой левой — pointerdown тогда нет)
