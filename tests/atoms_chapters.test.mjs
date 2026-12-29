@@ -78,7 +78,7 @@ test('атомы: своих волн у глав 2 и 3 нет, они толь
   g.ev('globalThis.__w = 0; { const f = G.stage.startWave; G.stage.startWave = function (n) { __w++; return f.call(this, n); }; }');
   run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 2 — без волн');
   assert.doesNotMatch(g.ev('A_CH[2].line + A_CH[3].line'), /волн/, 'лента о волнах не обещает');
-  assert.match(g.ev('A_CH[2.5].line'), /волны ультрафиолета[\s\S]*мигает фиолетовым[\s\S]*Лови лучи сетью/, 'что такое волна и чем её гасить — на экране вызова');
+  assert.match(g.ev('A_CH[2.5].line'), /волны ультрафиолета[\s\S]*Фиолетовая полоса[\s\S]*раскрой сеть к приходу лучей/, 'что такое волна и чем её гасить — на экране вызова');
   g.ev(CH2); g.ev('G.stage.exRes.wv = 0; Spot.gap = 99');
   run(g, 14); assert.equal(g.ev('G.stage.chap'), 3);
   run(g, 50); assert.equal(g.ev('__w'), 0, 'глава 3 — без волн');

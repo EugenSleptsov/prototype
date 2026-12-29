@@ -44,7 +44,7 @@ const TG_SM = [
   { need: 4, R: 3, t: [5, 7], p: [1, 2], hv: 'sc' },
 ];
 const TG_HV = /** @type {Record<string, number>} */ ({ s: .17, c: .1, b: .09 }); // доля тяжёлых среди кварков слоя
-const TG_CHN = 5, TG_NEED = /** @type {Record<string, number>} */ ({ order: 6, rare: 30, zoo: 6 }); // глав; нормы вызовов: меньше — не пройден, ни ✦, ни очков (урок 336)
+const TG_CHN = 5, TG_NEED = /** @type {Record<string, number>} */ ({ order: 6, rare: 30, zoo: 8 }); // глав; нормы вызовов: меньше — не пройден, ни ✦, ни очков (урок 336)
 /** номер главы на экране: внутренние 4–6 показываются как 3–5 @param {number} ch */
 const thN = ch => Math.max(1, Math.floor(ch) - (ch >= 4 ? 1 : 0));
 /** главы: по внутренним номерам живут правила нити (Thread). Своей главы 3 нет: «Связь нитей» ушла в главу 2 (урок 249) @type {Record<number, { n: string, line: string, fin?: string, need?: number }>} */

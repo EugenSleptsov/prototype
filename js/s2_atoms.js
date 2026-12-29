@@ -53,7 +53,9 @@ const CLOUD_C = [150, 225, 255];
 // UVW_WARN с мигает край, откуда придёт, потом UVW_N параллельных лучей поперёк кадра за UVW_DUR с.
 // Бьёт и одетых целиком (водород тоже; гелий и K-оболочку свет не берёт), сбитый атом уходит из счёта, пока его не доодели
 // (автор 02.12, урок 145)
-const UVW_WARN = 3, UVW_N = 16, UVW_DUR = 1;
+// Волна идёт полосой: ±UVW_B поперёк хода вокруг места, что в UVW_OFF от тебя. Лучи во всю ширину кадра ловились стоя: зажимай сеть
+// снова и снова — и норма (замер 29.12: 7–12 при 8); перезарядка сети этого не лечила
+const UVW_WARN = 3, UVW_N = 12, UVW_DUR = 1, UVW_B = 3.5, UVW_OFF = [7.5, 10];
 // «Улов», проверка главы 1: A_UL_T с у облака с запасом A_UL_RES; электрон в сети на отпускании — очко, сеть подряд (следующая
 // не позже A_UL_GAP с) — комбо: каждые A_UL_STEP подряд множитель +1 до ×A_UL_MUL, пустая сеть — с начала. Очко за каждый электрон и комбо —
 // только у сети от A_UL_BIG электронов: мелкая даёт одно очко (REVIEW_NEON_10 Б8: частые короткие сети брали норму втрое); ✦ = счёт / A_UL_PAY
@@ -68,7 +70,7 @@ const A_WV_T = 30, A_WV_GAP = 7;
 // За фронтом электроны не садятся, недоодетый теряет всё сверх K-оболочки; целый атом рукой до фронта — очков по Z; ✦ = счёт / A_SH_PAY
 const A_SH_T = 35, A_SH_N = 8, A_SH_PAY = 2;
 // нормы вызовов (урок 336): сколько набрать, чтобы вызов был пройден
-const A_UL_NEED = 50, A_WV_NEED = 8, A_SH_NEED = 20;
+const A_UL_NEED = 50, A_WV_NEED = 18, A_SH_NEED = 20;
 // запас (глава 3): тяжёлых атомов сверх цели, любых на выбор, — чтобы глава была сделана; больше — по желанию
 const AT_RES = 4;
 // Главы (автор 04.12: «Звезды, атомы, молекулы, органика и мир рнк заметно проседают по наполнению и разнообразию
@@ -79,7 +81,7 @@ const A_CH = {
   1: { n: 'Водород и гелий', line: 'От взрыва звезды осталась горячая туманность, и ядра в ней голые. Лови сетью электроны и рассыпай их на ядра: получатся атомы. Водороду нужен один электрон, гелию два.' },
   1.5: { n: 'Улов', line: `Лови электроны ${A_UL_T} секунд. Набралось ${A_UL_BIG}, и сеть стала золотой: отпускай, золотые сети подряд дают комбо. Полное лукошко рассыпай на ионы: лишнее в нём не держится.`, k: 'ul', exam: 'a.ul', need: A_UL_NEED },
   2: { n: 'Тяжёлые атомы', line: 'Пришла очередь углерода, азота, кислорода, фосфора и серы. Первые два электрона садятся ближе к ядру, и свет их не выбьет. Остальные держатся слабее, поэтому неси горсть сразу на весь атом.' },
-  2.5: { n: 'Волна', line: `${A_WV_T} секунд по туманности идут волны ультрафиолета. Край экрана заранее мигает фиолетовым. Лови лучи сетью: каждый даёт очко, а пропущенный выбьет электрон из атома.`, k: 'wv', exam: 'a.wv', need: A_WV_NEED },
+  2.5: { n: 'Волна', line: `${A_WV_T} секунд по туманности идут волны ультрафиолета. Фиолетовая полоса заранее показывает, где они пройдут. Встань на неё и раскрой сеть к приходу лучей: каждый пойманный даёт очко.`, k: 'wv', exam: 'a.wv', need: A_WV_NEED },
   3: { n: 'Запас', line: `Всё нужное собрано, а голые ядра ещё остались. Выбери, каких атомов сделать больше: из каждого лишнего на следующем уровне выйдет ${CARRY_K.molecules}.` },
   3.5: { n: 'Ударная волна', line: 'Ударная волна снова греет газ, и за ней электроны не садятся. Собирай атомы впереди неё: сколько в атоме электронов, столько и очков.', k: 'sh', exam: 'a.sh', need: A_SH_NEED },
 };
@@ -324,24 +326,25 @@ const Atoms = {
   // ---------- волна УФ ----------
   /** вспышка соседней звезды (sides — с одной или двух сторон, UVW_N лучей с каждой): край мигает и ведёт отсчёт (drawWave), потом лучи @param {number} sides */
   startWave(sides) {
-    const a = Math.random() * TAU, A = sides > 1 ? [a, a + Math.PI + rnd(-.6, .6)] : [a]; this.wave = { a: A, t: 0, k: 0 };
+    const a = Math.random() * TAU, A = sides > 1 ? [a, a + Math.PI + rnd(-.6, .6)] : [a], o = (Math.random() < .5 ? -1 : 1) * rnd(UVW_OFF[0], UVW_OFF[1]);
+    this.wave = { a: A, t: 0, k: 0, end: 0, x: P.x - Math.sin(a) * o, y: P.y + Math.cos(a) * o }; // место, через которое пройдут лучи: обе стороны бьют в него
     Sfx.play('overheat');
   },
   /** волна идёт @param {number} dt */
   tickWave(dt) {
     const W = this.wave; if (!W) return;
     W.t += dt;
-    const [hw, hh] = halfView(refZ()), [vw, vh] = halfView();
+    const [hw, hh] = halfView(refZ()), [vw, vh] = halfView(), far = Math.hypot(W.x - P.x, W.y - P.y);
     while (W.t >= UVW_WARN && W.k < UVW_N && W.t - UVW_WARN >= W.k / UVW_N * UVW_DUR) {
       const r = W.k + Math.random(); W.k++;
       for (const a of W.a) {
-        // фронт: лучи — сразу за краем кадра с той стороны (R — до края по ходу), разброс — во всю ширину кадра поперёк хода (O)
-        const dx = Math.cos(a), dy = Math.sin(a), R = Math.max(hw * Math.abs(dx) + hh * Math.abs(dy), vw * Math.abs(dx) + vh * Math.abs(dy)) + 1.5, O = hw * Math.abs(dy) + hh * Math.abs(dx); // ширина — эталон, старт — за краем и экрана (урок 134)
-        const o = (-1 + 2 * r / UVW_N) * O;
-        this.ph.push({ x: P.x + dx * R - dy * o, y: P.y + dy * R + dx * o, vx: -dx * UV_V, vy: -dy * UV_V, t: 0, hard: true, E: rnd(11, 24), life: 2 * R / UV_V + .5, wv: true });
+        // фронт: лучи — сразу за краем кадра с той стороны (R — до края по ходу), разброс — в полосе
+        const dx = Math.cos(a), dy = Math.sin(a), R = Math.max(hw * Math.abs(dx) + hh * Math.abs(dy), vw * Math.abs(dx) + vh * Math.abs(dy)) + 1.5 + far; // старт — за краем и экрана (урок 134)
+        const o = (-1 + 2 * r / UVW_N) * UVW_B;
+        this.ph.push({ x: W.x + dx * R - dy * o, y: W.y + dy * R + dx * o, vx: -dx * UV_V, vy: -dy * UV_V, t: 0, hard: true, E: rnd(11, 24), life: 2 * R / UV_V + .5, wv: true }); W.end = UVW_WARN + UVW_DUR + R / UV_V;
       }
     }
-    if (W.k >= UVW_N) this.wave = null;
+    if (W.k >= UVW_N && W.t >= W.end) this.wave = null; // полоса видна, пока лучи не прошли: на ней стоят
   },
   float(x, y, txt, c = [140, 220, 255], sz = 13) { if (hideKn(this) && txt.includes('✦')) return; this.floats.push({ x, y, t: 0, txt, c, sz }); Fly.from(x, y, txt); },
   // pend — сколько электронов горсти к нему летят, hN — сколько электронов иона посадил ты (ручная цена — на электрон, а не на ион),
@@ -535,10 +538,11 @@ const Atoms = {
     e.net = true; e.na = Math.atan2(e.y - N.y, e.x - N.x); e.nk = rnd(.35, .8); N.n++; this.st.best = Math.max(this.st.best, N.n);
     fxFlash(e.x, e.y, .5, [255, 240, 170], .3); Tips.did('atoms:brake');
   },
+  /** место в лукошке за летящими: столько из сети в нём ляжет — и столько очков даст «Улов» */
+  room() { return Math.max(0, BK_CAP - this.bk.n - this.el.filter(o => !o.dead && !o.net && o.fly !== undefined).length); },
   // отпустил: всё, что в сети, летит в лукошко
   release() {
-    const N = this.net; let k = 0;
-    const room = Math.max(0, BK_CAP - this.bk.n - this.el.filter(o => !o.dead && !o.net && o.fly !== undefined).length); // место в лукошке за летящими
+    const N = this.net, room = this.room(); let k = 0;
     for (const e of this.el) if (e.net && !e.dead) { e.net = false; this.scoop(e); k++; }
     this.net = null;
     // «Улов»: очки — только за то, что ляжет в лукошко; полное лукошко — сеть пустая (REVIEW_NEON_9 б5, урок 276)
@@ -848,7 +852,7 @@ const Atoms = {
       { t: 'Собрать атомы водорода и гелия', h: 'атом засчитан, если хотя бы половину электронов посадил ты. Подпись у лукошка: сколько сядет из горсти', ...grp(1), s: 'водород и гелий', ch: 1 },
       { t: `Улов: поймать как можно больше электронов за ${A_UL_T} с`, h: `${touch ? 'зажми ◉' : 'зажми кнопку мыши'} у облака и отпусти, когда сеть станет золотой: в ней ${A_UL_BIG} электронов. Следующая сеть не позже чем через ${A_UL_GAP} с: растёт комбо`, s: `«Улов»: счёт ${X.ul ?? 0}`, d: X.ul !== undefined, ch: 1.5, ex: 'ul', wait: true },
       { t: 'Собрать тяжёлые атомы', h: 'C нужно 6 электронов, N 7, O 8, P 15, S 16. Неси горсть сразу на весь атом: неполный теряет электроны.' + dust(2), ...grp(2), s: 'тяжёлые атомы', ch: 2 },
-      { t: `Волна: погасить лучи за ${A_WV_T} с`, h: 'закидывай сеть на пути волны: каждый пойманный луч даёт очко', s: `«Волна»: счёт ${X.wv ?? 0}`, d: X.wv !== undefined, ch: 2.5, ex: 'wv', wait: true },
+      { t: `Волна: погасить лучи за ${A_WV_T} с`, h: 'встань на фиолетовую полосу и раскрой сеть к приходу лучей', s: `«Волна»: счёт ${X.wv ?? 0}`, d: X.wv !== undefined, ch: 2.5, ex: 'wv', wait: true },
       { t: 'Собрать в запас тяжёлые атомы на выбор', h: 'голые ядра обведены. Под полем видно, что выйдет из каждого вида атомов', p: [Math.min(this.res3, AT_RES), AT_RES], s: 'запас', d: this.res3 >= AT_RES, ch: 3 },
       { t: 'Ударная волна: собрать атомы, пока фронт не дошёл', h: 'за волной газ горячий, и электроны не садятся. Собирай атомы впереди неё', s: `«Ударная волна»: счёт ${X.sh ?? 0}`, d: X.sh !== undefined, ch: 3.5, ex: 'sh', wait: true },
     ];
@@ -1000,7 +1004,7 @@ const Atoms = {
     // сеть: круг под пальцем, ступени радиуса — засечками по кругу (как шкала поля в «Частицах»)
     if (this.net && this.net.r && this.net.t > TAP_T * .5) { // клик сетью не мигает: она видна, когда держишь (урок 141)
       const N = this.net, [sx, sy] = W2S(N.x, N.y), R = N.r * z, fl = clamp(1 - (G.T - (N.fl || -9)) / .25, 0, 1), Rt = this.pourR(), Rm = Rt * z;
-      const hot = N.r > NET_SAFE, big = this.exOn('ul') && N.n >= A_UL_BIG, c = big ? GOLD : hot ? [255, 140, 120] : [170, 255, 210], cl = N.full > 0 ? .5 + .5 * Math.sin(G.T * 40) : 1; // cl — сейчас закроется: мигает
+      const hot = N.r > NET_SAFE, big = this.exOn('ul') && Math.min(N.n, this.room()) >= A_UL_BIG, c = big ? GOLD : hot ? [255, 140, 120] : [170, 255, 210], cl = N.full > 0 ? .5 + .5 * Math.sin(G.T * 40) : 1; // cl — сейчас закроется: мигает
       glow(sx, sy, R * 1.1, c, (.08 + .15 * fl) * al);
       ring(sx, sy, R, c, (.55 + .4 * fl) * cl * al, 2 + 2 * fl);
       if (R < Rm - 1) ring(sx, sy, Rm, [255, 255, 255], .12 * al, 1, [4, 6]); // до куда дорастёт
@@ -1111,16 +1115,21 @@ const Atoms = {
     if (onScreen(sx, sy, -20)) label('ударная волна: за ней газ горячий', sx, sy, 13, [255, 190, 150], .9 * al, 800);
     else edgeArrows([[cx, cy, 'фронт', [255, 170, 120]]], 1);
   },
-  // волна УФ идёт: край, откуда придёт, мигает фиолетовым, с отсчётом
+  // волна УФ идёт: полоса, где пройдут лучи, и край, откуда они придут, мигают фиолетовым, с отсчётом
   drawWave(al) {
-    const W = this.wave; if (!W || W.t >= UVW_WARN + .3) return;
+    const W = this.wave; if (!W) return;
     const pu = .5 + .5 * Math.sin(G.T * 12), rest = Math.max(0, Math.ceil(UVW_WARN - W.t));
-    for (const a of W.a) { // с каждой стороны, откуда придёт (глава 3 — с двух)
-      const [x, y, an] = edgeAt(P.x + Math.cos(a) * 1e3, P.y + Math.sin(a) * 1e3);
+    const [qx, qy] = W2S(W.x, W.y), b = UVW_B * cam.z, L = G.W + G.H;
+    for (const a of W.a) { // с каждой стороны, откуда придёт (с третьей волны — с двух)
+      const dx = Math.cos(a), dy = Math.sin(a); ctx.save(); ctx.fillStyle = rgb(UV_C, (.07 + .06 * pu) * al); ctx.strokeStyle = rgb(UV_C, (.35 + .25 * pu) * al); ctx.lineWidth = 1.5; ctx.setLineDash([10, 8]); ctx.lineDashOffset = G.T * 60;
+      ctx.beginPath(); ctx.moveTo(qx + dx * L - dy * b, qy + dy * L + dx * b); ctx.lineTo(qx - dx * L - dy * b, qy - dy * L + dx * b); ctx.lineTo(qx - dx * L + dy * b, qy - dy * L - dx * b); ctx.lineTo(qx + dx * L + dy * b, qy + dy * L - dx * b); ctx.fill(); ctx.stroke(); ctx.restore();
+      if (W.t >= UVW_WARN + .3) continue;
+      const [x, y, an] = edgeAt(W.x + dx * 60, W.y + dy * 60);
       glow(x, y, 90, UV_C, (.25 + .3 * pu) * al);
       ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = rgb(UV_C, (.5 + .4 * pu) * al); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(G.W / 2, G.H / 2, Math.hypot(x - G.W / 2, y - G.H / 2), an - .35, an + .35); ctx.stroke(); ctx.restore();
       label(rest ? `волна УФ через ${rest}` : 'волна УФ', x - Math.cos(an) * 46, y - Math.sin(an) * 30, 13, UV_C, .95 * al, 800);
     }
+    if (!onScreen(qx, qy, -10)) edgeArrows([[W.x, W.y, 'полоса волны', UV_C]], 1); // узкий экран: полоса прошла за краем
   },
   // охота за последними процентами: голые ионы, что идут в долю, — тонкое розовое кольцо (цвет свечения),
   // а те, что за краем экрана (счёт идёт и на A_REFM за кадром), — стрелки у края с символом иона

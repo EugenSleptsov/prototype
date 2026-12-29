@@ -103,7 +103,7 @@ const EV_FT = /** @type {Record<string, number>} */ ({ storm: 40, bar: 45, four:
 // стена волны — во весь кадр и шире: полуширина EV_WALL радиусов кадра. Была ±13,5 при радиусе кадра ~9: до удара 2,3 с,
 // бегом и рывком уходили за край стены (автор 07.12: «вызов гроза, там всего 10 лучей, и можно просто убежать вбок», урок 286)
 const EV_WALL = 3.8;
-const EV_FB = 1.4, EV_WAVES = 10, EV_WEV = 3.2, EV_WARN = 1.4, EV_GAP = 1.9, EV_STEP = 1.5; // волны: сколько, раз в с, предупреждение, полупросвет, шаг лучей
+const EV_FB = 1.7, EV_WAVES = 10, EV_WEV = 3.2, EV_WARN = 1.4, EV_GAP = 1.9, EV_STEP = 1.5; // волны: сколько, раз в с, предупреждение, полупросвет, шаг лучей
 // просвет — в стороне от тебя, не ближе и не дальше: стоишь на месте — волна заденет всегда (раньше без рук проходило 3 из 10, урок 336)
 const EV_GAPO = [2.4, 5.5];
 const EV_SHADE = 3, EV_HOLD = 15, EV_ED = 1.2, EV_EV = 3.6, EV_ET = [2, 4]; // тень у ямы, удержаться дейтерием; электрон: запас до ядра, скорость, секунды для первого и второго
@@ -163,7 +163,9 @@ const Evo = {
   },
   // сгусток энергии: свободный или на орбите электрона (половина)
   clump(x, y, orb) { this.cl.push({ x, y, t: rnd(0, 9), e: orb && this.es.length ? this.es[Math.random() * this.es.length | 0] : null, a: rnd(0, TAU), r: rnd(.9, 1.6) }); },
-  wrap(L) { for (const l of [this.o, this.g, this.es, this.cl, this.ex, this.floats, this.wells, this.waves, this.zs]) torWrap(l, L); this.el = this.el.filter(e => !farOff(e)); if (this.choice) torWrap(this.choice, L); },
+  // луч волны через край мира не переходит — гаснет: на экранах вытянутее 2:1 (телефон) край стены выходил с другой стороны и бил в просвет
+  // (ревью neon 29.12)
+  wrap(L) { torWrap(this.g, L, g => { if (g.wv) g.dead = true; }); for (const l of [this.o, this.es, this.cl, this.ex, this.floats, this.wells, this.waves, this.zs]) torWrap(l, L); this.el = this.el.filter(e => !farOff(e)); if (this.choice) torWrap(this.choice, L); },
   T() { return this.Tv; },
   free(o) { return !o.dead && o !== this.me; },
   // пауза — только новому понятию и опасности; отклик на сделанное, неудача и совет — надпись у цели, раз за забег (EV_NOTE)
@@ -275,6 +277,9 @@ const Evo = {
     fxRing(P.x, P.y, 1, GOLD, viewRadius(), 1.6);
   },
   // доля гелия: 22 %, больше за «Четверть», меньше за шаги назад; от 20 до 30 %
+  // предел удара — от полного барьера: «Туннель» и мюон опускают барьер, а не связь ядра. Рывок с разгона ничего не разбивает: ослабить его
+  // нельзя, и ²H разбивался о протон ровно тогда, когда игрок делал, что просили (ревью neon 29.12)
+  vMax(a, b) { return (this.sd || (this.ch && this.free1())) && (a === this.me || b === this.me) ? Infinity : Nuclei.vMax(a, b); },
   Y() { return this.yEnd ?? (this.seen.has('2,2') ? clamp(.22 + .01 * (this.fins.four || 0) - .005 * this.st.back, .2, .3) : 0); },
 
   // ---------- рывок ----------

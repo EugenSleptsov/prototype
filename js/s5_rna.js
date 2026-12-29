@@ -227,7 +227,8 @@ const Rna = {
     else for (const l of NT_L) { nt[l] = l === 'A' || l === 'U' ? 18 : 10; cr[l] = 3; }
     const tot = NT_L.reduce((t, l) => t + nt[l] + cr[l], 0), ncr = NT_L.reduce((t, l) => t + cr[l], 0);
     // слабый старт — кривой (автор 07.12): кривых больше половины всего бульона — все четыре буквы на выборе кривые
-    this.crookStart = tot > 0 && ncr > tot / 2; this.crFrac = tot ? ncr / tot : 0;
+    // «Органика» не дала ни одного нуклеотида — тоже слабый старт (ревью neon 29.12: ноль был выгоднее одного кривого)
+    this.crookStart = tot > 0 ? ncr > tot / 2 : !!fz; this.crFrac = tot ? ncr / tot : fz ? 1 : 0;
     const sum = (/** @type {string[]} */ L) => L.reduce((t, l) => t + nt[l] + cr[l], 0);
     this.rich = sum(['A', 'U']) >= sum(['G', 'C']) ? ['A', 'U'] : ['G', 'C']; this.poor = NT_L.filter(l => !this.rich.includes(l));
     this.soup = clamp(Math.sqrt(NT_L.reduce((t, l) => t + nt[l], 0) / RV_SOUP), RV_SOUP_K[0], RV_SOUP_K[1]);
@@ -471,7 +472,7 @@ const Rna = {
     const dist = c => Math.min(...c.p.map((/** @type {number[]} */ p) => rvD(p, q)));
     let best = null, bd = r * 1.1;
     for (const c of this.c) {
-      if (c.dead || !(c === m || (c.k === 'kin' && c.sp === this.spCur && c.bub < 0))) continue;
+      if (c.dead || !(c === m || (c.bub < 0 && (c.k === 'kin' && c.sp === this.spCur || this.exKin(c))))) continue;
       const d = dist(c); if (d < bd) { bd = d; best = c; }
     }
     if (!best) return null;
@@ -778,10 +779,17 @@ const Rna = {
     else if (old && freed) this.note(m, 'sp2', 'копии прежнего вида стали обычными нитями');
   },
   /** пересесть в копию своего вида @param {any} c */
+  /** нить твоего прежнего вида: вид сменён, и она уже обычная, но по буквам та же — в неё можно пересесть, и вид снова её
+   * (ревью neon 29.12: стрелки звали к ней в «Жирах», а клик молчал) @param {any} c */
+  exKin(c) { return c.k === 'wild' && this.mineC(c); },
   switchTo(c) {
-    const m = this.me; if (!m || c.dead || c.k !== 'kin' || this.chap < 3 && !this.fat) { if (c && !c.dead) this.caption(c, 'пересесть можно с главы «Тепло»', CAP_BAD); return; }
+    const m = this.me, ex = !!m && this.exKin(c); if (!m || c.dead || !(c.k === 'kin' || ex) || this.chap < 3 && !this.fat) { if (c && !c.dead) this.caption(c, 'пересесть можно с главы «Тепло»', CAP_BAD); return; }
     // прежняя нить — копия вида, если её буквы — вид; иначе обычная (кайма вида)
     if (rvKey(m.s) === this.sp().key) { m.k = 'kin'; m.sp = this.spCur; } else { m.k = 'wild'; m.sp = -1; m.line = this.spCur; this.clearCp(m); }
+    if (ex) { // прежний вид снова твой, а копии нынешнего становятся обычными — как при клике по своей нити
+      for (const q of this.c) if (!q.dead && q.k === 'kin' && q.sp === this.spCur) { q.k = 'wild'; q.line = this.spCur; q.sp = -1; }
+      const key = rvKey(c.s); this.spCur = this.species.findIndex(q => q.key === key); this.noCopy = false;
+    }
     this.mem = null; c.k = 'me'; c.sp = this.spCur; this.me = c; P.x = c.p[0][0]; P.y = c.p[0][1]; P.vx = P.vy = 0; P.dashT = 0; this.ch = null;
     this.st.sw++; Tips.did('rna1:sw'); fxRing(P.x, P.y, .4, this.sp().col, 4, .6); Sfx.play('grab');
     this.float(P.x, P.y - 2, 'пересел: теперь ты эта нить', this.sp().col, 15);
@@ -1627,7 +1635,7 @@ const Rna = {
       return;
     }
     if (this.chap >= 2 && this.st.split > 0 && this.species.length === 1 && !(m.cp && m.cp.some(Boolean)) && Tips.ok('rna1:found2')) { tipLine(`${m.s.length >= RV_MAX ? 'зажми звено, отсеки кусок' : 'пришей букву или отсеки кусок'}, потом ${isTouch() ? 'коснись' : 'кликни по'} нити: новый вид`, al); return; }
-    if (this.chap >= 3 && !this.st.pzKill && Tips.ok('rna1:pz')) { const pz = Pin.get('rna1:pz', c => !c.dead && c.k === 'pz' && inView(c.x, c.y, -1), () => near(c => c.k === 'pz')); if (pz) { const [x, y] = W2S(...this.mid(pz)); ghostLong(x, y, al); tipLine('ударь паразита рывком', al); return; } }
+    if (this.chap >= 3 && !this.st.pzKill && Tips.ok('rna1:pz')) { const pz = Pin.get('rna1:pz', c => !c.dead && c.k === 'pz' && inView(c.x, c.y, -1), () => near(c => c.k === 'pz')); if (pz) { const [x, y] = W2S(...this.mid(pz)), [hx, hy] = W2S(m.p[0][0], m.p[0][1]), d = Math.hypot(x - hx, y - hy) || 1; ring(x, y, 26 + 4 * Math.sin(G.T * 5), RV_PZ_C, .8 * al, 2.5); if (d > 70) arrowTo(hx + (x - hx) / d * 30, hy + (y - hy) / d * 30, x - (x - hx) / d * 34, y - (y - hy) / d * 34, RV_PZ_C, .7 * al, true); tipLine('ударь паразита рывком', al); return; } }
     if (this.chap >= 3 && !this.st.sw && Tips.ok('rna1:sw')) { const k = near(c => c.k === 'kin' && c.sp === this.spCur); if (k) { const [x, y] = W2S(...this.mid(k)); ring(x, y, k.s.length * RV_D * z * .5, this.sp().col, .6 * al, 2, [5, 5]); tipLine(`${isTouch() ? 'коснись' : 'кликни по'} копии, чтобы пересесть`, al); } }
   },
   /** строка свойств нити под курсором @param {any} c @param {number} al */

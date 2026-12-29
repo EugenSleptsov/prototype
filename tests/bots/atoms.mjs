@@ -32,7 +32,7 @@ export const BOT = `globalThis.__bot_atoms = (maxSec = 900, react = .25, opt = {
         const C = S.clouds.filter(c => c.gone < 0 && S.cloudLive(c) > 0).sort((u, w) => d(u) - d(w))[0];
         if (C) { aim(C.x, C.y); if (d(C) < C.r * .8) { mode = 'ul'; hold = 0; hMax = 2.6; mouse.down = true; log.ulNets++; } }
         else { const E = free(9).sort((u, w) => d(u) - d(w)); if (E[0]) { aim(E[0].x, E[0].y); if (d(E[0]) < 2) { mode = 'ul'; hold = 0; hMax = 2.6; mouse.down = true; log.ulNets++; } } }
-      } else if (S.exOn('wv')) { mouse.x = G.W / 2; mouse.y = G.H / 2; // «Волна»: сеть — по отсчёту у края, чтобы она раскрылась к приходу лучей; без волны — стоять
+      } else if (S.exOn('wv')) { if (S.wave) aim(S.wave.x, S.wave.y); else { mouse.x = G.W / 2; mouse.y = G.H / 2; } // «Волна»: встать на полосу, сеть — по отсчёту у края, чтобы она раскрылась к приходу лучей; без волны — стоять
         if (S.wave && S.wave.t > 2.4) { mode = 'ray'; hold = 0; mouse.down = true; log.rayNets++; }
       } else if (RY.length) { // лучи волны идут: встать на путь ближнего и держать сеть
         const p = RY.sort((u, w) => d(u) - d(w))[0], L = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / L, uy = p.vy / L, s = (P.x - p.x) * ux + (P.y - p.y) * uy;

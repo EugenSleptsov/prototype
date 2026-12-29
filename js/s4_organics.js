@@ -271,7 +271,7 @@ const Orgs = {
     let best = null, bd = Infinity;
     for (const b of this.bodies()) {
       const d = Math.hypot(b.x - x, b.y - y); if (d >= this.grabR()) continue;
-      const k = d < O_R && (b.k !== 'nt' || b.ice) ? d - 9 : d; if (k < bd) { bd = k; best = b; }
+      const k = d < O_R * 1.6 && (b.k !== 'nt' || b.ice) ? d - 9 : d; if (k < bd) { bd = k; best = b; }
     }
     return best;
   },

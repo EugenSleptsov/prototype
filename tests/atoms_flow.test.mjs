@@ -92,9 +92,9 @@ test('облака сверх обычного притока: электрон�
 // волна УФ идёт только на вызове «Волна» (урок 323): здесь её шлёт и ведёт тест, мир — как в игре
 const wave = (g, s) => { for (let i = 0; i < 60 * s; i++) { g.ev('G.stage.tickWave(1 / 60)'); g.step(1); } };
 
-test('волна УФ: край мигает UVW_WARN с, потом параллельные лучи поперёк всего кадра; сбивает и одетых, недоодетый теряет', () => {
+test('волна УФ: край мигает UVW_WARN с, потом параллельные лучи полосой в стороне от тебя; сбивает и одетых, недоодетый теряет', () => {
   const g = atoms();
-  g.ev('G.stage.vort = []; G.stage.startWave(1); G.stage.wave.a = [Math.PI / 2]'); // сверху вниз — по ионам ниже
+  g.ev('G.stage.vort = []; G.stage.startWave(1); Object.assign(G.stage.wave, { a: [Math.PI / 2], x: P.x + UVW_OFF[0], y: P.y })'); // сверху вниз — по ионам ниже
   wave(g, g.ev('UVW_WARN') - .2);
   assert.equal(g.ev('G.stage.ph.filter(p => p.wv).length'), 0, 'сначала предупреждение');
   wave(g, 1.6);
@@ -103,7 +103,9 @@ test('волна УФ: край мигает UVW_WARN с, потом парал�
   const a0 = Math.atan2(v[0][1], v[0][0]);
   assert.ok(v.every(([vx, vy]) => Math.abs(Math.atan2(vy, vx) - a0) < 1e-6), 'параллельны');
   const px = v.map(([, , x, y]) => -Math.sin(a0) * x + Math.cos(a0) * y);
-  assert.ok(Math.max(...px) - Math.min(...px) > 15, 'поперёк кадра: ' + (Math.max(...px) - Math.min(...px)).toFixed(1));
+  const wide = Math.max(...px) - Math.min(...px), me = g.ev('[P.x, P.y]'), my = -Math.sin(a0) * me[0] + Math.cos(a0) * me[1];
+  assert.ok(wide > 5 && wide <= 2 * g.ev('UVW_B') + .01, 'полоса: ' + wide.toFixed(1));
+  assert.ok(Math.min(...px.map(q => Math.abs(q - my))) >= g.ev('UVW_OFF[0] - UVW_B') - .01 && g.ev('UVW_OFF[0]') > 4, 'мимо того места, где ты стоишь');
   // на пути каждого луча — ион, через один одетый целиком O и недоодетый C
   g.ev(`globalThis.__F = []; globalThis.__C = [];
     G.stage.ph.filter(p => p.wv).forEach((p, k) => { const o = G.stage.ion(k % 2 ? 6 : 8, p.x, P.y + 2, 1); o.vx = o.vy = 0; o.ne = k % 2 ? 4 : 8; o.lk = -1e9; G.stage.ions.push(o); (k % 2 ? __C : __F).push(o); })`);

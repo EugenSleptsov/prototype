@@ -341,6 +341,7 @@ const Shop = {
   LATE: 4, FADE: .9,
   /** @type {Record<string, number>} */ at: {},
   /** @type {Stage | null} */ of: null,
+  /** кнопки, которые уровень просит показать сразу (now в его shopItems) @type {Set<string>} */ nowK: new Set(),
   /** условие кнопки сложилось @param {string} k */
   mark(k) {
     if (this.of !== G.stage) { this.at = {}; this.of = G.stage; }
@@ -359,7 +360,7 @@ const Shop = {
     let shown = 0;
     for (const b of bs) {
       const k = b.dataset.k || ''; on.add(k); this.mark(k);
-      if (now && k === now && G.T - this.at[k] < this.LATE) this.at[k] = G.T - this.LATE;
+      if ((now && k === now || this.nowK.has(k)) && G.T - this.at[k] < this.LATE) this.at[k] = G.T - this.LATE;
       const age = G.T - this.at[k] - this.LATE, d = age < 0 ? 'none' : '', a = age >= 0 && age < this.FADE ? `shopIn ${this.FADE}s ease-out ${(-age).toFixed(2)}s both` : '';
       if (b.style.display !== d) b.style.display = d;
       if (!a) { if (b.style.animation) b.style.animation = ''; } else if (!b.style.animation) b.style.animation = a; // лавка перерисовалась — проступание продолжается с того же места
@@ -379,6 +380,7 @@ const Shop = {
    * @param {any} S @param {HTMLElement & { _h?: string }} el @param {(r: any, k: number, b: number) => string} [row] */
   render(S, el, row) {
     const R = row || this.row, items = S.shopItems(), b = S.bal();
+    this.nowK = new Set(items.filter((/** @type {any} */ r) => r.now).map((/** @type {any} */ r) => r.k));
     if (!G.started || S.advanced || !items.length) { el.style.display = 'none'; return; }
     const html = items.map((/** @type {any} */ r, /** @type {number} */ k) => R(r, k, b)).join('');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }

@@ -62,7 +62,7 @@ const ST_GOAL = 'C, N, O, P'; // цель уровня словами: серы 
 // нормы вызовов (урок 336): сколько набрать, чтобы вызов был пройден. «Коллапс» — очки за звёзды, «Бериллий» — счёт с комбо,
 // «Сверхновая» — очки за ядра, выкованные за вызов
 // цель взята под конец срока — звезда догорает ещё не меньше ST_NOVA_T с; столько же идёт вызов «Сверхновая», и в конце она взрывается
-const ST_COL_NEED = 6, ST_BEX_NEED = 6, ST_NOVA_NEED = 8, ST_NOVA_T = 40;
+const ST_COL_NEED = 8, ST_BEX_NEED = 6, ST_NOVA_NEED = 8, ST_NOVA_T = 40;
 /** @type {Record<number, { n: string, line: string, k?: string, exam?: string, need?: number }>} */
 const ST_CH = {
   1: { n: 'Облако', line: 'Собери газ в звезду. Зажми и веди: газ соберётся в комок. Отпусти, когда дуга дойдёт до золотой полосы.' },
@@ -223,7 +223,7 @@ const Stars = {
     Codex.note('n:' + k);
     if (!this.seen.has(k)) { this.seen.add(k); pts += 10; txt = `НОВОЕ ${nm[0]} ${nm[1]}`; }
     if (ST_NEED[k]) pts += src === 'hand' ? 8 : 5; // своими руками — дороже
-    if (!pts) return;
+    if (!pts && !up) return; // «Сверхновая»: очко есть и за ядро, которое звезде не нужно, — ¹³C (ревью neon 29.12)
     if (src === 'auto') Uni.pay(this, 'syn', pts); else this.kn += pts; // звезда куёт сама — в сводку
     if (up > 0) { fxRing(o.x, o.y, .4, GOLD, 1.6 + .5 * up, .5); if (up > 1) Sfx.play('star'); }
     this.float(o.x, o.y - .4, (txt || nm[0]) + (up > 0 ? ` +${up}` : ''), txt || up ? [255, 215, 110] : [140, 220, 255], txt || up > 1 ? 18 : 15);
@@ -654,6 +654,7 @@ const Stars = {
     this.ignAt = null; this.ignT = null; this.he0 = null; this.warned = false; this.well = null; this.blown = false; this.near = 0; this.overT = 0; this.blowT = 0;
     this.Ms = null; this.mu = .5; this.hT = 0; this.beT = 2; this.deepT = 0; this.autoCd = 1; this.heP = he; this.gasAt = this.clock; this.starN++;
     this.frz = 0; this.readyAt = null;
+    if (Exam.ask && Exam.ask.of === this) Exam.ask.t0 = G.T; // непринятая плашка прежней звезды: часы новой ждут её заново (exHold)
     this.C = { x: P.x, y: P.y }; Sfx.play('segment');
     this.gasFill(cam.z); // облако новой звезды — снова весь тор (выброс и газ вокруг), за кадром
     if (!this.lastStar()) msg(`Звезда ${this.starN + 1}. Собери облако из пепла прошлой звезды: в нём её ${ST_GOAL} и гелий ${Math.round(he * 100)} %`);

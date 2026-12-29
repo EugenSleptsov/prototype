@@ -4250,7 +4250,8 @@ const Particles = {
       // ступень шага задания: дошёл — «отпусти!» золотом в этой же строке; проскочил — как отменить (⚡ вернутся)
       const hit = !!tg && k === tg, over = !!tg && k > tg; // проскочил — что делать, говорит строка подсказки (hintLine)
       label((k ? `${k} ⚡ → ${x && x.c ? (this.cellKnown(x) ? this.cellSym(x) : '?') : '—'}` : 'слабо') + (hit ? ' · отпусти!' : ''), sx, sy + Rg + 50, hit ? 17 : 15, hit ? GOLD : show ? NO_C : k ? (k === LV_N ? GOLD : [142, 229, 255]) : [200, 205, 220], hit ? .75 + .25 * Math.sin(G.T * 9) : .95, 800);
-      if (!show && x && x.c && GIFT[x.c] && this.cellKnown(x)) label(giftSay(x.c), sx, sy + Rg + 68, 13, GOLD, .9, 700); // зачем её рождать (урок 349)
+      const gk = x && x.c ? x.c === 'WW' ? 'W' : x.c : ''; // клетка пары W — 'WW', сила у неё одна
+      if (!show && x && x.c && GIFT[gk] && this.cellKnown(x)) label(giftSay(gk), sx, sy + Rg + 68, 13, GOLD, .9, 700); // зачем её рождать (урок 349)
       if (show && top && !over) label(`${this.cellKnown(top) ? this.cellSym(top) : '?'}: ${tw || 'закрыто'}`, sx, sy + Rg + 68, 12, NO_C, .85, 600);
     }
   },

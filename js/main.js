@@ -504,7 +504,8 @@ function update(dt) {
   // принесённые с прошлого уровня ✦ — искрами к счётчику, как только он на виду
   if (G.stage.carryIn && !G.prev) {
     const c = G.stage.carryIn; G.stage.carryIn = 0; G.stage.spent = (G.stage.spent || 0) - c; // траты «в минус»: ✦ уровня (и очки) не растут
-    if (G.stage.float) G.stage.float(P.x, P.y - 70 / cam.z, `с прошлого уровня +${c} ✦`, GOLD, 16);
+    // там, где ✦ не видно (hideKn), и после такого уровня строки нет: игрок этих ✦ не видел
+    if (G.stage.float && !hideKn(G.stage) && !hideKn(STAGES[G.stageI - 1])) G.stage.float(P.x, P.y - 70 / cam.z, `с прошлого уровня +${c} ✦`, GOLD, 16);
   }
   if (G.prev) {
     G.trans += dt / TRANS_DUR;

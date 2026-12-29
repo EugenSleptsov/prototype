@@ -57,7 +57,7 @@ const TB_CHN = 3, TB_POOL_N = 3, TB_BOWL_N = 3, TB_EX_T = 60, TB_SHOP_NEED = 7, 
 /** @type {Record<number, { n: string, line: string, k?: string, exam?: string, need?: number, skip?: string }>} */
 const TB_CH = {
   1: { n: 'Руки', line: 'Собирай молекулы на столе. Кликни атом на ленте, чтобы взять его, и кликни по столу, чтобы поставить. По другому атому: между ними будет связь.\n\nВыполни любые три цели из пяти.' },
-  1.5: { n: 'Мастерская', line: `Собери за ${TB_EX_T} секунд как можно больше разных молекул из каталога. Чем больше атомов в молекуле, тем больше очков. Повтор очков не даёт.`, k: 'shop', exam: 'm.shop', need: TB_SHOP_NEED },
+  1.5: { n: 'Мастерская', line: `Собери за ${TB_EX_T} секунд как можно больше разных молекул из каталога. Чем больше атомов в молекуле, тем больше очков. Повтор очков не даёт, и куски, собранные до вызова, тоже.`, k: 'shop', exam: 'm.shop', need: TB_SHOP_NEED },
   2: { n: 'Мир', line: 'Облако может само рождать твои молекулы. Отпусти в нём три одинаковые и купи в лавке «в мир». Забирай рождённое кликом: каждая приносит ✦.\n\nВыполни любые три цели из пяти.' },
   3: { n: 'Рецепт', line: 'Основания (HCN) станут буквами «Органики», сахар (H₂CO) и фосфат (HPO₃) станут остовами, а вода (H₂O) даст им место в луже. Пусти эти молекулы в мир, и они наполнят миски.\n\nНаполни до черты любые три миски из четырёх. Миска не убывает, даже если забирать рождённое. Букв и остовов нужно поровну: лишнее без пары пропадёт.' },
   3.5: { n: 'Венец', line: `Собери новый глицин за ${TB_CROWN_T} секунд: один N, два C, два O и пять H. Куски, собранные до вызова, не в счёт: бери отдельные атомы и то, что родит облако.\n\nБульону он не нужен: это открытие и рекорд.`, k: 'crown', exam: 'm.crown', need: TB_CROWN_T, skip: 'Пропустить' },
@@ -390,7 +390,7 @@ const Table = {
   haveN(k) { const S = this.slots.find(s => s && s.p.k === k); return (S ? S.n : 0) + this.bench.filter(o => o.p.k === k).length + this.cloud.filter(o => !o.dead && o.own && o.p.k === k).length; },
   /** помеченных не больше, чем есть: ушедшие в мир или уплывшие метку не оставляют. Звать до прибавки куска @param {string} k */
   oldFix(k) { const G0 = this.glyOld; if (G0[k]) G0[k] = Math.min(G0[k], this.haveN(k)); },
-  /** «Венец» просит новый глицин (урок 326): собранное до вызова (crownMark), куски разобранного глицина и всё, что из них сцеплено, помечены счётом по строению
+  /** «Венец» просит новый глицин (урок 326): собранное до вызова (oldMark), куски разобранного глицина и всё, что из них сцеплено, помечены счётом по строению
    * (glyOld). Одинаковые куски не различить, поэтому первым тратится непомеченный; голый атом метки не несёт. Звать до траты кусков
    * used; true — вышло из помеченного @param {TbPiece[]} used @param {TbPiece[]} parts */
   reuse(used, parts) {
@@ -485,7 +485,8 @@ const Table = {
     const R = this.exRun; // вызов «Мастерская»: разная молекула рукой — очко за тяжёлый атом (одна и та же — не в счёт)
     if (cp.f === CROWN) this.gotGly(o.x, o.y, old);
     if (R && R.k === 'shop') {
-      if (this.exMade.has(cp.f)) this.float(o.x, o.y - 6, `${cp.f}: уже в счёте`, [200, 210, 225], 13);
+      if (old) { this.float(o.x, o.y - 6, 'в ней кусок, собранный до вызова', [255, 170, 140], 13); Sfx.play('fizzle'); } // как «Венец»: иначе заготовки со стола давали норму за секунду (ревью neon 29.12)
+      else if (this.exMade.has(cp.f)) this.float(o.x, o.y - 6, `${cp.f}: уже в счёте`, [200, 210, 225], 13);
       else { const m = Math.max(1, tbHeavyN(p)); this.exMade.add(cp.f); R.n++; R.s += m; this.float(o.x, o.y - 6, `+${m} · ${cp.f}`, GOLD, 15 + m); fxRing(o.x, o.y, 5, GOLD, 30, .6); Sfx.play('star'); }
     }
     if (this.found.includes(cp.f)) { this.float(o.x, o.y, `${cp.f} · ${cp.n}`, [140, 235, 170], 13); return; }
@@ -1084,23 +1085,24 @@ const Table = {
     if (old) { this.float(x, y - 14, why, [255, 170, 140], 14); Sfx.play('fizzle'); R.no = R.t; return; } // что делать — на плашке времени (hud), не сообщением поверх стола
     R.m = 1; R.s = Math.max(1, Math.ceil(R.t)); this.float(x, y - 14, `глицин за ${R.s} с`, GOLD, 18);
   },
-  /** старт «Венца»: всё, что уже собрано, помечено (glyOld), и глицин из него не в счёт; глицин, ждавший в облаке, тоже. Прежде куски
+  /** старт «Мастерской» и «Венца»: всё, что уже собрано, помечено (glyOld), и молекула из него не в счёт; глицин, ждавший в облаке, тоже. Прежде куски
    * собирали до кнопки «Принять вызов» и сцепляли за две секунды (ревью neon 29.12) */
-  crownMark() {
+  oldMark() {
+    this.glyOld = {};
     const own = [...this.slots.map(s => s && s.p), ...this.bench.map(o => o.p), ...this.cloud.filter(o => !o.dead && o.own).map(o => o.p)];
     for (const p of own) if (p && p.el.length > 1) this.glyOld[p.k] = this.haveN(p.k);
     for (const o of this.cloud) if (o.sp === 'gly') o.old = true;
   },
   /** идёт «Венец», а стопка s целиком собрана до него: карточка бледная @param {number} s */
-  staleCard(s) { const S = this.slots[s]; return !!S && !!this.exRun && this.exRun.k === 'crown' && S.p.el.length > 1 && (this.glyOld[S.p.k] || 0) >= this.haveN(S.p.k); },
+  staleCard(s) { const S = this.slots[s]; return !!S && !!this.exRun && S.p.el.length > 1 && (this.glyOld[S.p.k] || 0) >= this.haveN(S.p.k); },
   /** @param {number} dt */
   tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = TB_CH[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null); },
   // что считается в вызове, остальное (плашка с кнопкой, рекорд, итог) у core.js Exam
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
-    if (k === 'crown') return { k, n: 'Венец', lb: 'm.crown', T: TB_CROWN_T, low: true, need: TB_CROWN_T, start: () => this.crownMark(), over: R => R.m > 0, hud: R => R.no != null && !R.m && R.t - R.no < TB_NO_T ? [{ t: 'бери отдельные атомы и новое из облака', c: [255, 190, 130] }] : [{ ic: 'глицин', n: R.m ? 1 : 0, of: 1 }],
+    if (k === 'crown') return { k, n: 'Венец', lb: 'm.crown', T: TB_CROWN_T, low: true, need: TB_CROWN_T, start: () => this.oldMark(), over: R => R.m > 0, hud: R => R.no != null && !R.m && R.t - R.no < TB_NO_T ? [{ t: 'бери отдельные атомы и новое из облака', c: [255, 190, 130] }] : [{ ic: 'глицин', n: R.m ? 1 : 0, of: 1 }],
       pay: R => Math.max(5, Math.round((TB_CROWN_T - R.t) / 3)), sum: R => R.m ? `глицин за ${R.s} с` : 'глицин так и не появился' };
-    return { k: 'shop', n: 'Мастерская', lb: 'm.shop', T: TB_EX_T, need: TB_SHOP_NEED, start: () => { this.exMade.clear(); this.catOpen = false; },
+    return { k: 'shop', n: 'Мастерская', lb: 'm.shop', T: TB_EX_T, need: TB_SHOP_NEED, start: () => { this.exMade.clear(); this.catOpen = false; this.oldMark(); },
       hud: R => [{ ic: '⚗', n: R.s, score: true }], pay: R => R.s, sum: R => `разных молекул ${R.n}: счёт ${R.s}` };
   },
   // вызов впереди, а его экран ещё не показан: шаг «Задание выполнено» (core.js Exam.free, урок 228)
