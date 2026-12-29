@@ -55,9 +55,9 @@ test('лукошко: зажал — сеть вокруг лукошка рас
   g.ev(`G.stage.el.push(globalThis.__e = { x: G.stage.bk.x + 3.5, y: G.stage.bk.y, vx: 0, vy: 0, k: 0, slow: 0, brk: 0, by: null, age: 1 })`);
   const n0 = g.ev('G.stage.bk.n');
   g.ev('mouse.down = true'); g.step(2);
-  assert.ok(g.ev('G.stage.net.r') < 1.2, 'сеть начинается маленькой');
+  assert.ok(g.ev('G.stage.net.r') < g.ev('NET_R0') + .1, 'сеть начинается маленькой');
   assert.equal(g.ev('!!__e.net'), false, 'маленькая не достаёт');
-  g.step(150);
+  g.step(80);
   assert.ok(g.ev('G.stage.net.r') >= 3.5, 'выросла плавно');
   assert.equal(g.ev('!!__e.net'), true, 'поймала');
   g.ev('mouse.down = false'); g.step(1);

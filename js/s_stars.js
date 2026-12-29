@@ -63,10 +63,11 @@ const ST_GOAL = 'C, N, O, P'; // цель уровня словами: серы 
 // «Сверхновая» — очки за ядра, выкованные за вызов
 // цель взята под конец срока — звезда догорает ещё не меньше ST_NOVA_T с; столько же идёт вызов «Сверхновая», и в конце она взрывается
 const ST_COL_NEED = 8, ST_BEX_NEED = 6, ST_NOVA_NEED = 8, ST_NOVA_T = 40;
-/** @type {Record<number, { n: string, line: string, k?: string, exam?: string, need?: number }>} */
+// out — вызов идёт снаружи, а не в недрах
+/** @type {Record<number, { n: string, line: string, k?: string, out?: boolean, exam?: string, need?: number }>} */
 const ST_CH = {
   1: { n: 'Облако', line: 'Собери газ в звезду. Зажми и веди: газ соберётся в комок. Отпусти, когда дуга дойдёт до золотой полосы.' },
-  1.5: { n: 'Коллапс', line: 'Зажги как можно больше звёзд за 30 секунд: сгребай газ и отпускай комок в золотой полосе. Меняй размер: лёгкая, средняя, тяжёлая. Звезда не такая, как прошлая, идёт за две.', k: 'col', exam: 's.col', need: ST_COL_NEED },
+  1.5: { n: 'Коллапс', line: 'Зажги как можно больше звёзд за 30 секунд: сгребай газ и отпускай комок в золотой полосе. Меняй размер: лёгкая, средняя, тяжёлая. Звезда не такая, как прошлая, идёт за две.', k: 'col', out: true, exam: 's.col', need: ST_COL_NEED },
   2: { n: 'Тройная альфа', line: 'Выбери одну из своих звёзд и нырни в её недра. Там ты будешь бросать ядра друг в друга: два гелия дают бериллий, а с третьим выходит углерод.' },
   2.5: { n: 'Бериллий', line: 'Сделай как можно больше углерода за 40 секунд. Бросай гелий в бериллий, пока он не распался. Углерод подряд набирает комбо, слишком сильный бросок его сбивает.', k: 'be', exam: 's.be', need: ST_BEX_NEED },
   3: { n: 'Азот и фосфор', line: 'Теперь ядра потяжелее. Азот: углерод и два протона, один за другим. Фосфор: два ядра кислорода и сильный бросок.' },
@@ -101,6 +102,8 @@ Object.assign(NUC_HALO, { 15: [255, 160, 60], 16: [250, 230, 70] }); // фосф
 
 const Stars = {
   key: 'stars', name: 'Звёзды', bg: [26, 10, 18], sling: true, noKn: true, // ✦ не на что тратить — и не видно (core.js, hideKn)
+  about: 'Сожми облако газа в звезду, и в её недрах ты выкуешь углерод, кислород, азот и фосфор',
+  chs: ST_CH, chn: ST_CHN, // главы и их число: у прототипа ?stars=1 свои (s_star2.js), недра общие
   get controls() { return this.phase === 'core' ? 'Зажать ядро, оттянуть, отпустить' : this.offer ? 'Клик по звезде: войти в её недра' : 'Зажать и вести: гравитация сгребает газ'; },
   gest() { return this.phase === 'core' ? { obj: 'ядро: оттянуть и отпустить в другое', empty: 'тянуть: карта' }
     : { ...(this.offer ? { obj: 'клик по звезде: войти в её недра' } : {}), empty: 'вести: газ стягивается к точке · отпустить в золотой полосе' }; },
@@ -678,7 +681,7 @@ const Stars = {
   // сколько звезда горит, без часов проверок
   age() { return this.ignAt === null ? 0 : this.clock - this.ignAt - this.frz; },
   // глава сделана и впереди её проверка (плашка с кнопкой и сама проверка) — кроме «Сверхновой»: срок звезды и есть её время
-  exWait() { const cur = this.steps0().find(s => !s.d); return !!cur && !!cur.ch && cur.ch !== 3.5 && this.examCh(cur.ch); },
+  exWait() { const cur = this.steps0().find(s => !s.d); return !!cur && !!cur.ch && this.examCh(cur.ch) && this.chs[cur.ch].k !== 'nova'; },
   // часы звезды стоят: в самом вызове и перед ним, на плашке — не дольше EX_HOLD с (exHold)
   frozen() { return this.exWait() && exHold(this); },
   // цвет звезды по массе: лёгкая — оранжевая, тяжёлая — голубовато-белая (k: 0 — свечение недр, 1 — яркое)
@@ -687,33 +690,35 @@ const Stars = {
 
   // ---------- главы и проверки (как у уровней 1–3: общие chapCine, chapPraise, поток проверки core.js Exam) ----------
   // глава — первого несделанного шага; всё сделано — последняя
-  chapOf() { const cur = this.steps0().find(s => !s.d); return cur && cur.ch || ST_CHN + .5; },
+  chapOf() { const cur = this.steps0().find(s => !s.d); return cur && cur.ch || this.chn + .5; },
   /** глава-проверка: перед ней свободная игра и экран «Проверка» @param {number} ch */
-  examCh(ch) { return !!ST_CH[ch] && !!ST_CH[ch].exam; },
+  examCh(ch) { return !!this.chs[ch] && !!this.chs[ch].exam; },
   // Глава приходит по сделанному шагу: похвала, мир живёт BEAT_T с, потом лента-пауза
   tickChapter() {
     if (this.doneAt !== null || this.advanced || this.exRun || this.banner < .5) return;
-    const ch = this.chapOf(), n0 = Math.floor(this.chap), was = this.chap && Math.floor(ch) > n0 ? `Глава ${n0} «${ST_CH[n0].n}»` : '';
+    const ch = this.chapOf(), n0 = Math.floor(this.chap), was = this.chap && Math.floor(ch) > n0 ? `Глава ${n0} «${this.chs[n0].n}»` : '';
     if (ch > this.chap) chapPraise(this, ch, was);
     this.chPend = ch > this.chap; // между главами: сделанное видно, следующая ещё не началась — время для понятий (урок 192)
     if (!Beat.held('chap', ch > this.chap, this.chap === 0 ? 0 : Exam.wait(this, ch))) return;
     this.chap = ch; this.chapAt = G.T; this.chPend = false;
-    const C = ST_CH[ch], n = Math.floor(ch); if (!C) return;
+    const C = this.chs[ch], n = Math.floor(ch); if (!C) return;
     Known.add('chap:s' + ch); G.taught.push(learntK('chap:s' + ch));
-    chapCine(n, ST_CHN, C.exam ? ` · ${ST_CH[n].n}` : '', C, C.exam ?? null, was);
-    if (ch === 2) { this.gasAt = this.clock; this.offerStars(); } // своя звезда — одна из зажжённых; часы облака — с ленты главы 2
+    chapCine(n, this.chn, C.exam ? ` · ${this.chs[n].n}` : '', C, C.exam ?? null, was);
+    this.onChap(ch);
   },
+  /** лента главы встала @param {number} ch */
+  onChap(ch) { if (ch === 2) { this.gasAt = this.clock; this.offerStars(); } }, // своя звезда — одна из зажжённых; часы облака — с ленты главы 2
   // спокойный момент для понятий «по случаю» (Spot с calm): между главами или ST_CALM с сразу за перерывом SPOT_GAP после ленты
   // главы или зажигания (уроки 192, 321)
   calm() { return this.chPend || G.T - this.chapAt < SPOT_GAP + ST_CALM || G.T - (this.calmAt ?? -99) < SPOT_GAP + ST_CALM; },
   // проверка главы сейчас: её лента показана, её шаг текущий и фаза та (облако — «Коллапс», недра — остальные); иначе 0
   exNow() {
-    const C = ST_CH[this.chap]; if (!C || !C.k || this.exRes[C.k] !== undefined) return 0;
+    const C = this.chs[this.chap]; if (!C || !C.k || this.exRes[C.k] !== undefined) return 0;
     const cur = this.steps0().find(s => !s.d); if (!cur || cur.ch !== this.chap) return 0;
-    return (C.k === 'col' ? this.phase === 'gas' : this.phase === 'core' && this.doneAt === null) ? this.chap : 0;
+    return (C.out ? this.phase === 'gas' : this.phase === 'core' && this.doneAt === null) ? this.chap : 0;
   },
   /** @param {number} dt */
-  tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = ST_CH[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null); },
+  tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = this.chs[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null); },
   // цель взята под самый конец срока: на запас звезда горит ещё не меньше ST_NOVA_T
   lastT() {
     const d = ST_NOVA_T - this.rest(); if (d <= 0) return;
@@ -900,22 +905,24 @@ const Stars = {
     if (!G.started) return;
     const ok = this.doneAt !== null && !this.failed, left = ok ? '✓ ' + fmtClock(this.doneAt) : fmtClock(this.clock);
     hudClock(al, left, ok ? [140, 235, 170] : [255, 255, 255], this.bal(), []);
-    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 4 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${ST_CHN}`, this.steps(), 'Сверхновая!');
+    if (!G.prev) hudTask(al, this.tk, `${G.W < 520 ? '' : 'УРОВЕНЬ 4 · '}ГЛАВА ${Math.max(1, Math.floor(this.chap))} ИЗ ${this.chn}`, this.steps(), 'Сверхновая!');
     // проверка: время и счёт плашкой под карточкой задания (core.js Exam)
-    const EC = ST_CH[this.exRun ? this.exRun.ch : this.exCh];
+    const EC = this.chs[this.exRun ? this.exRun.ch : this.exCh];
     if (EC && EC.k && !G.prev && !Spot.on && !Cine.stop) Exam.draw(Exam.hud(this, this.exSpec(EC.k)));
     // звезда горит: её масса и сколько ей осталось (последние 20 с — красным)
     // под строкой — полоска горючего: у тяжёлой тает на глазах (цейтнот — её цена)
-    if (this.phase === 'core' && this.doneAt === null && !G.prev) {
+    if (this.ignAt !== null && this.doneAt === null && !G.prev) {
       const r = Math.max(0, this.rest()), hot = r < ST_WARN, y = aboveShop() - 6, w = Math.min(240, G.W * .5), f = clamp(r / this.life, 0, 1);
       const c = hot ? [255, 140, 110] : this.col(1), a = al * (r < 10 ? .6 + .4 * Math.sin(G.T * 8) : 1);
-      label(`звезда массой ${this.Ms} · взрыв через ${fmtClock(r)}${this.frozen() ? ' · во время вызова часы стоят' : ''}`, G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
+      label(this.lifeTxt(r, this.frozen() ? ' · во время вызова часы стоят' : ''), G.W / 2, y, hot ? 16 : 14, c, .9 * a, 800);
       ctx.globalAlpha = 1; ctx.fillStyle = rgb([255, 255, 255], .14 * al); ctx.fillRect(G.W / 2 - w / 2, y + 11, w, 4);
       ctx.fillStyle = rgb(c, .85 * a); ctx.fillRect(G.W / 2 - w / 2, y + 11, w * f, 4);
     }
-    hudBanner(this.banner, 'УРОВЕНЬ 4 · 100 млн лет', 'Звёзды', 'Сожми облако газа в звезду, и в её недрах ты выкуешь углерод, кислород, азот и фосфор', al, 'в жаре звезды лёгкие ядра сливаются в тяжёлые');
+    hudBanner(this.banner, 'УРОВЕНЬ 4 · 100 млн лет', 'Звёзды', this.about, al, 'в жаре звезды лёгкие ядра сливаются в тяжёлые');
     ctx.globalAlpha = 1;
   },
+  /** подпись часов звезды @param {number} r сколько осталось, с @param {string} [more] */
+  lifeTxt(r, more = '') { return `звезда массой ${this.Ms} · взрыв через ${fmtClock(r)}${more}`; },
   showCodex() { return false; },
   // закон работает в недрах: в облаке ковать нечего — ровный доход не идёт (после лупа платил в фазе газа, «Звёзды» №9)
   uniOn() { return this.phase === 'core'; },

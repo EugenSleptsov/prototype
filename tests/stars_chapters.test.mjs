@@ -235,18 +235,15 @@ test('звёзды: быстрый бросок не проскакивает я
   assert.equal(r, 20);
 });
 
-test('«Звёзды» и «Атомы»: ✦ не видно нигде — ни на счётчике, ни в надписях, ни у законов, ни в итогах (REVIEW_NEON_10 Б4)', () => {
+test('«Звёзды»: ✦ не видно нигде — ни на счётчике, ни в надписях, ни у законов, ни в итогах (REVIEW_NEON_10 Б4; в «Атомах» ✦ снова есть с 29.12)', () => {
   const g = toStars(); run(g, 3); toCore(g, .5);
-  for (const key of ['stars', 'atoms']) {
-    if (key === 'atoms') { while (g.ev('G.stage.key') !== 'atoms') g.ev('advance(); G.trans = 99'); run(g, 3); }
-    g.ev("Uni.learn(G.stage, 'syn', '✺', 'Звёздный синтез', 3); G.stage.kn += 40; G.stage.float(P.x, P.y, 'с прошлого уровня +5 ✦')");
-    g.ev(`globalThis.TX = []; { const l = label; label = (t, ...a) => { TX.push(String(t)); return l(t, ...a); }; } Cine.clear(); Spot.clear(); render(); globalThis.UE = document.getElementById('uni'); Uni.render(UE); TX.push(UE.innerHTML || '')`);
-    g.ev('Tally.show(G.stage); TX.push(document.getElementById("tally").innerHTML || "")');
-    g.ev("Exam.done(G.stage, 'x', 'y', '', { ok: true, pay: 7, pts: 50 }); TX.push(document.getElementById('cinein').innerHTML)");
-    const T = JSON.parse(g.ev('JSON.stringify(TX)'));
-    assert.ok(T.some(t => /Звёздный синтез/.test(t)), key + ': строка закона есть'); assert.ok(T.some(t => /очк/.test(t)));
-    assert.deepEqual(T.filter(t => /✦|ЗНАНИЯ|\/мин/.test(t)), [], key);
-  }
+  g.ev("Uni.learn(G.stage, 'syn', '✺', 'Звёздный синтез', 3); G.stage.kn += 40; G.stage.float(P.x, P.y, 'с прошлого уровня +5 ✦')");
+  g.ev(`globalThis.TX = []; { const l = label; label = (t, ...a) => { TX.push(String(t)); return l(t, ...a); }; } Cine.clear(); Spot.clear(); render(); globalThis.UE = document.getElementById('uni'); Uni.render(UE); TX.push(UE.innerHTML || '')`);
+  g.ev('Tally.show(G.stage); TX.push(document.getElementById("tally").innerHTML || "")');
+  g.ev("Exam.done(G.stage, 'x', 'y', '', { ok: true, pay: 7, pts: 50 }); TX.push(document.getElementById('cinein').innerHTML)");
+  const T = JSON.parse(g.ev('JSON.stringify(TX)'));
+  assert.ok(T.some(t => /Звёздный синтез/.test(t)), 'строка закона есть'); assert.ok(T.some(t => /очк/.test(t)));
+  assert.deepEqual(T.filter(t => /✦|ЗНАНИЯ|\/мин/.test(t)), []);
 });
 
 test('звёзды: нормы вызовов — на плашке, в описании и в шаге одни и те же (урок 336)', () => {

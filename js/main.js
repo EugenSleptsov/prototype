@@ -2,7 +2,9 @@
 // уровень 2 — клубки (s0_tangle.js, урок 353; правила нити — s0_thread.js), уровень 6 — «Стол элементов» (s3_table.js, урок 235); прежние версии
 // (?had=0, ?mol=0) убраны (урок 279)
 // уровень 8 — «Путь буквы» (s5_rna.js, урок 312): прототип стал уровнем, ключ в адресе и прежний уровень матриц убраны
-const STAGES = [Particles, Tangle, Evo, Stars, Atoms, Table, Orgs, Rna];
+// ?stars=1 — прототип уровня 4 с внешним слоем (s_star2.js, автор 29.12): ты сам звезда; без ключа уровень прежний
+const STAR2 = /[?&]stars=1(&|$)/.test(location.search || '');
+const STAGES = [Particles, Tangle, Evo, STAR2 ? Star2 : Stars, Atoms, Table, Orgs, Rna];
 // чит «]» — только при разработке: localhost, файл или ?dev=1 (REVIEW_NEON_9 а1, урок 272)
 const DEV = /[?&]dev=1(&|$)/.test(location.search || '') || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname || '') || location.protocol === 'file:';
 const LADDER = ['Частицы', 'Адроны', 'Ядра', 'Звёзды', 'Атомы', 'Молекулы', 'Органика', 'Мир РНК', 'Протоклетки', 'Клетки', 'Организмы'];
@@ -504,8 +506,8 @@ function update(dt) {
   // принесённые с прошлого уровня ✦ — искрами к счётчику, как только он на виду
   if (G.stage.carryIn && !G.prev) {
     const c = G.stage.carryIn; G.stage.carryIn = 0; G.stage.spent = (G.stage.spent || 0) - c; // траты «в минус»: ✦ уровня (и очки) не растут
-    // там, где ✦ не видно (hideKn), и после такого уровня строки нет: игрок этих ✦ не видел
-    if (G.stage.float && !hideKn(G.stage) && !hideKn(STAGES[G.stageI - 1])) G.stage.float(P.x, P.y - 70 / cam.z, `с прошлого уровня +${c} ✦`, GOLD, 16);
+    // там, где ✦ не видно (hideKn), строки нет; из такого уровня ✦ и не приходят (carryOf)
+    if (G.stage.float && !hideKn(G.stage)) G.stage.float(P.x, P.y - 70 / cam.z, `с прошлого уровня +${c} ✦`, GOLD, 16);
   }
   if (G.prev) {
     G.trans += dt / TRANS_DUR;

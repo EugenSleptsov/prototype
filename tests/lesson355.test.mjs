@@ -45,10 +45,11 @@ test('лавка: действие шага (now) видно сразу, про�
   assert.deepEqual(r, [[true, false], [true, true]]);
 });
 
-test('«с прошлого уровня +N ✦» — только там, где ✦ видно и на прошлом уровне, и на этом', () => {
+test('«с прошлого уровня +N ✦» — только там, где ✦ видно и на прошлом уровне, и на этом; из «Звёзд» ✦ не приходят вовсе (урок 362)', () => {
   const say = (/** @type {number} */ from) => { const g = loadGame({ seed: 3 }); g.ev(PREP.start); g.ev(`jumpTo(${from}); G.trans = 99; Cine.clear(); Spot.clear(); G.stage.kn = 900; globalThis.FL = []; for (const s of STAGES) if (s.float) { const f = s.float; s.float = function (x, y, t, ...a) { FL.push(String(t)); return f.call(this, x, y, t, ...a); }; } advance(); G.trans = 99`);
     g.play(60 * 6); return g.ev(`FL.some(t => /прошлого уровня/.test(t))`); };
-  assert.equal(say(2), false, '«Звёзды» без ✦'); assert.equal(say(4), false, 'из «Атомов» нести нечего: их ✦ не видно');
+  assert.equal(say(2), false, '«Звёзды» без ✦'); assert.equal(say(3), false, 'из «Звёзд» нести нечего: их ✦ не видно'); assert.equal(say(4), true, 'из «Атомов» в «Молекулы» — видно (урок 362)');
+  const g = loadGame({ seed: 3 }); g.ev(PREP.start); g.ev('jumpTo(3); G.trans = 99; G.stage.kn = 900; G.stage.doneAt = 0; advance(); G.trans = 99'); g.play(120); assert.ok(g.ev('Atoms.bal()') < 20, 'лавка «Атомов» не открыта даром');
   assert.equal(say(1), true, 'из «Адронов» в «Ядра» — видно');
 });
 

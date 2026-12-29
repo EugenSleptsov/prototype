@@ -112,7 +112,7 @@ test('атомы: сеть закрывается сама через NET_HOLD �
   const g = toAtoms(); run(g, 3); g.ev(SKIP); g.ev('G.stage.vort = []; G.stage.ph = []');
   const r = JSON.parse(g.ev(`(() => { const S = G.stage, T = []; mouse.down = true; let on = 0, shut = 0; for (let i = 0; i < 60 * 8; i++) { ${SKIP} mouse.down = true; tick(1 / 60); if (S.net) on = i; T.push(S.net ? 1 : 0); }
     const again = T.join('').replace(/0+$/, '').replace(/^0+/, ''); const go = n => { for (let i = 0; i < n; i++) { ${SKIP} tick(1 / 60); } }; mouse.down = false; go(20); mouse.down = true; go(20); const re = !!S.net; mouse.down = false; tick(1 / 60);
-    return JSON.stringify({ len: again.length / 60, one: !again.includes('0'), re, full: (S.pourR() - NET_R0) / NET_GROW }); })()`));
+    return JSON.stringify({ len: again.length / 60, one: !again.includes('0'), re, full: (S.netR() - NET_R0) / NET_GROW }); })()`));
   assert.ok(r.one, 'зажато — сеть была одна: ' + JSON.stringify(r)); assert.ok(Math.abs(r.len - r.full - g.ev('NET_HOLD')) < .1, JSON.stringify(r)); assert.ok(r.re, 'новое нажатие — новая сеть');
 });
 
@@ -146,11 +146,12 @@ test('атомы: нужного ядра на виду нет — глава 2 
   g.ev('G.stage.ions.find(i => i.Z === 16).x = P.x + 2'); assert.equal(g.ev('G.stage.seekList().filter(i => i.Z === 16).length'), 0, 'сера на виду — стрелки к ней нет');
 });
 
-test('атомы: в «Ударной волне» фосфор и сера стоят ближе к фронту, а не последними (REVIEW_NEON_10 Б11)', () => {
+test('атомы: в «Ударной волне» фосфор и сера стоят у самых фронтов, по разные стороны, и дойдёт он до них раньше всех (REVIEW_NEON_10 Б11)', () => {
   const g = toAtoms();
   for (let k = 0; k < 6; k++) {
-    const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.ions = S.ions.filter(i => !i.sh); S.shStart(); const F = S.front, L = S.ions.filter(i => i.sh).map(i => [i.Z, (i.x - F.x) * F.ux + (i.y - F.y) * F.uy]).sort((a, b) => a[1] - b[1]).map(u => u[0]); S.front = null; return JSON.stringify(L); })()`));
-    assert.equal(r.length, g.ev('A_SH_N')); assert.ok(r.indexOf(15) < 4 && r.indexOf(16) < 4 && r.includes(15) && r.includes(16), JSON.stringify(r));
+    const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.ions = S.ions.filter(i => !i.sh); S.frs = []; S.shStart(); const F = S.frs[0], L = S.ions.filter(i => i.sh).map(i => [i.Z, ((i.x - F.x) * F.ux + (i.y - F.y) * F.uy) / F.D]); S.frs = []; return JSON.stringify(L); })()`));
+    const p = r.find(u => u[0] === 15)[1], q = r.find(u => u[0] === 16)[1];
+    assert.equal(r.length, g.ev('A_SH_N')); assert.ok(p * q < 0 && Math.abs(p) > .4 && Math.abs(q) > .4, JSON.stringify(r));
   }
 });
 
@@ -197,32 +198,35 @@ test('атомы: нормы вызовов — на плашке, в описа
     [['ul', true, true, true], ['wv', true, true, true], ['sh', true, true, true]]);
 });
 
-test('атомы: финал «Ударная волна» — фронт идёт через кадр, за ним газ горячий; целый атом до фронта — очков по Z; потом «Молекулы»', () => {
+test('атомы: финал «Ударная волна» — два фронта сходятся с двух сторон, за ними газ горячий; целый атом до фронта — очков по Z; потом «Молекулы»', () => {
   const g = toAtoms();
   toChap(g, 3);
   g.ev(CH3); run(g, 1);
   assert.match(cur(g), /^Задание выполнено$/);
   for (let i = 0; i < 40 && !g.ev('G.stage.exRun'); i++) run(g, 1);
   assert.equal(g.ev('G.stage.exRun.k'), 'sh');
-  assert.ok(g.ev('!!G.stage.front'), 'фронт');
+  assert.equal(g.ev('G.stage.frs.filter(F => !F.ch).length'), 2, 'две черты');
+  assert.equal(g.ev('G.stage.frs.filter(F => !F.ch).reduce((a, F) => a + F.ux + F.uy, 0)'), 0, 'навстречу друг другу');
+  assert.equal(g.ev('[.5, .3, -.5, .2].every(k => { const S = G.stage, L = torL(S); return S.hotAt(P.x + L * k, P.y) || S.hotAt(P.x, P.y + L * k); })'), true, 'вокруг всё горячее: обойти по карте нельзя');
   assert.equal(g.ev('Spot.had("Ударная волна") || Spot.q.some(s => s.txt === "Ударная волна")'), false, 'о фронте сказал экран вызова: второго кадра нет (урок 321)');
   assert.equal(g.ev('G.stage.ions.filter(i => i.sh && !i.dead).length'), g.ev('A_SH_N'), 'сгусток выброса');
   // ион за фронтом теряет всё сверх ближнего слоя, горсть на него не садится
   g.play(60 * 3);
-  g.ev(`(() => { const S = G.stage, F = S.front, d = F.pos - .5; const o = globalThis.__h = S.ion(8, F.x + F.ux * d, F.y + F.uy * d, 1); o.ne = 6; o.vx = o.vy = 0; S.ions.push(o); })()`);
+  g.ev(`(() => { const S = G.stage, F = S.frs.find(F => !F.ch), d = F.pos - .5; const o = globalThis.__h = S.ion(8, F.x + F.ux * d, F.y + F.uy * d, 1); o.ne = 6; o.vx = o.vy = 0; S.ions.push(o); })()`);
   g.ev('G.stage.shTick(G.stage.exRun)');
   assert.equal(g.ev('__h.ne'), 2, 'за фронтом недоодетый теряет всё, кроме ближнего слоя');
-  // впереди фронта одеть рукой: очков по Z
-  g.ev(`(() => { const S = G.stage, F = S.front; const o = globalThis.__c = S.ion(7, F.x + F.ux * (F.D - 1), F.y + F.uy * (F.D - 1), 1); o.vx = o.vy = 0; S.ions.push(o); for (let i = 0; i < 7; i++) S.seat(o, 'hand'); })()`);
+  // между фронтами одеть рукой: очков по Z
+  g.ev(`(() => { const S = G.stage; const o = globalThis.__c = S.ion(7, P.x + 1, P.y, 1); o.vx = o.vy = 0; S.ions.push(o); for (let i = 0; i < 7; i++) S.seat(o, 'hand'); })()`);
   assert.equal(g.ev('G.stage.exRun.n'), 1);
   assert.equal(g.ev('G.stage.exRun.s'), 7, 'азот — 7 очков');
-  assert.equal(g.ev('G.stage.plan(G.stage.front.x, G.stage.front.y, 30, 99).some(([i]) => G.stage.hotAt(i.x, i.y))'), false, 'горсть за фронт не садится');
-  g.ev(`(() => { const S = G.stage, F = S.front; const o = S.ion(8, F.x + F.ux * (F.D - 1), F.y + F.uy * (F.D - 1), 1); o.vx = o.vy = 0; S.ions.push(o); for (let i = 0; i < 8; i++) S.seat(o, 'hand');
-    const c = S.ion(6, F.x + F.ux * (F.D - 1.5), F.y + F.uy * (F.D - 1.5), 1); c.vx = c.vy = 0; S.ions.push(c); for (let i = 0; i < 6; i++) S.seat(c, 'hand'); })()`);
+  assert.equal(g.ev('G.stage.plan(P.x, P.y, 30, 99).some(([i]) => G.stage.hotAt(i.x, i.y))'), false, 'горсть за фронт не садится');
+  g.ev(`(() => { const S = G.stage; const o = S.ion(8, P.x + 1, P.y, 1); o.vx = o.vy = 0; S.ions.push(o); for (let i = 0; i < 8; i++) S.seat(o, 'hand');
+    const p = S.ion(15, P.x, P.y + 1, 1); p.vx = p.vy = 0; S.ions.push(p); for (let i = 0; i < 15; i++) S.seat(p, 'hand'); })()`);
+  assert.ok(g.ev('G.stage.exRun.s') >= g.ev('A_SH_NEED'), 'азот, кислород и фосфор: 7 + 8 + 15');
   const done = untilCine(g, 45);
-  assert.match(done, /Вызов пройден/, '7 + 8 + 6 — норма A_SH_NEED взята'); assert.match(done, /до фронта/);
-  assert.ok(g.ev('G.stage.exRes.sh') >= 21);
-  assert.equal(g.ev('G.stage.front'), null);
+  assert.match(done, /Вызов пройден/, 'норма A_SH_NEED взята'); assert.match(done, /до фронта/);
+  assert.ok(g.ev('G.stage.exRes.sh') >= 30);
+  assert.equal(g.ev('G.stage.frs.every(F => F.out !== undefined)'), true, 'черты сошлись и гаснут');
   run(g, 14);
   assert.equal(g.ev('G.stage.key'), 'molecules', 'уровень пройден — «Молекулы»');
 });

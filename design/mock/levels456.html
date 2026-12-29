@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Звёзды, атомы, молекулы: три новые основы</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#05030a;color:#dde3f0;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+  main{max-width:1000px;margin:0 auto;padding:28px 16px 56px}
+  h1{font-size:28px;line-height:1.2;margin:0 0 10px;text-wrap:balance}
+  .lead{max-width:66ch;margin:0 0 30px;color:#b9c2d6}
+  section{margin:0 0 14px}
+  .lvl{color:#ffd27a;font-size:14px;margin:0}
+  h2{font-size:23px;margin:0 0 10px;line-height:1.25}
+  .wrap{position:relative;border-radius:12px;overflow:hidden;border:1px solid #ffffff1f;background:#07050f}
+  canvas{display:block;width:100%;height:auto}
+  .wrap button{position:absolute;right:10px;top:10px;font:inherit;font-size:14px;color:#dde3f0;background:#0b0f1ce6;border:1px solid #8fd0ff66;border-radius:9px;padding:7px 12px;cursor:pointer;min-height:36px}
+  .wrap button:hover{border-color:#8fd0ff}
+  .wrap button:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+  dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 26px;margin:14px 0 0}
+  dl div{border-top:1px solid #ffffff1f;padding-top:8px}
+  dt{color:#8fd0ff;font-size:14px}
+  dd{margin:2px 0 0}
+  .link{margin:22px 0 34px;padding-left:16px;border-left:2px solid #ffd27a;color:#e9dcc0;max-width:66ch}
+  @media(max-width:640px){dl{grid-template-columns:1fr}h1{font-size:24px}h2{font-size:20px}main{padding-top:20px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Звёзды, атомы, молекулы: три новые основы</h1>
+  <p class="lead">Сейчас на этих уровнях ты рука сверху. Здесь у тебя снова есть тело, как в «Ядрах»: сначала звезда, потом электрон, потом пылинка, которая станет кометой. Это макет, а не игра: числа и правила в нём грубые.</p>
+
+  <section>
+    <p class="lvl">Уровень 4, «Звёзды»</p><h2>Ты звезда</h2>
+    <div class="wrap"><canvas id="c4" aria-label="Звезда летит по облаку, собирает газ, сжимается и взрывается"></canvas><button type="button" data-s="0">Попробовать самому</button></div>
+    <dl>
+      <div><dt>Что делаешь</dt><dd>Летишь и растёшь: газ и мелкие звёзды твои. Зажми, чтобы сжаться, и отпусти в золотой полосе: слой внутри загорится.</dd></div>
+      <div><dt>Чем рискуешь</dt><dd>Передержал, и вспышка срывает внешний слой. Чёрная дыра тянет твой газ. А чем ты больше, тем быстрее сгораешь: есть ещё или хватит?</dd></div>
+      <div><dt>Чем кончается</dt><dd>Топливо вышло, ядро падает в себя. Сжимаешься в последний раз и взрываешься.</dd></div>
+    </dl>
+  </section>
+  <p class="link">Твои слои разлетелись по карте, а в середине остался пульсар. Это и есть уровень 5.</p>
+
+  <section>
+    <p class="lvl">Уровень 5, «Атомы»</p><h2>Ты электрон</h2>
+    <div class="wrap"><canvas id="c5" aria-label="Электрон собирает хвост и раздаёт его ядрам, пульсар светит вокруг"></canvas><button type="button" data-s="1">Попробовать самому</button></div>
+    <dl>
+      <div><dt>Что делаешь</dt><dd>Собираешь свободные электроны в хвост. Голое ядро ловит тебя на орбиту, и хвост сам садится на места. Атом полон, тебя отпускает, и ты летишь дальше. Клик срывает с орбиты раньше.</dd></div>
+      <div><dt>Чем рискуешь</dt><dd>Луч пульсара разрезает хвост: всё, что за разрезом, разлетается. Готовый атом луч не пускает, за ним тень. Каждый атом становится твоим укрытием.</dd></div>
+      <div><dt>Чем кончается</dt><dd>Пульсар крутится всё быстрее, целым атомам он не страшен. Последнее пустое место в последнем атоме занимаешь ты.</dd></div>
+    </dl>
+  </section>
+  <p class="link">Пустые места на внешнем кольце остались гореть золотом: у водорода одно, у кислорода два, у углерода четыре. На уровне 6 за них атомы и держатся друг за друга.</p>
+
+  <section>
+    <p class="lvl">Уровень 6, «Молекулы»</p><h2>Ты пылинка, потом комета</h2>
+    <div class="wrap"><canvas id="c6" aria-label="Пылинка собирает атомы, на ней складывают молекулы, она становится кометой и падает в лужу"></canvas><button type="button" data-s="2">Сначала</button></div>
+    <dl>
+      <div><dt>Что делаешь</dt><dd>Летишь по облаку, атомы прилипают. Открываешь пылинку и собираешь на ней молекулы, как сейчас на столе. Каждая становится частью кометы: лёд, корка, струя или груз.</dd></div>
+      <div><dt>Чем рискуешь</dt><dd>Свет звёзд рвёт связи, если нет корки. Место на комете кончается: ещё груз или ещё броня?</dd></div>
+      <div><dt>Чем кончается</dt><dd>Падение на Землю. Лёд сгорает слой за слоем, а что осталось внутри, попадает в лужу «Органики».</dd></div>
+    </dl>
+  </section>
+</main>
+<script>
+'use strict';
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`, mix = (a, b, t) => a.map((v, i) => Math.round(lerp(v, b[i], t))), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const EC = { H: [235, 235, 240], He: [255, 235, 120], C: [120, 200, 255], N: [150, 120, 255], O: [90, 255, 160], P: [255, 180, 90] };
+const AC = { H: [235, 235, 240], C: [130, 130, 145], N: [80, 120, 255], O: [240, 70, 60], P: [255, 160, 60] };
+const GOLD = [255, 210, 122], VAL = { H: 1, C: 4, N: 3, O: 2, P: 5 };
+
+class Scene {
+  constructor(id, make) {
+    this.cv = document.getElementById(id); this.x = this.cv.getContext('2d'); this.make = make; this.man = false; this.seen = false;
+    this.in = { x: 0, y: 0, down: false, click: false };
+    const pos = e => { const r = this.cv.getBoundingClientRect(); this.in.x = (e.clientX - r.left) / r.width * this.W; this.in.y = (e.clientY - r.top) / r.height * this.H; };
+    this.cv.addEventListener('pointermove', e => { if (this.man) pos(e); });
+    this.cv.addEventListener('pointerdown', e => { if (!this.man) return; pos(e); this.in.down = true; this.in.click = true; this.cv.setPointerCapture(e.pointerId); });
+    for (const n of ['pointerup', 'pointercancel']) this.cv.addEventListener(n, () => { this.in.down = false; });
+    this.size(); this.reset();
+    new IntersectionObserver(a => { this.seen = a[0].isIntersecting; }, { threshold: .15 }).observe(this.cv);
+  }
+  size() {
+    const w = this.cv.parentElement.clientWidth, nar = w < 620, W = nar ? 440 : 960, H = nar ? 500 : 460, ch = W !== this.W;
+    this.W = W; this.H = H; this.nar = nar; const d = Math.min(2, devicePixelRatio || 1);
+    this.cv.width = Math.round(w * d); this.cv.height = Math.round(w * d * H / W); this.k = this.cv.width / W; return ch;
+  }
+  reset() { this.s = this.make(this); this.fl = []; this.cap = null; this.clk = 0; }
+  float(x, y, t, c = [220, 235, 255], z = 16) { this.fl.push({ x, y, t, c, z, a: 0 }); }
+  frame(dt) {
+    this.clk += dt;
+    const c = this.x; c.setTransform(this.k, 0, 0, this.k, 0, 0); c.clearRect(0, 0, this.W, this.H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineCap = 'round';
+    this.s.step(dt); this.s.draw(c); this.in.click = false;
+    for (const f of this.fl) { f.a += dt; text(c, f.x, f.y - f.a * 22, f.t, rgb(f.c, clamp(2.2 - f.a, 0, 1)), f.z); }
+    this.fl = this.fl.filter(f => f.a < 2.2);
+  }
+}
+const text = (c, x, y, t, col, z = 16) => { c.font = `600 ${z}px system-ui,"Segoe UI",sans-serif`; c.lineWidth = 4; c.strokeStyle = 'rgba(5,3,10,.75)'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
+const dot = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+const ring = (c, x, y, r, col, w = 1.5, a = 0, b = TAU) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a, b); c.stroke(); };
+const glow = (c, x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgb(col, a)); g.addColorStop(1, rgb(col, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+// строка держится не меньше 1,8 с, чтобы её успели прочесть
+const status = (S, c, t, col = [220, 230, 250]) => { const q = S.cap; if (!q || (q.t !== t && S.clk - q.at > 1.8)) S.cap = { t, at: S.clk, col }; text(c, S.W / 2, S.H - 24, S.cap.t, rgb(S.cap.col), S.nar ? 16 : 17); };
+
+/* ---------- 4. Ты звезда ---------- */
+function star(S) {
+  const TW = 2000, TH = 1300, wx = d => ((d + TW * 1.5) % TW) - TW / 2, wy = d => ((d + TH * 1.5) % TH) - TH / 2;
+  const me = { x: 0, y: 0, vx: 0, vy: 0, H: 14, He: 4, C: 0, O: 0, sq: 0, lock: 0, be: 0 }, gas = [], small = [], fx = [], hole = { x: 560, y: -90 };
+  let t = 0, end = 0, msg = 'ты комок газа: собирай облако', wait = 1.2, rot = 0, shake = 0;
+  for (let i = 0; i < 16; i++) { const cx = rnd(0, TW), cy = rnd(0, TH); for (let k = 0; k < 32; k++) gas.push({ x: cx + rnd(-1, 1) * rnd(20, 130), y: cy + rnd(-1, 1) * rnd(20, 130), he: Math.random() < .25 }); }
+  for (let i = 0; i < 30; i++) gas.push({ x: rnd(-190, 190), y: rnd(-150, 150), he: Math.random() < .25 });
+  for (let i = 0; i < 8; i++) small.push({ x: rnd(0, TW), y: rnd(0, TH), m: rnd(4, 24) });
+  small.push({ x: 230, y: 150, m: 7 });
+  const tot = () => me.H + me.He + me.C + me.O, Rad = m => 13 + 5.6 * Math.sqrt(m);
+  const boomGo = () => { end = .001; msg = 'топлива нет: ядро падает в себя'; me.sq = 0; };
+  const pulse = R => { // отпустил в полосе
+    shake = .25; fx.push({ k: 'r', x: 0, y: 0, r: R * .3, v: 330, a: 0, c: GOLD, me: 1 });
+    if (me.H > tot() * .34 && me.C < 6) { const n = Math.min(12, me.H * .4); me.H -= n; me.He += n; msg = 'водород сгорел в гелий'; S.float(S.W / 2, S.H / 2 - R - 26, '+ He', EC.He, 18); }
+    else if (me.C < 26) {
+      if (me.be > 0) { const n = Math.min(11, me.He * .4); me.He -= n; me.C += n; me.be = 0; msg = 'успел: три гелия стали углеродом'; S.float(S.W / 2, S.H / 2 - R - 26, '+ C', EC.C, 20); }
+      else { me.be = 1.5; msg = 'два гелия слиплись на миг: сожмись ещё раз!'; }
+    } else if (me.O < 24) { const n = 9; me.C -= n * .45; me.He = Math.max(2, me.He - n * .55); me.O += n; msg = 'углерод и гелий стали кислородом'; S.float(S.W / 2, S.H / 2 - R - 26, '+ O', EC.O, 20); }
+    if (me.O >= 24) boomGo();
+  };
+  const st = {
+    step(dt) {
+      t += dt; rot += dt; shake = Math.max(0, shake - dt);
+      const m = tot(), R = Rad(m), I = S.in; me.be = Math.max(0, me.be - dt);
+      let gx, gy, dn;
+      if (S.man) { gx = (I.x - S.W / 2) / 90; gy = (I.y - S.H / 2) / 90; dn = I.down; }
+      else {
+        let b = null, bd = 1e9;
+        for (const g of small) { const d = Math.hypot(wx(g.x - me.x), wy(g.y - me.y)) - 170; if (g.m < m * .8 && d < bd) { bd = d; b = g; } }
+        for (let i = 0; i < gas.length; i += 3) { const g = gas[i], d = Math.hypot(wx(g.x - me.x), wy(g.y - me.y)); if (d > R + 24 && d < bd) { bd = d; b = g; } }
+        const near = t > 9 && t < 13; if (near) b = { x: hole.x - 130, y: hole.y + 95 };
+        gx = b ? wx(b.x - me.x) / 60 : 0; gy = b ? wy(b.y - me.y) / 60 : 0;
+        const hx = wx(me.x - hole.x), hy = wy(me.y - hole.y), hd = Math.hypot(hx, hy); if (!near && hd < 330) { gx += hx / hd * 2; gy += hy / hd * 2; }
+        wait -= dt; dn = m > 34 && wait < 0 && !end; if (dn && me.sq > .69) { dn = false; wait = me.be > 0 || (me.C < 26 && me.H <= m * .34) ? .22 : .75; }
+      }
+      const gl = Math.hypot(gx, gy); if (gl > 1) { gx /= gl; gy /= gl; }
+      const v = end ? 0 : 150; me.vx += (gx * v - me.vx) * Math.min(1, dt * 2.5); me.vy += (gy * v - me.vy) * Math.min(1, dt * 2.5); me.x += me.vx * dt; me.y += me.vy * dt;
+      if (!end) {
+        if (dn && !me.lock) {
+          me.sq += dt / 1.05;
+          if (me.sq >= 1) { const n = me.H * .45; me.H -= n; me.lock = 1; me.sq = 0; shake = .5; msg = 'передержал: вспышка сорвала внешний слой'; for (let i = 0; i < 46; i++) { const a = rnd(0, TAU); fx.push({ k: 'p', x: me.x + Math.cos(a) * R, y: me.y + Math.sin(a) * R, vx: Math.cos(a) * rnd(120, 260), vy: Math.sin(a) * rnd(120, 260), a: 0, c: [255, 170, 110] }); } }
+        } else { if (!dn) { if (me.sq >= .55 && me.sq <= .82) pulse(R); else if (me.sq > .3) msg = 'рано: внутри ещё мало жара'; me.lock = 0; } me.sq = !dn ? 0 : me.sq; }
+        const own = dt * (m / 70) ** 2 * .8; if (me.H > 6) { me.H -= own; me.He += own; }
+      }
+      for (const g of gas) {
+        const dx = wx(me.x - g.x), dy = wy(me.y - g.y), d = Math.hypot(dx, dy) || 1;
+        if (d < R * 3.4 && !end) { const p = 90 * R / d; g.x += dx / d * p * dt; g.y += dy / d * p * dt; if (d < R * .8) { if (g.he) me.He++; else me.H++; const a = rnd(0, TAU); g.x = me.x + Math.cos(a) * rnd(560, 800); g.y = me.y + Math.sin(a) * rnd(420, 600); if (t > 1.8 && t < 3) msg = 'ты растёшь, и тянет всё дальше'; } }
+      }
+      for (const g of small) { const d = Math.hypot(wx(me.x - g.x), wy(me.y - g.y)); if (!end && d < R + Rad(g.m) * .5 && g.m < m * .8) { me.H += g.m * .9; me.He += g.m * .3; msg = 'звезда поменьше: теперь она твоя'; shake = .3; fx.push({ k: 'r', x: 0, y: 0, r: R, v: 200, a: 0, c: [255, 190, 130], me: 1 }); g.x += rnd(700, 1100); g.y += rnd(400, 700); g.m = rnd(10, 40); } }
+      const hx = wx(hole.x - me.x), hy = wy(hole.y - me.y), hd = Math.hypot(hx, hy);
+      if (hd < 260 && !end && me.H > 8) { me.H -= dt * 9; msg = 'чёрная дыра тянет твой водород'; for (let i = 0; i < 2; i++) { const a = Math.atan2(hy, hx) + rnd(-.45, .45); fx.push({ k: 'h', x: me.x + Math.cos(a) * R, y: me.y + Math.sin(a) * R, a: 0, c: [255, 170, 120], w: rnd(-1, 1) }); } }
+      if (end) {
+        const e0 = end; end += dt;
+        if (e0 < 1.6 && end >= 1.6) {
+          shake = .9; msg = 'сверхновая: слои летят, и это карта «Атомов»';
+          for (const [k, n, v] of [['H', 90, 330], ['He', 70, 250], ['C', 46, 180], ['O', 46, 125]]) for (let i = 0; i < n; i++) { const a = rnd(0, TAU), w = v * rnd(.75, 1.15); fx.push({ k: 'n', x: me.x, y: me.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, a: 0, c: k === 'H' ? [255, 130, 150] : EC[k], z: k === 'H' ? 2 : 3 }); }
+          for (let i = 0; i < 3; i++) fx.push({ k: 'r', x: 0, y: 0, r: 10, v: 420 - i * 110, a: 0, c: [255, 240, 220], me: 1, long: 1 });
+        }
+        if (end > 8) S.reset();
+      }
+      for (const f of fx) { f.a += dt; if (f.k === 'h') { const dx = wx(hole.x - f.x), dy = wy(hole.y - f.y), d = Math.hypot(dx, dy) || 1, s = 210; f.x += (dx / d * s - dy / d * f.w * 60) * dt; f.y += (dy / d * s + dx / d * f.w * 60) * dt; if (d < 16) f.a = 99; } else if (f.k === 'r') f.r += f.v * dt; else { f.x += f.vx * dt; f.y += f.vy * dt; const q = f.k === 'n' ? .55 : 1.4; f.vx *= 1 - q * dt; f.vy *= 1 - q * dt; } }
+      for (let i = fx.length; i--;) if (fx[i].a > (fx[i].k === 'n' ? 9 : fx[i].long ? 2 : 1.5)) fx.splice(i, 1);
+    },
+    draw(c) {
+      const sx = x => S.W / 2 + wx(x - me.x), sy = y => S.H / 2 + wy(y - me.y), m = tot(), R0 = Rad(m), z = clamp(100 / R0, .72, 1);
+      c.save(); c.translate(S.W / 2, S.H / 2); c.scale(z, z); c.translate(-S.W / 2 + rnd(-1, 1) * shake * 9, -S.H / 2 + rnd(-1, 1) * shake * 9);
+      for (const g of gas) dot(c, sx(g.x), sy(g.y), 2.3, g.he ? 'rgba(255,235,120,.65)' : 'rgba(255,140,165,.6)');
+      for (const g of small) { const x = sx(g.x), y = sy(g.y), r = Rad(g.m) * .62; glow(c, x, y, r * 2.2, [255, 150, 90], .35); dot(c, x, y, r, 'rgb(255,160,95)'); dot(c, x, y, r * .5, 'rgb(255,215,150)'); }
+      { const x = sx(hole.x), y = sy(hole.y); glow(c, x, y, 120, [255, 120, 60], .28); c.save(); c.translate(x, y); c.rotate(.35); c.scale(1, .38); ring(c, 0, 0, 58, 'rgba(255,170,90,.9)', 9); ring(c, 0, 0, 44, 'rgba(255,235,200,.8)', 4); c.restore(); dot(c, x, y, 24, '#000'); ring(c, x, y, 25, 'rgba(255,200,140,.7)', 2); }
+      for (const f of fx) if (f.k !== 'r') dot(c, sx(f.x), sy(f.y), f.z || 2.2, rgb(f.c, clamp(f.k === 'n' ? 1.3 - f.a / 8 : 1.4 - f.a, 0, 1)));
+      const X = S.W / 2, Y = S.H / 2, coll = end ? clamp(1 - (end / 1.6) ** 2 * .9, .1, 1) : 1;
+      if (!(end > 1.6)) {
+        const R = R0 * (1 - .3 * me.sq) * coll, hot = clamp(m / 170, 0, 1), col = hot < .5 ? mix([255, 140, 80], [255, 235, 190], hot * 2) : mix([255, 235, 190], [165, 200, 255], hot * 2 - 1);
+        glow(c, X, Y, R * (2.1 + me.sq * .7), col, .45 + me.sq * .3);
+        const L = [['H', mix(col, [255, 130, 150], .45)], ['He', [225, 195, 80]], ['C', [70, 140, 205]], ['O', [50, 190, 120]]]; let left = m, prev = R;
+        for (const [k, cc] of L) { const r = R * Math.sqrt(left / m); if (me[k] > .5) { dot(c, X, Y, r, rgb(mix(cc, [255, 255, 255], me.sq * .35))); } left -= me[k]; const r2 = R * Math.sqrt(Math.max(0, left) / m); if (r - r2 > 11) text(c, X, Y - (r + r2) / 2, k, 'rgba(255,255,255,.92)', 13); prev = r2; }
+        if (me.be > 0) { const q = me.be / 1.5; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + rot * 3; dot(c, X + Math.cos(a) * R * .3, Y + Math.sin(a) * R * .3, 4.5, rgb([190, 255, 120], .4 + q * .6)); } ring(c, X, Y, R * .3 + 11, rgb([190, 255, 120], .9), 3, -Math.PI / 2, -Math.PI / 2 + TAU * q); }
+        const rr = R0 + 16; if (!end) { ring(c, X, Y, rr, 'rgba(255,255,255,.14)', 5); const A = -Math.PI / 2; ring(c, X, Y, rr, rgb(GOLD, .95), 6, A + TAU * .55, A + TAU * .82); if (me.sq > .02) ring(c, X, Y, rr, me.sq > .82 ? 'rgb(255,110,90)' : 'rgba(255,255,255,.95)', 3.5, A, A + TAU * me.sq); }
+      } else { // пульсар
+        const p = clamp((end - 1.6) / 1.2, 0, 1); glow(c, X, Y, 60, [170, 210, 255], .8 * p); for (const s of [0, Math.PI]) { const a = rot * 1.7 + s; c.fillStyle = `rgba(170,215,255,${.22 * p})`; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(a - .06) * 620, Y + Math.sin(a - .06) * 620); c.lineTo(X + Math.cos(a + .06) * 620, Y + Math.sin(a + .06) * 620); c.fill(); } dot(c, X, Y, 8, '#fff');
+        if (end < 2.1) { c.fillStyle = `rgba(255,250,240,${(2.1 - end) * 1.7})`; c.fillRect(-S.W, -S.H, S.W * 3, S.H * 3); }
+      }
+      for (const f of fx) if (f.k === 'r') ring(c, X, Y, f.r, rgb(f.c, clamp((f.long ? 2 : 1) - f.a, 0, 1) * .8), 3);
+      c.restore(); status(S, c, S.man && t < 5 ? 'веди мышью или пальцем, зажми и отпусти в золоте' : msg);
+    }
+  };
+  return st;
+}
+
+/* ---------- 5. Ты электрон ---------- */
+let DODGE = .25;
+function electron(S) {
+  const W = S.W, H = S.H, P = { x: W / 2, y: H / 2 }, Z = { H: 1, He: 2, C: 6, N: 7, O: 8 }, HANDS = { H: 1, C: 4, N: 3, O: 2 };
+  const L = S.nar ? [['C', 132, 172], ['O', 60, 96], ['H', 300, 200], ['N', 372, 140], ['O', 318, 348], ['C', 380, 430], ['N', 92, 352]]
+    : [['C', 350, 160], ['O', 165, 62], ['H', 595, 192], ['N', 800, 122], ['O', 620, 318], ['C', 830, 372], ['N', 300, 330], ['He', 130, 300]];
+  const at = L.map(([k, x, y]) => ({ k, x, y, n: 0, z: Z[k], cap: [2, 8].slice(0, Z[k] > 2 ? 2 : 1), fl: 0, on: [], hit: 0 }));
+  const me = { x: W * .5, y: H * .88, vx: 0, vy: 0, orb: null, a: 0, s: 1, cd: 0, dash: 0 }, tail = [], path = [], free = [], sp = [];
+  let t = 0, B = -.4, cut = 0, un = 0, done = 0, msg = 'собирай электроны: они встают в хвост';
+  const mkE = () => { const c = [[.3, .52], [.72, .7], [.5, .1], [.12, .8], [.9, .5], [.5, .9]][Math.floor(rnd(0, 6))]; return { x: clamp(c[0] * W + rnd(-70, 70), 14, W - 14), y: clamp(c[1] * H + rnd(-50, 50), 14, H - 50), vx: rnd(-12, 12), vy: rnd(-12, 12), cd: 0 }; };
+  for (let i = 0; i < 42; i++) free.push(mkE());
+  const outR = q => q.z > 2 ? 27 : 16, full = q => q.n >= q.z;
+  const seat = (q, i) => { const K = i < 2, n = K ? 2 : Math.max(1, q.z - 2), j = K ? i : i - 2, tot = K ? n : (full(q) ? 8 : n), a = t * (K ? 1.5 : .7) + j / tot * TAU; return [q.x + Math.cos(a) * (K ? 16 : 27), q.y + Math.sin(a) * (K ? 16 : 27)]; };
+  const blk = a => { let m = 900; const cx = Math.cos(a), cy = Math.sin(a); for (const q of at) if (full(q)) { const dx = q.x - P.x, dy = q.y - P.y, al = dx * cx + dy * cy, pe = Math.abs(dx * cy - dy * cx); if (al > 0 && pe < outR(q) + 6 && al < m) m = al; } return m; };
+  const inBeam = (x, y) => { const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); for (const s of [0, Math.PI]) { let q = Math.atan2(dy, dx) - B - s; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) < .05 + 5 / d && d < blk(B + s)) return true; } return false; };
+  const drop = i => { for (const e of tail.splice(i)) { const a = Math.atan2(e.y - P.y, e.x - P.x) + rnd(-.8, .8); free.push({ x: e.x, y: e.y, vx: Math.cos(a) * rnd(60, 170), vy: Math.sin(a) * rnd(60, 170), cd: .9 }); } };
+  return {
+    step(dt) {
+      t += dt; B += dt * (.34 + .03 * at.filter(full).length); cut = Math.max(0, cut - dt); me.cd = Math.max(0, me.cd - dt); me.dash = Math.max(0, me.dash - dt);
+      const I = S.in; let tx, ty, click = false;
+      if (S.man) { tx = I.x; ty = I.y; click = I.click; }
+      else {
+        const todo = at.filter(q => !full(q)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y)), g = todo[0];
+        if (g && tail.length >= g.z - g.n) { tx = g.x; ty = g.y; } else { let b = null, bd = 1e9; for (const e of free) if (e.cd <= 0) { const d = Math.hypot(e.x - me.x, e.y - me.y); if (d < bd) { bd = d; b = e; } } tx = b ? b.x : W / 2; ty = b ? b.y : H / 2; }
+        const rx = me.x - P.x, ry = me.y - P.y, ah = (((Math.atan2(ry, rx) - B) % Math.PI) + Math.PI) % Math.PI; if (!me.orb && tail.length > 1 && ah < DODGE) { tx = me.x - ry * .6 + rx * .1; ty = me.y + rx * .6 + ry * .1; }
+      }
+      if (me.orb) {
+        const q = me.orb, r = outR(q) + 17; me.a += me.s * dt * 6.4; me.x += (q.x + Math.cos(me.a) * r - me.x) * Math.min(1, dt * 16); me.y += (q.y + Math.sin(me.a) * r - me.y) * Math.min(1, dt * 16);
+        un -= dt; if (un <= 0 && tail.length && !full(q)) { const e = tail.pop(); q.on.push({ x: e.x, y: e.y }); q.n++; un = .13; if (full(q)) { q.fl = 1; S.float(q.x, q.y - 52, HANDS[q.k] ? `${q.k} готов: свободных мест ${HANDS[q.k]}` : `${q.k} готов: мест больше нет`, EC[q.k], 15); msg = 'атом полон, и ядро тебя отпустило. За ним теперь тень'; } }
+        if (full(q) || click || !tail.length) { const a = me.a + me.s * Math.PI / 2; me.vx = Math.cos(a) * 430; me.vy = Math.sin(a) * 430; me.orb = null; me.cd = .8; me.dash = .35; }
+      } else {
+        const dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy) || 1, v = Math.min(235, d * 7);
+        if (me.dash <= 0) { me.vx += (dx / d * v - me.vx) * Math.min(1, dt * 7); me.vy += (dy / d * v - me.vy) * Math.min(1, dt * 7); }
+        for (const q of at) if (!full(q)) { const ex = q.x - me.x, ey = q.y - me.y, l = Math.hypot(ex, ey) || 1; if (l < 130 && tail.length) { const f = 260 * (q.z - q.n) / l; me.vx += ex / l * f * dt; me.vy += ey / l * f * dt; } if (l < outR(q) + 22 && me.cd <= 0 && tail.length) { me.orb = q; me.a = Math.atan2(-ey, -ex); me.s = (ex * me.vy - ey * me.vx) < 0 ? 1 : -1; un = .25; msg = 'ядро поймало тебя: хвост садится на места'; } }
+        { const px = me.x - P.x, py = me.y - P.y, pd = Math.hypot(px, py) || 1; if (pd < 74) { me.vx += px / pd * (74 - pd) * 60 * dt; me.vy += py / pd * (74 - pd) * 60 * dt; } }
+        me.x = clamp(me.x + me.vx * dt, 8, W - 8); me.y = clamp(me.y + me.vy * dt, 8, H - 8);
+      }
+      const p0 = path[0]; if (!p0 || Math.hypot(p0.x - me.x, p0.y - me.y) > 2.5) path.unshift({ x: me.x, y: me.y }); if (path.length > 400) path.length = 400;
+      let ac = 0, j = 0; for (let i = 0; i < tail.length; i++) { const w = 15 * (i + 1); while (j < path.length - 1 && ac < w) { ac += Math.hypot(path[j].x - path[j + 1].x, path[j].y - path[j + 1].y); j++; } const p = path[j] || me, e = tail[i], k = Math.min(1, dt * 14); e.x += (p.x - e.x) * k; e.y += (p.y - e.y) * k; }
+      for (let i = free.length; i--;) { const e = free[i]; e.cd = Math.max(0, e.cd - dt); e.x += e.vx * dt; e.y += e.vy * dt; const sp2 = Math.hypot(e.vx, e.vy); if (sp2 > 16) { e.vx *= 1 - 1.6 * dt; e.vy *= 1 - 1.6 * dt; } if (e.x < 10 || e.x > W - 10) e.vx *= -1; if (e.y < 10 || e.y > H - 44) e.vy *= -1; e.x = clamp(e.x, 9, W - 9); e.y = clamp(e.y, 9, H - 43); if (e.cd <= 0 && !me.orb && Math.hypot(e.x - me.x, e.y - me.y) < 24 && tail.length < 14) { free.splice(i, 1); tail.push({ x: e.x, y: e.y }); if (tail.length === 5) msg = 'хвост длиннее: хватит на большой атом, но и резать есть что'; } }
+      while (free.length < 34) free.push(mkE());
+      if (cut <= 0) { for (let i = 0; i < tail.length; i++) if (inBeam(tail[i].x, tail[i].y)) { drop(i); cut = .9; msg = 'луч пульсара разрезал хвост'; sp.push({ x: me.x, y: me.y, a: 0 }); break; } }
+      for (const q of at) { q.fl = Math.max(0, q.fl - dt * .8); q.hit = Math.max(0, q.hit - dt); q.on.forEach((e, i) => { const s = seat(q, i), k = Math.min(1, dt * 9); e.x += (s[0] - e.x) * k; e.y += (s[1] - e.y) * k; }); }
+      if (at.every(full)) { const q = at.filter(a => HANDS[a.k]).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0], r = outR(q), a = t * (q.z > 2 ? .7 : 1.5) + (q.z > 2 ? q.z - 2 : 1) / (q.z > 2 ? 8 : 2) * TAU, k = Math.min(1, dt * 5); me.orb = null; me.vx = me.vy = 0; me.x += (q.x + Math.cos(a) * r - me.x) * k; me.y += (q.y + Math.sin(a) * r - me.y) * k; if (!done) q.fl = 1; done += dt; msg = 'все атомы целы. Последнее место твоё'; if (done > 4) S.reset(); }
+    },
+    draw(c) {
+      for (const q of at) if (full(q)) { const a = Math.atan2(q.y - P.y, q.x - P.x), d = Math.hypot(q.x - P.x, q.y - P.y), w = Math.asin((outR(q) + 5) / d), g = c.createRadialGradient(P.x, P.y, d, P.x, P.y, d + 330); g.addColorStop(0, rgb(EC[q.k], .2)); g.addColorStop(1, rgb(EC[q.k], .03)); c.fillStyle = g; c.beginPath(); c.arc(P.x, P.y, 1000, a - w, a + w); c.arc(P.x, P.y, d, a + w, a - w, true); c.fill(); }
+      for (const s of [0, Math.PI]) { const a = B + s, l = blk(a), g = c.createRadialGradient(P.x, P.y, 0, P.x, P.y, Math.min(l, 620)); g.addColorStop(0, 'rgba(190,225,255,.75)'); g.addColorStop(1, 'rgba(150,200,255,.16)'); c.fillStyle = g; c.beginPath(); c.moveTo(P.x, P.y); c.arc(P.x, P.y, l, a - .05, a + .05); c.fill(); }
+      glow(c, P.x, P.y, 46, [170, 210, 255], .8); dot(c, P.x, P.y, 9, '#fff');
+      for (const q of at) {
+        const F = full(q), col = EC[q.k], lack = 1 - q.n / q.z; if (!F) glow(c, q.x, q.y, 58, [255, 105, 150], .2 + .25 * lack); if (q.fl > 0) glow(c, q.x, q.y, 50 + (1 - q.fl) * 70, col, q.fl * .8);
+        ring(c, q.x, q.y, 16, F ? rgb(col, .5) : 'rgba(255,255,255,.22)', 1.2); if (q.z > 2) ring(c, q.x, q.y, 27, F ? rgb(col, .5) : 'rgba(255,255,255,.22)', 1.2);
+        for (let i = q.n; i < q.z; i++) { const s = seat(q, i); ring(c, s[0], s[1], 3, 'rgba(255,255,255,.45)', 1.2); }
+        if (F && HANDS[q.k]) { const h = HANDS[q.k], inn = q.z > 2 ? q.z - 2 : 1, tt = q.z > 2 ? 8 : 2, w = q.z > 2 ? .7 : 1.5, r = outR(q); for (let i = 0; i < h; i++) { const a = t * w + (inn + i) / tt * TAU; ring(c, q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, 4.2, rgb(GOLD), 2); } }
+        dot(c, q.x, q.y, 9, rgb(mix(col, [20, 20, 40], F ? .35 : .1))); text(c, q.x, q.y + .5, q.k, '#fff', 11); for (const e of q.on) dot(c, e.x, e.y, 3.1, 'rgb(140,225,255)');
+      }
+      for (const e of free) { dot(c, e.x, e.y, 6, 'rgba(110,205,255,.16)'); dot(c, e.x, e.y, 2.8, 'rgba(130,215,255,.8)'); }
+      for (let i = tail.length; i--;) { const e = tail[i], p = i ? tail[i - 1] : me; c.strokeStyle = 'rgba(140,225,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(p.x, p.y); c.stroke(); dot(c, e.x, e.y, 4.2, 'rgb(150,230,255)'); }
+      glow(c, me.x, me.y, 24, [255, 225, 150], .6); dot(c, me.x, me.y, 6.5, '#fff'); ring(c, me.x, me.y, 9.5, rgb(GOLD), 2);
+      status(S, c, S.man && t < 5 ? 'веди мышью или пальцем, клик срывает с орбиты' : msg);
+    }
+  };
+}
+
+/* ---------- 6. Ты пылинка, потом комета ---------- */
+function comet(S) {
+  const W = S.W, H = S.H, nar = S.nar; let t = 0;
+  const at = [], stars = []; for (let i = 0; i < 90; i++) stars.push([rnd(0, W), rnd(0, H), rnd(.4, 1.3)]);
+  const seq = ['O', 'H', 'H', 'C', 'N', 'H', 'C', 'O', 'O', 'C', 'P', 'H']; for (let i = 0; i < 12; i++) at.push({ k: seq[i], T: .7 + i * .36, a: rnd(0, TAU), d: rnd(170, 300), sa: i / 12 * TAU });
+  const T1 = 5.4, G = 2.5, T2 = T1 + G * 4, T3 = T2 + 5.4, T4 = T3 + 5.2, T5 = T4 + 4;
+  const cx = W / 2, by = H * .5, u = nar ? .8 : 1;
+  // сборка: атомы [знак, где лежит, куда встаёт, когда], связи [a, b, когда, кратность]
+  const GR = [
+    { n: 'вода', r: 'лёд, броня кометы', c: [150, 215, 255], a: [['O', 0, 0, 0, 0, 0], ['H', -150, 40, -44, 30, .5], ['H', 150, 30, 44, 30, 1.1]], b: [[0, 1, .9, 1], [0, 2, 1.5, 1]] },
+    { n: 'HCN', r: 'груз, из него выйдут буквы', c: [255, 210, 122], a: [['C', 0, 0, 0, 0, 0], ['N', 170, 24, 62, 0, .4], ['H', -150, 34, -56, 0, 1.1]], b: [[0, 1, .8, 3], [0, 2, 1.5, 1]] },
+    { n: 'CO₂', r: 'струя, на ней рывок', c: [190, 255, 235], a: [['C', 0, 0, 0, 0, 0], ['O', -160, 30, -62, 0, .4], ['O', 160, 30, 62, 0, 1]], b: [[0, 1, .8, 2], [0, 2, 1.4, 2]] },
+    { n: 'бензол', r: 'тёмная корка, прячет от света', c: [205, 160, 255], a: [0, 1, 2, 3, 4, 5].map(i => ['C', Math.cos(i * TAU / 6) * 130, Math.sin(i * TAU / 6) * 34, Math.cos(i * TAU / 6) * 46, Math.sin(i * TAU / 6) * 46, .2 + i * .18]), b: [0, 1, 2, 3, 4, 5].map(i => [i, (i + 1) % 6, .55 + i * .19, i % 2 ? 1 : 2]) }
+  ];
+  const atom = (c, k, x, y, r) => { dot(c, x, y, r, rgb(AC[k])); dot(c, x - r * .3, y - r * .3, r * .35, 'rgba(255,255,255,.35)'); const z = Math.max(10, r * .95); if (k === 'H') { c.font = `700 ${z}px system-ui,"Segoe UI",sans-serif`; c.fillStyle = '#1b2036'; c.fillText(k, x, y + 1); } else text(c, x, y + 1, k, '#fff', z); };
+  const body = (c, x, y, lay, s = 1, fire = 0) => { // lay: [лёд, груз, струя, корка] 0…1
+    if (lay[3] > 0) dot(c, x, y, (46 + 16 * lay[0]) * s * (1 + .06 * lay[3]), rgb([64, 44, 84], lay[3]));
+    if (lay[0] > 0) { dot(c, x, y, (28 + 28 * lay[0]) * s, rgb([140, 205, 250], .85)); ring(c, x, y, (28 + 28 * lay[0]) * s, 'rgba(225,245,255,.8)', 2); }
+    dot(c, x, y, 27 * s, 'rgb(112,96,88)'); dot(c, x - 9 * s, y - 7 * s, 6 * s, 'rgba(60,50,46,.6)'); dot(c, x + 8 * s, y + 9 * s, 4 * s, 'rgba(60,50,46,.6)');
+    if (lay[1] > 0) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .4; dot(c, x + Math.cos(a) * 14 * s, y + Math.sin(a) * 14 * s, 4.6 * s, rgb(GOLD, lay[1])); }
+    if (fire) glow(c, x, y, 95 * s, [255, 140, 60], .5 * fire);
+  };
+  return {
+    step(dt) { t += dt; if (t > T5) S.reset(); },
+    draw(c) {
+      const sky = clamp((t - T3) / 1.5, 0, 1);
+      for (const s of stars) dot(c, (s[0] - t * 14 * s[2] + W * 9) % W, s[1], s[2], `rgba(220,230,255,${.45 * (1 - sky)})`);
+      if (t < T1) { // летишь, атомы прилипают
+        const X = cx + Math.sin(t * .9) * 60 * u, Y = by + Math.cos(t * 1.3) * 34; body(c, X, Y, [0, 0, 0, 0], 1.15); let n = 0;
+        for (const q of at) { const k = clamp((t - q.T + 1.3) / 1.3, 0, 1), e = k * k, sx = X + Math.cos(q.sa) * 40, sy = Y + Math.sin(q.sa) * 40, fx = X + Math.cos(q.a) * q.d * u, fy = Y + Math.sin(q.a) * q.d * .75; if (k >= 1) n++; atom(c, q.k, lerp(fx, sx, e), lerp(fy, sy, e), q.k === 'H' ? 8 : 11); }
+        ring(c, X, Y, 60, rgb(GOLD, .5), 1.5); status(S, c, n < 11 ? 'летишь по облаку, атомы прилипают к пылинке' : 'собралось: открываем пылинку');
+      } else if (t < T2) { // стол на пылинке
+        const g = Math.floor((t - T1) / G), q = GR[g], T = t - T1 - g * G, R = 620, gy = H * .72 + R, fly = ease((T - 1.95) / .55);
+        dot(c, cx, gy, R, 'rgb(74,63,60)'); ring(c, cx, gy, R, 'rgba(170,150,140,.6)', 3); for (let i = 0; i < g; i++) ring(c, cx, gy, R + 7 + i * 10, rgb(GR[i].c, .75), 8);
+        const pos = q.a.map(a => { const k = a[5] ? ease((T - a[5]) / .4) : 1; return [cx + lerp(a[1], a[3], k) * 1.15 * u, H * .47 + lerp(a[2] + 62, a[4], k) + fly * 95, k]; });
+        if (g === 3) pos.forEach((p, i) => { const k = p[2]; p[1] = H * .45 + lerp(q.a[i][2] + 80, q.a[i][4], k) + fly * 95; });
+        c.globalAlpha = 1 - fly;
+        for (const b of q.b) if (T > b[2]) { const A = pos[b[0]], B = pos[b[1]], m = Math.min(b[3], 1 + Math.floor((T - b[2]) / .17)), l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l, ny = (B[0] - A[0]) / l; for (let i = 0; i < m; i++) { const o = (i - (m - 1) / 2) * 7; c.strokeStyle = rgb(GOLD); c.lineWidth = 3.4; c.beginPath(); c.moveTo(A[0] + nx * o, A[1] + ny * o); c.lineTo(B[0] + nx * o, B[1] + ny * o); c.stroke(); } }
+        q.a.forEach((a, i) => {
+          const rr = a[0] === 'H' ? 15 : 21; let free = VAL[a[0]], bx = 0, by = 0; for (const b of q.b) if (T > b[2] && (b[0] === i || b[1] === i)) { free -= Math.min(b[3], 1 + Math.floor((T - b[2]) / .17)); const o = pos[b[0] === i ? b[1] : b[0]]; bx += o[0] - pos[i][0]; by += o[1] - pos[i][1]; }
+          const a0 = bx || by ? Math.atan2(-by, -bx) : -Math.PI / 2; for (let j = 0; j < free; j++) { const an = a0 + (j - (free - 1) / 2) * (bx || by ? .75 : TAU / free); dot(c, pos[i][0] + Math.cos(an) * (rr + 8), pos[i][1] + Math.sin(an) * (rr + 8), 4, rgb(GOLD)); }
+          atom(c, a[0], pos[i][0], pos[i][1], rr); });
+        c.globalAlpha = 1; const act = q.a.findIndex(a => a[5] && T > a[5] - .15 && T < a[5] + .45); if (act >= 0) { const p = pos[act]; ring(c, p[0], p[1], 27, 'rgba(255,255,255,.9)', 2); }
+        if (T > 1.55) text(c, cx, H * .16, `${q.n}: ${q.r}`, rgb(q.c), nar ? 18 : 21);
+        status(S, c, 'время стоит: цепляешь атомы за свободные места');
+      } else if (t < T3) { // комета
+        const T = t - T2, X = cx + Math.sin(T * .8) * 26, Y = H * .47, lit = clamp((T - 2.2) / .5, 0, 1) * clamp((4.4 - T) / .5, 0, 1);
+        if (lit > 0) { c.fillStyle = `rgba(190,150,255,${.2 * lit})`; c.beginPath(); c.moveTo(X + 60, -20); c.lineTo(X + 330, -20); c.lineTo(X + 58, Y + 34); c.lineTo(X - 6, Y - 62); c.fill(); for (let i = 0; i < 7; i++) { const f = (T * 1.6 + i / 7) % 1; dot(c, lerp(X + 215, X + 34, f), lerp(-10, Y - 56, f), 3, rgb([215, 180, 255], lit)); } }
+        for (let i = 0; i < 26; i++) { const f = (T * 1.4 + i / 26) % 1; dot(c, X - 62 - f * 190 * u, Y + 12 + Math.sin(i * 2.4) * (5 + f * 30), 3.4 * (1 - f) + 1, rgb([190, 255, 235], .75 * (1 - f))); }
+        body(c, X, Y, [1, 1, 1, 1], 1.35);
+        const lab = (x, y, s, cc, d) => { const a = clamp((T - d) / .4, 0, 1); if (a) text(c, x, y, s, rgb(cc, a), nar ? 14 : 16); };
+        lab(X, Y - 104, 'корка: не пускает свет', GR[3].c, .4); lab(X - (nar ? 130 : 190), Y + 62, 'струя: рывок', GR[2].c, .9); lab(X + (nar ? 134 : 178), Y + (nar ? 74 : 40), 'лёд: броня', GR[0].c, 1.4); lab(X, Y + 112, 'груз: то, что довезёшь', GOLD, 1.9);
+        status(S, c, lit > .3 ? 'жёсткий свет бьёт, корка держит' : 'каждая молекула стала частью кометы');
+      } else { // падение
+        const T = t - T3, D = T4 - T3, f = clamp(T / D, 0, 1), gy = H * .8, X = lerp(W * .2, W * .56, f), Y = lerp(-60, gy, f ** 1.5), g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(30,24,60,${sky})`); g.addColorStop(1, `rgba(150,84,60,${sky})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.fillStyle = `rgba(48,34,34,${sky})`; c.beginPath(); c.moveTo(0, gy + 14); for (let x = 0; x <= W; x += 40) c.lineTo(x, gy + Math.sin(x * .02) * 9); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+        const px = W * .56, pw = nar ? 120 : 190; c.fillStyle = `rgba(60,150,190,${.95 * sky})`; c.beginPath(); c.ellipse(px, gy + 14, pw, 24, 0, 0, TAU); c.fill(); c.strokeStyle = `rgba(170,225,245,${.7 * sky})`; c.lineWidth = 2; c.stroke();
+        if (T < D) {
+          const ang = Math.atan2(gy * 1.5 * f ** .5 / D, W * .36 / D), ice = clamp(1.25 - f * 1.15, .12, 1), cr = clamp(1 - f * 2.4, 0, 1);
+          for (let i = 0; i < 46; i++) { const q = (T * 2 + i / 46) % 1, w = Math.sin(i * 3.1) * (9 + q * 34); dot(c, X - Math.cos(ang) * q * 210 * u - Math.sin(ang) * w, Y - Math.sin(ang) * q * 210 * u + Math.cos(ang) * w, 8 * (1 - q) + 1, rgb(mix([255, 235, 170], [255, 90, 40], q), .8 * (1 - q))); }
+          body(c, X, Y, [ice, 1, 0, cr], .95, clamp(f * 1.6, 0, 1)); text(c, X + (nar ? 74 : 96), Y - 36, f < .4 ? 'корка сгорела' : 'лёд тает', rgb([255, 225, 190]), 15);
+          status(S, c, 'падение: рули и тормози струёй, пока цел лёд');
+        } else {
+          const q = T - D; for (let i = 0; i < 3; i++) { const r = q * 95 - i * 26; if (r > 0 && r < pw) { c.strokeStyle = `rgba(220,245,255,${.7 * (1 - r / pw)})`; c.lineWidth = 2; c.beginPath(); c.ellipse(px, gy + 14, r, r * .13, 0, 0, TAU); c.stroke(); } }
+          for (let i = 0; i < 26; i++) { const a = -Math.PI * (i + .5) / 26, v = 150 + (i * 53 % 90), y = gy + Math.sin(a) * v * q + 210 * q * q; if (y < gy + 10) dot(c, px + Math.cos(a) * v * q * .8, y, 3, 'rgba(185,230,250,.85)'); }
+          ['HCN', 'H₂CO', 'HPO₃', 'HCN', 'H₂O'].forEach((s, i) => { const k = ease((q - .5 - i * .14) / .8); if (k > 0) text(c, lerp(px, px + (i - 2) * pw * .37, k), gy + 14 - Math.sin(k * Math.PI) * 46, s, rgb(GOLD, k), nar ? 13 : 15); });
+          status(S, c, 'груз в луже: отсюда начнётся «Органика»', [255, 225, 160]);
+        }
+      }
+    }
+  };
+}
+
+const SC = [new Scene('c4', star), new Scene('c5', electron), new Scene('c6', comet)];
+document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.s, s = SC[i]; if (i < 2) { s.man = !s.man; s.cv.style.touchAction = s.man ? 'none' : ''; s.in.x = s.W / 2; s.in.y = s.H / 2; b.textContent = s.man ? 'Пусть играет сам' : 'Попробовать самому'; } s.reset(); }));
+addEventListener('resize', () => { for (const s of SC) if (s.size()) s.reset(); });
+let last = performance.now();
+(function loop(n) { const dt = Math.min(.05, (n - last) / 1000); last = n; for (const s of SC) if (s.seen) s.frame(Math.max(0, dt)); requestAnimationFrame(loop); })(last);
+</script>
+</body>
+</html>

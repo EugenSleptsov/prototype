@@ -15,6 +15,7 @@ export const LEVELS = [
   { key: 'hadrons', doc: 'design/2_hadrons.md', src: ['js/s0_tangle.js', 'js/s0_thread.js'], only: /^T[HG]_/, min: 90 }, // клубки (урок 353)
   { key: 'nuclei', doc: 'design/3_nuclei_evolution.md', src: ['js/s1_evo.js', 'js/s1_nuclei.js'], min: 40 },
   { key: 'stars', doc: 'design/4_stars.md', src: ['js/s_stars.js'], min: 30 },
+  { key: 'starsouter', doc: 'design/4_stars_outer.md', src: ['js/s_star2.js'], only: /^SU_/, min: 50 }, // прототип ?stars=1 (урок 361)
   { key: 'atoms', doc: 'design/5_atoms.md', src: ['js/s2_atoms.js'], min: 40 },
   { key: 'molecules', doc: 'design/6_molecules.md', src: ['js/s3_table.js'], only: /^TB_/, min: 30 },
   { key: 'organics', doc: 'design/7_organics.md', src: ['js/s4_organics.js'], min: 20 },
@@ -72,7 +73,7 @@ for (const L of LEVELS) {
 
 test('ссылки на документы уровней живые', () => {
   const md = fs.readdirSync(ROOT).filter(f => f.endsWith('.md')).map(f => [f, ROOT])
-    .concat(fs.readdirSync(path.join(ROOT, 'design')).map(f => [f, path.join(ROOT, 'design')]));
+    .concat(fs.readdirSync(path.join(ROOT, 'design')).filter(f => f.endsWith('.md')).map(f => [f, path.join(ROOT, 'design')]));
   const dead = [];
   for (const [f, dir] of md) {
     const s = fs.readFileSync(path.join(dir, f), 'utf8');
