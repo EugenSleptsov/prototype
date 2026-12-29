@@ -9,11 +9,10 @@ import path from 'node:path';
 import { loadGame, ROOT } from './harness.mjs';
 
 // key — для TRUTH; doc — правда уровня; src — его файлы; only — какие константы требовать (по умолчанию все ЗАГЛАВНЫЕ);
-// min — строк в таблице не меньше; draft — черновик концепции без пометки правды
+// min — строк в таблице не меньше
 export const LEVELS = [
   { key: 'particles', doc: 'design/1_particles.md', src: ['js/s_particles.js'], min: 60 },
-  { key: 'hadrons', doc: 'design/2_hadrons.md', src: ['js/s0_thread.js'], only: /^TH_/, min: 40 },
-  { key: 'tangles', doc: 'design/2_hadrons_tangles.md', src: ['js/s0_tangle.js'], only: /^TG_/, min: 30, draft: true }, // прототип ?hadron=1 (урок 346)
+  { key: 'hadrons', doc: 'design/2_hadrons.md', src: ['js/s0_tangle.js', 'js/s0_thread.js'], only: /^T[HG]_/, min: 90 }, // клубки (урок 353)
   { key: 'nuclei', doc: 'design/3_nuclei_evolution.md', src: ['js/s1_evo.js', 'js/s1_nuclei.js'], min: 40 },
   { key: 'stars', doc: 'design/4_stars.md', src: ['js/s_stars.js'], min: 30 },
   { key: 'atoms', doc: 'design/5_atoms.md', src: ['js/s2_atoms.js'], min: 40 },
@@ -48,7 +47,7 @@ for (const L of LEVELS) {
   if (only && only !== L.key) continue;
   const exists = fs.existsSync(path.join(ROOT, L.doc));
 
-  if (!L.draft) test(`правда «${L.key}»: документ начинается с пометки правды`, () => {
+  test(`правда «${L.key}»: документ начинается с пометки правды`, () => {
     assert.ok(exists, `нет ${L.doc}`);
     assert.match(read(L.doc).slice(0, 1500), /\*\*Это правда уровня\.\*\*/, `${L.doc}: в шапке «**Это правда уровня.**»`);
   });

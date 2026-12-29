@@ -23,12 +23,12 @@ test('очки: ✦ уровня и доход законов в очки не �
 test('очки: шаг задания — STEP_PTS, один раз за забег; в итогах — строки вех, без «отдано Вселенной»', () => {
   const g = toStage('quarks');
   const s0 = g.ev('G.score');
-  g.ev(`G.stage.steps = () => [{ t: 'первый шаг', d: true }, { t: 'второй шаг', d: false }]`);
+  g.ev(`G.stage.steps = () => [{ t: 'первый шаг', d: true, ch: 1 }, { t: 'второй шаг', d: false, ch: 1 }]`);
   g.step(3);
   assert.equal(g.ev('G.score') - s0, g.ev('STEP_PTS'));
   g.step(30);
   assert.equal(g.ev('G.score') - s0, g.ev('STEP_PTS'), 'повторно не платится');
-  g.ev(`G.stage.steps = () => [{ t: 'первый шаг', d: true }, { t: 'второй шаг', d: true }]`); g.step(1);
+  g.ev(`G.stage.steps = () => [{ t: 'первый шаг', d: true, ch: 1 }, { t: 'второй шаг', d: true, ch: 1 }]`); g.step(1);
   assert.equal(g.ev('G.score') - s0, g.ev('2 * STEP_PTS'));
   g.ev('advance(); G.trans = 99');
   const html = g.ev(`document.getElementById('tally').innerHTML`);

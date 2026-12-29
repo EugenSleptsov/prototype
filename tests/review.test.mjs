@@ -63,7 +63,8 @@ test('атомы: подпись гелия — над его оболочкой
 
 for (const key of ['quarks', 'nuclei', 'atoms']) test(`чит ]: ${key} — уровень и правда доходит до конца`, () => {
   const g = toStage(key);
-  for (let i = 0; i < (key === 'quarks' ? 4 : 1); i++) { g.ev('G.stage.cheat()'); if (key === 'quarks') g.ev('Cine.clear(); Spot.clear()'), g.step(400), g.ev('Cine.clear(); Spot.clear()'); } // «Адроны»: главы 4, 5, 6, конец
+  // «Адроны»: одно нажатие — один клубок, их девять, а в трёх ещё вызов (урок 353)
+  for (let i = 0; i < (key === 'quarks' ? 24 : 1) && g.ev('G.stage.key') === key && g.ev('G.stage.doneAt') === null; i++) { g.ev('G.stage.cheat()'); if (key === 'quarks') g.ev('Cine.clear(); Spot.clear()'), g.step(400), g.ev('Cine.clear(); Spot.clear()'); }
   g.step(key === 'quarks' ? 600 : 30);
   if (g.ev('G.stage.key') !== key) return; // уже перешёл дальше
   assert.notEqual(g.ev('G.stage.doneAt'), null, g.ev('G.stage.steps().map(s => +s.d).join("")'));

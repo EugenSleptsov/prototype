@@ -14,21 +14,20 @@ function toStage(key, seed = 3) {
 }
 // что бывает в лавке уровня: законы, действия и места под буквы
 const HAS = {
-  quarks: /^(gx|tear)$/, organics: /^(self|sugar)$/, rna: /^(sl:[AUGC]|forget|stop|go)$/,
+  organics: /^(self|sugar)$/, rna: /^(sl:[AUGC]|forget|stop|go)$/,
 };
 
-test('лавка: во всех главах «Адронов», «Органики», «Мира РНК» — только законы и действия; у «Звёзд» и «Атомов» лавки нет (урок 336)', () => {
+test('лавка: во всех главах «Органики», «Мира РНК» — только законы и действия; у «Звёзд» и «Атомов» её нет (урок 336), у «Адронов» покупки на карте (урок 353)', () => {
   for (const [key, re] of Object.entries(HAS)) {
     const g = toStage(key), met = new Set();
     g.ev('G.stage.kn += 900');
-    if (key === 'quarks') g.ev('for (let i = 0; i < 600 && !(G.stage.bd && G.stage.lock <= 0); i++) { if (Cine.stop) Cine.skip(); if (Spot.on) Spot.skip(); tick(1 / 60); } G.stage.swapOn = true');
     if (key === 'organics') g.ev('G.stage.made.add("A")');
     if (key === 'rna') g.ev('G.stage.pick("G"); G.stage.st.eat = 1'); // места под буквы — после первой пищи; законов в лавке нет (урок 336)
     for (let ch = 1; ch <= 6; ch += .5) for (const k of g.ev(`G.stage.chap = ${ch}, G.stage.shopItems().map(it => it.k)`)) { assert.match(k, re, `${key}, глава ${ch}`); met.add(k); }
     assert.ok(met.size > 0, `${key}: лавка бывает`);
     assert.equal(g.ev(`G.stage.steps().some(s => /улучшени|одно из/i.test(s.t + ' ' + (s.h || '')))`), false, `${key}: шага «взять улучшение» нет`);
   }
-  for (const key of ['stars', 'atoms']) assert.equal(toStage(key).ev('!G.stage.renderShop && !G.stage.shopItems && !G.stage.buy'), true, key + ': закон приходит сам');
+  for (const key of ['quarks', 'stars', 'atoms']) assert.equal(toStage(key).ev('!G.stage.renderShop && !G.stage.shopItems && !G.stage.buy'), true, key + ': внизу лавки нет');
 });
 
 test('Shop.render: кнопки из shopItems, клик покупает; первая покупка ждёт LATE с, действие с now — сразу', () => {
@@ -40,11 +39,4 @@ test('Shop.render: кнопки из shopItems, клик покупает; пе�
   assert.equal(g.ev('Shop.late("boom")'), false, 'действие с now — сразу');
   g.ev('G.stage.seen.add("1,1"); G.stage.kn = 900; G.stage.spent = 0; G.stage.gift = 0'); const [k, c] = g.ev('[G.stage.shopItems()[0].k, G.stage.shopItems()[0].c]');
   g.ev('G.stage.buy(0)'); assert.equal(g.ev('G.stage.spent'), c, 'клик — куплено'); assert.ok(!g.ev('G.stage.shopItems().map(i => i.k)').includes(k), 'и кнопки его больше нет');
-});
-
-test('«Адроны»: главы, где стоял шаг «взять улучшение», идут к вызову без покупки', () => {
-  const g = toStage('quarks');
-  const run = JSON.parse(g.ev(`JSON.stringify([2, 4].map(ch => { const L = G.stage.steps(), i = L.findIndex(s => s.ch === ch), j = L.findIndex((s, k) => k > i && s.k); return { ch, n: j - i, all: L.slice(i, j).every(s => s.ch === ch), fin: L[j].k }; }))`));
-  assert.deepEqual(run.map(r => r.fin), ['Заказ', 'Редкие']);
-  assert.ok(run.every(r => r.n > 0 && r.all), JSON.stringify(run));
 });

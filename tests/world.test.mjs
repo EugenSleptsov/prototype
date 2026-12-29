@@ -41,7 +41,7 @@ for (const key of TORUS) {
 }
 test('мир без края: тела не тянет обратно к месту старта', () => {
   const g = toStage('nuclei');
-  g.ev('globalThis.__o = G.stage.o[0]; __o.x = P.x + 30; __o.y = P.y; __o.vx = __o.vy = 0; __o.mine = true');
+  g.ev('G.stage.wells = []; globalThis.__o = G.stage.o[0]; __o.x = P.x + 30; __o.y = P.y; __o.vx = __o.vy = 0; __o.mine = true');
   g.step(5 * 60);
   assert.ok(g.ev('Math.abs(__o.x - (P.x + 30))') < 4, `ядро уехало: ${g.ev('__o.x - P.x')}`);
 });

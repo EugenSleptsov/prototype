@@ -159,7 +159,7 @@ test('«Органика»: «Сахар» — в лавке с главы 2 р�
   // пригодился один — рядом с другой буквой варится новый
   g.ev(`G.stage.n.find(o => o.k === 's' && o.sg).dead = true`); g.step(3 * 60);
   assert.equal(cnt(g, `o.k === 's' && o.sg`), s0);
-  g.ev(`G.stage.n = G.stage.n.filter(o => o.k !== 's' || o.sg); G.stage.res.add('self')`); g.step(60 * 20);
+  g.ev(`G.stage.n = G.stage.n.filter(o => o.k !== 's' || o.sg); G.stage.res.add('self')`); g.step(60 * 60); // минута: за 20 с встреч выходило от нуля до восьми, как ляжет зерно
   const nt = cnt(g, `o.k === 'nt'`); assert.ok(nt >= 4, 'собрано нуклеотидов: ' + nt);
   assert.equal(cnt(g, `o.k === 'nt' && o.cr`), 0, 'на остовах «Сахара» «Самосборка» собирает ровно');
 });

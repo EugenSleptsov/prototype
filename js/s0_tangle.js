@@ -1,22 +1,23 @@
 "use strict";
-// ===================== 2. АДРОНЫ КЛУБКАМИ (прототип, ?hadron=1) =====================
+// ===================== 2. АДРОНЫ =====================
 /* Идея автора 27.12: «Кварки разлетелись и слиплись в клубки из нитей. Мы идём их распутывать по нашим правилам… Затем в конце мы
-   распутываем самый сложный последний клубок, и все кварки заперты в нуклоны». Правила нити — «Адроны» (s0_thread.js): Tangle наследует
-   Thread и меняет только то, что вокруг: карта вместо одной доски, конечный моток вместо бесконечного конца, места кольцом у клубка,
-   покупки областями на карте. Правда прототипа — design/2_hadrons_tangles.md. */
+   распутываем самый сложный последний клубок, и все кварки заперты в нуклоны». С 29.12 это уровень 2 (урок 353), прежней «Нити» нет.
+   Правила нити — в s0_thread.js: Tangle наследует Thread и добавляет карту, клубки с конечными мотками, места кольцом у клубка,
+   покупки областями на карте, главы и вызовы. Правда уровня — design/2_hadrons.md. */
 const TG_V = 11, TG_GAP = [17, 22], TG_FAR = 13, TG_NEAR = 8; // скорость круга; сколько лететь до следующего клубка; ближе друг к другу клубки не лежат; первый виден сразу
 const TG_WIN = 12, TG_OVER = 2, TG_STUB = 2; // кварков нити видно сразу, остальное в мотках на концах; на сколько мест короткую нить можно сдвинуть за край; обрывок такой длины цепляется к соседней нити
 const TG_OPEN = .9, TG_SHUT = 1.3; // клубок разматывается; распутанный держит камеру, с
 const TG_CLEAN = 10, TG_SIDE = 15; // ✦ за клубок дочиста, за клубок в стороне
 const TG_VAR = .2, TG_SK = 4, TG_LEN = .3; // клубки с третьего случайны: разброс числа троек; лишних кварков без пары не больше; разброс длины нитей
-const TG_SMN = 7, TG_SMT = 4, TG_SMK = 15, TG_SMD = [13, 30], TG_POOR = 25; // маленькие клубки: сколько их на карте, через сколько приходит новый, ✦ сверху, как далеко от круга; не хватило ✦ — стрелка к ближнему, с
+const TG_SMN = 7, TG_SMT = 4, TG_SMK = 15, TG_SMD = [13, 30], TG_POOR = 25; // маленькие клубки: сколько их на карте, через сколько приходит новый (до главы «Антинить»), ✦ сверху, как далеко от круга; не хватило ✦ — стрелка к ближнему, с
+const TG_FLK = [.95, .24], TG_LATE = .5; // не распутанные маленькие слетаются в последний: сколько летит один, через сколько следующий, с; антинить выходит из последнего клубка, когда кварков осталась такая доля
 const TG_SPIN = .7, TG_ROLL = 9; // клубок вертится, рад/с: лежит; разматывается
 const TG_HANDS = 4; // в «Ядра» идёт TH_HAND нуклонов, и ещё столько за каждый большой клубок в стороне
 const TG_GLN = 5, TG_GLR = .5; // глюонов на карте сразу; радиус глюона
-const TG_SZR = 1.1, TG_SZN = 3, TG_SZT = 1.5, TG_CAPS = 3, TG_CAPR = 2, TG_REDO = 3; // области покупок: радиус, сколько сразу, пауза между ними; запас сдвигов и перемоток; сколько раз учебная нить придёт снова
+const TG_SZR = 1.1, TG_SZN = 3, TG_SZT = 1.5, TG_SZO = 45, TG_CAPS = 3, TG_CAPR = 2, TG_REDO = 3; // области покупок: радиус, сколько сразу, пауза между ними, сколько ждёт за кадром, прежде чем уступить место другой, с; запас сдвигов и перемоток; сколько раз учебная нить придёт снова
 const TG_COL = 28; // мест больше — на телефоне они в три столбца, а не в два
 const TG_DEAD = 1.8, TG_TELL = 4; // ходов нет: через сколько остаток уходит сам; слова закрытого клубка не чаще
-/** клубки по порядку. L — слои, они разматываются по очереди: t — белых троек, p — пар кварк и антикварк, a — антикварков на антинити, hv — какие
+/** клубки по порядку. L — слои, они разматываются по очереди (у последнего слоёв нет: всё смотано в одни нити, knit): t — белых троек, p — пар кварк и антикварк, a — антикварков на антинити, hv — какие
  * тяжёлые встречаются, v — слой случаен (кварки вперемешку, троек больше или меньше, несколько лишних), R — из скольких нитей; R у клубка —
  * нитей рядом; ch — с какой главы открыт; fin — вызов; give — что в нём нового; side — в стороне, без стрелки
  * @type {{ ch: number, R: number, L: any[], fin?: string, give?: string[], side?: boolean, last?: boolean, small?: boolean }[]} */
@@ -43,17 +44,19 @@ const TG_SM = [
   { need: 4, R: 3, t: [5, 7], p: [1, 2], hv: 'sc' },
 ];
 const TG_HV = /** @type {Record<string, number>} */ ({ s: .17, c: .1, b: .09 }); // доля тяжёлых среди кварков слоя
-const TG_CHN = 5, TG_NEED = /** @type {Record<string, number>} */ ({ order: 6, rare: 30, zoo: 6 }); // глав; нормы вызовов: в клубке нить длиннее и тяжёлых больше, чем на доске «Нити»
-/** главы: номера те же, что у «Нити» (TH_CH), от них зависят её правила @type {Record<number, { n: string, line: string, fin?: string, need?: number }>} */
+const TG_CHN = 5, TG_NEED = /** @type {Record<string, number>} */ ({ order: 6, rare: 30, zoo: 6 }); // глав; нормы вызовов: меньше — не пройден, ни ✦, ни очков (урок 336)
+/** номер главы на экране: внутренние 4–6 показываются как 3–5 @param {number} ch */
+const thN = ch => Math.max(1, Math.floor(ch) - (ch >= 4 ? 1 : 0));
+/** главы: по внутренним номерам живут правила нити (Thread). Своей главы 3 нет: «Связь нитей» ушла в главу 2 (урок 249) @type {Record<number, { n: string, line: string, fin?: string, need?: number }>} */
 const TG_CH = {
   1: { n: 'Клубки', line: 'Кварки слиплись в клубки из нитей. Подлети к клубку, и он размотается. Проведи линию через три соседних кварка разных цветов: белая частица слетит с нити и займёт место рядом.' },
   2: { n: 'Глюоны', line: 'Погаси антикварк кварком того же цвета: получится пион, а он оставит глюон. Глюон меняет местами цвета двух соседей, и тройку можно сложить самому.' },
-  2.5: { n: 'Заказ', line: TH_CH[2.5].line, fin: 'order', need: TG_NEED.order },
+  2.5: { n: 'Заказ', line: `Собирай то, что заказано: протон или нейтрон. У тебя ${TH_TURNS} ходов, обмен цветом тоже ход.`, fin: 'order', need: TG_NEED.order },
   4: { n: 'Поколения', line: 'Дальше в клубках попадаются тяжёлые кварки. Им подходят кварки любой формы, нужны только три разных цвета. Цифра у кварка показывает, через сколько ходов он распадётся.' },
-  4.5: { n: 'Редкие', line: TH_CH[4.5].line, fin: 'rare', need: TG_NEED.rare },
+  4.5: { n: 'Редкие', line: `Очки дают тяжёлые кварки в белых тройках: [s] 1, [c] 2, [b] 3. У тебя ${TH_TURNS} ходов.`, fin: 'rare', need: TG_NEED.rare },
   5: { n: 'Антинить', line: 'В следующий клубок вплетена нить из антикварков. После каждого твоего хода она меняет их местами, чтобы вышли три разных цвета подряд. Такая тройка дрожит и через два хода сожжёт два твоих нуклона. Гаси дрожащие кварками того же цвета.' },
-  5.5: { n: 'Зоопарк', line: TH_CH[5.5].line, fin: 'zoo', need: TG_NEED.zoo },
-  6: { n: 'Холод', line: 'Остался последний клубок, самый большой: в нём и всё, что ты не распутал раньше. Вселенная остывает, и концы нитей застывают. Погаси антикварк, и тепло пиона растопит конец.' },
+  5.5: { n: 'Зоопарк', line: `Очки дают пион 1, гексакварк 2, тетракварк 3, пентакварк 4. Повтор того же вида на очко дешевле, собирай разные. У тебя ${TH_TURNS} ходов.`, fin: 'zoo', need: TG_NEED.zoo },
+  6: { n: 'Холод', line: 'Остался последний клубок, самый большой. В нём всё, что ты не распутал, и маленькие клубки с карты слетятся туда же. Вселенная остывает, и концы нитей застывают. Гаси антикварки: пионы оставят тепло, а им ты растопишь застывшее.' },
 };
 /** покупки на карте навсегда: имя, что даёт, цены (сколько цен, столько раз и купишь), цвет @type {Record<string, { n: string, ab: string, c: number[], col: RGB, ic: string }>} */
 const TG_SZ = {
@@ -71,8 +74,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   enter(prev) {
     Thread.enter.call(this, prev);
     const L = torL(this), src = this.fly.length ? this.fly : Array.from({ length: 16 }, (_, i) => ({ col: i % 3, fl: 'ud'[i % 2], x: P.x, y: P.y, t: 0, a: i * TAU / 16 + rnd(-.2, .2) }));
-    // cheated: рекорды прототипа не смешиваются с рекордами уровня
-    Object.assign(this, { cheated: true, inf: true, tg: [], cur: -1, shut: 0, v: { x: 0, y: 0 }, zs: [], zT: 0, zN: {}, gls: [], glT: 0, eye: false, btn: [], offer: false, tellT: 0, from: null, cr: null, extra: [], capts: [], capAt: {}, smT: 0, poor: 0, less: [0, 0, 0] });
+    Object.assign(this, { tg: [], cur: -1, shut: 0, v: { x: 0, y: 0 }, zs: [], zT: 0, zN: {}, gls: [], glT: 0, eye: false, btn: [], offer: false, tellT: 0, from: null, cr: null, extra: [], capts: [], capAt: {}, smT: 0, poor: 0, less: [0, 0, 0], flk: 0 });
     this.cap.s = TG_CAPS; this.cap.r = TG_CAPR; this.fly = src;
     const far = (x, y, d) => this.tg.every(T => Math.hypot(torD(T.x - x, L), torD(T.y - y, L)) > d);
     TG.forEach((S, i) => {
@@ -87,7 +89,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     this.ownIn(); for (const T of this.tg) T.n = this.want(T);
   },
   mkT(i, S, x, y) {
-    const T = { i, S, x, y, a: Math.random() * TAU, op: 0, lay: /** @type {any[]} */ ([]), bd: null, seen: false, done: false, out: false, lost: 0, sk: 0, redo: 0, n: 0, sd: Math.random() * 9, sp: 0, rot: Math.random() * TAU, ex: 0, cl: 0, t: 0 };
+    const T = { i, S, x, y, a: Math.random() * TAU, op: 0, lay: /** @type {any[]} */ ([]), bd: null, seen: false, done: false, out: false, lost: 0, sk: 0, redo: 0, n: 0, sd: Math.random() * 9, sp: 0, rot: Math.random() * TAU, ex: 0, cl: 0, t: 0, fl: null, ate: false, late: /** @type {any[]} */ ([]), n0: 0 };
     T.lay = S.L.map((l, j) => this.mkLayer(l, S, this.odd(T, l, j))); return T;
   },
   /** лишние кварки случайного клубка: пары им здесь нет. Недостающие цвета лежат в последнем клубке, поэтому во всём уровне цветов поровну.
@@ -97,9 +99,10 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     const c = Math.random() * 3 | 0, d = (c + 1 + (Math.random() * 2 | 0)) % 3; T.sk = Math.max(l.v > 1 ? l.v : 0, Math.random() * (TG_SK + 1) | 0);
     for (let i = 0; i < T.sk; i++) v[Math.random() < .7 ? c : d]++; const m = Math.max(...v); v.forEach((n, i) => { this.less[i] += m - n; }); return v;
   },
-  /** маленькие клубки: за распутанным приходит новый, недалеко от круга, но за кадром @param {number} dt */
+  /** маленькие клубки: за распутанным приходит новый, недалеко от круга, но за кадром. С главы «Антинить» новых нет: что осталось, слетится в
+   * последний клубок, и карту можно успеть разобрать @param {number} dt */
   tickSm(dt) {
-    if (this.chap < 2 || this.doneAt !== null || (this.smT -= dt) > 0 || this.tg.filter(T => T.S.small && !T.done).length >= TG_SMN) return;
+    if (this.chap < 2 || this.chap >= 5 || this.doneAt !== null || (this.smT -= dt) > 0 || this.tg.filter(T => T.S.small && !T.done).length >= TG_SMN) return;
     const L = torL(this), N = this.tg.filter(T => T.S.small).length, A = TG_SM.filter(o => this.tg[o.need].done), o = N < A.length ? A[A.length - 1 - N] : pick(A), n = a => a[0] + (Math.random() * (a[1] - a[0] + 1) | 0);
     let x = P.x, y = P.y; for (let i = 0; i < 80; i++) {
       const a = Math.random() * TAU, d = rnd(TG_SMD[0], TG_SMD[1]), k = 1 - i / 160; x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d;
@@ -115,9 +118,9 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   /** открыт ли клубок: по порядку — следующий, в стороне — с его главы @param {any} T */
   opened(T) { return !T.done && (T.S.side ? this.chap >= T.S.ch : T === this.next()); },
   /** все кварки клубка: на нитях, в мотках и в слоях, что ещё не размотаны @param {any} T */
-  all(T) { const B = T.i === this.cur ? this.bd : T.bd; return [...(B ? B.rows.flatMap(r => [...r.q, ...r.L, ...r.R]) : []), ...T.lay.flat(2)]; },
+  all(T) { const B = T.i === this.cur ? this.bd : T.bd; return [...(B ? B.rows.flatMap(r => [...r.q, ...r.L, ...r.R]) : []), ...T.lay.flat(2), ...T.late]; },
   /** сколько кварков в клубке @param {any} T */
-  count(T) { const B = T.i === this.cur ? this.bd : T.bd; let n = T.S.last ? this.extra.length : 0; for (const l of T.lay) for (const r of l) n += r.length; if (B) for (const r of B.rows) n += r.q.length + r.L.length + r.R.length; return n; },
+  count(T) { const B = T.i === this.cur ? this.bd : T.bd; let n = T.late.length + (T.S.last ? this.extra.length : 0); for (const l of T.lay) for (const r of l) n += r.length; if (B) for (const r of B.rows) n += r.q.length + r.L.length + r.R.length; return n; },
   /** кварков без антикварков, по цветам @param {any[]} Q @returns {number[]} */
   net(Q) { const n = [0, 0, 0]; for (const q of Q) n[q.col] += q.anti ? -1 : 1; return n; },
   /** сколько белых выйдет из того, что осталось @param {any} T */
@@ -138,8 +141,8 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     for (let i = 0; i < l.t; i++) this.shuf([...pick(['uud', 'udd'])]).forEach((f, c) => Q.push({ col: c, fl: f, anti: false }));
     for (let i = 0; i < l.p; i++) { const col = i % 3; Q.push({ col, fl: fl(), anti: false }, { col, fl: fl(), anti: true }); }
     const A = []; for (let i = 0; i < (l.a || 0); i++) { Q.push({ col: i % 3, fl: fl(), anti: false }); A.push({ col: i % 3, fl: fl(), anti: true }); } // антинить: против каждого её антикварка есть кварк
-    if (A.length && l.v) for (const f of S.last ? 'bcs' : S.ch > 5 ? 'cs' : '') { let n = Math.max(1, Math.round(A.length * TH_AH[f].p)); for (const q of this.shuf(A)) if (n > 0 && !TH_AH[q.fl]) { q.fl = f; n--; } } // большие антикварки: после того, как игрок узнал антинить
-    for (const f of l.hv || '') { let n = Math.max(2, Math.round(l.t * 3 * TG_HV[f])); for (const q of this.shuf(Q)) if (n > 0 && !q.anti && !TH_HV[q.fl]) { q.fl = f; n--; } }
+    if (A.length && l.v) for (const f of S.last ? 'bcs' : S.fin || S.side ? 'cs' : '') { let n = Math.max(1, Math.round(A.length * TH_AH[f].p)); for (const q of this.shuf(A)) if (n > 0 && !TH_AH[q.fl]) { q.fl = f; n--; } } // большие антикварки: после того, как игрок узнал антинить
+    for (const f of l.hv || '') { let n = Math.max(2, Math.round(l.t * 3 * TG_HV[f] * this.gk[f])); for (const q of this.shuf(Q)) if (n > 0 && !q.anti && !TH_HV[q.fl]) { q.fl = f; n--; } }
     return this.wind(Q, l.R ? pick(l.R) : S.R, A, !!l.v);
   },
   /** спасённые в «Частицах» кварки — среди кварков клубков: на место такого же цвета, поэтому собрать всё по-прежнему можно */
@@ -218,10 +221,9 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   /** @param {number} i */
   goIn(i) {
     const T = this.tg[i], first = !T.seen; this.cur = i; T.seen = true; this.shut = 0; this.v.x = this.v.y = 0; this.fly = []; Sfx.play('grab'); fxRing(T.x, T.y, .4, [255, 235, 215], this.rad(T) * 3, .7);
-    if (first && T.S.last && this.extra.length) { this.pour(T); T.n = this.want(T); }
     for (const k of first && T.S.give || []) this.buys.add(k);
     if (first && !T.S.small) this.gain();
-    if (T.bd) { this.bd = T.bd; T.bd = null; this.fromBall(T); } else this.unroll(T);
+    if (T.bd) { this.bd = T.bd; T.bd = null; this.fromBall(T); } else if (first && T.S.last) { if (!this.flock(T)) this.knit(T); } else this.unroll(T);
     if (first && (T.S.give || []).includes('link')) Note.how(this.mid(), 'Несколько нитей', 'Здесь нити лежат рядом. Тройку можно собрать и вдоль нити, и поперёк, и наискосок, лишь бы линия была прямой.', 2.4, () => !this.st.cross);
   },
   /** купленное навсегда приходит в каждый новый клубок */
@@ -231,10 +233,35 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   tickBall(dt) { const T = this.T(); if (!T || !this.bd) return; for (const r of this.bd.rows) for (const q of r.q) if (q.gd > 0) { q.gd -= dt; const a = q.ba + T.rot, R = q.br * (1 - .5 * T.op); q.x = T.x + Math.cos(a) * R; q.y = T.y + Math.sin(a) * R; } },
   /** следующий слой клубка @param {any} T */
   unroll(T) { this.spread(T, T.lay.shift()); },
-  /** неразобранное из прежних клубков — в мотки последнего @param {any} T */
-  pour(T) {
-    const E = this.extra; this.extra = []; if (!E.length) return; const l = T.lay[0], q = E.map(o => ({ col: o.col, fl: o.fl, anti: !!o.anti, own: !!o.own }));
-    T.lay[0] = this.wind([...l.flat(), ...q], T.S.R, []);
+  /** последний клубок — одни и те же нити с длинными мотками, без слоёв: новый слой выглядел началом уровня заново (автор 29.12). В него
+   * ложится всё неразобранное (extra), а антинить ждёт внутри и выходит, когда кварков останется TG_LATE @param {any} T */
+  knit(T) {
+    const an = r => r.length > 0 && r.every(q => q.anti), L = T.lay.flat(); T.late = L.filter(an).flat();
+    const Q = [...L.filter(r => !an(r)).flat(), ...this.extra].map(o => ({ col: o.col, fl: o.fl, anti: !!o.anti, own: !!o.own })); this.extra = [];
+    T.lay = [this.wind(Q, T.S.R, [], true)]; T.n = this.want(T); this.unroll(T); T.n0 = this.left();
+  },
+  /** антинить выходит из последнего клубка @param {any} T */
+  antiIn(T) {
+    const r0 = { q: this.shuf(T.late) }; T.late = []; this.anCalm(r0); const r = this.row(r0.q), B = this.bd; B.rows.push(r); this.anRdy = []; this.anNo = -1; this.lk = null; this.tip = null; this.path = []; this.lay(0);
+    for (const q of [...r.q, ...r.L, ...r.R]) { q.t = 0; q.life = 0; q.ice = 0; q.run = 0; q.hop = null; q.was = null; q.x = T.x; q.y = T.y; q.gz = TG_OPEN; }
+    this.lock = TG_OPEN; this.float(T.x, T.y - 1.4, 'из клубка вышла антинить', [255, 160, 220], 18); Sfx.play('fresh');
+  },
+  /** маленькие клубки, что остались на карте, слетаются в последний, и он растёт (автор 29.12: «если не распутаны маленькие ненужные клубки,
+   * то в вызове замерзания они все придут и увеличат пул») @param {any} T @returns {boolean} есть ли кому лететь */
+  flock(T) {
+    const L = torL(this), D = viewRadius() * 1.3, S = this.tg.filter(o => o.S.small && !o.done).map(o => ({ o, dx: torD(o.x - T.x, L), dy: torD(o.y - T.y, L) })).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
+    S.forEach(({ o, dx, dy }, i) => { const d = Math.hypot(dx, dy) || 1, k = Math.min(1, D / d); o.fl = { dx: dx * k, dy: dy * k, t: -i * TG_FLK[1] - .3 }; }); // издалека — от края кадра, чтобы полёт было видно
+    this.flk = S.length; if (S.length) Note.show(T, 'Клубки слетаются', 'Маленькие клубки, которые остались на карте, слетелись в последний. Теперь кварков в нём больше.', .3);
+    return S.length > 0;
+  },
+  tickFlock(dt) {
+    const T = this.T(); if (!this.flk || !T) return; let n = 0;
+    for (const o of this.tg) {
+      const f = o.fl; if (!f) continue; n++; const u = clamp((f.t += dt) / TG_FLK[0], 0, 1), e = 1 - u * u; o.x = T.x + f.dx * e; o.y = T.y + f.dy * e; if (u < 1) continue;
+      const Q = this.all(o); this.extra.push(...Q.map(q => ({ col: q.col, fl: q.fl, anti: !!q.anti, own: !!q.own }))); Object.assign(o, { fl: null, done: true, ate: true, op: 1, bd: null, lay: [] });
+      T.cl = .6; fxRing(T.x, T.y, this.rad(T), GOLD, this.rad(T) + 1.6, .5); Sfx.play('catch', 2); this.float(T.x + rnd(-1, 1), T.y - this.rad(T) - .4, `+${Q.length}`, [255, 215, 170], 20);
+    }
+    if (!n) { this.flk = 0; this.knit(T); }
   },
   /** вылететь: клубок сматывается, как был */
   goOut() {
@@ -269,8 +296,32 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     const s = B.rows[k].q, r = B.rows[j], end = r.L.length || !r.R.length && r.off + r.q.length <= -r.off; r.q = end ? [...r.q, ...s] : [...s, ...r.q]; if (!end) r.off -= s.length;
     for (const q of s) q.gz = .5; B.rows = B.rows.filter((_, i) => i !== k); this.feed(B.rows.indexOf(r)); this.lay(0); this.lk = null; this.tip = null; this.tipK = null; this.anRdy = []; this.lock = Math.max(this.lock, .4); Sfx.play('snap');
   },
+  /** есть ли на своих нитях лёд */
+  iced() { return !!this.bd && this.bd.rows.some(r => !r.anti && r.q.some(q => q.ice)); },
+  /** перемотка со льдом: застывшие остаются застывшими на своих местах, живые меняются местами между собой и с мотками, и нить короче не
+   * становится и не длиннее (автор 29.12: «при перемотке охлаждённые теряются, и выглядит как будто сброс и облегчение»)
+   * @returns {boolean} вышел ли ход */
+  redeal() {
+    const R = this.bd.rows.filter(r => !r.anti), F = R.flatMap(r => [...r.q.filter(q => !q.ice), ...r.L, ...r.R]); let best = null, bv = 0;
+    const put = L => { let n = 0; for (const r of R) { r.q = r.q.map(q => q.ice ? q : L[n++]); r.L = r.L.map(() => L[n++]); r.R = r.R.map(() => L[n++]); } };
+    for (let t = 0; t < 14; t++) { const L = this.shuf(F); put(L); const m = this.plays(this.bd.rows), v = m.length ? 9 + Math.min(3, m.filter(x => x.length === 3).length) * 2 - R.reduce((s, r) => s + Math.max(0, this.runTop(r) - TH_RUN[0] + 1) * 4, 0) : 0; if (m.length && (!best || v > bv)) { bv = v; best = L; } }
+    put(best || F); this.lk = null; if (!best) return false;
+    for (const r of R) { for (const q of r.q) if (!q.ice) q.gz = .7; for (const q of [...r.L, ...r.R]) q.life = this.lifeOf(q.fl); } this.lay(0); this.lock = .7; this.path = []; this.tip = null; this.idle = 0; this.deadT = 0; Sfx.play('fresh'); return true;
+  },
+  /** ни ходов, ни тепла: застывший конец обламывается вместе с кварками, и моток за ним снова пускает новые. Берётся конец, за которым
+   * есть моток, из них — короче лёд @returns {boolean} */
+  crack() {
+    const E = /** @type {any[]} */ ([]); this.bd.rows.forEach((r, k) => { if (!r.anti) for (const s of [-1, 1]) { const q = s < 0 ? r.q : [...r.q].reverse(); let n = 0; while (q[n] && q[n].ice) n++; if (n) E.push({ r, k, s, n, c: (s < 0 ? r.L : r.R).length ? 0 : 1 }); } });
+    const e = E.sort((a, b) => a.c - b.c || a.n - b.n)[0]; if (!e) return false; const { r, k, s, n } = e, Q = s < 0 ? r.q.slice(0, n) : r.q.slice(-n), o = Q[Q.length >> 1];
+    r.q = s < 0 ? r.q.slice(n) : r.q.slice(0, -n); if (s < 0) r.off += n; const tall = this.tall();
+    for (const q of Q) { const v = rnd(2.5, 5); this.away.push({ ...q, run: 0, vx: (tall ? rnd(-2, 2) : s * v), vy: (tall ? s * v : rnd(-2, 2)), t: 0 }); fxFlash(q.x, q.y, this.u * .7, [200, 235, 255], .5); }
+    const T = this.T(); T.lost += n; this.st.lost += n; this.st.crack = (this.st.crack || 0) + 1; this.float(o.x, o.y - this.u, `лёд обломился: −${n}`, [190, 225, 255], 18); Sfx.play('snap'); Sfx.play('annih');
+    Note.show({ x: o.x, y: o.y }, 'Лёд обломился', 'Ходов не было, и тепла тоже: застывший конец обломился, его кварки пропали. Копи тепло пионов и прогревай концы заранее.', .3);
+    this.feed(k); this.lk = null; this.tip = null; this.path = []; this.idle = 0; this.deadT = 0; this.lock = .5; this.lay(0); return true;
+  },
   /** перемотать: те же кварки ложатся по-новому @param {any} T @param {string} txt */
   rewind(T, txt) {
+    if (this.iced()) { this.redeal(); this.st.rew = (this.st.rew || 0) + 1; this.float(T.x, T.y - 1.4, 'живые кварки легли по-новому, лёд остался', [215, 195, 255], 17); return; }
     const Q = this.bd.rows.flatMap(r => [...r.q, ...r.L, ...r.R]), an = this.bd.rows.some(r => r.anti), A = an ? Q.filter(q => q.anti) : [];
     if (T.S.last && this.extra.length) { Q.push(...this.extra.filter(q => !an || !q.anti)); A.push(...this.extra.filter(q => an && q.anti)); this.extra = []; }
     this.spread(T, this.wind(Q.filter(q => !A.includes(q)), T.S.R, A)); this.st.rew = (this.st.rew || 0) + 1; this.float(T.x, T.y - 1.4, txt, [215, 195, 255], 17);
@@ -280,13 +331,14 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     const T = this.T(); if (!T || !this.bd) return; this.path = []; this.tip = null; this.offer = false; this.deadT = 0;
     if (!clean) {
       if (this.fin) { this.rewind(T, 'нити легли по-новому'); return; }
+      if (T.S.last && this.iced()) { if (this.rp > 0 && this.redeal()) { this.rp--; this.float(T.x, T.y - 1.4, 'перемотка: живые кварки легли по-новому, лёд остался', [215, 195, 255], 17); return; } if (this.crack()) return; }
       const hope = this.hope(); if (this.rp > 0 && hope) { this.rp--; this.rewind(T, 'перемотка: нити легли по-новому'); return; }
       if (T.i === 1 && !this.st.sw3 && T.redo < TG_REDO) { const r = this.swapRow(); if (r) { T.redo++; this.spread(T, [r.map(o => ({ ...o, anti: !!o.anti }))]); this.float(T.x, T.y - 1.4, 'попробуй ещё раз: нить легла по-новому', [215, 195, 255], 17); return; } }
       if (T.S.last) { if (hope && this.bd.rows.some(r => !r.anti && r.q.length) && T.redo++ < 40) { this.rewind(T, 'нити легли по-новому'); return; } this.antiEnd(); }
       else { const Q = this.bd.rows.flatMap(r => [...r.q, ...r.L, ...r.R]); this.st.torn++; this.st.lost += Q.length; this.toLast(Q); this.float(T.x, T.y + 1.4, T.lost <= T.sk ? 'лишние улетели в последний клубок: их пара там' : 'остаток улетел в последний клубок', [200, 210, 240], 17); Sfx.play('snap'); }
     }
     if (T.lay.length) { if (clean) this.float(T.x, T.y - 1.4, 'слой распутан, под ним ещё', [160, 235, 190], 16); this.unroll(T); return; }
-    if (T.S.last && this.extra.length) { T.lay.push([[]]); this.pour(T); this.unroll(T); return; }
+    if (T.S.last && this.extra.length) { this.knit(T); return; }
     this.finish();
   },
   /** в последнем клубке остались одни антикварки: они складываются в антинуклоны */
@@ -294,15 +346,15 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     const C = [0, 1, 2].map(c => this.bd.rows.flatMap(r => [...r.q, ...r.L, ...r.R]).filter(q => q.anti && q.col === c)); this.bd.rows = [];
     while (C.every(c => c.length)) { const q = C.map(c => c.pop()); this.mrg.push({ q, k: 'anti', t: 0, x: q[1].x, y: q[1].y }); }
   },
-  nextBoard() { /* доски даёт клубок */ },
-  tickExit() { /* уровень кончает последний клубок */ },
-  needSwap() { return false; },
-  shopItems() { return []; }, // покупки — на карте
-  rpAdd() { /* перемотку даёт пройденный вызов или покупка, а не счёт белых */ },
   endW() { return Thread.endW.call(this) + (this.fin && this.tall() ? 2.2 : 0); }, // на телефоне плашка вызова встаёт над кнопками
   pools() { const z = this.cur < 0 && this.zs.some(z => z.out < 0 && Math.hypot(P.x - z.x, P.y - z.y) < this.hr + TG_SZR + 2); // у покупки запасы не ложатся на её подпись
-    return this.doneAt !== null || z ? [] : Thread.pools.call(this).filter(p => p.k !== 'r' || this.rp > 0).map(p => p.k === 'r' ? { ...p, name: 'перемотки', more: '' } : p); },
-  tickGive() { if (this.chap >= 5 && !this.has('exo') && this.st.am >= TH_AM && this.bd && this.lock <= 0 && !this.mrg.length && !this.path.length && !Cine.on && !Spot.on) this.grant('exo'); },
+    return this.doneAt !== null || z ? [] : Thread.pools.call(this); },
+  tickGive() { if (this.chap >= 5 && !this.has('exo') && this.st.am >= TH_AM && this.bd && this.lock <= 0 && !this.mrg.length && !this.path.length && !Cine.on && !Spot.on) this.exoIn(); },
+  /** три антикварка с антинити погашены: линия стала длиннее */
+  exoIn() {
+    this.buys.add('exo'); Sfx.play('upgrade'); this.tip = null; this.idle = 0; this.float(this.C.x, this.C.y - 1.5, '✺ Экзотика', GOLD, 18); fxRing(this.C.x, this.C.y, .5, GOLD, viewRadius() * .6, 1.2);
+    Note.how({ x: this.C.x, y: this.C.y }, 'Экзотика', 'Линию можно вести до шести кварков, и после третьего она поворачивает. Отпусти, когда у линии появится имя частицы.', 2.6);
+  },
   tickRuns(dt) { const T = this.T(); if (T && T.i > 1 && !T.S.small) Thread.tickRuns.call(this, dt); },
   /** шесть одного цвета: ряд выбивает из нити, его кварки летят в последний клубок @param {any} r */
   burst(r) {
@@ -315,7 +367,6 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   anHit(t, x, y) { const n = this.away.length; Thread.anHit.call(this, t, x, y); const Q = this.away.splice(n); if (Q.length) this.toLast(Q); }, // выжженное не пропадает
   anTurn() { this.anT = -1e6; Thread.anTurn.call(this); }, // антинить конечна: новая не приходит
   anTxt() { return ''; },
-  startFin(k) { Thread.startFin.call(this, k); const b = LB.best('tg.' + k); this.fin.rec = b ? b.s : 0; },
   need(k) { return TG_NEED[k]; },
   endFin() {
     const F = this.fin, ok = Exam.grade(F.n, this.need(F.k)) > 0; Thread.endFin.call(this);
@@ -325,7 +376,6 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   finOver() { const F = this.fin; return !!F && !this.mrg.length && (F.left <= 0 || !this.bd); },
 
   // ---------- белое: кольцо мест вокруг своего клубка ----------
-  capN() { return TH_CAP[0]; }, safeN() { return 0; },
   body(kind, m, fl) { const T = this.T() || this.from, w = Thread.body.call(this, kind, m, fl); w.tg = T ? T.i : 0; w.sl = -1; return w; },
   /** мест у клубка @param {any} T */
   slots(T) { return Math.max(T.n, ...this.white.filter(w => w.tg === T.i && w.sl >= 0).map(w => w.sl + 1), 0); },
@@ -343,7 +393,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   },
   tickSlots(dt) {
     for (const T of this.tg) {
-      const on = T.i === this.cur && this.shut <= 0, o = this.opened(T), near = o && this.cur < 0 && Math.hypot(torD(T.x - P.x, torL(this)), torD(T.y - P.y, torL(this))) < this.rad(T) + this.hr + 4.5, w = T.op;
+      const on = T.i === this.cur && this.shut <= 0 && !this.flk, o = this.opened(T), near = o && this.cur < 0 && Math.hypot(torD(T.x - P.x, torL(this)), torD(T.y - P.y, torL(this))) < this.rad(T) + this.hr + 4.5, w = T.op;
       T.op = clamp(T.op + (on ? dt / TG_OPEN : -dt / .8), 0, 1); if (!on) T.sp += dt * .08; T.t += dt; T.cl = Math.max(0, T.cl - dt * 1.6); T.ex += ((near ? 1 : 0) - T.ex) * (1 - Math.exp(-dt * 4)); // ex — круг рядом, cl — закрытый сжался от касания
       T.rot += dt * (TG_SPIN * (o ? 1 + 1.8 * T.ex : .45) + (T.op > w ? TG_ROLL : T.op < w ? -TG_ROLL : 0));
       const L = this.white.filter(w => w.tg === T.i && !w.dead), used = new Set(); for (const w of L) if (w.sl < 0 || used.has(w.sl)) w.sl = -1; else used.add(w.sl);
@@ -430,7 +480,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   price(k) { const c = TG_SZ[k].c, n = this.zN[k] || 0; return c[Math.min(n, c.length - 1)]; },
   tickZs(dt, D, L) {
     const A = this.avail(), T = this.next();
-    for (const z of this.zs) { z.t += dt; if (z.no > 0) z.no -= dt; if (z.out >= 0) { if ((z.out += dt) > .45) z.dead = true; continue; } if (!A.includes(z.k)) { z.out = 0; continue; }
+    for (const z of this.zs) { z.t += dt; if (z.no > 0) z.no -= dt; if (z.out >= 0) { if ((z.out += dt) > .45) z.dead = true; continue; } if (!A.includes(z.k) || z.t > TG_SZO && A.length > this.zs.length && !onScreen(...W2S(z.x, z.y), 80)) { z.out = 0; z.t = 0; continue; }
       if (Particles.hexIn(torD(P.x - z.x, L), torD(P.y - z.y, L), TG_SZR + .35)) { if (this.bal() >= z.c) this.take2(z); else if (!z.in) { z.in = true; z.no = .5; this.poor = TG_POOR; Sfx.play('fizzle'); this.float(z.x, z.y - TG_SZR, `не хватает ${z.c - this.bal()} ✦`, [255, 170, 150], 16); } } else z.in = false; }
     this.zs = this.zs.filter(z => !z.dead); if ((this.zT -= dt) > 0 || this.zs.length >= TG_SZN) return;
     const k = this.shuf(A.filter(k => !this.zs.some(z => z.k === k)))[0]; if (!k) return; this.zT = TG_SZT;
@@ -463,6 +513,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     const m = this.made, f = this.fins, F = this.fin, st = this.st, G9 = this.tg, d = i => !!(G9[i] && G9[i].done), T = this.T(), all = m.p + m.n + m.delta, run = k => !!F && F.k === k, pr = Object.values(m).reduce((x, y) => x + y, 0); // pr — собирает и гасит: игрок не застрял
     const how = 'зажми кварк, проведи линию через два соседних и отпусти. Все три цвета должны быть разными: ими помечены и точки, одна, две или три', fl = 'лети по стрелке. Влетишь кругом в клубок, и он размотается';
     const un = (i, h) => T && T.i === i ? h : fl, fin = (i, k) => ({ t: 'Влететь в клубок с вызовом', h: fl, s: 'клубок с вызовом', d: !!(G9[i] && G9[i].seen), pr, ch: Math.floor(TG[i].fin === 'order' ? 2 : TG[i].fin === 'rare' ? 4 : 5), k });
+    const small = G9.some(o => o.S.small && !o.done);
     const rest = (i, ch) => ({ t: 'Распутать, что осталось', h: un(i, 'вызов позади. Собери в белое остальные кварки этого клубка'), s: 'остаток клубка', d: d(i), pr, ch });
     return [
       { t: 'Влететь в клубок', h: isTouch() ? 'держи палец там, куда лететь. Влетишь кругом в клубок, и он размотается' : 'круг летит за курсором. Влети им в клубок, и он размотается', s: 'клубок', d: !!(G9[0] && G9[0].seen), ch: 1 },
@@ -475,21 +526,21 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
       { t: 'Три в ряд через нити', h: un(2, 'проведи прямую линию через три нити, поперёк или наискосок'), hx: 'зажми кварк на крайней нити и веди линию через среднюю на третью, прямо или наискосок', s: 'связь', d: st.cross > 0 || d(2), ch: 2, want: 'x' },
       { t: 'Распутать клубок из трёх нитей', h: un(2, 'собирай тройки вдоль, поперёк и наискосок, пока нити не кончатся'), s: 'три нити', d: d(2), pr, ch: 2 },
       fin(3, 'order'),
-      { k: 'Заказ', wait: run('order'), t: 'Заказ', h: 'собирай ту частицу, которая заказана сейчас. Порядок кварков не важен. Любая другая тройка тратит ход впустую', hx: 'что собрать, написано на плашке «ЗАКАЗ», порядок кварков любой. Нужной тройки нет: обменяй цвета соседей', s: 'заказ', d: f.order !== undefined, ch: 2.5, ex: 'th.order' },
+      { k: 'Заказ', wait: run('order'), t: 'Заказ', h: 'собирай ту частицу, которая заказана сейчас. Порядок кварков не важен. Любая другая тройка тратит ход впустую', hx: 'что собрать, написано на плашке «ЗАКАЗ», порядок кварков любой. Нужной тройки нет: обменяй цвета соседей', s: 'заказ', d: f.order !== undefined, ch: 2.5, ex: 'tg.order' },
       rest(3, 2.5),
       { t: 'Собрать две тройки с тяжёлым кварком', h: un(4, 'возьми в тройку ▲ [s] или ■ [c]. Форма остальных не важна, важны разные цвета'), hx: 'тяжёлому подходят любые кварки других цветов. ▲ [s] даёт сдвиг нити, а ■ [c] сам гасит антикварки рядом. Цифра показывает, сколько ходов ему осталось', p: [Math.min(m.hyp || 0, 2), 2], s: 'гипероны', d: (m.hyp || 0) >= 2 || d(4), ch: 4, want: 'hv' },
       { t: 'Собрать тройку с ⬢ [b]', h: un(4, 'тройка с ⬢ [b] сама гасит антикварки на нити и собирает ещё одну тройку. Живёт [b] четыре хода'), hx: 'кварк [b] подходит к любым двум других цветов. Не видишь его здесь: он ждёт в следующем слое клубка', s: 'тройка с b', d: st.hb > 0 || d(4), ch: 4, want: 'b' },
       { t: 'Распутать клубок с тяжёлыми', h: un(4, 'собери остальное, пока тяжёлые не распались'), s: 'тяжёлый клубок', d: d(4), pr, ch: 4 },
       fin(5, 'rare'),
-      { k: 'Редкие', wait: run('rare'), t: 'Редкие', h: 'кварк [s] даёт 1 очко, [c] 2 очка, [b] 3 очка. Бери их в тройки, пока они не распались', hx: 'в тройку можно взять даже три тяжёлых. Нет нужного цвета: обменяй соседей или сдвинь нить', s: 'редкие', d: f.rare !== undefined, ch: 4.5, ex: 'th.rare' },
+      { k: 'Редкие', wait: run('rare'), t: 'Редкие', h: 'кварк [s] даёт 1 очко, [c] 2 очка, [b] 3 очка. Бери их в тройки, пока они не распались', hx: 'в тройку можно взять даже три тяжёлых. Нет нужного цвета: обменяй соседей или сдвинь нить', s: 'редкие', d: f.rare !== undefined, ch: 4.5, ex: 'tg.rare' },
       rest(5, 4.5),
       { t: 'Погасить три антикварка с антинити', h: un(6, 'проведи линию от своего кварка к антикварку того же цвета и отпусти, и оба погаснут'), hx: 'веди линию от своего кварка к антикварку того же цвета, можно и через другие нити. Первой гаси дрожащую тройку: она вот-вот сложится', p: [Math.min(st.am, TH_AM), TH_AM], s: 'антинить', d: st.am >= TH_AM || d(6), ch: 5, want: 'am' },
       { t: 'Собрать экзотику', h: un(6, 'веди линию дальше трёх: 6 кварков, по два каждого цвета, или 2 кварка и 2 антикварка тех же цветов'), hx: 'после третьего кварка линия идёт дальше и поворачивает. Отпусти, когда у неё появится имя частицы. Проще всего 6 кварков, по два каждого цвета', s: 'экзотика', d: (st.tetra || 0) + (st.penta || 0) + (st.hexa || 0) > 0 || d(6), ch: 5, want: 'exo' },
       { t: 'Распутать клубок с антинитью', h: un(6, 'антикварки, которые ты не погасишь, сложатся в антинуклоны и сожгут часть белого'), s: 'клубок с антинитью', d: d(6), pr, ch: 5 },
       fin(7, 'zoo'),
-      { k: 'Зоопарк', wait: run('zoo'), t: 'Зоопарк', h: 'собирай разные частицы: каждая следующая того же вида приносит на одно очко меньше', hx: 'больше всего дают пентакварк и тетракварк: начинай линию у антинити. Нет антикварков рядом: собери 6 своих кварков', s: 'зоопарк', d: f.zoo !== undefined, ch: 5.5, ex: 'th.zoo' },
+      { k: 'Зоопарк', wait: run('zoo'), t: 'Зоопарк', h: 'собирай разные частицы: каждая следующая того же вида приносит на одно очко меньше', hx: 'больше всего дают пентакварк и тетракварк: начинай линию у антинити. Нет антикварков рядом: собери 6 своих кварков', s: 'зоопарк', d: f.zoo !== undefined, ch: 5.5, ex: 'tg.zoo' },
       rest(7, 5.5),
-      { t: 'Растопить четыре застывших конца', h: un(8, 'сделай пион или экзотическую частицу с антикварком'), hx: 'застывший кварк не взять в линию. Погаси антикварк соседом того же цвета, и пион согреет застывший конец', p: [Math.min(st.thaw || 0, TH_THAWN), TH_THAWN], s: 'тепло', d: (st.thaw || 0) >= TH_THAWN || d(8), ch: 6, want: 'pi' },
+      { t: 'Растопить четыре застывших кварка', h: T && T.i === 8 ? this.ht > 0 ? 'тепло в запасе. Кликни по застывшему кварку, и растает всё вокруг него, три на три' : 'погаси антикварк: пион оставит тепло в запасе у нити' : small ? 'лети по стрелке в последний клубок. Маленькие с карты слетятся туда же и сделают его больше, так что можно сперва распутать их' : fl, hx: 'застывший кварк не взять в линию, и новые за ним не придут. Погаси антикварк соседом того же цвета, и пион оставит тепло. Потом кликни по застывшему кварку', p: [Math.min(st.thaw || 0, TH_THAWN), TH_THAWN], s: 'тепло', d: (st.thaw || 0) >= TH_THAWN || d(8), ch: 6, want: 'pi' },
       { t: 'Распутать последний клубок', h: un(8, 'в нём все кварки, что остались. Запри их в протоны и нейтроны'), s: 'последний клубок', d: d(8), pr, ch: 6, last: true, on: true },
     ];
   },
@@ -504,7 +555,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   teach(dt) {
     this.res = null; const T = this.T();
     if (this.st.glu > 0 && this.swapOn && !T && this.gls.some(g => g.t > .5)) { const g = this.gls.find(g => onScreen(...W2S(g.x, g.y), -40)); if (g) Note.how(g, 'Глюон на карте', 'Пролети через глюон, и он ляжет в запас. За ним можно слетать и посреди клубка.', .9, () => !g.dead && this.cur < 0); }
-    if (!T) { const s = this.tg.find(o => o.S.small && !o.done && onScreen(...W2S(o.x, o.y), -50)); if (s) Note.how(s, 'Маленький клубок', 'Распутать его просто, и он приносит ✦ на покупки. Распутаешь один, и на карте появится другой.', 1.8, () => !s.done && this.cur < 0); }
+    if (!T) { const s = this.tg.find(o => o.S.small && !o.done && onScreen(...W2S(o.x, o.y), -50)); if (s) Note.how(s, 'Маленький клубок', 'Распутать его просто, и он приносит ✦ на покупки. Что останется на карте, в конце слетится в последний клубок и сделает его больше.', 1.8, () => !s.done && this.cur < 0); }
     if (!T && this.zs.length) { const z = this.zs.find(z => z.out < 0 && onScreen(...W2S(z.x, z.y), -60)); if (z) Note.how(z, 'Покупка', 'Влети кругом в шестиугольник: хватает ✦, и покупка твоя. Такие места разбросаны по всей карте.', 1.6, () => z.out < 0 && this.cur < 0); }
     if (!this.bd || this.lock > 0 || this.mrg.length) return;
     const R = this.bd.rows, mv = () => this.look().mv, no = this.stuck(), res = this.res = no ? this.rescue() : null, alive = q => () => !!this.bd && this.bd.rows.some(r => r.q.includes(q));
@@ -530,7 +581,9 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     const own = !Spot.had('Твой кварк') && this.nOwn && O.find(q => q.own); if (own) Note.how(own, 'Твой кварк', 'Кварк с золотым кольцом ты спас в «Частицах».\nБелая тройка с ним даёт два нуклона вместо одного.', 1.2, alive(own));
     const bq = Spot.had('Большой антикварк') || ka < 0 ? null : R[ka].q.find(q => TH_AH[q.fl] && !q.ice);
     if (bq) Note.how(bq, 'Большой антикварк', 'С ним антинуклон сожжёт больше, а ещё заденет твою нить: ▲ сдвинет её, ■ и ⬢ выжгут кварки. Гаси большие первыми: за них больше ✦.', 1.4, alive(bq));
-    if ((this.st.thaw || 0) > 0) Note.show(this.mid(), 'Тепло пионов', 'Пион отдал тепло, и застывший конец оттаял. Тетракварк и пентакварк тоже греют нить.', 2.6);
+    const hb = this.warmOn() && this.ht > 0 ? this.heatBest() : null; // тепло в запасе: что прогреть
+    if (hb) Note.how(hb.c.q, 'Тепло пионов', 'Пион оставил тепло, оно лежит в запасе у нити. Кликни по застывшему кварку, и растает всё вокруг него, три на три. Ход это не тратит.', .9, this.after('warm'));
+    this.tipW = hb && (this.st.warm < 1 || this.idle > 4 && hb.n > 2) ? hb.c : null;
     if (no && !res && !this.fin && !T.S.last && !this.hope()) Note.show({ scr: () => [0, 0, 0] }, 'Лишние кварки', 'В большом клубке цветов не поровну, и этим кваркам пары здесь нет. Они улетят в последний клубок: недостающие цвета лежат там.');
     this.dead(no, res, dt, T);
     if (!Talk.blocked()) this.idle += dt;
@@ -544,6 +597,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     if (res) {
       this.deadT = 0; this.offer = false;
       if (res.k === 'sh' && res.d) { const [k, d] = res.d, [x, y] = this.at(k, d < 0 ? R[k].off - 1 : R[k].off + R[k].q.length); Note.how({ x, y }, 'Троек нет, но есть сдвиг', 'Кликни по стрелке в золотом кольце: нить сдвинется, и у её кварков появятся новые соседи.', .8, () => this.stuck() && this.sh > 0); }
+      else if (res.k === 'wm') Note.how(res.c.q, 'Троек нет, но есть тепло', 'Кликни по застывшему кварку в рамке: всё вокруг него растает, и нить пойдёт дальше.', .8, () => this.stuck() && this.ht > 0);
       else if (res.k === 'sw' && res.p && res.m) Note.how(res.p[0].q, 'Троек нет, но есть глюон', `Проведи линию между двумя кварками в золотых кольцах: они обменяются цветами. ${res.m.length === 3 ? 'Рядом встанут три разных цвета, и эту тройку можно собрать.' : 'Рядом с антикварком встанет кварк его цвета, и его можно погасить.'}`, 1.1, () => this.stuck() && this.glAv() > 0);
       return;
     }
@@ -561,18 +615,19 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   update(dt, act) {
     const run = act && G.started && !G.prev; if (this.hold && this.cur < 0) this.hold = null;
     Thread.update.call(this, dt, act);
-    this.tickBall(dt); this.stub();
+    if (run) this.tickFlock(dt); this.tickBall(dt); this.stub();
+    const T = this.T(); if (T && T.late.length && this.bd && this.lock <= 0 && !this.path.length && !this.mrg.length && this.left() <= T.n0 * TG_LATE) this.antiIn(T);
     if (this.bd && !this.path.length && !this.mrg.length && this.bd.rows.length > 1 && this.bd.rows.some(r => !r.q.length && !r.L.length && !r.R.length)) { this.bd.rows = this.bd.rows.filter(r => r.q.length || r.L.length || r.R.length); this.lk = null; this.tip = null; this.lay(0); } // нить кончилась: соседние сходятся
     if (this.lock <= 0 || this.cur >= 0 || this.banner > .5) this.tickMap(run ? dt : 0);
   },
   tally() {
     const { p, n } = this.np(), s = this.st, f = this.fins, M = this.tg.filter(T => T.done);
-    return { name: 'Адроны', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['собрано: p⁺ · n⁰', `${p} · ${n}`], ['клубков', `${M.filter(T => !T.S.side).length} из ${TG.filter(S => !S.side).length}`], ['клубков в стороне', M.filter(T => T.S.side).length], ['дочиста', M.filter(T => T.lost <= T.sk).length], ['ходов', s.turns], ['обменов · сдвигов', `${s.swaps} · ${s.shifts}`], ['кварков в последний клубок', s.lost],
+    return { name: 'Адроны', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['собрано: p⁺ · n⁰', `${p} · ${n}`], ['клубков', `${M.filter(T => !T.S.side).length} из ${TG.filter(S => !S.side).length}`], ['клубков в стороне', M.filter(T => T.S.side && !T.ate).length], ['дочиста', M.filter(T => T.lost <= T.sk && !T.ate).length], ['ходов', s.turns], ['обменов · сдвигов', `${s.swaps} · ${s.shifts}`], ['кварков в последний клубок', s.lost],
       ['«Заказ»', `${f.order ?? 0}/${TH_TURNS}`], ['«Редкие» · «Зоопарк»', `${f.rare ?? 0} · ${f.zoo ?? 0}`], ['пионы · экзотика', `${s.meson || 0} · ${(s.tetra || 0) + (s.penta || 0) + (s.hexa || 0)}`], ['нуклонов сгорело', s.burn || 0], ['твоих кварков в белом', `${s.own || 0} из ${this.nOwn}`]], stars: [] };
   },
   // чит: следующий клубок распутан
   cheat() {
-    const T = this.T() && !this.T().done ? this.T() : this.next(); if (!T || this.fin) return; const n = this.want(T); if (!T.S.last) { const v = this.net(this.all(T)), m = Math.min(...v); v.forEach((c, col) => { for (let i = m; i < c; i++) this.extra.push({ col, fl: pick(['u', 'd']), anti: false }); }); } this.cur = T.i; this.bd = null; T.bd = null; T.lay = []; T.seen = true; for (const k of T.S.give || []) this.buys.add(k); if (T.i === 6) this.buys.add('exo');
+    const T = this.T() && !this.T().done ? this.T() : this.next(); if (!T || this.fin) return; const n = this.want(T); if (!T.S.last) { const v = this.net(this.all(T)), m = Math.min(...v); v.forEach((c, col) => { for (let i = m; i < c; i++) this.extra.push({ col, fl: pick(['u', 'd']), anti: false }); }); } this.cur = T.i; this.bd = null; T.bd = null; T.lay = []; T.late = []; T.seen = true; for (const k of T.S.give || []) this.buys.add(k); if (T.i === 6) this.buys.add('exo');
     if (T.S.fin) this.fins[T.S.fin] ??= 0; for (let i = 0; i < n; i++) this.body('', { x: T.x, y: T.y }, i % 2 ? ['u', 'u', 'd'] : ['u', 'd', 'd']); this.made.p += n; this.made.n += n;
     if (T.i >= 1) { this.swapOn = true; this.gl = Math.max(this.gl, 1); this.st.glu = this.st.sw3 = 1; } if (T.i >= 4) { this.st.shifts = this.st.hb = 1; this.made.hyp = 2; } if (T.i >= 6) this.st.am = TH_AM; this.finish();
   },
@@ -606,7 +661,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     const d = Math.max(R, Math.hypot(px - x, py - y)), e = this.cur < 0 ? T.ex : 0; // нити тянутся к кругу; он внутри — уже нет
     const k = (1 - .8 * smooth(0, 1, T.op)) * (1 - .16 * Math.sin(Math.PI * T.cl)) * (T.S.small ? popIn(Math.min(1, T.t * 2)) : 1); // разматывается — тает
     this.yarn(x, y, R * k, Q, T.sd, clamp(Math.round(Q.length / 14) + 1, 2, 6), a, T.rot, !o, [(px - x) / d * e, (py - y) / d * e]);
-    if (o && !T.op) { const c = /** @type {RGB} */ (T.S.side ? [150, 240, 185] : GOLD); ctx.lineDashOffset = -G.T * 14; ring(x, y, R + 10 + 5 * Math.sin(G.T * 3), c, .5 * a, T.S.small ? 1.5 : 2, [8, 8]); ctx.lineDashOffset = 0; if (T.S.fin) tag('вызов', x, y - R - 26, 15, GOLD, a, 800); else if (T.S.small) tag('✦', x, y - R - 22, 15, c, .9 * a, 800); else if (T.S.side) tag(`к ядрам +${TG_HANDS}`, x, y - R - 26, 15, c, a, 800); }
+    if (o && !T.op && !T.fl && !(this.flk && T.S.last)) { const c = /** @type {RGB} */ (T.S.side ? [150, 240, 185] : GOLD); ctx.lineDashOffset = -G.T * 14; ring(x, y, R + 10 + 5 * Math.sin(G.T * 3), c, .5 * a, T.S.small ? 1.5 : 2, [8, 8]); ctx.lineDashOffset = 0; if (T.S.fin) tag('вызов', x, y - R - 26, 15, GOLD, a, 800); else if (T.S.small) tag('✦', x, y - R - 22, 15, c, .9 * a, 800); else if (T.S.side) tag(`к ядрам +${TG_HANDS}`, x, y - R - 26, 15, c, a, 800); }
   },
   drawHomes(al) {
     if (this.advanced || this.doneAt !== null) return; const z = cam.z;

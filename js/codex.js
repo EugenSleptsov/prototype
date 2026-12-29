@@ -476,7 +476,7 @@ function sceneAbove(el) {
 // Плашка вызова перед финалом главы (core.js Exam.offer): имя, что начнётся, рекорд игрока и кнопка «Принять вызов». Мир идёт (урок 325:
 // автор 24.12 «все вызовы делаем не паузой, а некой плашкой»; до него — пауза в золотой рамке, урок 111)
 /** @type {Record<string, string>} */
-const EXAM_U = { 'higgs.t': 'с', crack: 'расколов', boss: 'с', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'очков' };
+const EXAM_U = { 'higgs.t': 'с', crack: 'расколов', boss: 'с', 'tg.order': 'заказов', 'tg.rare': 'очков', 'tg.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'очков' };
 /** @param {{ n: string, line: string, pic?: string, hd?: string, go?: string, need?: number, skip?: string }} C pic — строка картинок; hd и go — своя шапка и кнопка (конец «Адронов»); need — норма, skip — кнопка «Пропустить» @param {string} key ключ рекорда ('' — без) */
 function examHtml(C, key) {
   const b = key ? LB.best(key) : null;

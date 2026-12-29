@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
+import { thr } from './hadrons_board.mjs';
 
 const ALL = ['ph', 'e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 't', 'mu', 'ta'];
 const toEp = (ep, see = ALL, seed = 3) => {
@@ -43,19 +44,17 @@ test('запас кварков не копится, пока не сняты c 
   g.ev('G.stage.gq = Array(GQ_N).fill("u")'); assert.equal(g.ev('G.stage.steps0().find(s => s.t === "Исследовать сильные удары глюонов").d'), false);
 });
 
-const thr = () => { const g = loadGame({ seed: 5 }); g.ev('G.started = true; advance(); G.trans = 99'); g.step(2); g.ev(`Cine.clear(); Spot.clear(); globalThis.S = G.stage; S.banner = 99; S.tickChapter = () => {}; S.teach = () => {};
-  globalThis.board = (...L) => { S.setBoard(L.map(s => s.match(/../g).map(x => ({ col: +x[0], fl: x[1].toLowerCase(), anti: x[1] !== x[1].toLowerCase() })))); S.lock = 0; S.lay(); }`); return g; };
 test('«Адроны»: тетра-, пента- и гексакварк открываются в кодексе своими именами', () => {
   const g = thr(); for (const k of ['tetra', 'penta', 'hexa']) { g.ev(`S.zoo('${k}', 0, 0)`); assert.equal(g.ev(`Codex.has('h:${k}')`), true, k); }
   assert.match(g.ev('S.born.toString()'), /this\.zoo\(m\.k,/);
 });
 
 test('«Редкие»: очки — только за свой ход, искра и сила тяжёлого их не дают', () => {
-  const g = thr(); g.ev(`S.fin = null; S.startFin('rare'); S.finTurn('hyp', false, [{ fl: 'c' }, { fl: 'b' }], false)`); assert.equal(g.ev('S.fin.n'), 0);
+  const g = thr(); g.ev(`board('0u1d2u0u1d2u'); S.fin = null; S.startFin('rare'); S.finTurn('hyp', false, [{ fl: 'c' }, { fl: 'b' }], false)`); assert.equal(g.ev('S.fin.n'), 0);
   g.ev(`S.finTurn('hyp', false, [{ fl: 'c' }, { fl: 'b' }], true)`); assert.equal(g.ev('S.fin.n'), 5);
 });
 
 test('ряд одного цвета не взрывается, пока игрок читает карточку о рядах', () => {
-  const g = thr(), arm = t => g.ev(`(() => { board('0u0d0u0d0u0d0u0d'); S.inf = true; S.lock = 0; S.path = []; S.mrg = []; Note.on = true; Note.txt = TH_RUNN; Note.t = ${t}; S.st.boom = 0; for (let i = 0; i < 60 * 2; i++) { Note.on = true; Note.txt = TH_RUNN; Note.t = ${t}; S.lock = 0; S.tickRuns(1 / 60); } return !(S.st.boom > 0); })()`);
+  const g = thr(), arm = t => g.ev(`(() => { board('0u0d0u0d0u0d0u0d'); Known.add('spot:' + TH_RUNN); S.lock = 0; S.path = []; S.mrg = []; Note.on = true; Note.txt = TH_RUNN; Note.t = ${t}; S.st.boom = 0; for (let i = 0; i < 60 * 2; i++) { Note.on = true; Note.txt = TH_RUNN; Note.t = ${t}; S.lock = 0; S.tickRuns(1 / 60); } return !(S.st.boom > 0); })()`);
   assert.equal(arm('.5'), true, 'читает — нить цела'); assert.equal(arm('TH_RUNR + 1'), false, 'прочитал — время пошло');
 });

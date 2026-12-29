@@ -1,6 +1,6 @@
 // Сквозной бот (бриф BRIEF_BOT 04.12): уровень 3 «Ядра» («Эволюция ядра») — бот tests/bots/nuclei.mjs кадрами __frame() от входа
 // до «Звёзд». Вход прыжком (из «Частиц» через «Адроны» без игры: нуклонов из «Нити» нет, доля нейтронов — нижняя) и естественный:
-// «Нить» проходит бот tests/bots/quarks.mjs — нуклоны белого поля приходят наследством. Лор включён; учёт __R.lv.nuclei — в консоль.
+// «Адроны» проходит бот tests/bots/quarks.mjs — нуклоны белого поля приходят наследством. Лор включён; учёт __R.lv.nuclei — в консоль.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
@@ -12,7 +12,7 @@ function toNuclei(seed, viaQuarks) {
   const g = loadGame({ seed, lore: true });
   g.ev(PREP.start); g.ev(PREP.pump()); g.ev(PREP.light);
   g.ev('advance(); G.trans = 99'); g.ev(FRAME); g.ev(QBOT); g.ev(BOT);
-  if (viaQuarks) assert.ok(JSON.parse(g.ev('JSON.stringify(__bot_quarks(1800))')).ok, '«Нить» пройдена');
+  if (viaQuarks) assert.ok(JSON.parse(g.ev('JSON.stringify(__bot_quarks(1800))')).ok, '«Адроны» пройдены');
   else { g.ev('advance(); G.trans = 99'); }
   return g;
 }
