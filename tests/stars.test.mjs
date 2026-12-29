@@ -32,6 +32,20 @@ test('сжатие: отпустил на золотой дуге при нуж�
   hold(.8); g.ev('run(40, still)'); assert.ok(g.ev('S.m > m1 && S.gas.filter(q => !q.thin).length === 0'), 'всё в кольце стало твоим');
 });
 
+test('урок 368: звёзды едят и друг друга, одна пара за раз; едок растёт на всю её массу и потом сыт; подлетел к добыче первым — она твоя', () => {
+  const g = outer(4); g.ev(`bare(); S.fuel = 1; S.la.gas = true; S.m = .3; S.inv = 1e9; globalThis.duo = (ma, mb, y = 5) => { bare(); S.fe = null; S.feT = 0; S.m = .3; globalThis.b = S.star(mb, P.x + 5, P.y - y, 0, 0); globalThis.a = S.star(ma, P.x, P.y - y, 0, 0); a.age = b.age = 1; }`);
+  g.ev('duo(.1, .9); run(300, still)'); assert.ok(!g.ev('a.dead'), 'пока ты сам не ел звезду, трапез нет');
+  g.ev('S.la.star = true; duo(.1, .9); run(300, still)'); assert.ok(g.ev('a.dead && !b.dead'), 'большая съела маленькую'); assert.equal(g.ev('S.st.eaten'), 0);
+  assert.ok(g.ev('Math.abs(b.m - 1) < 1e-6'), `едок ${g.ev('b.m')}`); assert.ok(g.ev('S.feT > SU_FE_CD - 5 && S.fe === null'), 'потом покой');
+  g.ev('S.star(.1, b.x - 5, b.y, 0, 0).age = 1; S.feT = 0; run(120, still)'); assert.equal(g.ev('S.fe'), null, 'сытая не ест');
+  g.ev('duo(.2, .25); S.inv = 0; run(300, still)'); assert.ok(g.ev('a.dead && b.m > S.m'), 'золотая доросла до красной'); assert.ok(g.ev('Known.has("note:stars:over")')); g.ev('S.inv = 1e9');
+  // перехват: добыча падает к едоку, ты рядом с ней — она твоя
+  g.ev('duo(.1, .9); run(20, still)'); assert.ok(g.ev('S.fe && S.fe.a === a')); g.ev('P.x = a.x - S.r() - 1; P.y = a.y; run(90, still)');
+  assert.equal(g.ev('S.st.eaten'), 1, 'успел первым'); assert.ok(g.ev('Math.abs(b.m - .9) < 1e-9'), 'едоку не досталось');
+  // на вызове трапез нет
+  g.ev('duo(.1, .9); S.exRun = { k: "hole", s: 0, n: 0, t: 0, T: 99, ch: 3.5 }; for (let i = 0; i < 300; i++) S.tickFeast(1 / 60, S.vs()); S.exRun = null'); assert.equal(g.ev('S.fe'), null);
+});
+
 test('звезда меньше тебя — твоя; больше — рвёт газ и отбрасывает; потом миг неуязвим', () => {
   const g = outer(4); g.ev('bare(); S.fuel = 1; S.la.gas = true; S.m = .3; S.star(.2, P.x + S.r() * 1.6, P.y, 0, 0).age = 1; globalThis.m0 = S.m; run(60, still)');
   assert.equal(g.ev('S.st.eaten'), 1); assert.ok(g.ev('S.m > m0'));
@@ -216,4 +230,12 @@ test('урок 213: итог вызова без очков и без прошл
   const g = loadGame({ seed: 5 });
   assert.equal(g.ev(`Exam.record('t.zero', 0).line`), ''); assert.equal(g.ev(`Exam.record('t.zero', 4).line`), 'твой первый рекорд');
   assert.equal(g.ev(`Exam.record('t.zero', 0).line`), 'рекорд: 4'); assert.equal(g.ev(`Exam.record('t.zero', 2).line`), 'рекорд: 4');
+});
+
+test('урок 368: кнопка «сжаться» под пальцем есть только снаружи; в первый раз входишь в недра так, что центр в кадре', () => {
+  const g = outer(41);
+  assert.equal(g.ev('S.act'), 'держать: сжаться');
+  g.ev(`S.ia = null; S.swap('core')`);
+  assert.equal(g.ev('S.act'), ''); assert.ok(g.ev('S.rim() >= 2 * SU_IV'), 'звезда изнутри шире экрана');
+  assert.ok(g.ev('inView(S.C.x, S.C.y)'), 'центр виден'); g.ev(`S.swap('gas')`); assert.equal(g.ev('S.act'), 'держать: сжаться');
 });
