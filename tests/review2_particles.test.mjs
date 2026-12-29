@@ -87,17 +87,17 @@ test('№15 (пересмотрен по просьбе игрока) ступе
   const ring = () => drawn(g, `(() => { const S = G.stage, a = S.mk('ph', false, P.x + .2, P.y, 0, S.T), b = S.mk('ph', false, P.x - .2, P.y, 0, S.T); a.cap = b.cap = true;
     S.focus = { cap: [a, b], q: 0, E: 0, lv: 0, ang: 0, t: 0 }; S.drawField(400, 300, 40); S.focus = null; a.dead = b.dead = true; })()`);
   let L0 = ring();
-  assert.ok(L0.includes('1⚡') && !L0.includes('4⚡'), `потолок 1⚡ до электрона — выше ступени пустые (урок 139): ${L0}`);
+  assert.ok(L0.includes('1⚡') && !L0.includes('5⚡'), `потолок 1⚡ до электрона — выше ступени пустые (урок 139): ${L0}`);
   g.ev(`Codex.see('e'); G.stage.wall.st = 2`); // потолок снят: электрон снят, барьер пробит
   let L = ring();
-  assert.ok(L.includes('4⚡'), `4⚡ в ${L}`);
+  assert.ok(L.includes('5⚡') && !L.includes('4⚡'), `полный удар стоит 5⚡ (урок 360): ${L}`);
   assert.ok(!/ГэВ|МэВ|√s/.test(L), `у удара нет энергии в цифрах: ${L}`);
   g.ev('G.stage.T = G.stage.T / 4');
   L = ring();
-  assert.ok(L.includes('4⚡') && !/ГэВ|МэВ|√s/.test(L), `остыло — всё так же 4⚡, без ГэВ: ${L}`);
+  assert.ok(L.includes('5⚡') && !/ГэВ|МэВ|√s/.test(L), `остыло — всё так же 5⚡, без ГэВ: ${L}`);
   // шпаргалка: открытое — символом, остальное «?»
   let sheet = g.ev('rxSheet()');
-  for (const p of ['γ + γ', 'γ + g', 'g + g', '4⚡']) assert.ok(sheet.includes(p), p);
+  for (const p of ['γ + γ', 'γ + g', 'g + g', '5⚡']) assert.ok(sheet.includes(p), p);
   assert.ok(!sheet.includes(g.ev('SM.mu.sym')), 'μ не открыт — не видно');
   g.ev(`Codex.see('e'); Codex.see('mu')`);
   sheet = g.ev('rxSheet()');

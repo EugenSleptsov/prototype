@@ -62,7 +62,7 @@ test('пузырь лопнул или закрыл Вселенную — ка�
   until(h, 'G.stage.wall.st === 2'); assert.equal(h.ev('G.stage.wall.st'), 2); assert.equal(h.ev('G.stage.wall.sh.length'), 0);
 });
 
-test('держишь пару, пузырь цел: о четырёх ⚡ ни слова, подсказка — о пузыре; лопнул — «держи до ⚡⚡⚡⚡»', () => {
+test('держишь пару, пузырь цел: о полном ударе ни слова, подсказка — о пузыре; лопнул — «держи до ⚡⚡⚡⚡⚡»', () => {
   const g = toFight(8, 99);
   const say = (lv, near, st = 1) => g.ev(`(() => { const S = G.stage, W = S.wall; W.st = ${st}; S.p = []; S.smashN = 99; S.learn.snap = S.learn.smash = true; S.full = true; const a = S.mk('ph', false, P.x + .1, P.y, 0, 2), b = S.mk('ph', false, P.x - .1, P.y, 0, 2); a.born = b.born = 1; a.cap = b.cap = true;
     S.focus = { cap: [a, b], q: ${lv} / LV_N, lv: ${lv}, ang: 0, t: 1, r: 1 }; W.x = P.x + (${near} ? W.r + 1.2 : W.r + 7); W.y = P.y;

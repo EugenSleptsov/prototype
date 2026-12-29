@@ -14,11 +14,12 @@ const toEp = (ep, see = ALL, seed = 3) => {
 };
 const js = (g, c) => JSON.parse(g.ev(`JSON.stringify(${c})`));
 
-test('сила частицы: знакомый μ из удара удлиняет шкалу ⚡ на 3 и даёт 1 ⚡; золотые деления тают по одному', () => {
+test('сила частицы: знакомый μ из удара удлиняет шкалу ⚡ на 3, энергии не даёт (урок 357); золотые деления тают по одному', () => {
   const g = toEp(0, ['ph', 'e', 'mu']);
   const r = js(g, `__hit('ph', 'ph', 2)`); assert.ok(r.born.includes('mu'), String(r.born));
   const c0 = g.ev('G.stage.eCap()'); assert.ok(c0 >= 12 && c0 <= 13, `шкала ${c0}`);
   g.ev('G.stage.en = 99'); g.step(1); assert.ok(g.ev('G.stage.en <= G.stage.eCap()'), 'лишнее не держится');
+  for (const sp of ['mu', 'ta', 'Z']) { const h = toEp(1); h.ev(`G.stage.p = []; G.stage.gfFly = []; G.stage.xc = 0; G.stage.en = 4; G.stage.giftOn('${sp}')`); assert.equal(h.ev('G.stage.en'), 4, sp); assert.ok(h.ev('G.stage.xc') > 2, sp); }
   g.step(60 * (3 * g.ev('XC_T') + 1)); assert.equal(g.ev('G.stage.eCap()'), g.ev('E_CAP')); assert.ok(g.ev('G.stage.en') <= g.ev('E_CAP'));
 });
 
@@ -31,10 +32,10 @@ test('незнакомая частица отдаёт силу в миг сни
   assert.equal(h.ev('G.stage.xc'), 0);
 });
 
-test('Z наполняет шкалу и удваивает её; больше XC_MAX золотых делений не бывает', () => {
-  const g = toEp(1); g.ev(`G.stage.en = 0; G.stage.gift('Z', P.x, P.y)`); g.step(60);
-  assert.ok(g.ev('G.stage.eCap()') === g.ev('E_CAP + XC_MAX') && g.ev('G.stage.en') >= g.ev('E_CAP + XC_MAX') - 1);
-  g.ev(`G.stage.gift('ta', P.x, P.y); G.stage.gift('mu', P.x, P.y)`); g.step(60); assert.equal(g.ev('G.stage.eCap()'), g.ev('E_CAP + XC_MAX'));
+test('Z удлиняет шкалу на 5 и энергии не даёт (урок 357); больше XC_MAX золотых делений не бывает', () => {
+  const g = toEp(1); g.ev(`G.stage.p = []; G.stage.en = 4; G.stage.gift('Z', P.x, P.y)`); g.step(60);
+  assert.equal(g.ev('G.stage.eCap()'), g.ev('E_CAP') + 5); assert.ok(g.ev('G.stage.en') < 7, `шкала сама не наполнилась: ${g.ev('G.stage.en')}`); assert.equal(g.ev(`giftSay('Z')`), 'шкала ⚡ длиннее на 5');
+  g.ev(`G.stage.gift('ta', P.x, P.y); G.stage.gift('mu', P.x, P.y); G.stage.gift('Z', P.x, P.y)`); g.step(60); assert.equal(g.ev('G.stage.eCap()'), g.ev('E_CAP + XC_MAX'));
 });
 
 test('кварк второго и третьего поколения тянет к кругу дальний свет, W ускоряет набор удара', () => {

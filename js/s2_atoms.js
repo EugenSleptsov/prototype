@@ -30,7 +30,9 @@
    выше HUNT_AT голые ионы в счёте доли отмечены, за краем — стрелки.
    Другой конец (урок GDD 50): с охоты или с A_LATE — часы A_COOL; не успел по счётчикам — туманность остыла сама, без бонуса.
    Главы (урок 336): 1 «Водород и гелий» → проверка «Улов», 2 «Тяжёлые атомы» (C, N, O, P, S по цели «Звёзд») → «Волна»,
-   3 «Запас» (тяжёлые сверх цели на выбор: каждый — ещё CARRY_K.molecules на столе «Молекул») → финал «Ударная волна»; проверки — общий поток core.js Exam, волны УФ — только на «Волне». */
+   3 «Запас» (тяжёлые сверх цели на выбор: каждый — ещё CARRY_K.molecules на столе «Молекул») → финал «Ударная волна»; проверки — общий поток core.js Exam, волны УФ — только на «Волне».
+   В главах 2 и 3 по кадру раз в полминуты идёт горячий фронт (урок 356): в полосе электроны не держатся ни на неполном атоме, ни в лукошке,
+   а перед чертой едет гребень сметённых электронов — зачерпни и успей отойти. */
 // обзор; ионы Вселенной: плотность и предел в кадре; электронов в кадре — не больше
 // лукошко лептонов: сколько вмещает; сколько в нём на старте (и ещё электроны распадов в руке «Частиц»); сколько летит до него зачерпнутый
 // электрон (с)
@@ -69,6 +71,13 @@ const A_WV_T = 30, A_WV_GAP = 7;
 // «Ударная волна», финал главы 3: фронт проходит кадр за A_SH_T с; впереди — сгусток выброса, A_SH_N голых тяжёлых ядер.
 // За фронтом электроны не садятся, недоодетый теряет всё сверх K-оболочки; целый атом рукой до фронта — очков по Z; ✦ = счёт / A_SH_PAY
 const A_SH_T = 35, A_SH_N = 8, A_SH_PAY = 2;
+// Горячий фронт глав 2 и 3 (автор 29.12, урок 356; второе решение уровня по REVIEW_NEON_11 §2): первый через A_FR_T0 с главы, следующий — через
+// A_FR_GAP с после прошлого; A_FR_WARN с мигает край, потом черта идёт через кадр со скоростью A_FR_V, за ней горячая полоса шириной A_FR_W,
+// дальше газ остыл. В полосе недоодетый теряет всё сверх K-оболочки, горсть не садится, лукошко теряет A_FR_BOIL электронов в секунду.
+// Свободные электроны и облака черта сгребает перед собой: гребень до A_FR_HEAP электронов, из облака — до A_FR_LUMP. Финал — тот же фронт,
+// только полоса не остывает. Самый первый стоит у края до A_FR_HOLD с, пока его не объяснит стоп-кадр
+const A_FR_T0 = 12, A_FR_GAP = 14, A_FR_WARN = 4, A_FR_V = 5, A_FR_W = 6, A_FR_BOIL = 10, A_FR_HEAP = 40, A_FR_LUMP = 16, A_FR_HOLD = 12;
+const FR_C = [255, 150, 95];
 // нормы вызовов (урок 336): сколько набрать, чтобы вызов был пройден
 const A_UL_NEED = 50, A_WV_NEED = 18, A_SH_NEED = 20;
 // запас (глава 3): тяжёлых атомов сверх цели, любых на выбор, — чтобы глава была сделана; больше — по желанию
@@ -83,7 +92,7 @@ const A_CH = {
   2: { n: 'Тяжёлые атомы', line: 'Пришла очередь углерода, азота, кислорода, фосфора и серы. Первые два электрона садятся ближе к ядру, и свет их не выбьет. Остальные держатся слабее, поэтому неси горсть сразу на весь атом.' },
   2.5: { n: 'Волна', line: `${A_WV_T} секунд по туманности идут волны ультрафиолета. Фиолетовая полоса заранее показывает, где они пройдут. Встань на неё и раскрой сеть к приходу лучей: каждый пойманный даёт очко.`, k: 'wv', exam: 'a.wv', need: A_WV_NEED },
   3: { n: 'Запас', line: `Всё нужное собрано, а голые ядра ещё остались. Выбери, каких атомов сделать больше: из каждого лишнего на следующем уровне выйдет ${CARRY_K.molecules}.` },
-  3.5: { n: 'Ударная волна', line: 'Ударная волна снова греет газ, и за ней электроны не садятся. Собирай атомы впереди неё: сколько в атоме электронов, столько и очков.', k: 'sh', exam: 'a.sh', need: A_SH_NEED },
+  3.5: { n: 'Ударная волна', line: 'Идёт последний горячий фронт, и газ за ним уже не остынет. Собирай атомы впереди него: сколько в атоме электронов, столько и очков.', k: 'sh', exam: 'a.sh', need: A_SH_NEED },
 };
 const A_CHN = 3, A_CALM = 4; // глав; понятие «по случаю» ждёт спокойного момента: между главами или A_CALM с за перерывом после ленты (урок 192)
 // счётчики по главам: H и He — глава 1, тяжёлые — 2. Закрытый счётчик главы держится: волна на вызове его не открывает
@@ -174,7 +183,7 @@ const Atoms = {
   pour() {
     const b = this.bk, r = this.pourR(), n = this.plan(b.x, b.y, b.n, r).reduce((s, [, k]) => s + k, 0);
     if (!b.n) { this.float(b.x, b.y - 1.5, 'лукошко пусто: сначала поймай электроны сетью', [215, 220, 235], 13); Sfx.play('fizzle'); return; }
-    if (!n) { this.float(b.x, b.y - 1.5, this.hotAt(b.x, b.y) ? 'за фронтом газ горячий: электроны не садятся' : 'в круге нет голых ионов', [215, 220, 235], 13); Sfx.play('fizzle'); return; }
+    if (!n) { this.float(b.x, b.y - 1.5, this.hotAt(b.x, b.y) ? 'здесь газ горячий: электроны не садятся' : 'в круге нет голых ионов', [215, 220, 235], 13); Sfx.play('fizzle'); return; }
     b.n -= n; this.st.throws++;
     this.burst({ x: b.x, y: b.y, n, r });
   },
@@ -197,13 +206,14 @@ const Atoms = {
     this.failed = false; this.coolAt = null; this.coolLen = A_COOL; this.nEnd = null; this.aEnd = null; // coolAt — когда пошли часы остывания; nEnd, aEnd — доля и атомы на конце
     this.advanced = false; this.cheated = false; this.seenN = new Set(); this.dressed = { 1: 0, 2: 0, 6: 0, 7: 0, 8: 0, 15: 0, 16: 0 }; this.dnOwn = 0; this.phT = 0; this.was = false; this.stroke = 0; this.net = null;
     this.fe = []; this.recT = 0; // электроны горсти, что летят к своему иону; накопитель закона
-    // scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
-    this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, throws: 0, multi: 0, lost: 0, knocked: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set();
+    // ridge — электронов с гребня фронта, boiled — унёс из лукошка, stripped — сорвал с недоодетых; scoop — зачерпнуто росчерком, throws — горстей брошено, multi — больше всего ионов, одетых одной горстью
+    this.st = { scoop: 0, ionized: 0, best: 0, cut: 0, shield: 0, held: 0, ridge: 0, boiled: 0, stripped: 0, throws: 0, multi: 0, lost: 0, knocked: 0 }; this.caps = { hand: 0, auto: 0 }; this.msgs = new Set();
     // главы и проверки (core.js Exam): глава, ждёт ли новая глава ленты, когда была лента; идущая проверка, итоги;
     // frz — секунды, когда часы остывания стоят (плашка с кнопкой и сама проверка);
     // shut — закрытые счётчики глав (A_GRP); front — фронт ударной волны на финале; exW — волн «Волны»
     this.chap = 0; this.chPend = false; this.chapAt = -99; this.praised = 0; this.exCh = 0; this.exRun = null; this.exRes = {}; this.exShow = null;
     this.frz = 0; this.shut = new Set(); this.front = null; this.exW = 0;
+    this.frT = A_FR_T0; this.frN = 0; this.boil = 0; this.boilN = 0; // горячий фронт: до следующего; сколько было; накопитель потерь лукошка и потеряно за проход
     this.res3 = 0; this.resAt = {}; // запас: новых тяжёлых атомов в главе 3; когда прибавился атом элемента (вспышка)
     P.vx = P.vy = 0; if (!prev) P.x = P.y = 0;
     this.bk = { x: P.x, y: P.y, vx: 0, vy: 0, n: 0, dead: false, fl: -9 }; // лукошко: в центре экрана (update), fl — когда в него упал электрон (вспышка)
@@ -701,6 +711,17 @@ const Atoms = {
         e.x += (N.x + Math.cos(e.na) * R - e.x) * k; e.y += (N.y + Math.sin(e.na) * R - e.y) * k; e.vx = e.vy = 0;
         continue;
       }
+      if (e.sw !== undefined) { // гребень: едет перед чертой фронта
+        const F = this.front;
+        if (F) {
+          const g = F.pos + e.sw - (torD(e.x - F.x) * F.ux + torD(e.y - F.y) * F.uy), k = F.V * dt + g * (1 - Math.exp(-dt * 6)), w = randn() * .9 * Math.sqrt(dt);
+          e.x += F.ux * k - F.uy * w; e.y += F.uy * k + F.ux * w; e.vx = F.ux * F.V; e.vy = F.uy * F.V;
+          if (live && run && this.net && this.net.r && Math.hypot(e.x - this.net.x, e.y - this.net.y) < this.net.r) { this.netCatch(e); if (e.net) { e.sw = undefined; this.st.ridge++; } }
+          if (farOff(e)) e.dead = true;
+          continue;
+        }
+        e.sw = undefined; e.k = rnd(.8, 1.2); // фронт ушёл: гребень рассыпался
+      }
       if (e.cl) { // электрон облака: медленный, блуждает внутри пятна и плывёт с ним
         const c = e.cl, fx = c.fx || 0, fy = c.fy || 0, tw = randn() * 1.2 * Math.sqrt(dt), cs = Math.cos(tw), sn = Math.sin(tw);
         [e.vx, e.vy] = [e.vx * cs - e.vy * sn, e.vx * sn + e.vy * cs];
@@ -751,7 +772,7 @@ const Atoms = {
     if (act) this.tide(dt);
     this.Zsum = this.ions.reduce((s, i) => s + i.Z, 0);
     if (!live) return;
-    if (!G.prev) { this.tickChapter(); this.tickExam(dt); }
+    if (!G.prev) { this.tickChapter(); this.tickFront(dt); this.tickExam(dt); }
     // приток электронов из плазмы — из-за края, сколько не хватает ионам в кадре
     const vis = this.ions.filter(i => inRef(i.x, i.y, 2)), free = vis.reduce((s, i) => s + Math.max(0, i.Z - i.ne), 0);
     const nE = this.el.filter(e => !e.cl && inRef(e.x, e.y, 2)).length; // облака — сверх обычного притока
@@ -854,7 +875,7 @@ const Atoms = {
       { t: 'Собрать тяжёлые атомы', h: 'C нужно 6 электронов, N 7, O 8, P 15, S 16. Неси горсть сразу на весь атом: неполный теряет электроны.' + dust(2), ...grp(2), s: 'тяжёлые атомы', ch: 2 },
       { t: `Волна: погасить лучи за ${A_WV_T} с`, h: 'встань на фиолетовую полосу и раскрой сеть к приходу лучей', s: `«Волна»: счёт ${X.wv ?? 0}`, d: X.wv !== undefined, ch: 2.5, ex: 'wv', wait: true },
       { t: 'Собрать в запас тяжёлые атомы на выбор', h: 'голые ядра обведены. Под полем видно, что выйдет из каждого вида атомов', p: [Math.min(this.res3, AT_RES), AT_RES], s: 'запас', d: this.res3 >= AT_RES, ch: 3 },
-      { t: 'Ударная волна: собрать атомы, пока фронт не дошёл', h: 'за волной газ горячий, и электроны не садятся. Собирай атомы впереди неё', s: `«Ударная волна»: счёт ${X.sh ?? 0}`, d: X.sh !== undefined, ch: 3.5, ex: 'sh', wait: true },
+      { t: 'Ударная волна: собрать атомы, пока фронт не дошёл', h: 'за фронтом газ горячий, и электроны не садятся. Собирай атомы впереди него', s: `«Ударная волна»: счёт ${X.sh ?? 0}`, d: X.sh !== undefined, ch: 3.5, ex: 'sh', wait: true },
     ];
   },
   // ---------- главы и проверки (как у «Звёзд»: общие chapCine, chapPraise, поток проверки core.js Exam) ----------
@@ -881,7 +902,7 @@ const Atoms = {
     if (ch > this.chap) chapPraise(this, ch, was);
     this.chPend = ch > this.chap; // между главами: сделанное видно, следующая ещё не началась — время для понятий (урок 192)
     if (!Beat.held('chap', ch > this.chap, this.chap === 0 ? 0 : Exam.wait(this, ch))) return;
-    this.chap = ch; this.chapAt = G.T; this.chPend = false;
+    this.chap = ch; this.chapAt = G.T; this.chPend = false; this.frT = A_FR_T0;
     const C = A_CH[ch], n = Math.floor(ch); if (!C) return;
     Known.add('chap:a' + ch); G.taught.push(learntK('chap:a' + ch));
     chapCine(n, A_CHN, C.exam ? ` · ${A_CH[n].n}` : '', C, C.exam ?? null, was);
@@ -897,7 +918,7 @@ const Atoms = {
   tickExam(dt) {
     const R = this.exRun, ch = R ? R.ch : this.exNow(), C = A_CH[ch];
     Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null);
-    if (!this.exOn('sh')) this.front = null;
+    if (this.front && !this.front.ch && !this.exOn('sh')) this.front = null; // фронт финала кончился вместе с вызовом
   },
   // что считается и как идёт проверка — всё остальное (плашка с кнопкой, рекорд, итог) у core.js Exam
   /** @param {string} k @returns {ExamSpec} */
@@ -917,7 +938,7 @@ const Atoms = {
       hud: R => [{ ic: '☀', n: R.s, score: true }], pay: R => R.s,
       sum: R => `погашено лучей ${R.n}` };
     return { k, n: 'Ударная волна', lb: 'a.sh', T: null, need: A_SH_NEED, left: R => Math.max(0, A_SH_T - R.t),
-      start: () => this.shStart(), tick: (dt, R) => this.shTick(R), over: R => R.t >= A_SH_T,
+      start: () => this.shStart(), tick: (dt, R) => this.shTick(R, dt), over: R => R.t >= A_SH_T,
       hud: R => [{ ic: '⚛', n: R.s, score: true }], pay: R => Math.round(R.s / A_SH_PAY),
       sum: R => R.n ? `целых атомов до фронта ${R.n}: счёт ${R.s}` : 'фронт прошёл, а целых атомов перед ним не было' };
   },
@@ -933,7 +954,7 @@ const Atoms = {
   // фронт — прямая поперёк хода u, идёт из-за края кадра-эталона через весь кадр за A_SH_T; впереди — сгусток выброса
   shStart() {
     const a = Math.random() * TAU, ux = Math.cos(a), uy = Math.sin(a), [hw, hh] = halfView(refZ()), D = hw * Math.abs(ux) + hh * Math.abs(uy) + 1, O = hw * Math.abs(uy) + hh * Math.abs(ux);
-    const F = this.front = { x: P.x, y: P.y, ux, uy, D, V: 2 * D / A_SH_T, pos: -D };
+    const F = this.front = { x: P.x, y: P.y, ux, uy, D, V: 2 * D / A_SH_T, pos: -D, w: Infinity, ch: false, t: 0, id: ++this.frN };
     // сгусток выброса: голые тяжёлые ядра по всему кадру (ближние к фронту он накроет первыми). Фосфор и сера, что дороже, — из
     // первых: раньше они стояли дальше всех и ждали сами (REVIEW_NEON_10 Б11); остальные — вперемешку
     const L = [6, 8, 7, 8, 6, 8], Q = Math.random() < .5 ? [15, 16] : [16, 15], take = () => L.splice(Math.random() * L.length | 0, 1)[0];
@@ -946,26 +967,85 @@ const Atoms = {
   },
   /** @param {number} x @param {number} y @param {number} res */
   addCloudAt(x, y, res) { this.clouds.push({ x, y, r: CLOUD_R, res, age: 0, gone: -1, ph: Math.random() * TAU }); },
-  /** за фронтом ударной волны (полоса, что он прошёл): газ горячий @param {number} x @param {number} y */
+  /** в горячей полосе фронта: на финале — всё, что он прошёл, в главах — A_FR_W за чертой @param {number} x @param {number} y */
   hotAt(x, y) {
     const F = this.front; if (!F) return false;
     const s = torD(x - F.x) * F.ux + torD(y - F.y) * F.uy;
-    return s < F.pos && s > -F.D - 6;
+    return s < F.pos && s > Math.max(F.pos - F.w, -F.D - 6);
   },
-  /** фронт идёт: за ним недоодетые теряют всё сверх K-оболочки, свободные электроны и облака уносит @param {ExamRun} R */
-  shTick(R) {
+  /** фронт финала идёт @param {ExamRun} R @param {number} dt */
+  shTick(R, dt = 0) {
     const F = this.front; if (!F) return;
-    F.pos = -F.D + F.V * R.t;
+    F.pos = -F.D + F.V * R.t; this.heat(F, dt);
+  },
+  // ---------- горячий фронт глав 2 и 3 (урок 356) ----------
+  /** новому фронту место: глава 2 или 3 идёт — не между главами и не на вызове */
+  frOn() { return (this.chap === 2 || this.chap === 3) && !this.chPend && !this.exRun && this.doneAt === null && !this.frozen(); },
+  /** @param {number} dt */
+  tickFront(dt) {
+    let F = this.front;
+    if (!F) {
+      if (!this.frOn() || (this.frT -= dt) > 0) return;
+      const a = Math.random() * TAU; F = this.front = { x: P.x, y: P.y, ux: Math.cos(a), uy: Math.sin(a), D: 0, V: A_FR_V, pos: -1e3, w: A_FR_W, ch: true, t: 0, wait: 0, id: ++this.frN };
+      Sfx.play('overheat');
+    }
+    if (!F.ch) return; // фронт финала ведёт shTick
+    if (this.exRun || this.doneAt !== null) { this.front = null; this.frT = A_FR_GAP; return; }
+    const t0 = F.t; F.t += dt;
+    if (F.seen && !Spot.had('Горячий фронт') && (F.wait += dt) < A_FR_HOLD) F.t = t0; // самый первый стоит у края, пока его не объяснят: перед ним могла быть другая пауза
+    if (F.t < A_FR_WARN) { if (!this.frOn()) { this.front = null; this.frT = A_FR_GAP; } return; } // ещё не вышел, а глава кончилась — не придёт
+    if (t0 < A_FR_WARN) { const [hw, hh] = halfView(refZ()); F.x = P.x; F.y = P.y; F.D = hw * Math.abs(F.ux) + hh * Math.abs(F.uy) + 1; } // путь — через кадр, где ты сейчас
+    F.pos = -F.D + F.V * (F.t - A_FR_WARN);
+    if (F.pos > F.D + F.w) { this.front = null; this.frT = A_FR_GAP; this.boilEnd(); return; }
+    this.heat(F, dt);
+    // новое понятие: черта вошла в кадр — стоп-кадр на ней; о гребне — строкой со следующего фронта (одно понятие за раз)
+    const [x, y] = this.frNear(F), at = { x: x + F.ux, y: y + F.uy };
+    if (inView(at.x, at.y, -1.5)) {
+      F.seen = true; this.spot(at, 'Горячий фронт', 'Это ударная волна от взрыва звезды. Она срывает электроны с неполных атомов и из лукошка, а целые атомы не трогает. Доделай начатое, пока она не дошла, и уходи вперёд.', 3, () => this.front === F);
+      if (this.frN > 1 && Spot.had('Горячий фронт')) this.once('ridge', 'Фронт гонит перед собой электроны. Раскрой сеть прямо перед ним и отходи вместе с ним.');
+    }
+  },
+  /** точка черты фронта, ближайшая к камере @param {any} F @returns {[number, number]} */
+  frNear(F) { const d = F.pos - (torD(cam.x - F.x) * F.ux + torD(cam.y - F.y) * F.uy); return [cam.x + F.ux * d, cam.y + F.uy * d]; },
+  /** электрон сорван фронтом: летит к гребню перед чертой @param {number} x @param {number} y */
+  toRidge(x, y) { this.el.push({ x, y, vx: 0, vy: 0, k: 1, slow: 0, brk: 0, by: null, age: 1, sw: rnd(.4, 2.2) }); },
+  /** горячая полоса за кадр: недоодетые теряют всё сверх K-оболочки, лукошко кипит, свободные электроны и облака сгребает в гребень @param {any} F @param {number} dt */
+  heat(F, dt) {
     let n = 0;
     for (const io of this.ions) {
-      if (io.dead || io.ne >= io.Z || !this.hotAt(io.x, io.y)) continue;
-      const k = io.Z > 2 ? Math.min(io.ne, 2) : io.Z === 2 ? io.ne : 0;
-      if (k < io.ne) { io.ne = k; io.hN = Math.min(io.hN || 0, k); io.debt = 0; io.lk = 0; if (inView(io.x, io.y, 0)) { fxRing(io.x, io.y, .3, [255, 150, 110], 1.4, .4); n++; } }
+      if (io.dead || !this.hotAt(io.x, io.y) || (F.ch && !inRef(io.x, io.y, 1))) continue; // в главах — только на виду: невидимой порчи нет
+      if (io.ne >= io.Z) { if (io.dn && io.frI !== F.id) { io.frI = F.id; if (inView(io.x, io.y, 0)) fxRing(io.x, io.y, .5, [160, 240, 255], 1.3, .4); } continue; } // целый твой атом выдержал
+      const k = io.Z > 2 ? Math.min(io.ne, 2) : io.Z === 2 ? io.ne : 0, lost = io.ne - k;
+      if (lost <= 0) continue;
+      io.ne = k; io.hN = Math.min(io.hN || 0, k); io.debt = 0; io.lk = 0; this.st.stripped += lost;
+      for (let j = 0; j < lost; j++) this.toRidge(io.x, io.y);
+      if (inView(io.x, io.y, 0)) { fxRing(io.x, io.y, .3, FR_C, 1.8, .5); this.float(io.x, io.y - .8, `${atSym(io.Z)}: фронт сорвал ${lost} e⁻`, [255, 170, 130], 14); n++; }
     }
     if (n && G.T - (this.shT || -9) > 1.5) { this.shT = G.T; Sfx.play('fizzle'); }
-    for (const e of this.el) if (!e.dead && !e.net && e.fly === undefined && this.hotAt(e.x, e.y)) e.dead = true;
-    for (const c of this.clouds) if (c.gone < 0 && this.hotAt(c.x, c.y)) c.gone = 0;
-    this.fe = this.fe.filter(f => { if (!this.hotAt(f.io.x, f.io.y)) return true; f.io.pend = Math.max(0, (f.io.pend || 0) - 1); return false; });
+    let heap = this.el.filter(e => e.sw !== undefined && !e.dead).length;
+    for (const c of this.clouds) if (c.gone < 0 && this.hotAt(c.x, c.y) && (!F.ch || inView(c.x, c.y, c.r))) { // облако сметено: что в нём было, едет комом
+      const m = Math.min(c.res, A_FR_LUMP - Math.min(A_FR_LUMP, this.cloudLive(c))); c.gone = 0; c.res = 0;
+      for (let j = 0; j < m; j++) { const o = rnd(-1, 1) * c.r; this.toRidge(c.x - F.uy * o, c.y + F.ux * o); } heap += m;
+    }
+    for (const e of this.el) if (!e.dead && !e.net && e.fly === undefined && e.sw === undefined && this.hotAt(e.x, e.y)) {
+      const s = torD(e.x - F.x) * F.ux + torD(e.y - F.y) * F.uy;
+      if ((heap < A_FR_HEAP || e.cl) && s > F.pos - A_FR_W) { e.sw = rnd(.4, 2.2); e.cl = null; heap++; } else e.dead = true;
+    }
+    this.fe = this.fe.filter(f => { if (!this.hotAt(f.io.x, f.io.y)) return true; f.io.pend = Math.max(0, (f.io.pend || 0) - 1); this.toRidge(f.x, f.y); return false; });
+    // лукошко в полосе кипит: электроны уходят по одному, сперва из лукошка, потом из сети
+    const b = this.bk; if (!this.hotAt(b.x, b.y)) { this.boilEnd(); return; }
+    if (!this.boilOn) { this.boilOn = true; if (b.n) { Sfx.play('jolt', .35); fxRing(b.x, b.y, .5, FR_C, 3, .5); } }
+    b.hot = G.T;
+    for (this.boil += dt * A_FR_BOIL; this.boil >= 1; this.boil--) {
+      if (b.n > 0) b.n--; else { const e = this.el.find(e => e.net && !e.dead); if (!e) { this.boil = 0; break; } e.dead = true; }
+      this.boilN++; this.st.boiled++; this.toRidge(b.x + randn() * .4, b.y + randn() * .4);
+    }
+  },
+  /** лукошко вышло из полосы: сколько она унесла — одной надписью */
+  boilEnd() {
+    this.boilOn = false; if (!this.boilN) return;
+    this.float(this.bk.x, this.bk.y - 1.5, `фронт унёс из лукошка ${this.boilN} e⁻`, [255, 170, 130], 16); this.boilN = 0;
+    this.once('boil', 'В горячей полосе электроны улетают из лукошка. Уходи от неё вперёд или проскочи поперёк, она узкая.');
   },
   tally() {
     const n = this.caps.hand + this.caps.auto, [at, all] = this.aEnd ?? this.atomsN(); // те же атомы, что в доле, и на тот же миг
@@ -1053,7 +1133,8 @@ const Atoms = {
   // лукошко лептонов — в центре экрана: плетёная чаша, в ней холодные электроны; сколько — числом под ней
   drawBasket(al) {
     if (!G.started || G.prev) return;
-    const [x, y] = W2S(this.bk.x, this.bk.y), n = this.bk.n, R = 24, held = !!this.net;
+    let [x, y] = W2S(this.bk.x, this.bk.y); const n = this.bk.n, R = 24, held = !!this.net, hot = clamp(1 - (G.T - (this.bk.hot ?? -9)) / .5, 0, 1);
+    if (hot) { x += Math.sin(G.T * 71) * 3.5 * hot; y += Math.sin(G.T * 83) * 2.5 * hot; glow(x, y, R * 3, FR_C, .55 * hot * al); } // в горячей полосе: дрожит и тлеет
     const pulse = clamp(1 - (G.T - this.bk.fl) / .3, 0, 1), a = al * (n ? 1 : .55);
     glow(x, y, R * 2.2, [170, 255, 210], (.12 + .25 * pulse + (held ? .2 : 0)) * a);
     // электроны внутри — по спирали, чуть дрожат
@@ -1094,26 +1175,41 @@ const Atoms = {
       ring(bx, by, this.pourR() * cam.z, pp ? pp.c : [255, 255, 255], (pp ? .45 : .12) * al, 1.5, [6, 6]);
       if (pp) label(pp.label, bx, by - this.pourR() * cam.z - 12, 13, pp.c, .9 * al, 700);
     }
-    if (!G.prev) { this.drawHunt(al); this.drawWave(al); }
+    if (!G.prev) { this.drawHunt(al); this.drawWave(al); this.drawFrWarn(al); }
     for (const fl of this.floats) { const [fx, fy] = W2S(fl.x, fl.y); labelIn(fl.txt, fx, fy - 16 - fl.t * 26, fl.sz, fl.c, clamp(1.6 - fl.t, 0, 1), 700); }
     ctx.globalAlpha = 1;
   },
-  // фронт ударной волны: светящаяся черта поперёк хода, за ней — горячая розово-рыжая полоса; за кадром — стрелка
+  // горячий фронт: светящаяся черта поперёк хода, за ней — полоса, что гаснет к своему краю (на финале не гаснет); за кадром — стрелка
   drawFront(al) {
-    const F = this.front; if (!F) return;
-    const z = cam.z, px = -F.uy, py = F.ux, Lw = Math.hypot(G.W, G.H) / z;
-    // точка фронта, ближайшая к камере
-    const d = torD(cam.x - F.x) * F.ux + torD(cam.y - F.y) * F.uy, cx = cam.x + F.ux * (F.pos - d), cy = cam.y + F.uy * (F.pos - d);
-    const back = Math.max(0, F.pos + F.D + 6), pu = .75 + .25 * Math.sin(G.T * 6);
+    const F = this.front; if (!F || (F.ch && F.t < A_FR_WARN)) return;
+    const z = cam.z, px = -F.uy, py = F.ux, Lw = Math.hypot(G.W, G.H) / z, [cx, cy] = this.frNear(F);
+    const back = Math.min(F.w, Math.max(0, F.pos + F.D + 6)), pu = .75 + .25 * Math.sin(G.T * 6);
     const A = W2S(cx + px * Lw, cy + py * Lw), B = W2S(cx - px * Lw, cy - py * Lw), C = W2S(cx - px * Lw - F.ux * back, cy - py * Lw - F.uy * back), D = W2S(cx + px * Lw - F.ux * back, cy + py * Lw - F.uy * back);
     ctx.save(); ctx.globalAlpha = 1;
-    ctx.fillStyle = rgb([255, 120, 90], .1 * al); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.lineTo(D[0], D[1]); ctx.closePath(); ctx.fill();
+    const [m0x, m0y] = W2S(cx, cy), [m1x, m1y] = W2S(cx - F.ux * A_FR_W, cy - F.uy * A_FR_W), gr = ctx.createLinearGradient(m0x, m0y, m1x, m1y);
+    gr.addColorStop(0, rgb([255, 120, 80], .34 * al)); gr.addColorStop(1, rgb([255, 110, 90], (F.ch ? 0 : .1) * al));
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.lineTo(D[0], D[1]); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = rgb([255, 170, 120], .85 * pu * al); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
     ctx.strokeStyle = rgb([255, 120, 90], .25 * al); ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    // языки за чертой: стоят на своих местах вдоль неё и дрожат
+    const lat = torD(cx - F.x) * px + torD(cy - F.y) * py, st = 1.3;
+    for (let i = Math.floor((lat - Lw * .7) / st); i < (lat + Lw * .7) / st; i++) {
+      const h = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, o = (i + h) * st - lat, len = A_FR_W * (.2 + .55 * h) * (.8 + .2 * Math.sin(G.T * (7 + 5 * h) + i)), [x, y] = W2S(cx + px * o, cy + py * o);
+      if (onScreen(x, y, 40)) line(x, y, x - F.ux * len * z, y - F.uy * len * z, [255, 160 + 60 * h, 100], (.12 + .2 * h) * al, 2 + 3 * h);
+    }
     ctx.restore();
-    const [sx, sy] = W2S(cx + F.ux * 1.2, cy + F.uy * 1.2);
-    if (onScreen(sx, sy, -20)) label('ударная волна: за ней газ горячий', sx, sy, 13, [255, 190, 150], .9 * al, 800);
-    else edgeArrows([[cx, cy, 'фронт', [255, 170, 120]]], 1);
+    // подпись — впереди черты и сбоку от лукошка: черта проходит через него, и слова ложились поверх
+    const w = F.ch ? 60 : 150, up = py > 0 || (py === 0 && px > 0) ? -1 : 1, off = (84 + w * Math.abs(px)) * up, q = W2S(cx + F.ux * 3.2, cy + F.uy * 3.2), sx = q[0] + px * off, sy = q[1] + py * off;
+    if (onScreen(sx, sy, -20)) label(F.ch ? 'горячий фронт' : 'горячий фронт: газ за ним не остынет', clamp(sx, w, G.W - w), sy, 13, [255, 190, 150], .9 * al, 800);
+    else if (!F.ch || F.pos < F.D) edgeArrows([[cx, cy, 'фронт', [255, 170, 120]]], 1);
+  },
+  // фронт глав ещё не вышел: край, откуда он придёт, тлеет рыжим, и идёт отсчёт
+  drawFrWarn(al) {
+    const F = this.front; if (!F || !F.ch || F.t >= A_FR_WARN) return;
+    const pu = .5 + .5 * Math.sin(G.T * 9), k = F.t / A_FR_WARN, [x, y, an] = edgeAt(P.x - F.ux * 60, P.y - F.uy * 60);
+    glow(x, y, 80 + 60 * k, FR_C, (.25 + .3 * k + .2 * pu) * al);
+    ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = rgb(FR_C, (.5 + .4 * pu) * al); ctx.lineWidth = 3 + 3 * k; ctx.beginPath(); ctx.arc(G.W / 2, G.H / 2, Math.hypot(x - G.W / 2, y - G.H / 2), an - .35, an + .35); ctx.stroke(); ctx.restore();
+    label(`горячий фронт через ${Math.max(1, Math.ceil(A_FR_WARN - F.t))}`, clamp(x - Math.cos(an) * 46, 100, G.W - 100), y - Math.sin(an) * 30 - 74 * Math.abs(Math.cos(an)), 14, [255, 190, 150], .95 * al, 800);
   },
   // волна УФ идёт: полоса, где пройдут лучи, и край, откуда они придут, мигают фиолетовым, с отсчётом
   drawWave(al) {

@@ -74,10 +74,10 @@ globalThis.__bot_particles = (maxSec = 3600) => {
       if (!S.isQ(fo.cap[0]) || ks !== kinds) { if (cd <= 0) { keyX(); cd = .4; } return false; } // не та пара — разжать, ⚡ вернутся
       aim(at ? at.x : P.x, at ? at.y : P.y);
       if (((fo.lv || 0) >= k || (fo.lv || 0) >= S.lvTop()) && (!at || D(P, at) < .8) && Math.hypot(P.vx, P.vy) < THROW_V * .6) { up(); cT = 0; after = .7; return true; }
-      if (fo.dry && S.en < 1) { keyX(); cd = .4; return false; } // не хватило ⚡ — разжать и ловить свет
+      if (fo.dry && S.en < LV_COST[Math.min(k, (fo.lv || 0) + 1)] - LV_COST[fo.lv || 0]) { keyX(); cd = .4; return false; } // не хватило ⚡ — разжать и ловить свет
       hold(); return false;
     }
-    if (S.en < k) { cT = 0; return energy(), false; }
+    if (S.en < LV_COST[Math.min(k, S.lvTop())]) { cT = 0; return energy(), false; }
     const want = fo && fo.cap.length === 1 ? (fo.cap[0].sp === a ? b : a) : null;
     const Q = sp => S.p.filter(o => o.sp === sp && live(o) && !o.calm);
     if (mouse.down && fo) {
@@ -214,9 +214,9 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     const fo = S.focus, dx = torD(P.x - W.x), dy = torD(P.y - W.y), d = Math.hypot(dx, dy) || 1, k = W.r + 1.6 - d, at = { x: P.x + dx / d * k, y: P.y + dy / d * k };
     collide('ph', 'ph', 3, fo && fo.cap.length === 2 ? at : null);
     // капля летит в круг или вот-вот вылетит (бугор замер, урок 344) — вбок с её пути, удар не отпуская
-    const L = W.aim >= (W.left < 0 ? FB_GAP : FB_AIM) - FB_LOCK ? [...W.sh, { ...S.fbAt(), dx: Math.cos(W.fa), dy: Math.sin(W.fa) }] : W.sh;
+    const L = W.aim >= S.fbT() - FB_LOCK ? [...W.sh, { ...S.fbAt(), dx: Math.cos(W.fa), dy: Math.sin(W.fa), red: W.red }] : W.sh;
     if (!globalThis.__noDodge) for (const b of L) {
-      const x = torD(P.x - b.x), y = torD(P.y - b.y), al = x * b.dx + y * b.dy, side = x * -b.dy + y * b.dx, R = S.hr() + FB_R + .3;
+      const x = torD(P.x - b.x), y = torD(P.y - b.y), al = x * b.dx + y * b.dy, side = x * -b.dy + y * b.dx, R = S.hr() + (b.red ? FB_RR : FB_R) + .3;
       if (al > -.3 && al < FB_V * 1.2 && Math.abs(side) < R) { const k = (side < 0 ? -1 : 1) * 4; aim(P.x - b.dy * k, P.y + b.dx * k); break; }
     }
   };

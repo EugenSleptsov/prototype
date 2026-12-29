@@ -223,8 +223,7 @@ const CIRCLE_SPOT = /** @param {boolean} tc @returns {[string, string]} */ tc =>
 const GIFT_T = 'Частица даёт силу';
 /** @type {Record<string, [string, string]>} */
 const GIFT_SAY = {
-  cap: ['Она отдала тебе энергию, и шкала ⚡ под кругом стала длиннее.\nЗолотые деления тают по одному. Роди такую частицу снова,\nи они появятся опять.', 'Шкала ⚡ стала длиннее.\nЗолотые деления тают по одному, успей их потратить.'],
-  full: ['Шкала ⚡ стала вдвое длиннее и наполнилась.\nЗолотые деления тают по одному, успей их потратить.\nРоди Z снова, и они появятся опять.', 'Шкала ⚡ вдвое длиннее и полна.\nБей изо всех сил, пока золотые деления не растаяли.'],
+  cap: ['Шкала ⚡ под кругом стала длиннее, и в неё влезет больше энергии.\nЗолотые деления тают по одному. Роди такую частицу снова,\nи они появятся опять.', 'Шкала ⚡ стала длиннее.\nЗолотые деления тают по одному, успей их потратить.'],
   mag: ['Она притягивает свет: пока горит кольцо, фотоны сами летят к кругу.\nРоди такую частицу снова, и кольцо загорится опять.', 'Эта частица притягивает свет.\nПока горит кольцо, фотоны сами летят к кругу.'],
   fast: ['Она ускоряет удар: пока горит оранжевая дуга, ступени набираются вдвое быстрее.\nРоди такую частицу снова, и дуга загорится опять.', 'Удар набирается вдвое быстрее,\nпока у круга горит оранжевая дуга.'],
 };
@@ -267,12 +266,12 @@ const CHAPTERS = {
   // первая пара ждёт на поле, и игра ведёт по одному движению за раз (автор 27.12: «первый раз, когда нам предлагают столкнуть, механика
   // неочевидна новому игроку», урок 343; tickDuo, duoPh, drawDuo). Строка — первое движение, остальные в DUO_SAY
   5: { n: 'Соединение', hint: true, line: 'Два фотона можно столкнуть, и родится\nновая частица. Подведи к ним круг.' },
-  5.5: { n: 'Зарядка', hint: true, line: 'Держи дольше, и удар станет сильнее: каждая ступень стоит 1 ⚡.\nКликни по новой частице, чтобы сделать снимок.' },
+  5.5: { n: 'Зарядка', hint: true, line: 'Держи дольше, и удар станет сильнее: чем он сильнее, тем больше ⚡ стоит.\nКликни по новой частице, чтобы сделать снимок.' },
   // электрон, мюон и тау — картинками: облик, имя и сила удара по пузырю (автор 24.12: «заменить на картинки», урок 325)
   5.7: { n: 'Ложный вакуум', get pic() { return lepPic(); }, line: 'Рядом растёт пузырь. Он поглощает фотоны и становится крепче. Сталкивай фотоны у его края: рождённые частицы полетят внутрь и разрушат его.', exam: '' },
   // без ленты (автор 27.12: «Предел -- убираем паузу, просто показываем исход что пузырь лопнул и доступна 4-й удар», урок 340): про четвёртую
   // ступень говорит карточка итога пузыря, надпись у круга — что делать
-  6: { n: 'Глюоны', hint: true, line: 'Удар стал сильнее: набери у двух фотонов\nвсе четыре ⚡ и отпусти.' },
+  6: { n: 'Глюоны', hint: true, line: 'Удар стал ещё сильнее и стоит 5 ⚡: набери у двух фотонов\nвсе четыре ступени и отпусти.' },
   // эпохи 2–4 — глава на эпоху
   7: { n: 'Масса', line: 'Стало холоднее, и два глюона рождают новую частицу. Зажми у них, набери все четыре ступени и отпусти.' },
   7.5: { n: 'Хиггс', line: 'Заполни полем Хиггса всю Вселенную. Сталкивай по два глюона на полной силе там, где поля нет: вокруг каждого бозона [H] вырастет новый круг.', exam: 'higgs.t' }, // без числа секунд (автор 07.12: «убрать про 75 секунд», урок 281)
@@ -321,9 +320,9 @@ const FIN_CH = [5.7]; // части-финалы эпохи 1 (у главы 1 �
 // пузыре, лечит его на WALL_HEAL и растит на столько же, не чаще раза в WALL_SAT с (большой ловит света много, и без этого его не пробить) и не больше WALL_MAX (автор 26.12: «давай поглощая фотоны пузырь будет лечиться и
 // увеличивать здоровье», урок 329); фотон ближе WALL_GRAV к краю заворачивает в пузырь на WALL_TURN рад/с. Здоровье — бусинами по краю: выбитая отлетает, поглощённый фотон становится новой
 const WALL_UP = 1.6;
-const WALL_HP = 20, WALL_MAX = 30, WALL_HEAL = 1, WALL_GRAV = 3, WALL_TURN = 2.2, WALL_PULL = 3.4, WALL_PAY = 15, WALL_C = [196, 150, 255], WALL_KICK = 4, WALL_SAT = 2.5;
+const WALL_HP = 26, WALL_MAX = 36, WALL_HEAL = 1, WALL_GRAV = 3, WALL_TURN = 2.2, WALL_PULL = 3.4, WALL_PAY = 15, WALL_C = [196, 150, 255], WALL_KICK = 4, WALL_SAT = 2.5;
 /** @type {Record<string, number>} */
-const WALL_DMG = { e: 1, mu: 3, ta: 6 };
+const WALL_DMG = { e: 1, mu: 3, ta: 5 }; // 1/3/5 (автор 29.12, урок 358); прежде τ бил на 6
 /** строка картинок плашки «Ложный вакуум»: три лептона по росту, под каждым имя и урон */
 const lepPic = () => `<div class="lep">${Object.entries(WALL_DMG).map(([k, d], i) => `<div>${sprImg(sprOf(k), 'spr g' + (i + 1))}<b>${SM[k].name}</b><i>−${d}</i></div>`).join('')}</div>`;
 /** рецепт шага «Разрушить пузырь»: точек под частицей — сколько бусин она выбьет */
@@ -332,13 +331,17 @@ const FV_D = 4.6, FV_R0 = 1.2, FV_V = .18, FV_GR = .003, FV_ALL = .56, FV_WARN =
 // Пузырь стреляет каплями (автор 27.12: «пусть ложный вакуум испускает фиолетовые сгустки которые могут энергию забирать, идея что надо
 // уворачиваться», урок 344; «Сгусток» — имя босса главы 5, поэтому на экране — «капля»). Край вздувается бугром FB_AIM с и ведёт за кругом,
 // последние FB_LOCK с замирает, и по прямой летит капля: FB_V ед./с, радиус FB_R, гаснет через FB_L с. Попала в круг — забирает FB_DRAIN ⚡,
-// и пузырь ею лечится (fvBite). Осталась половина бусин — летят по две (fbN), вторая через FB_GAP с. Первая очередь через
-// FB_FIRST с, дальше раз в FB_CD с. Стреляет, только когда бугор в кадре, круг не в самом пузыре
+// и пузырь ею лечится (fvBite). Осталась доля бусин меньше FB_HALF — летят по две (fbN), вторая через FB_GAP с, и очереди чаще: раз в FB_CD2 с вместо
+// FB_CD. Меньше FB_LOW — через раз летит одна красная (автор 29.12, урок 358): край вздувается FB_RAIM с, радиус FB_RR; попала — забирает всё, что есть на
+// шкале ⚡, и пузырь лечится на столько же. Упал ниже FB_LOW — красная идёт сразу, через FB_NOW с. Первую объясняет стоп-кадр: пока игрок держит удар, бугор
+// ждёт. Первая очередь через
+// FB_FIRST с. Стреляет, только когда бугор в кадре, круг не в самом пузыре
 // и в нём есть хотя бы FB_EN ⚡: пустого не добивают, он ловит свет;
 // проиграл — после «Ещё раз» реже (W.ease²)
 const FB_FIRST = 3, FB_CD = 3.4, FB_AIM = .9, FB_LOCK = .3, FB_GAP = .35, FB_V = 5, FB_R = .34, FB_L = 2.6, FB_DRAIN = 1, FB_EN = 2;
+const FB_HALF = .5, FB_LOW = .25, FB_CD2 = 2, FB_RAIM = 1.5, FB_RR = .52, FB_NOW = .8, FB_RED = 'Красная капля';
 /** @type {RGB} */
-const FB_C = [176, 92, 255];
+const FB_C = [176, 92, 255], FB_RC = [255, 70, 74];
 // Поле Хиггса кругами (автор 05.12, урок 244): первый круг встаёт там, где бозон Хиггса снят, другие — где рукой рождены новые, радиусом HG_R0 и растёт на HG_V
 // ед./с; доля тора в поле — по сетке HG_GRID × HG_GRID, стрелка вызова — к месту не ближе HG_GAP к полю. Шагу нужно вещество, а детектор вне поля HG_OUT с — надпись «вернись». Вызов «Хиггс»: растут только круги бозонов, рождённых
 // на самом вызове (own), и так быстро, что расти всем кругам — поле было бы везде за HGX_T с (hgNeed). Раньше росли все, и вызов проходил
@@ -399,9 +402,10 @@ const BS_PIC = (() => {
 const VOID_MIN = .3, VOID_STEP = 1.3; // .3 — только чтобы нажатие «Начать» не стало вспышкой: дальше старт по первому нажатию (разбор ревью)
 const VOID_TXT = ['Тишина.', 'Только поле, и оно спит.', 'В нём вся энергия Вселенной.', 'Из неё будет всё остальное.', 'Разбудишь её ты.'];
 // Сила удара — ступени: чем дольше держишь пару квантов, тем выше ступень (LV_T с на ступень), каждая ступень
-// стоит 1 ⚡ — удар на k ступеней стоит k ⚡. Лестница 1–4 без нуля: взял пару — сразу ступень 1; «слабый удар» — только без ⚡.
+// дороже: удары стоят LV_COST — 1, 2, 3 и 5 ⚡ (автор 29.12, урок 360: «давай удары будут стоить 1,2,3,5»; прежде последний стоил 4). На экране сила
+// удара — это его цена молниями (zap). Лестница 1–4 без нуля: взял пару — сразу ступень 1; «слабый удар» — только без ⚡.
 // LV_T 1,8 с (было 0,75): игрок должен видеть, что заряжает и проходит ступени (просьба 28.11 — «замедлить в 2–3 раза»)
-const LV_N = 4, LV_T = 1.8;
+const LV_N = 4, LV_T = 1.8, LV_COST = [0, 1, 2, 3, 5];
 // Обучение эпохи 1 (просьба 28.11): после закона «Свет» — поймать LAW_CATCH γ (свет генерируется сам), после «Свет II» —
 // HZ_CATCH γ у горячего источника; только потом соединение (fieldOn — joinOk)
 // закон «Свет» сформирован — сперва показ (лента и «Законы Вселенной»), через LAW_WAIT с после него шаг «Поймать γ» и его счёт
@@ -472,23 +476,23 @@ const PICK_T = .35, PICK_HYS = .7;
 const TAP_MAX = .35; // до стольких секунд нажатие без взятой пары — снимок, а не поле (тап пальцем длиннее щелчка мыши)
 const HIG_T = 3; // сколько секунд застывает поле Хиггса (пассивная фаза: короче — меньше ждать; было 6 — второе ревью №11)
 // Матрица рождения: пара квантов × ступень. Ступень — поколение (тяжелее — дольше держать):
-//   γ + γ — фотон чувствует только заряд: лептоны e, μ, τ; 4 ⚡ — три струи (u ū + глюон; три струи увидели
+//   γ + γ — фотон чувствует только заряд: лептоны e, μ, τ; 5 ⚡ — три струи (u ū + глюон; три струи увидели
 //           на PETRA в 1979, но там сталкивались e⁺ и e⁻ — в игре условность: γ + γ), после перехода Хиггса — W⁺W⁻;
-//   γ + g — заряд и цвет: up-кварки u, c, t (заряд 2/3 — фотон рождает их вчетверо охотнее down); 4 ⚡ — t t̄ + глюон;
+//   γ + g — заряд и цвет: up-кварки u, c, t (заряд 2/3 — фотон рождает их вчетверо охотнее down); 5 ⚡ — t t̄ + глюон;
 //   g + g — только цвет: down-кварки d, s, b (в природе g + g к аромату безразличен — в игре закреплено ради ясности);
-//           4 ⚡ — после перехода Хиггса бозон H.
+//           5 ⚡ — после перехода Хиггса бозон H.
 // Клетка закрыта (поколение ещё не открыто, энергии на массу не хватает) — рождается клетка ниже по строке.
 // Сила частицы (урок 349, автор 29.12: «нет смысла делать всякие Z и т. д.… им нужен какой-то эффект, например какие-то частицы должны давать
 // временный буст к максимальному количеству энергии»). Родил ударом — она отдаёт силу, и так каждый раз (незнакомая — в миг снимка):
-// cap — столько золотых делений добавляется к шкале ⚡, en из них приходит полными; mag — столько секунд свет и глюоны сами летят к кругу;
+// cap — столько золотых делений добавляется к шкале ⚡, пустых: энергию для них лови сам; mag — столько секунд свет и глюоны сами летят к кругу;
 // fast — столько секунд удар набирается вдвое быстрее. Золотое деление тает раз в XC_T с, всего их не больше XC_MAX.
-// У μ и τ энергии выходит меньше, чем стоил удар: вечного двигателя нет; Z наполняет шкалу целиком, но её надо поймать в золотую полосу. У H своя сила — круг поля, u и d ложатся в запас, e⁻ и g идут в новые удары
-/** @type {Record<string, { cap?: number, en?: number, mag?: number, fast?: number }>} */
-const GIFT = { mu: { cap: 3, en: 1 }, ta: { cap: 5, en: 2 }, Z: { cap: 10, en: 20 }, s: { mag: 10 }, c: { mag: 14 }, b: { mag: 18 }, t: { mag: 25 }, W: { fast: 20 } };
+// Энергии сила не даёт никакая (автор 29.12, урок 357): Z прежде удваивала шкалу и наполняла её, а μ и τ с возвратом 1 и 2 ⚡ стоили как электрон. У H своя сила — круг поля, u и d ложатся в запас, e⁻ и g идут в новые удары
+/** @type {Record<string, { cap?: number, mag?: number, fast?: number }>} */
+const GIFT = { mu: { cap: 3 }, ta: { cap: 5 }, Z: { cap: 5 }, s: { mag: 10 }, c: { mag: 14 }, b: { mag: 18 }, t: { mag: 25 }, W: { fast: 20 } };
 const XC_T = 5, XC_MAX = 10, MAG_K = 4.5, FAST_K = 2, GF_FLY = .55; // MAG_K — на столько радиусов круга достаёт притяжение; GF_FLY — сколько сила летит к кругу, с
 /** @type {RGB} */ const MAG_C = [150, 220, 255], FAST_C = [255, 150, 70];
 /** что даёт частица — коротко, для шкалы удара, надписи у круга и кодекса @param {string} sp @returns {string} */
-const giftSay = sp => { const q = GIFT[sp]; return !q ? '' : q.cap ? q.cap >= XC_MAX ? 'шкала вдвое больше и полна' : `шкала ⚡ длиннее на ${q.cap}` : q.mag ? 'свет сам летит к кругу' : 'удар набирается вдвое быстрее'; };
+const giftSay = sp => { const q = GIFT[sp]; return !q ? '' : q.cap ? `шкала ⚡ длиннее на ${q.cap}` : q.mag ? 'свет сам летит к кругу' : 'удар набирается вдвое быстрее'; };
 /** @type {Record<string, string[]>} */
 const MATRIX = { phph: ['e', 'mu', 'ta', 'jets'], gph: ['u', 'c', 't', 'tg'], gg: ['d', 's', 'b', 'H'] };
 /** @type {Record<string, string>} */
@@ -613,7 +617,7 @@ const Particles = {
     this.lit = false; this.litT = 0; this.rs = { ph: 0, g: 0, coll: 0, cp: 0 }; this.safe = []; this.saveCd = 0; this.autoT = 0; Codex.auto = new Set(); this.caught = PH_CLS.map(() => 0); this.caughtFx = -1; this.caughtAt = -9; this.phSeen = new Set();
     this.kn = 0; this.uni = []; this.spent = 0; this.epClock = 0; this.epKn0 = 0; this.doneAt = null; this.lvlTotal = 0; this.cheated = false;
     this.chap = 1; this.inVoid = true; this.voidT = 0; this.duo = null; this.duoC = { x: 0, y: 0, a: 0 }; this.detAt = -99;
-    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.lawWait = 0; this.wall = { st: 0, x: 0, y: 0, r: FV_R0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0, n: 0, ease: 1, sh: [], aim: -1, left: 0, fcd: FB_FIRST, fa: 0, vol: 0, got: 0 }; this.hg = { st: 0, t: 0, n: 0, idle: 0, cd: 0, cov: 0, z: [] }; this.cs = { st: 0, t: 0, n: 0, k: 0, left: 0, q: 0, e: 0 }; this.dkNew(); this.aw = { st: 0, t: 0, n: 0, lost: 0, go: false, k: 0 }; this.spendFx = []; // обучение эпохи 1
+    this.stashN = 0; this.outAt = -1; this.lawCaught = 0; this.hzCaught = 0; this.hzIdle = 0; this.joinOk = false; this.lawWait = 0; this.wall = { st: 0, x: 0, y: 0, r: FV_R0, hp: WALL_HP, hits: { e: 0, mu: 0, ta: 0 }, fx: 0, n: 0, ease: 1, sh: [], aim: -1, left: 0, fcd: FB_FIRST, fa: 0, vol: 0, got: 0, red: false, low: 0 }; this.hg = { st: 0, t: 0, n: 0, idle: 0, cd: 0, cov: 0, z: [] }; this.cs = { st: 0, t: 0, n: 0, k: 0, left: 0, q: 0, e: 0 }; this.dkNew(); this.aw = { st: 0, t: 0, n: 0, lost: 0, go: false, k: 0 }; this.spendFx = []; // обучение эпохи 1
     this.xc = 0; this.mag = 0; this.mag0 = 1; this.fast = 0; this.gfFly = []; this.gfNew = null; // сила частиц (урок 349)
     this.sh = { lv: 0, n: 0, fly: [], at: -9 }; // щит, который строят расколы (урок 350)
     this.focus = null; this.holding = false; this.hold = 0; this.shield = 1;
@@ -919,7 +923,7 @@ const Particles = {
   /** @param {string} why @param {number} x @param {number} y */
   whySpot(why, x, y) {
     const i = why.indexOf(': '), sym = i > 0 ? why.slice(0, i) : '', w = i > 0 ? why.slice(i + 2) : why, at = { x, y };
-    if (!why || w === 'слабый удар') return this.caption(at, 'Удар слишком слабый. Держи дольше:\nкаждая ступень на кольце добавляет 1 ⚡.', CAP_BAD);
+    if (!why || w === 'слабый удар') return this.caption(at, 'Удар слишком слабый. Держи дольше:\nчем дальше ушла линия по кольцу, тем он сильнее.', CAP_BAD);
     if (w.startsWith('после Хиггса')) return this.caption(at, `${sym} родится только после поля Хиггса`, CAP_BAD);
     if (w.startsWith('сначала')) return this.caption(at, `Чтобы родить ${sym}, ${w.replace('сначала', 'сначала открой')}.\nПоколения открываются по порядку.`, CAP_BAD);
     if (w.startsWith('нужен удар')) return this.caption(at, `${sym} тяжелее, чем может родить этот удар.\nДержи дольше, до ${w.slice(w.indexOf(': ') + 2)} на кольце.`, CAP_BAD);
@@ -1037,7 +1041,7 @@ const Particles = {
   // удару не хватает на массу: если и в полную силу не хватит — Вселенная остыла; иначе — бить сильнее
   /** @param {number} need */
   // словами и ⚡, без ГэВ: игрок не знает заранее, какую энергию набрал (просьба игрока, пересмотр второго ревью №15)
-  coldWhy(need) { if (need > this.Emax()) return 'остыло: на неё удара уже не хватит'; let k = 1; while (k < LV_N && this.lvE(k) < need) k++; return `нужен удар сильнее: ${k}⚡`; },
+  coldWhy(need) { if (need > this.Emax()) return 'остыло: на неё удара уже не хватит'; let k = 1; while (k < LV_N && this.lvE(k) < need) k++; return `нужен удар сильнее: ${LV_COST[k]}⚡`; },
   // Что родит удар: клетка ступени k, а если она закрыта — ближайшая ниже по строке
   /** @param {string} kinds @param {number} k @param {number} rs @param {boolean} [spont] @returns {Hit} */
   pickCell(kinds, k, rs, spont) {
@@ -1095,7 +1099,7 @@ const Particles = {
       if (o) { f.noM = true; this.float(o.x, o.y - .4, 'без массы, поймать нельзя', [190, 215, 255], 13); }
     }
     const two = f.cap.length === 2;
-    if (two && this.isQ(f.cap[0])) { // пара квантов: ступени удара, каждая — 1 ⚡
+    if (two && this.isQ(f.cap[0])) { // пара квантов: ступени удара, цена — LV_COST
       // лестница 1–4 без нуля: взял пару — сразу ступень 1 (1 ⚡), «слабого удара» нет (он только без ⚡)
       // до первого снятого электрона удар только в 1 ⚡: иначе в шаге «электрон» можно уйти в глюон и кварки, а электрон потом
       // встречают как первое столкновение (живая игра 30.11). Зарядка — следующая глава
@@ -1103,9 +1107,10 @@ const Particles = {
       let q = Math.min(top / LV_N, Math.max(f.q, 1 / LV_N) + dt * (this.det() >= 2 ? DET_FAST : 1) * (this.fast > 0 ? FAST_K : 1) * (1 + .6 * this.hzAt(P.x, P.y)) / (LV_N * LV_T)); const lv = f.lv || 0, nk = Math.min(top, Math.floor(q * LV_N + 1e-9));
       if (top < LV_N && q >= top / LV_N && (f.capT = (f.capT || 0) + dt) > 1.2 && !f.capSaid) { f.capSaid = true; this.float(P.x, P.y - this.hr() - .5, top === 1 ? 'удар сильнее откроется, когда ты снимешь электрон' : 'больше не набрать, отпускай', [200, 230, 255], 13); }
       if (nk > lv) {
-        if (this.enOn() && this.en < 1) { q = Math.min(q, (lv + 1) / LV_N - 1e-4); if (!f.dry) { f.dry = true; this.noEnergy(); } }
+        const c = LV_COST[nk] - LV_COST[lv]; // сколько ⚡ добавить до этой ступени
+        if (this.enOn() && this.en < c) { q = Math.min(q, (lv + 1) / LV_N - 1e-4); if (!f.dry) { f.dry = true; this.noEnergy(); } }
         else {
-          if (this.enOn()) { this.en -= 1; f.spent = (f.spent || 0) + 1; this.spent1(); }
+          if (this.enOn()) for (let i = 0; i < c; i++) { this.en -= 1; f.spent = (f.spent || 0) + 1; this.spent1(); }
           f.lv = nk; Sfx.play('pert', nk - 1); fxRing(P.x, P.y, this.hr() * .9, nk === LV_N ? GOLD : FIELD_C, this.hr() * 1.15, .3);
         }
       }
@@ -1131,7 +1136,7 @@ const Particles = {
     if (this.hgLive() && !this.isQ(f.cap[0] || {})) this.hgPop(f);
   },
   thrownReady() { return THROW && Math.hypot(P.vx, P.vy) > THROW_V; },
-  // Резонанс, на котором стоит отпустить: частица + античастица — Z (H — у g + g на 4 ⚡)
+  // Резонанс, на котором стоит отпустить: частица + античастица — Z (H — у g + g на 5 ⚡)
   /** @param {Focus} f @returns {[number, number] | null} */
   band(f) {
     if (this.hig <= .5 || f.cap.length < 2) return null;
@@ -1271,7 +1276,7 @@ const Particles = {
     if (c === 'H') { made = [this.mk('H', false, x, y, Math.random() * TAU, rs * .05)]; if (!spont) this.hgAdd(x, y); } // рукой — здесь пойдёт круг поля (урок 244)
     else if (c === 'WW') { const pe = Math.sqrt(Math.max(.01, (rs / 2) ** 2 - SM.W.m ** 2)); made = this.pair('W', x, y, pe); }
     else { const m = this.mThr(c), pe = Math.sqrt(Math.max(.0001, (rs / 2) ** 2 - m * m)); const gl = [a, b].filter(o => o.sp === 'g'); made = this.pair(c, x, y, pe, gl.length ? gl[0].col : undefined, gl.length ? gl[gl.length - 1].col2 : undefined); }
-    // три струи: кварк излучает глюон (клетки 4 ⚡)
+    // три струи: кварк излучает глюон (клетки 5 ⚡)
     if (r.glu && (!spont || Codex.auto.has('g'))) {
       const g = this.mk('g', false, x, y, Math.random() * TAU, rs * .2); g.cd = .6; made.push(g);
       if (!Codex.has('g')) this.float(x, y - .5, 'третья частица: глюон', [255, 150, 190], 14); // «струя» игроку непонятна (урок 192)
@@ -2560,7 +2565,7 @@ const Particles = {
   },
   // пузырь вздувается в кадре: первый раз и заново после проигрыша
   wallUp() {
-    const W = this.wall; W.r = FV_R0; this.placeWall(); W.st = .5; W.fx = 0; W.sh = []; W.aim = -1; W.left = 0; W.fcd = FB_FIRST; fxRing(W.x, W.y, FV_R0 * 2.6, WALL_C, .2, WALL_UP); Sfx.play('segment');
+    const W = this.wall; W.r = FV_R0; this.placeWall(); W.st = .5; W.fx = 0; W.sh = []; W.aim = -1; W.left = 0; W.fcd = FB_FIRST; W.red = false; W.low = 0; fxRing(W.x, W.y, FV_R0 * 2.6, WALL_C, .2, WALL_UP); Sfx.play('segment');
     this.float(W.x, W.y - FV_R0 - .5, 'пузырь истинного вакуума', WALL_C, 15);
   },
   /** радиус, с которым пузырь закрыл Вселенную: мир замкнут, и края пузыря сошлись */
@@ -2600,44 +2605,60 @@ const Particles = {
     this.float(P.x, P.y - r - .4, lost > 0 ? `пузырь: −${lost} ⚡` : 'пузырь: ⚡ нет', WALL_C, 18);
     this.caption(atP(), 'Пузырь забирает у тебя ⚡ и крепнет от неё, как от фотона.\nВыйди из него и сталкивай фотоны у края: новые частицы его пробьют', CAP_BAD, 'fvTouch');
   },
-  /** пузырь отнял у круга до n ⚡, сам или каплей: деления гаснут, ⚡ летят к нему и лечат его, круг толкает по (ux, uy); сколько отнял
-   * @param {number} n @param {number} ux @param {number} uy */
-  fvBite(n, ux, uy) {
+  /** пузырь отнял у круга до n ⚡, сам или каплей цвета c: деления гаснут, ⚡ летят к нему и лечат его, круг толкает по (ux, uy); сколько отнял
+   * @param {number} n @param {number} ux @param {number} uy @param {RGB} c */
+  fvBite(n, ux, uy, c = WALL_C) {
     const W = this.wall, r = this.hr(), lost = Math.min(n, this.en);
-    for (let i = 0; i < Math.ceil(lost); i++) { this.en -= Math.min(1, lost - i); this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, this.eCap() - 1), t: 0, c: WALL_C }); }
+    for (let i = 0; i < Math.ceil(lost); i++) { this.en -= Math.min(1, lost - i); this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, this.eCap() - 1), t: 0, c }); }
     if (lost > 0) { W.drT = G.T; W.fxX = P.x; W.fxY = P.y; this.enFx = .6; }
     P.vx += ux * WALL_KICK; P.vy += uy * WALL_KICK;
-    fxRing(P.x, P.y, r, WALL_C, r * 1.8, .6); fxFlash(P.x, P.y, r, WALL_C, .35); Sfx.play('fizzle');
+    fxRing(P.x, P.y, r, c, r * 1.8, .6); fxFlash(P.x, P.y, r, c, .35); Sfx.play('fizzle');
     if (lost > 0) this.wallFeed(P.x, P.y, Math.ceil(lost));
     return lost;
   },
-  /** капель в очереди: крепкий пузырь — одна, осталась половина бусин — две */
-  fbN() { return this.wall.hp > WALL_HP / 2 ? 1 : 2; },
+  /** капель в очереди: крепкий пузырь — одна, осталась половина бусин — две, красная всегда одна */
+  fbN() { const W = this.wall; return W.red || W.hp > WALL_HP * FB_HALF ? 1 : 2; },
+  /** сколько вздувается край перед этой каплей, с */
+  fbT() { const W = this.wall; return W.left < 0 ? FB_GAP : W.red ? FB_RAIM : FB_AIM; },
   /** откуда вылетит капля: бугор на краю пузыря */
   fbAt() { const W = this.wall; return { x: W.x + Math.cos(W.fa) * W.r, y: W.y + Math.sin(W.fa) * W.r, r: 1 }; },
   // капли пузыря (урок 344): прицел, очередь, полёт, попадание. Первая очередь ждёт, пока игрок не держит удар: её объясняет стоп-кадр
   /** @param {number} dt */
   tickFb(dt) {
     const W = this.wall, dx = torD(P.x - W.x), dy = torD(P.y - W.y), d = Math.hypot(dx, dy), to = Math.atan2(dy, dx);
+    if (W.hp > WALL_HP * FB_LOW) W.low = 0; else if (!W.low) W.fcd = Math.min(W.fcd, FB_NOW); // почти разбит — красная сразу
     if (W.aim < 0) {
       W.fcd -= dt; W.fa = to; const b = this.fbAt();
-      if (W.fcd <= 0 && this.en >= FB_EN && d > W.r + this.hr() && onScreen(...W2S(b.x, b.y), 0) && (W.vol || !this.holding)) { W.aim = 0; W.left = this.fbN(); W.vol++; W.near = false; Sfx.play('charge'); }
+      if (W.hp <= WALL_HP * FB_HALF) this.caption(this.fvEdge(.6), 'Пузырь слабеет и стреляет чаще, по две капли подряд.', CAP_BAD, 'fbHalf');
+      if (W.fcd <= 0 && this.en >= FB_EN && d > W.r + this.hr() && onScreen(...W2S(b.x, b.y), 0) && (W.vol || !this.holding)) {
+        W.red = W.hp <= WALL_HP * FB_LOW && !(W.low++ % 2); W.aim = 0; W.left = this.fbN(); W.vol++; W.near = false; Sfx.play('charge'); if (W.red) Sfx.play('overheat');
+      }
     } else {
       // первый бугор объясняет стоп-кадр: на нём он уже вырос и виден пунктир; закрыл — растёт заново, времени уйти столько же, сколько всегда
       if (W.re) { W.re = false; W.aim = 0; }
-      if (W.aim > FB_AIM * .5 && W.left > 0 && this.explain(this.fbAt(), 'Пузырь стреляет', 'Край вздулся: отсюда вылетит капля. Попадёт в круг,\nзаберёт ⚡, и пузырь окрепнет. Уведи круг с пунктира.')) { W.aim = FB_AIM - FB_LOCK - .01; W.re = true; return; }
-      W.aim += dt; const T = W.left < 0 ? FB_GAP : FB_AIM;
+      if (W.red && W.aim > FB_RAIM * .5 && !Spot.had(FB_RED)) {
+        if (this.explain(this.fbAt(), FB_RED, 'Пузырь почти разбит и бьёт изо всех сил. Эта капля заберёт все твои ⚡ разом,\nи он вылечится на столько же. Уведи круг с красного пунктира.')) { W.aim = FB_RAIM - FB_LOCK - .01; W.re = true; return; }
+        W.aim = Math.min(W.aim, FB_RAIM - FB_LOCK - dt - .01); // держит удар — бугор ведёт за кругом и ждёт, пока его можно объяснить
+      }
+      if (!W.red && W.aim > FB_AIM * .5 && W.left > 0 && this.explain(this.fbAt(), 'Пузырь стреляет', 'Край вздулся: отсюда вылетит капля. Попадёт в круг,\nзаберёт ⚡, и пузырь окрепнет. Уведи круг с пунктира.')) { W.aim = FB_AIM - FB_LOCK - .01; W.re = true; return; }
+      W.aim += dt; const T = this.fbT();
       if (W.aim < T - FB_LOCK) W.fa = to;
       if (W.aim >= T) {
         const b = this.fbAt(), ux = Math.cos(W.fa), uy = Math.sin(W.fa), n = Math.abs(W.left) - 1;
-        W.sh.push({ x: b.x, y: b.y, dx: ux, dy: uy, t: 0, hit: false, by: false }); fxRing(b.x, b.y, .1, FB_C, FB_R * 3, .35); Sfx.play('spit');
-        if (n > 0) { W.left = -n; W.aim = 0; } else { W.aim = -1; W.fcd = FB_CD / W.ease ** 2; }
+        W.sh.push({ x: b.x, y: b.y, dx: ux, dy: uy, t: 0, hit: false, by: false, red: W.red }); fxRing(b.x, b.y, .1, W.red ? FB_RC : FB_C, (W.red ? FB_RR : FB_R) * 3, .35); Sfx.play('spit');
+        if (n > 0) { W.left = -n; W.aim = 0; } else { W.aim = -1; W.red = false; W.fcd = (W.hp > WALL_HP * FB_HALF ? FB_CD : FB_CD2) / W.ease ** 2; }
       }
     }
     for (const s of W.sh) {
       s.t += dt; s.x += s.dx * FB_V * dt; s.y += s.dy * FB_V * dt;
       const x = torD(P.x - s.x), y = torD(P.y - s.y), q = Math.hypot(x, y);
-      if (q < this.hr() + FB_R * .4) {
+      if (q < this.hr() + (s.red ? FB_RR : FB_R) * .4) {
+        if (s.red) { // забирает всю шкалу, и пузырь лечится на столько же
+          s.hit = true; W.got++; const all = Math.ceil(this.fvBite(this.en, s.dx, s.dy, FB_RC)); this.jolt(6); fxFlash(P.x, P.y, this.hr() * 2, FB_RC, .5);
+          this.float(P.x, P.y - this.hr() - .4, all > 0 ? `красная капля: −${all} ⚡` : 'красная капля: ⚡ нет', FB_RC, 22);
+          this.caption(atP(), 'Красная капля забрала все ⚡, и пузырь вылечился на столько же.\nУвидел красный бугор, бросай всё и уходи вбок.', CAP_BAD, 'fbRed');
+          continue;
+        }
         s.hit = true; W.got++; const lost = this.fvBite(FB_DRAIN, s.dx * .5, s.dy * .5); this.jolt(2);
         this.float(P.x, P.y - this.hr() - .4, lost > 0 ? `капля: −${lost} ⚡` : 'капля: ⚡ нет', FB_C, 18);
         this.caption(atP(), 'Перед выстрелом край пузыря вздувается.\nУвидел бугор, уходи вбок вместе с парой.', CAP_BAD, 'fbHit');
@@ -2668,7 +2689,7 @@ const Particles = {
     fxRing(o.x, o.y, .05, C, .4 + .15 * dmg, .45); Sfx.play('pop');
     this.float(o.x, o.y - .3, `${this.lab(o)} −${dmg}`, C, 12 + dmg);
     if (W.hp > 0) return;
-    W.st = 2; W.fx = 0; this.kn += WALL_PAY; W.aim = -1; for (const s of W.sh) fxRing(s.x, s.y, FB_R, FB_C, FB_R * 3, .5); W.sh = []; // капли гаснут вместе с ним
+    W.st = 2; W.fx = 0; this.kn += WALL_PAY; W.aim = -1; for (const s of W.sh) fxRing(s.x, s.y, FB_R, s.red ? FB_RC : FB_C, FB_R * 3, .5); W.sh = []; // капли гаснут вместе с ним
     for (const q of this.p) if (q.wallC) { q.calm = false; q.wallC = false; }
     fxFlash(W.x, W.y, W.r, WALL_C, .7); fxRing(W.x, W.y, W.r, WALL_C, W.r * 2.5, 1.1); Sfx.play('star');
     const h = W.hits; Exam.done(this, 'Ложный вакуум', 'пузырь лопнул', `теперь удар набирает до ${zap(LV_N)}`, { pay: WALL_PAY, pts: Exam.settle(this, 'wall', 1) });
@@ -3069,6 +3090,7 @@ const Particles = {
     if (W.st > 0 && !(W.st === 2 && W.fx > 1.6)) {
       // пузырь ложного вакуума (урок 247): тёмное нутро (свет в нём гаснет), светящийся дрожащий край, трещины по урону
       const k = alpha * (W.st === 2 ? 1 - W.fx / 1.6 : 1), q = clamp(W.hp / WALL_HP, 0, 1), fed = clamp(1 - (G.T - (W.healT ?? -9)) / .5, 0, 1), hit = clamp(1 - (G.T - (W.hitT ?? -9)) / .3, 0, 1);
+      const EC = q <= FB_LOW && W.st === 1 ? mixc(WALL_C, FB_RC, .55 + .25 * Math.sin(G.T * 6)) : WALL_C; // почти разбит — край краснеет: жди красную каплю
       const R = W.r * cam.z * (W.st === 2 ? 1 + W.fx * .8 : W.st < 1 ? Math.max(.05, smooth(0, WALL_UP, W.fx)) : 1 + .03 * hit), L = torL(this), x0 = W.x + torShift(W.x - P.x, L), y0 = W.y + torShift(W.y - P.y, L), big = W.r > 6;
       // мир замкнут: большой пузырь виден и с другой стороны, поэтому рисуются и его соседние образы
       if (k > 0) for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++) {
@@ -3077,9 +3099,9 @@ const Particles = {
         const M = big ? 180 : 72; ctx.beginPath(); for (let i = 0; i <= M; i++) { const a = i * TAU / M, rr = R + Math.min(R, 260) * (.018 * Math.sin(a * 7 + G.T * 3) + .012 * Math.sin(a * 11 - G.T * 5)); const x = sx + Math.cos(a) * rr, y = sy + Math.sin(a) * rr; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath();
         ctx.fillStyle = rgb([6, 3, 14], (W.st === 3 ? .7 + .3 * clamp(W.fx / FV_END, 0, 1) : .7) * k); ctx.fill();
         const g = ctx.createRadialGradient(sx, sy, Math.max(R * .55, R - 260), sx, sy, R);
-        g.addColorStop(0, rgb(WALL_C, 0)); g.addColorStop(1, rgb(WALL_C, (.22 + .3 * hit) * k));
+        g.addColorStop(0, rgb(EC, 0)); g.addColorStop(1, rgb(EC, (.22 + .3 * hit) * k));
         ctx.fillStyle = g; ctx.fill(); if (fed) { ctx.fillStyle = rgb(PH_C, .14 * fed * k); ctx.fill(); }
-        ctx.strokeStyle = rgb(WALL_C, (.7 + .3 * hit) * k); ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = rgb(EC, (.7 + .3 * hit) * k); ctx.lineWidth = 2.5; ctx.stroke();
         const nc = Math.round((1 - q) * 9); ctx.strokeStyle = rgb([255, 255, 255], .4 * k); ctx.lineWidth = 1.2; ctx.beginPath();
         for (let i = 0; i < nc; i++) { const a = i * 2.39996 + 1, l = R * (.45 + .4 * ((i * .37) % 1)); ctx.moveTo(sx + Math.cos(a) * R * .2, sy + Math.sin(a) * R * .2); ctx.lineTo(sx + Math.cos(a) * l * .6, sy + Math.sin(a) * l * .6 + 3); ctx.lineTo(sx + Math.cos(a + .2) * l, sy + Math.sin(a + .2) * l); }
         ctx.stroke();
@@ -3098,22 +3120,22 @@ const Particles = {
     }
   },
   // капли пузыря: бугор растёт на краю, от него пунктир туда, куда полетит; замер — пунктир сплошной и яркий. Капля — тёмное ядро в дрожащей
-  // фиолетовой кайме, без хвоста: хвост не говорил бы, куда она летит (автор 27.12 о частицах, урок 343)
+  // фиолетовой (или красной) кайме, без хвоста: хвост не говорил бы, куда она летит (автор 27.12 о частицах, урок 343)
   /** @param {number} alpha */
   drawFb(alpha) {
-    const W = this.wall, z = cam.z, R = FB_R * z, blob = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ a) => {
-      glow(x, y, r * 2.6, FB_C, .6 * a);
+    const W = this.wall, z = cam.z, blob = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ a, /** @type {boolean} */ red) => {
+      const C = red ? FB_RC : FB_C; glow(x, y, r * 2.6, C, .6 * a);
       ctx.beginPath(); for (let i = 0; i <= 28; i++) { const q = i * TAU / 28, rr = r * (1 + .1 * Math.sin(q * 3 + G.T * 9) + .06 * Math.sin(q * 5 - G.T * 13)); if (i) ctx.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr); else ctx.moveTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr); } ctx.closePath();
-      ctx.fillStyle = rgb([44, 10, 82], .95 * a); ctx.fill(); ctx.strokeStyle = rgb(mixc(FB_C, [255, 255, 255], .35), a); ctx.lineWidth = 3; ctx.stroke();
-      ball(x - r * .25, y - r * .25, r * .22, [235, 210, 255], .9 * a);
+      ctx.fillStyle = rgb(red ? [92, 6, 12] : [44, 10, 82], .95 * a); ctx.fill(); ctx.strokeStyle = rgb(mixc(C, [255, 255, 255], .35), a); ctx.lineWidth = 3; ctx.stroke();
+      ball(x - r * .25, y - r * .25, r * .22, red ? [255, 220, 200] : [235, 210, 255], .9 * a);
     };
     if (W.aim >= 0) {
-      const T = W.left < 0 ? FB_GAP : FB_AIM, k = W.left < 0 ? 1 : clamp(W.aim / (T - FB_LOCK), 0, 1), on = W.aim >= T - FB_LOCK, b = this.fbAt(), [x, y] = W2S(b.x, b.y), c = Math.cos(W.fa), s = Math.sin(W.fa), L = (1.2 + 3.4 * k) * z;
+      const T = this.fbT(), R = (W.red ? FB_RR : FB_R) * z, k = W.left < 0 ? 1 : clamp(W.aim / (T - FB_LOCK), 0, 1), on = W.aim >= T - FB_LOCK, b = this.fbAt(), [x, y] = W2S(b.x, b.y), c = Math.cos(W.fa), s = Math.sin(W.fa), L = (1.2 + (W.red ? 5 : 3.4) * k) * z;
       if (!on) ctx.setLineDash([5, 7]);
-      line(x + c * R * 1.5, y + s * R * 1.5, x + c * L, y + s * L, FB_C, (on ? .95 : .55) * alpha, on ? 4 : 2.5); ctx.setLineDash([]);
-      blob(x, y, R * (.35 + .95 * k) * (on ? 1.12 : 1), alpha);
+      line(x + c * R * 1.5, y + s * R * 1.5, x + c * L, y + s * L, W.red ? FB_RC : FB_C, (on ? .95 : .55) * alpha, (on ? 4 : 2.5) * (W.red ? 1.7 : 1)); ctx.setLineDash([]);
+      blob(x, y, R * (.35 + .95 * k) * (on ? 1.12 : 1), alpha, W.red);
     }
-    for (const s of W.sh) { const [x, y] = W2S(s.x, s.y); if (onScreen(x, y, 40)) blob(x, y, R, alpha * clamp((FB_L - s.t) / .4, 0, 1)); }
+    for (const s of W.sh) { const [x, y] = W2S(s.x, s.y); if (onScreen(x, y, 40)) blob(x, y, (s.red ? FB_RR : FB_R) * z, alpha * clamp((FB_L - s.t) / .4, 0, 1), s.red); }
   },
   /** здоровье пузыря — бусины по краю, ряд обращён к детектору (пузырь бывает больше кадра): выбитая отлетает, съеденный фотон
    * летит на место новой @param {number} sx @param {number} sy @param {number} R @param {number} k */
@@ -3370,7 +3392,7 @@ const Particles = {
         // Обучение по просьбе 28.11 — каждое действие и понятие по одному, полностью:
         // глава 2 — собрать весь свет вспышки (что он кончается, игрок видит сам: глава 3 это объясняет); 3 — закон «Свет»: свет генерируется сам, лови его;
         // 4 — «Свет II» впервые зажигает горячие источники, лови свет в них; 5 — соединение (удар на 1 ⚡ — электрон);
-        // 6 — зарядка: сильнее (4 ⚡ — глюон), точно (2 ⚡ — мюон), и первое поколение
+        // 6 — зарядка: сильнее (5 ⚡ — глюон), точно (2 ⚡ — мюон), и первое поколение
         { t: 'Собрать весь свет', h: 'наводи круг на фотоны, кликать не нужно. Каждый приносит ⚡ и ✦', p: [Math.max(0, this.stashN - this.phLeft()), this.stashN], s: 'весь свет собран', d: this.outAt >= 0 || this.rs.ph > 0, ch: 2 }, // закон уже есть — свет собирать незачем (иначе финалы глав ждали бы этот шаг)
         { t: 'Сформировать закон «Свет»', h: 'залети в шестиугольник «Свет», и закон твой', s: 'генерация света', d: this.rs.ph > 0, res: 'ph', ch: 3 },
         ...(this.lawWait > 0 && this.rs.ph < 2 && !this.lawCaught && !this.joinOk ? [{ t: 'Закон «Свет» работает', h: 'смотри, теперь свет рождается сам по всей Вселенной', s: 'закон показан', d: false, wait: true, ch: 3 }] : []),
@@ -3402,7 +3424,7 @@ const Particles = {
       case 1: return [
         // бозон Хиггса — исследованием (автор 05.12, урок 242): массы нет, пока его не открыл; снимок H — и поле застывает (higgsOn)
         { t: 'Исследовать максимальный удар глюонов', k: 'Удар глюонов', h: `${touch ? 'держи ◉' : 'зажми'} у двух глюонов до ${zap(LV_N)} и отпусти, потом ${touch ? 'нажми ◉' : 'кликни'} по новой частице`, s: 'бозон Хиггса',
-          hx: `найти два глюона g и ${hold} у них до ${LV_N} ⚡, потом отпустить. Глюонов нет: их рождают два фотона и ${LV_N} ⚡`, d: has('H'), rx: { l: [['g', 'boson'], ['g', 'boson']], r: [['?', 'boson']], k: LV_N }, sp: 'H' },
+          hx: `найти два глюона g и ${hold} у них до ${LV_COST[LV_N]} ⚡, потом отпустить. Глюонов нет: их рождают два фотона и ${LV_COST[LV_N]} ⚡`, d: has('H'), rx: { l: [['g', 'boson'], ['g', 'boson']], r: [['?', 'boson']], k: LV_N }, sp: 'H' },
         // поле — кругами от места, где бозон снят (уроки 244, 343): внутри масса, снаружи нет
         { t: 'Поле Хиггса растекается', h: 'смотри: в золотом круге частицы получили массу и замедлились', s: 'у частиц есть масса', d: this.hig >= 1, wait: has('H') },
         { t: 'Удержать вещество', h: 'в золотом круге частицу можно удержать. Создай пару и возьми полем обе', s: 'вещество в поле',
@@ -4236,7 +4258,7 @@ const Particles = {
         const col = !open ? NO_C : got ? GOLD : [255, 255, 255];
         // ⚡ ступени — без ГэВ (просьба игрока: энергия удара в цифрах мешала); остывание видно по красным ступеням
         // крупно (урок 288, автор 07.12: «очень маленькие детали, которые не видны. давай укрупним»; было 10 и 13 px)
-        label(`${k}⚡`, lx, ly - 11, 15, !open ? NO_C : got ? GOLD : [200, 210, 230], .9, 700);
+        label(`${LV_COST[k]}⚡`, lx, ly - 11, 15, !open ? NO_C : got ? GOLD : [200, 210, 230], .9, 700);
         if (this.cellKnown(x)) label(this.cellSym(x), lx, ly + 10, 20, col, .95, 800); // уже создавали — символ (красный — сейчас не создать)
         else { ring(lx, ly + 10, 12, col, .9, 2); label('?', lx, ly + 10.5, 16, col, .95, 800); } // ещё не создано, но можно — кружок с «?»
         if (k === tg) { const p = (G.T * 1.4) % 1; ring(lx, ly, 27 + 3 * Math.sin(G.T * 6), GOLD, .9, 2.5); ring(lx, ly, 27 + 18 * p, GOLD, .6 * (1 - p), 2); } // ступень шага задания
@@ -4249,7 +4271,7 @@ const Particles = {
       const top = k ? this.cellsAt(kinds, k)[0] : null, tw = top ? this.cellWhy(top, this.lvE(k), false) : '', show = no && top && !this.cellHidden(tw);
       // ступень шага задания: дошёл — «отпусти!» золотом в этой же строке; проскочил — как отменить (⚡ вернутся)
       const hit = !!tg && k === tg, over = !!tg && k > tg; // проскочил — что делать, говорит строка подсказки (hintLine)
-      label((k ? `${k} ⚡ → ${x && x.c ? (this.cellKnown(x) ? this.cellSym(x) : '?') : '—'}` : 'слабо') + (hit ? ' · отпусти!' : ''), sx, sy + Rg + 50, hit ? 17 : 15, hit ? GOLD : show ? NO_C : k ? (k === LV_N ? GOLD : [142, 229, 255]) : [200, 205, 220], hit ? .75 + .25 * Math.sin(G.T * 9) : .95, 800);
+      label((k ? `${LV_COST[k]} ⚡ → ${x && x.c ? (this.cellKnown(x) ? this.cellSym(x) : '?') : '—'}` : 'слабо') + (hit ? ' · отпусти!' : ''), sx, sy + Rg + 50, hit ? 17 : 15, hit ? GOLD : show ? NO_C : k ? (k === LV_N ? GOLD : [142, 229, 255]) : [200, 205, 220], hit ? .75 + .25 * Math.sin(G.T * 9) : .95, 800);
       const gk = x && x.c ? x.c === 'WW' ? 'W' : x.c : ''; // клетка пары W — 'WW', сила у неё одна
       if (!show && x && x.c && GIFT[gk] && this.cellKnown(x)) label(giftSay(gk), sx, sy + Rg + 68, 13, GOLD, .9, 700); // зачем её рождать (урок 349)
       if (show && top && !over) label(`${this.cellKnown(top) ? this.cellSym(top) : '?'}: ${tw || 'закрыто'}`, sx, sy + Rg + 68, 12, NO_C, .85, 600);
@@ -4280,7 +4302,7 @@ const Particles = {
     if (gk > 0) glow(sx, ly, 26, PH_C, .45 * gk);
     tag(`⚡ ${Math.floor(this.en + 1e-6)}/${N}`, sx, ly, 13 + 2 * gk, this.en < E_SHOT ? [255, 140, 120] : N > E_CAP ? GOLD : PH_C, 1, 800);
   },
-  // ступень зарядки взяла 1 ⚡: вспышка на шкале (какое деление опустело)
+  // зарядка взяла ⚡: вспышка на шкале (какое деление опустело)
   spent1() { this.spendFx.push({ k: clamp(Math.floor(this.en + 1e-6), 0, this.eCap() - 1), t: 0 }); },
   /** сколько ⚡ влезает в шкалу сейчас: E_CAP и золотые деления, что ещё не растаяли */
   eCap() { return E_CAP + Math.ceil(this.xc - 1e-6); },
@@ -4289,8 +4311,8 @@ const Particles = {
   gift(sp, x, y) { if (GIFT[sp] && this.ep < 2 && !this.advanced) this.gfFly.push({ sp, x, y, t: 0 }); },
   /** @param {string} sp */
   giftOn(sp) {
-    const q = GIFT[sp], c = q.mag ? MAG_C : q.fast ? FAST_C : GOLD, k = q.mag ? 'mag' : q.fast ? 'fast' : q.cap === XC_MAX ? 'full' : 'cap';
-    if (q.cap) { this.xc = Math.min(XC_MAX, Math.ceil(this.xc - 1e-6) + q.cap); this.en = Math.min(this.eCap(), this.en + (q.en || 0)); this.enGain = G.T; }
+    const q = GIFT[sp], c = q.mag ? MAG_C : q.fast ? FAST_C : GOLD, k = q.mag ? 'mag' : q.fast ? 'fast' : 'cap';
+    if (q.cap) { this.xc = Math.min(XC_MAX, Math.ceil(this.xc - 1e-6) + q.cap); this.enGain = G.T; }
     if (q.mag) this.mag = this.mag0 = Math.max(this.mag, q.mag);
     if (q.fast) this.fast = q.fast;
     fxRing(P.x, P.y, this.hr() * .9, c, this.hr() * 1.6, .5); Sfx.play('goal');
@@ -4381,7 +4403,7 @@ const Particles = {
       [t, g] = onScreen(ux, uy, -20) ? [`новая частица ${sym}: наведи на неё круг и ${tap}, чтобы снять`, 'click'] : [`новая частица ${sym} за кадром: догони её по стрелке и сними`, 'move'];
       must = true; // новое не снято — строка не выгорает (просьба 28.11: «повторяет удары, но никто не показывает»)
     }
-    else if (this.ep === 1 && this.hg.st === 1) { t = isTouch() ? 'там, где поля нет, держи ◉ у двух глюонов до 4 ⚡' : 'там, где поля нет, зажми у двух глюонов до 4 ⚡ и отпусти'; g = 'holdrel'; }
+    else if (this.ep === 1 && this.hg.st === 1) { t = isTouch() ? `там, где поля нет, держи ◉ у двух глюонов до ${LV_COST[LV_N]} ⚡` : `там, где поля нет, зажми у двух глюонов до ${LV_COST[LV_N]} ⚡ и отпусти`; g = 'holdrel'; }
     else if (this.ep === 2) [t, g] = this.enOn() && this.en < 1 && this.cs.st !== 1 ? ['лови фотоны, чтобы пополнить энергию', 'move'] : !this.dk.n && this.dkAim() ? ['кликни, и частица расколется', 'click'] : [null, ''];
     else if (this.smashN < SMASH_LEARN && this.fieldOn() && (this.t - this.missT < 5 || this.twoNear())) { t = isTouch() ? 'чтобы столкнуть, держи ◉ у двух фотонов, а потом отпусти' : 'чтобы столкнуть, зажми у двух фотонов и отпусти'; g = 'holdrel'; must = true; }
     else if (this.ep === 0 && !Codex.has('g') && this.p.some(o => !o.dead && o.sp === 'g' && onScreen(...W2S(o.x, o.y), 0)))
@@ -4402,7 +4424,7 @@ const Particles = {
     else if (this.focus && this.focus.cap.length === 1 && !this.isQ(this.focus.cap[0]) && !this.learn.ann) t = `тяжёлую частицу поле тянет медленно. Для удара нужна её античастица ${this.lab({ ...this.focus.cap[0], anti: !this.focus.cap[0].anti })}`;
     else if (this.focus && this.focus.cap.length === 2 && !this.isQ(this.focus.cap[0]) && !this.learn.ann) [t, g] = [this.band(this.focus) ? 'отпусти сейчас: шкала в золотой полосе' : 'если отпустишь сейчас, пара аннигилирует', 'release'];
     else if (this.ep === 1 && !Codex.has('H') && this.focus && this.focus.cap.length === 2 && this.isQ(this.focus.cap[0]))
-      [t, g] = this.focus.cap.every(o => o.sp === 'g') ? ((this.focus.lv || 0) < LV_N ? [`держи до ${LV_N} ⚡`, 'hold'] : ['отпусти и посмотри, что родится', 'release']) : ['нужны два глюона', ''];
+      [t, g] = this.focus.cap.every(o => o.sp === 'g') ? ((this.focus.lv || 0) < LV_N ? [`держи до ${LV_COST[LV_N]} ⚡`, 'hold'] : ['отпусти и посмотри, что родится', 'release']) : ['нужны два глюона', ''];
     else if (this.ep === 1 && Codex.has('H') && !this.learn.heavy && this.hig >= 1)
       [t, g] = this.p.some(o => !o.dead && !this.isQ(o) && this.grabbable(o) && onScreen(...W2S(o.x, o.y), 0)) ? ['зажми возле частицы: у неё есть масса, и её можно удержать', 'hold'] : ['рядом нет вещества: столкни два кванта, чтобы родилась пара', 'holdrel'];
     else if (this.focus && this.focus.cap.length === 2 && this.learn.smash && !this.learn.drop && this.focus.t > 4)

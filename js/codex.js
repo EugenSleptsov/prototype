@@ -232,21 +232,21 @@ const smConv = k => {
 function smRecipe(k, full) {
   if (typeof MATRIX === 'undefined') return '';
   if (k === 'ph') return 'первый свет родила вспышка поля, дальше его рождает закон «Свет»';
-  if (k === 'g') return 'γ + γ · 4 ⚡, глюон вылетает третьей струёй';
-  if (k === 'W') return 'γ + γ · 4 ⚡, после поля Хиггса';
+  if (k === 'g') return 'γ + γ · 5 ⚡, глюон вылетает третьей струёй';
+  if (k === 'W') return 'γ + γ · 5 ⚡, после поля Хиггса';
   if (k === 'Z') return 'частица + античастица (зажми и отпусти, когда шкала в золотой полосе)';
   if (SM[k].kind === 'nu') return 'ударом не создать, нейтрино рождаются только при распадах';
   for (const kd in MATRIX) { const i = MATRIX[kd].indexOf(k); if (i >= 0) return `${PAIR_N[kd]} · ${full || (SM[k].gen ?? 0) < 2 ? zap(i + 1) : 'силу удара подбери'}${k === 'H' ? ', после поля Хиггса' : ''}`; }
   return '';
 }
-// Шпаргалка удара (второе ревью №15): пара квантов × ступень ⚡ — что рождается (матрица MATRIX уровня частиц).
+// Шпаргалка удара (второе ревью №15): пара квантов × цена ступени в ⚡ (LV_COST) — что рождается (матрица MATRIX уровня частиц).
 // Только открытое в забеге, остальное — «?»; пока не открыт свет — шпаргалки нет.
 function rxSheet() {
   if (typeof MATRIX === 'undefined' || !Codex.run.has('ph')) return '';
   const has = k => Codex.run.has(k);
   const cell = sp => sp === 'jets' ? (has('g') ? 'u ū g' : '?') + (has('W') ? ' · W⁺W⁻' : '')
     : sp === 'tg' ? (has('t') ? 't t̄ g' : '?') : has(sp) ? SM[sp].sym : '?';
-  const head = '<span></span>' + MATRIX.phph.map((_, i) => `<span style="opacity:.6">${i + 1}⚡</span>`).join('');
+  const head = '<span></span>' + MATRIX.phph.map((_, i) => `<span style="opacity:.6">${LV_COST[i + 1]}⚡</span>`).join('');
   const rows = Object.keys(MATRIX).map(kd => `<span style="opacity:.6;text-align:left;white-space:nowrap">${PAIR_N[kd]}</span>` + MATRIX[kd].map(sp => `<b style="opacity:${cell(sp).startsWith('?') ? .45 : 1}">${cell(sp)}</b>`).join('')).join('');
   return `<div class="rxs" style="margin-top:12px;font-size:14px;opacity:.75">Удар: пара квантов × ступень</div>`
     + `<div class="rxs" style="display:grid;grid-template-columns:auto repeat(${MATRIX.phph.length},1fr);gap:5px 10px;margin-top:6px;font-size:15px;text-align:center">${head}${rows}</div>`;
@@ -412,7 +412,7 @@ const SCENE_T = 4.8, SCENE_SLOW = 1.3;
 // Схема реакции значками: «γ + γ ▮▯▯▯ → e⁻ e⁺»; me — символ, который только что открыт (подсвечен)
 function rxHtml(rx, me) {
   const ic = ([t, kind, lk]) => { const cs = `<span class="cs ${kind}${me && t.startsWith(me) ? ' me' : ''}">${t}</span>`, im = sprImg(lk); return im ? `<span class="ic">${im}${cs}</span>` : cs; }; // спрайт — на тёмном, перед плашкой
-  const lv = rx.k ? `<span class="lv" title="сила удара"><small>${rx.k > 0 ? zap(rx.k) : '? ⚡'}</small></span>` : ''; // молнии числом ступеней (урок 192)
+  const lv = rx.k ? `<span class="lv" title="сила удара"><small>${rx.k > 0 ? zap(rx.k) : '? ⚡'}</small></span>` : ''; // молнии по цене удара (уроки 192, 360)
   return `<div class="rx">${rx.l.map(ic).join('<i>+</i>')}${lv}<i>→</i>${rx.r.map(ic).join(' ')}</div>`;
 }
 // рецепт картинками (PicRx, урок 329)

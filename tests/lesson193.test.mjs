@@ -20,7 +20,7 @@ test('урок 325: до плашки — «Задание выполнено»,
   assert.equal(g.ev('Exam.asking'), true); assert.equal(g.ev('Cine.stop'), false, 'паузы нет');
   const h = g.ev(`document.getElementById('chal').innerHTML`);
   assert.match(h, /Вызов/); assert.match(h, /Ложный вакуум/); assert.match(h, /<button>Принять вызов<\/button>/);
-  for (const [n, d] of [['электрон', 1], ['мюон', 3], ['тау', 6]]) assert.match(h, new RegExp(n + '</b><i>−' + d + '<'), n + ' — картинкой с уроном');
+  for (const [n, d] of [['электрон', 1], ['мюон', 3], ['тау', 5]]) assert.match(h, new RegExp(n + '</b><i>−' + d + '<'), n + ' — картинкой с уроном');
   assert.equal(g.ev('G.stage.exHud()'), null, 'счёта ещё нет');
   g.ev('Exam.accept()'); g.step(2);
   assert.equal(g.ev('G.stage.wall.st'), .5); assert.equal(g.ev(`document.getElementById('chal').style.display`), 'none');
