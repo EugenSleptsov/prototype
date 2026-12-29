@@ -56,7 +56,7 @@ test('№11 эпоха 4: Вселенная остывает за ~111 с бе�
   assert.ok(!clock.some(t => /тройки|сбережено|остынет/.test(t)), `нижней строки со счётчиками нет (автор 26.12): ${clock}`);
   // ничего не делаем: Вселенная не застывает на 0,5 ГэВ, холод приходит — и начинаются вызовы с тем, что есть (урок 340)
   const r = g.ev(`(() => { const S = G.stage; let t = 0, minT = 9, go = 0; while (!S.advanced && t < 280) { update(1 / 60); t += 1 / 60; minT = Math.min(minT, S.T); if (!go && S.aw.go) go = t; if (Cine.on) Cine.clear(); if (Spot.on) Spot.clear(); if (Exam.asking) Exam.accept(); } return { t, minT, go, aw: S.aw.st, bs: S.bs.st, won: S.bs.won, failed: S.failed }; })()`);
-  assert.deepEqual([r.aw, r.bs, r.won], [2, 2, false], 'оба вызова сыграны, без рук не пройдены');
+  assert.deepEqual([r.aw, r.bs, r.won], [2, 2, false], 'волны и сгусток сыграны, без рук не пройдены');
   assert.ok(r.minT < .5, `ниже прежнего «пола»: ${r.minT}`);
   assert.ok(r.go > 100 && r.go < 118, `остыло за ${r.go.toFixed(1)} с`);
   assert.equal(r.failed, true, 'и холод, и сгусток — уровень не пройден');
@@ -71,7 +71,7 @@ test('№11 эпоха 4: Вселенная остывает за ~111 с бе�
 test('№11 эпоха 4: цель выполнена — бонус есть; поле Хиггса застывает за 3 с', () => {
   const g = field();
   g.ev(`(() => { const S = G.stage; S.udRes = []; S.startEpoch(3); S.T = EPOCHS[3].startT; S.stockQ = Array.from({ length: 15 }, (_, i) => ({ fl: i % 3 ? 'u' : 'd', col: i % 3 })); S.stock = 15;
-    S.rs.cp = 1; for (let k = 0; k < AUTO_TRIO; k++) S.addSafe(); S.aw.go = true; S.aw.st = 2; S.bs.st = 2; Cine.clear(); Cine.tick(99); })()`); // «Волны» и «Сгусток» позади
+    S.rs.cp = 1; for (let k = 0; k < AUTO_TRIO; k++) S.addSafe(); S.aw.go = true; S.aw.st = 2; S.bs.st = 2; Cine.clear(); Cine.tick(99); })()`); // вызов позади
   const r = g.ev(`(() => { const S = G.stage; let t = 0; while (!S.advanced && t < 120) { update(1 / 60); t += 1 / 60; } return { t, failed: S.failed, done: S.epDone }; })()`);
   assert.equal(r.done, true); assert.equal(r.failed, false);
   assert.ok(r.t < 30, `выполнил — догорает быстро: ${r.t.toFixed(1)} с`);

@@ -173,21 +173,23 @@ test('тяжёлого антикварка одним ударом не про�
   }
 });
 
-test('тяжёлый антикварк долетел: сгорает несколько кварков сразу, в вызове гаснут кружки; пустой запас — без минуса', () => {
+test('тяжёлый антикварк долетел: сгорает несколько кварков сразу, в вызове они идут в итог; пустой запас — без минуса', () => {
   const g = toEp(3);
   const burn = (sp, stock, n) => js(g, `(() => { const S = G.stage; S.stockQ = Array.from({ length: ${stock} }, (_, i) => ({ fl: 'u', col: i % 3 })); S.stock = ${stock}; S.aw.st = 1; S.aw.n = ${n}; S.aw.lost = 0; S.burns = [];
     const o = S.mk('${sp}', true, P.x, P.y, 0, .2); o.hv = o.hv0 = 2; S.burnHv(o); return [S.stock, S.stockQ.length, S.aw.n, S.aw.lost, S.burns.length, !!o.dead]; })()`);
-  assert.deepEqual(burn('c', 20, 30), [17, 17, 27, 3, 3, true]);
-  assert.deepEqual(burn('b', 20, 30), [15, 15, 25, 5, 5, true]);
-  assert.deepEqual(burn('t', 20, 30), [11, 11, 21, 9, 9, true]);
-  assert.deepEqual(burn('t', 4, 5), [0, 0, 0, 4, 4, true]);
+  assert.deepEqual(burn('c', 20, 30), [17, 17, 30, 3, 3, true]);
+  assert.deepEqual(burn('b', 20, 30), [15, 15, 30, 5, 5, true]);
+  assert.deepEqual(burn('t', 20, 30), [11, 11, 30, 9, 9, true]);
+  assert.deepEqual(burn('t', 4, 5), [0, 0, 5, 4, 4, true]);
 });
 
-test('вызов «Волны»: AW_N волн, и конец; без рук не пройден, дальше антивещество не приходит', () => {
+test('вызов «Антивещество»: AW_N волн, за ними сразу слипается сгусток; без рук не пройден, дальше антивещество не приходит (урок 352)', () => {
   const g = toEp(3);
-  g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.wave.n = 4; S.wave.lv = AW_LV; S.wave.old = []; S.aw = { st: 1, t: 0, n: 0, w: 0, lost: 0, go: true, k: 0 }; S.wave.cur = null; S.wave.cd = .1; S.wave.dir = null; })()`);
+  g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.wave.n = 4; S.wave.lv = AW_LV; S.wave.old = []; S.aw = { st: 1, t: 0, n: 0, lost: 0, go: true, k: 0 }; S.wave.cur = null; S.wave.cd = .1; S.wave.dir = null; globalThis.__p = S; })()`);
   let t = 0; for (; t < 120 && g.ev('G.stage.aw.st') === 1; t++) { g.ev('Cine.stop && Cine.skip(); Spot.on && Spot.skip();'); g.step(60); }
   assert.equal(g.ev('G.stage.aw.st'), 2, `кончился за ${t} с`); assert.equal(g.ev('G.stage.aw.k'), g.ev('AW_N'));
-  assert.ok(g.ev('G.stage.aw.n < AW_NEED')); assert.equal(g.ev(`Exam.lost(G.stage, 'anti')`), true);
-  const n = g.ev('G.stage.wave.n'); g.step(900); assert.equal(g.ev('G.stage.wave.n'), n);
+  assert.equal(g.ev('G.stage.bs.st'), 1, 'сгусток — сразу, без второй плашки'); assert.equal(g.ev('!!Exam.asking'), false);
+  const n0 = g.ev('G.stage.wave.n'); for (t = 0; t < 120 && g.ev('__p.bs.st') === 1; t++) { g.ev('Cine.stop && Cine.skip(); Spot.on && Spot.skip();'); g.step(60); }
+  assert.equal(g.ev('__p.bs.st'), 2); assert.equal(g.ev(`Exam.lost(__p, 'boss')`), true);
+  const n = g.ev('__p.wave.n'); assert.ok(n - n0 > 5, `в бою волны не кончаются: ${n - n0}`); g.step(900); assert.equal(g.ev('__p.wave.n'), n);
 });

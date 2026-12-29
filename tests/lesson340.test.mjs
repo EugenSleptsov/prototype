@@ -102,8 +102,11 @@ test('прорыв трясёт детектор: чем больше сгоре
 // ------------------------------------------------------------------ «Сгусток»
 const toBoss = (stock = 12) => {
   const g = toEp(3);
-  g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.rs.cp = 1; for (let k = 0; k < AUTO_TRIO; k++) S.addSafe(); S.stockQ = Array.from({ length: ${stock} }, (_, i) => ({ fl: i % 3 === 2 ? 'd' : 'u', col: i % 3 })); S.stock = ${stock}; S.aw.go = true; S.aw.st = 2; S.exRes = { anti: 90 }; })()`);
-  for (let k = 0; k < 60 * 20 && g.ev('G.stage.bs.st') === 0; k++) { g.step(1); g.ev('if (Cine.on) Cine.clear(); if (Spot.on) Spot.clear(); if (Exam.asking) Exam.accept();'); }
+  g.ev(`(() => { const S = G.stage; S.wave.edu = false; S.rs.cp = 1; for (let k = 0; k < AUTO_TRIO; k++) S.addSafe(); S.stockQ = Array.from({ length: ${stock} }, (_, i) => ({ fl: i % 3 === 2 ? 'd' : 'u', col: i % 3 })); S.stock = ${stock}; S.aw.go = true; })()`);
+  // плашка у вызова одна: кнопка нажата — волны; здесь они уже позади
+  for (let k = 0; k < 60 * 20 && g.ev('G.stage.aw.st') === 0; k++) { g.step(1); g.ev('if (Cine.on) Cine.clear(); if (Spot.on) Spot.clear(); if (Exam.asking) Exam.accept();'); }
+  g.ev('(() => { const S = G.stage; S.waveOff(); S.aw.k = AW_N; })()');
+  for (let k = 0; k < 60 * 20 && !(g.ev('G.stage.bs.up') >= g.ev('BS_UP')); k++) { g.step(1); g.ev('if (Cine.on) Cine.clear(); if (Spot.on) Spot.clear(); if (Exam.asking) Exam.accept();'); }
   assert.equal(g.ev('G.stage.bs.st'), 1, 'начался');
   return g;
 };
@@ -143,7 +146,7 @@ test('«Сгусток» не погас за BS_T: вызов не пройде
   assert.equal(g.ev('G.stage.advanced'), true, 'уровень кончается, тупика нет');
 });
 
-test('холод пришёл раньше задания: и «Волны», и «Сгусток» всё равно играются, даже с пустым детектором; потом — «Адроны»', () => {
+test('холод пришёл раньше задания: последний вызов всё равно играется, и волны, и сгусток, даже с пустым детектором; потом — «Адроны»', () => {
   const g = toEp(3);
   const r = js(g, `(() => { const S = G.stage; S.stock = 0; S.stockQ = []; let t = 0, aw = 0, bs = 0; while (G.stage === S && !S.advanced && t < 300) { update(1 / 60); t += 1 / 60; aw = Math.max(aw, S.aw.st); bs = Math.max(bs, S.bs.st);
     if (Cine.on) Cine.clear(); if (Spot.on) Spot.clear(); if (Exam.asking) Exam.accept(); } return { t, aw, bs, failed: S.failed, adv: S.advanced }; })()`);

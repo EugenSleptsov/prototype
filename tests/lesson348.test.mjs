@@ -24,7 +24,7 @@ test('«Распады»: детектор IV растит и первую во�
 
 test('«Сгусток»: пока отлетает от удара, второй удар его не берёт; подлетаешь — уходит быстрее детектора', () => {
   const g = toEp(3);
-  g.ev(`(() => { const S = G.stage; S.rs.cp = 1; S.bsUp(); const B = S.bs; B.rd = 2; S.bsGrow(); B.x = P.x + 1; B.y = P.y; B.back = 0; globalThis.n0 = B.shell.length; S.bsKnock(S.pulseR()); globalThis.n1 = B.shell.length; S.bsKnock(S.pulseR()); globalThis.n2 = B.shell.length; })()`);
+  g.ev(`(() => { const S = G.stage; S.rs.cp = 1; S.bsUp(); const B = S.bs; B.up = BS_UP; B.rd = 2; S.bsGrow(); B.x = P.x + 1; B.y = P.y; B.back = 0; globalThis.n0 = B.shell.length; S.bsKnock(S.pulseR()); globalThis.n1 = B.shell.length; S.bsKnock(S.pulseR()); globalThis.n2 = B.shell.length; })()`);
   assert.equal(g.ev('n0 - n1'), g.ev('BS_KNOCK')); assert.equal(g.ev('n1'), g.ev('n2'), 'второй удар вдогонку — мимо');
   g.ev('(() => { const S = G.stage, B = S.bs; B.back = 0; B.wait = 9; B.spit = 9; B.x = P.x + S.pulseR() * .5; B.y = P.y; globalThis.d0 = Math.hypot(B.x - P.x, B.y - P.y); })()');
   g.ev('G.stage.tickBs ? 0 : 0'); g.step(12); const v = g.ev('(Math.hypot(torD(G.stage.bs.x - P.x), torD(G.stage.bs.y - P.y)) - d0) / .2'); assert.ok(v > 8, `уходит со скоростью ${v.toFixed(1)}`);

@@ -75,14 +75,14 @@ test('бонусы: только после «Асимметрии» и перв
 });
 const take = (g, k) => g.ev(`(() => { const S = G.stage; S.sz = []; const z = S.szAdd('${k}', S.sbCost('${k}'), SB_L); S.szBuy(z); })()`);
 
-test('«Удар +1»: тяжёлому и сгустку удар снимает больше, кружков даёт столько же; цена растёт, ступеней три', () => {
+test('«Удар +1»: тяжёлому и сгустку удар снимает больше; цена растёт, ступеней три', () => {
   const g = toWar(500); g.ev('G.stage.rs.cp = 1');
   const c = js(g, 'SB.hit.c'), b0 = g.ev('G.stage.bal()'); take(g, 'hit');
   assert.equal(g.ev('G.stage.bal()'), b0 - c[0]); assert.equal(g.ev(`G.stage.sbCost('hit')`), c[1]); assert.ok(c[0] < c[1] && c[1] < c[2]);
   const r = js(g, `(() => { const S = G.stage; S.aw.st = 1; S.aw.n = 0; S.shield = 1; const o = S.mk('c', true, P.x + 1.5, P.y, 0, .2); o.born = 1; o.wave = true; o.hv = AH.c.hits; const k0 = S.kn; S.shieldPulse(); return { ej: !!o.ej, n: S.aw.n, pay: S.kn - k0 }; })()`);
   assert.deepEqual(r, { ej: true, n: g.ev('AH.c.hits'), pay: g.ev('AH.c.hits * SB_PAY') }, 'два удара за один: отлетел совсем, оба в счёт и оба с ✦');
   take(g, 'hit'); take(g, 'hit'); assert.equal(g.ev(`G.stage.sbCost('hit')`), 0, 'четвёртой нет');
-  const k = g.ev(`(() => { const S = G.stage; S.bsUp(); const B = S.bs; B.rd = 2; S.bsGrow(); B.x = P.x + 1; B.y = P.y; const n = B.shell.length; S.bsKnock(S.pulseR()); return n - B.shell.length; })()`);
+  const k = g.ev(`(() => { const S = G.stage; S.bsUp(); const B = S.bs; B.up = BS_UP; B.rd = 2; S.bsGrow(); B.x = P.x + 1; B.y = P.y; const n = B.shell.length; S.bsKnock(S.pulseR()); return n - B.shell.length; })()`);
   assert.equal(k, g.ev('BS_KNOCK + 3'));
 });
 

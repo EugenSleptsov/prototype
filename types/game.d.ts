@@ -197,10 +197,10 @@ interface Pert { z: HotZone; sp: string; x: number; y: number; t: number; done?:
 /** edu — впервые первая волна учебная (две медленные античастицы) */
 /** Босс «Сгусток антивещества» (урок 340): st 0 — ждёт, 1 — бой, 2 — позади; rd — заход, hit — погашено в нём, open — ядро открыто ещё столько с,
  *  back — отброшен, wait — до рывка, rush — летит в детектор, dir — куда кружит, spit — до броска антикварка, feed — до нового свободного кварка, cd — до следующего выстрела, gone — секунд после гибели, a — поворот, fx — дрожь от удара */
-interface Boss { st: number; t: number; x: number; y: number; vx: number; vy: number; rd: number; hit: number; open: number; back: number; wait: number; rush: boolean; dir: number; spit: number; feed: number; cd: number; gone: number; a: number; fx: number; won: boolean;
+interface Boss { st: number; /** слипается, с (урок 352) */ up: number; t: number; x: number; y: number; vx: number; vy: number; rd: number; hit: number; open: number; back: number; wait: number; rush: boolean; dir: number; spit: number; feed: number; cd: number; gone: number; a: number; fx: number; won: boolean;
   shell: { a: number, sp: string, k: number }[]; core: string[]; shots: { x: number, y: number, fl: string, col: number }[]; gift: { x: number, y: number, t: number, fl: string, col: number }[] }
 /** Волна антивещества в полёте */
-interface WaveRun { /** номер */ n?: number; list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number }
+interface WaveRun { /** номер */ n?: number; /** имя в вызове: «волна 2 из 6», «мелкая волна» (урок 352) */ nm?: string; list: Q[]; /** вся волна, с погибшими */ all: Q[]; t: number; eaten0: number; /** съедено антикварками этой волны */ lost: number }
 interface Wave { n: number; /** сила следующей волны (урок 340) */ lv: number; /** прорвались подряд */ miss: number; /** до следующей волны, с */ cd: number; dir: number | null; /** вторая сторона (урок 332) */ dir2?: number | null; /** тяжёлые антикварки идущей следом волны (урок 339) */ hv?: string[]; cur: WaveRun | null; /** прежние, ещё в полёте */ old: WaveRun[]; edu?: boolean }
 /** Тройка, сбережённая Вселенной */
 interface Safe { a: number; r: number; w: number; t0: number; q: string[] }
@@ -274,7 +274,7 @@ interface ParticlesState {
   /** закон «Свет» ещё показывают: счёт нового света ждёт */ lawWait: number;
   /** поле Хиггса кругами и вызов «Хиггс» (урок 244): st 0 — до вызова, 1 — вызов, 2 — поле везде; круги z, доля тора cov, ближайшее место без поля gap; бозонов на вызове n */ hg: { /** где бозон снят: отсюда пойдёт поле */ at?: { x: number; y: number }; st: number, t: number, n: number, idle: number, cd: number, cov: number, /** скорость роста на вызове */ v?: number, covCd?: number, doneT?: number, /** с вне поля, когда шагу нужно вещество */ out?: number, gap?: { x: number, y: number } | null, z: { x: number, y: number, r: number, /** рождён на самом вызове: на нём растут только такие (урок 324) */ own?: boolean }[] };
   /** финал главы 4 «Каскад»: расколов n, длиннейшая цепочка k, осталось кликов left, в запас кварков q и электронов e */ cs: { st: number, t: number, n: number, k: number, left: number, q: number, e: number }; dk: Decays;
-  /** финал главы 6 «Волны»: отброшено антикварков n, отбитых волн w, съедено кварков lost; go — задание главы сделано, ждёт проверку; k — сколько волн вызова уже вышло */ aw: { st: number, t: number, n: number, w: number, lost: number, go: boolean, k: number };
+  /** последний вызов «Антивещество» (урок 352): st 0 — до него, 1 — волны, 2 — волны позади; отбито антикварков n, сгорело кварков lost; go — задание главы сделано; k — сколько волн вышло */ aw: { st: number, t: number, n: number, lost: number, go: boolean, k: number };
   /** дрожь круга и мира после прорыва (урок 340) */ jo?: { k: number, t: number, T: number, a: number, /** добрая дрожь: босс погас, трещин нет */ good?: boolean } | null;
   /** босс уровня (урок 340) */ bs: Boss;
   /** области покупок (урок 342), когда каждую стало можно предложить, и зерно их мест */ sz: ShopZone[]; szAt: Record<string, number>; szS: number;
