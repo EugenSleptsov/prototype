@@ -39,9 +39,10 @@ test('Z удлиняет шкалу на 5 и энергии не даёт (ур
 });
 
 test('кварк второго и третьего поколения тянет к кругу дальний свет, W ускоряет набор удара', () => {
-  const go = mag => { const g = toEp(0, ['ph', 'e', 'u', 'd', 'g']); g.ev(`(() => { const S = G.stage; S.p = []; S.mag = ${mag}; S.focus = null; const o = globalThis.__o = S.mk('ph', false, P.x + S.hr() * 3.4, P.y, Math.PI / 2, S.T); o.born = 1; mouse.x = G.W / 2; mouse.y = G.H / 2; })()`);
+  const go = (mag, sp = 'ph') => { const g = toEp(0, ['ph', 'e', 'u', 'd', 'g']); g.ev(`(() => { const S = G.stage; S.p = []; S.mag = ${mag}; S.focus = null; const o = globalThis.__o = S.mk('${sp}', false, P.x + S.hr() * 3.4, P.y, Math.PI / 2, S.T); o.born = 1; mouse.x = G.W / 2; mouse.y = G.H / 2; })()`);
     let m = 99; for (let k = 0; k < 240 && g.ev('!__o.dead'); k++) { g.step(1); m = Math.min(m, g.ev('Math.hypot(__o.x - P.x, __o.y - P.y) / G.stage.hr()')); } return m; };
   const far = go(0), near = go(10); assert.ok(near < 1.2 && far > 2, `с силой ${near.toFixed(1)}, без неё ${far.toFixed(1)} радиуса`);
+  const gl = go(10, 'g'); assert.ok(gl > 2, `глюон к кругу не летит (урок 363): ${gl.toFixed(1)}`);
   const t = f => { const g = toEp(0, ['ph', 'e']); g.ev(`G.stage.fast = ${f}`); g.ev(`(() => { const S = G.stage; S.p = []; S.en = 9; const A = S.mk('ph', false, P.x + .5, P.y, 0, S.T), B = S.mk('ph', false, P.x - .5, P.y, Math.PI, S.T); A.born = B.born = 1; A.cd = B.cd = 2; mouse.clicked = true; mouse.down = true; })()`);
     let n = 0; while (n < 900 && g.ev('!(G.stage.focus && G.stage.focus.lv >= 2)')) { g.step(1); n++; } return n; };
   const slow = t(0), fast = t(20); assert.ok(fast < slow * .75, `${slow} кадров, с W ${fast}`);

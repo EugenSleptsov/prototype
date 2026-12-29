@@ -224,7 +224,7 @@ const GIFT_T = 'Частица даёт силу';
 /** @type {Record<string, [string, string]>} */
 const GIFT_SAY = {
   cap: ['Шкала ⚡ под кругом стала длиннее, и в неё влезет больше энергии.\nЗолотые деления тают по одному. Роди такую частицу снова,\nи они появятся опять.', 'Шкала ⚡ стала длиннее.\nЗолотые деления тают по одному, успей их потратить.'],
-  mag: ['Она притягивает свет: пока горит кольцо, фотоны сами летят к кругу.\nРоди такую частицу снова, и кольцо загорится опять.', 'Эта частица притягивает свет.\nПока горит кольцо, фотоны сами летят к кругу.'],
+  mag: ['Она притягивает свет: пока у круга горит голубая дуга, фотоны сами летят к нему.\nРоди такую частицу снова, и дуга загорится опять.', 'Эта частица притягивает свет.\nПока у круга горит голубая дуга, фотоны сами летят к нему.'],
   fast: ['Она ускоряет удар: пока горит оранжевая дуга, ступени набираются вдвое быстрее.\nРоди такую частицу снова, и дуга загорится опять.', 'Удар набирается вдвое быстрее,\nпока у круга горит оранжевая дуга.'],
 };
 /** сценка «Золотая полоса»: пара в круге, шкала бежит, вошла в полосу — отпустил, родился Z @param {number} t @param {number} x @param {number} y @param {number} R */
@@ -484,7 +484,7 @@ const HIG_T = 3; // сколько секунд застывает поле Хи
 // Клетка закрыта (поколение ещё не открыто, энергии на массу не хватает) — рождается клетка ниже по строке.
 // Сила частицы (урок 349, автор 29.12: «нет смысла делать всякие Z и т. д.… им нужен какой-то эффект, например какие-то частицы должны давать
 // временный буст к максимальному количеству энергии»). Родил ударом — она отдаёт силу, и так каждый раз (незнакомая — в миг снимка):
-// cap — столько золотых делений добавляется к шкале ⚡, пустых: энергию для них лови сам; mag — столько секунд свет и глюоны сами летят к кругу;
+// cap — столько золотых делений добавляется к шкале ⚡, пустых: энергию для них лови сам; mag — столько секунд свет рядом сам летит к кругу;
 // fast — столько секунд удар набирается вдвое быстрее. Золотое деление тает раз в XC_T с, всего их не больше XC_MAX.
 // Энергии сила не даёт никакая (автор 29.12, урок 357): Z прежде удваивала шкалу и наполняла её, а μ и τ с возвратом 1 и 2 ⚡ стоили как электрон. У H своя сила — круг поля, u и d ложатся в запас, e⁻ и g идут в новые удары
 /** @type {Record<string, { cap?: number, mag?: number, fast?: number }>} */
@@ -2083,7 +2083,7 @@ const Particles = {
           o.dx = x * c - o.dy * s; o.dy = x * s + o.dy * c;
         }
         if (!(o.rep > 0) && !o.ej && !(o.pull > 0) && !o.thrown && !(o.flung > 0)) this.skirt(o); // чужое огибает источники и вихри (урок 109)
-        if ((o.sp === 'ph' || o.sp === 'g' && this.mag > 0) && act && this.ep !== 3 && !o.duo && !this.focus && !(o.flung > 0) && !(o.fade >= 0)) { // Детектор II: свет рядом сворачивает в круг; сила кварка — дальше и глюоны тоже
+        if (o.sp === 'ph' && act && this.ep !== 3 && !o.duo && !this.focus && !(o.flung > 0) && !(o.fade >= 0)) { // Детектор II: свет рядом сворачивает в круг; сила кварка — дальше (глюонам у круга делать нечего: толпились на пол-экрана, урок 363)
           const px = P.x - o.x, py = P.y - o.y, D = Math.hypot(px, py);
           if (D < this.pullR() && D > .05) { const er = Math.atan2(o.dx * py - o.dy * px, o.dx * px + o.dy * py), w = Math.sign(er) * Math.min(Math.abs(er), DET_TURN * dt), c = Math.cos(w), sn = Math.sin(w), x = o.dx; o.dx = x * c - o.dy * sn; o.dy = x * sn + o.dy * c; }
         }
@@ -4315,6 +4315,7 @@ const Particles = {
     if (q.cap) { this.xc = Math.min(XC_MAX, Math.ceil(this.xc - 1e-6) + q.cap); this.enGain = G.T; }
     if (q.mag) this.mag = this.mag0 = Math.max(this.mag, q.mag);
     if (q.fast) this.fast = q.fast;
+    if (q.mag) fxRing(P.x, P.y, this.pullR(), c, this.hr(), .7); // один раз видно, докуда достаёт
     fxRing(P.x, P.y, this.hr() * .9, c, this.hr() * 1.6, .5); Sfx.play('goal');
     this.float(P.x, P.y - this.hr() - .4, (Codex.has(sp) ? SM[sp].sym + ': ' : '') + giftSay(sp), c, 15);
     this.gfNew = k;
@@ -4335,14 +4336,11 @@ const Particles = {
   },
   /** докуда круг тянет свет: сила кварка, иначе детектор II */
   pullR() { return this.mag > 0 ? Math.min(this.hr() * MAG_K, viewRadius()) : this.det() >= 1 ? this.hr() * DET_PULL : 0; },
-  // кольцо притяжения: сколько его горит — столько ещё действует сила, стрелки бегут к кругу; дуга W — у самого круга; летящая сила — искра
+  // сила частицы — тонкая дуга у самого круга: сколько её горит, столько ещё действует; голубая — притяжение света, оранжевая — быстрый удар.
+  // Кольцо на весь экран с бегущими стрелками мешало смотреть на поле (автор 29.12, урок 363). Летящая сила — искра
   /** @param {number} sx @param {number} sy @param {number} r @param {number} alpha */
   drawGift(sx, sy, r, alpha) {
-    if (this.mag > 0) {
-      const R = this.pullR() * cam.z, q = this.mag / this.mag0, a = alpha * Math.min(1, this.mag / 1.5), n = 12, run = (G.T * .7) % 1;
-      ring(sx, sy, R, MAG_C, .16 * a, 1.5, [4, 8]); arc(sx, sy, R, -Math.PI / 2, -Math.PI / 2 + TAU * q, MAG_C, .6 * a, 3);
-      for (let i = 0; i < n; i++) { const an = i * TAU / n + G.T * .1, d = lerp(R, r + 26, run), c = Math.cos(an), s = Math.sin(an), x = sx + c * d, y = sy + s * d, h = 7; for (const w of [1, -1]) line(x, y, x + c * h - s * h * w, y + s * h + c * h * w, MAG_C, .5 * a * Math.sin(Math.PI * run), 2); }
-    }
+    if (this.mag > 0) arc(sx, sy, r + (this.fast > 0 ? 10 : 5), -Math.PI / 2, -Math.PI / 2 + TAU * this.mag / this.mag0, MAG_C, .75 * alpha * Math.min(1, this.mag / 1.5), 3);
     if (this.fast > 0) { const a = alpha * Math.min(1, this.fast / 1.5); arc(sx, sy, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * this.fast / /** @type {number} */ (GIFT.W.fast), FAST_C, .9 * a, 3.5); }
     for (const f of this.gfFly) {
       const q = smooth(0, 1, f.t / GF_FLY), [x0, y0] = W2S(f.x, f.y), x = lerp(x0, sx, q), y = lerp(y0, sy, q) - 30 * Math.sin(Math.PI * q), g = GIFT[f.sp], c = g.mag ? MAG_C : g.fast ? FAST_C : GOLD;
