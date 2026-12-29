@@ -23,11 +23,11 @@ test('искра: ■ c в белом сам гасит антикварки т�
   assert.ok(g.ev(`Note.txt === 'Искра' || Note.q.some(s => s.txt === 'Искра')`), 'карточка — когда искра уже сработала');
 });
 
-test('искра: пар нет — ничего; своих кварков не тратит, пока есть обычный; в «Зоопарке» пионы в счёт', () => {
+test('искра: пар нет — ничего; своих кварков не тратит, пока есть обычный; в «Зоопарке» пионы не в счёт (урок 365)', () => {
   const g = thr(); g.ev(`S.buys.add('gen2'); S.st.sw3 = 1; S.chap = 5; board('0c1d2u', '2U0u1d')`);
   g.ev('drag([[0, 0], [0, 1], [0, 2]])'); assert.equal(g.ev('S.st.brn'), 0); assert.equal(g.ev('row(1)'), '2U0u1d');
   g.ev(`board('0U0u0d1d'); S.bd.rows[0].q[1].own = true; S.startFin('zoo'); S.spark([{ col: 1, fl: 'c', x: 0, y: 0 }])`);
-  assert.equal(g.ev('S.bd.rows[0].q.filter(q => q.own).length'), 1, 'погас обычный, твой остался'); assert.deepEqual(J(g, '[S.fin.n, S.fin.left]'), [1, 12]);
+  assert.equal(g.ev('S.bd.rows[0].q.filter(q => q.own).length'), 1, 'погас обычный, твой остался'); assert.deepEqual(J(g, '[S.fin.n, S.fin.left]'), [0, 12]);
 });
 
 test('сила тяжёлого: ▲ s сам собирает протон или нейтрон, хода не тратит', () => {

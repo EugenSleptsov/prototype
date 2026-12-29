@@ -52,14 +52,13 @@ test('вызовы: «Заказ» считает заказанное; «Узл
   assert.equal(g.ev(`Object.keys(TG_CH).map(Number).sort((a, b) => a - b).join()`), '1,2,2.5,4,4.5,5,5.5,6');
 });
 
-test('«Зоопарк»: повтор того же вида дешевле на очко, до нуля; подсказка и путь ищут то, что сейчас дороже; строка у линии называет цену (урок 324)', () => {
+test('«Зоопарк»: повтор того же вида дешевле на очко, но не дешевле одного, пион очков не даёт; подсказка и путь ищут то, что сейчас дороже; строка у линии называет цену (урок 324)', () => {
   const g = thr(); g.ev(`board('0u0d1u1d2u2d'); Object.assign(S.st, { sw3: 1 }); for (const k of ['link', 'exo']) S.buys.add(k); S.chap = 5.5; S.startFin('zoo')`);
   const V = () => g.ev(`['meson', 'hexa', 'tetra', 'penta'].map(k => S.zooV(k)).join()`), T = k => g.ev(`S.finTurn('${k}', false), S.fin.n`);
-  assert.equal(V(), '1,2,3,4'); assert.equal(T('meson'), 1); assert.equal(T('meson'), 1, 'второй пион очков не даёт');
-  assert.equal(T('hexa'), 3); assert.equal(T('hexa'), 4); assert.equal(T('hexa'), 4); assert.equal(T('tetra'), 7); assert.equal(T('penta'), 11); assert.equal(V(), '0,0,2,3');
-  assert.equal(T('p'), 11, 'обычное белое не в счёт');
-  // на нити есть гексакварк (очков 0) и тетракварк: путь — тетракварк; цена видна у линии
-  g.ev(`board('0u0d1u1d2u2d')`); assert.equal(g.ev('S.exoPath()'), null, 'гексакварк уже ничего не даёт'); assert.ok(g.ev('!!S.exoPath(true)'), 'но собрать его можно: ход есть');
+  assert.equal(V(), '0,2,3,4'); assert.equal(T('meson'), 0, 'пион — ни очков, ни наказания');
+  assert.equal(T('hexa'), 2); assert.equal(T('hexa'), 3); assert.equal(T('hexa'), 4); assert.equal(T('tetra'), 7); assert.equal(T('penta'), 11); assert.equal(V(), '0,1,2,3');
+  // цена видна у линии
+  g.ev(`board('0u0d1u1d2u2d')`); assert.ok(g.ev('!!S.exoPath() && !!S.exoPath(true)'));
   g.ev('globalThis.md = S.fin.made; S.fin.made = {}'); assert.equal(g.ev('S.kind(S.exoPath().map(c => c.q))'), 'hexa'); g.ev('S.path = S.exoPath()'); assert.match(g.ev('S.judge().txt'), /очки: 2/); g.ev('S.path = []; S.fin.made = md');
   g.ev('S.fin.left = 0'); g.step(1); assert.equal(g.ev('S.fins.zoo'), 11);
   assert.equal(g.ev(`S.zooV('penta')`), 0, 'вне вызова цен нет');

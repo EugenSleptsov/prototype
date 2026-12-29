@@ -101,7 +101,7 @@ test('урок 328: карточка «как играть» не сменяет
 
 test('урок 328: вызовы рисуют ход кружками — что дал каждый; пустой ход пуст', () => {
   const g = thr(); g.ev(`board('0u1u2d0u1d2d0u1u2d0u1d2d'); S.chap = 2.5; S.startFin('order'); S.fin.want = 'p'; S.lock = 0`);
-  g.ev(`S.finTurn('p', false, [])`); g.ev(`S.fin.want = 'n'; S.finTurn('p', false, [])`); assert.deepEqual(J(g, 'S.fin.log'), ['p', '']); g.ev('render()');
-  g.ev(`S.fin = null; S.startFin('rare'); S.finTurn('hyp', false, [{ fl: 's' }, { fl: 'u' }, { fl: 'b' }])`); assert.deepEqual(J(g, 'S.fin.log'), ['sb']); g.ev('render()');
+  g.ev(`S.finTurn('p', false, [])`); g.ev(`S.fin.want = 'n'; S.finTurn('p', false, [])`); assert.deepEqual(J(g, 'S.fin.log'), ['x', ''], 'чужая тройка сожгла собранное (урок 365)'); g.ev('render()');
+  g.ev(`S.fin = null; S.startFin('rare'); S.finTurn('hyp', false, [{ fl: 's' }, { fl: 'c' }, { fl: 'b' }])`); assert.deepEqual(J(g, 'S.fin.log'), ['scb']); g.ev('render()');
 });
 

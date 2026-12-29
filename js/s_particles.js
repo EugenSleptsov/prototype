@@ -279,7 +279,7 @@ const CHAPTERS = {
   8.5: { n: 'Каскад', line: `Сделай щит сильнее: чем больше расколов, тем он шире и быстрее заряжается. Кликов всего ${CS_N}. Выбирай места, где тяжёлые частицы стоят теснее: длинная цепочка возвращает клик.`, exam: 'crack', need: CS_NEED },
   9: { n: 'Аннигиляция', line: 'Кварков и антикварков почти поровну, и при встрече они гаснут. Сбереги кварки: из них потом сложатся протоны. Зажми, и щит притянет кварки, а антикварки оттолкнёт.' },
   // волны и босс — один вызов (автор 29.12: «стоит вызов когда волны идут и сгусток объединить», урок 352)
-  9.5: { n: 'Антивещество', get pic() { return BS_PIC; }, line: 'Сначала шесть волн подряд. Потом антикварки слипнутся в один большой сгусток, и щит его не прогонит: он только сбивает оболочку. Погасят сгусток твои кварки, поэтому береги их, пока идут волны.', exam: 'boss' },
+  9.5: { n: 'Антивещество', get pic() { return bsPic(); }, line: 'Сначала шесть волн подряд. Потом антикварки слипнутся в один большой сгусток, и щит его не прогонит: он только сбивает оболочку. Погасят сгусток твои кварки, поэтому береги их, пока идут волны.', exam: 'boss' },
 };
 // лента главы: длина показа, с (chapCine в codex.js даёт CH_T + 2)
 const CH_T = 6.5;
@@ -389,14 +389,13 @@ const SB = {
   blast: { n: 'Вспышка', ab: 'отбросит всё антивещество вокруг', c: [50], col: [255, 240, 200] },
 };
 const SB_CD = 4, SB_N = 4, SB_L = 40, SB_NEAR = 1.25, SB_SEE = 2, SB_SLOW = .5, SB_SLOW_T = 8, SB_BLAST = 1.1, SB_KNOCK = 4, SB_PAY = 2;
-/** картинка плашки: щит сбил оболочку, кварки летят в ядро, вспышка */
-const BS_PIC = (() => {
-  const c = '#ff6078', an = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="2.4"/>`;
-  const core = (/** @type {number} */ x) => [[0, 0], [7, 4], [-7, 4], [0, -8], [0, 9]].map(([a, b]) => an(x + a, 38 + b, 3.2)).join(''), ar = (/** @type {number} */ x) => `<path d="M${x} 38h14m-5-5 5 5-5 5" fill="none" stroke="#8fa0c8" stroke-width="2"/>`;
-  const ringOf = (/** @type {number} */ x, /** @type {number} */ r, /** @type {number[]} */ L) => L.map(i => an(x + Math.cos(i * Math.PI / 3) * r, 38 + Math.sin(i * Math.PI / 3) * r, 4)).join('');
-  const q = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ f) => `<circle cx="${x}" cy="${y}" r="4.6" fill="${f}"/>`;
-  return `<svg class="bsp" viewBox="0 0 300 76" aria-hidden="true">${core(62)}${ringOf(62, 24, [0, 1, 5])}${ringOf(62, 34, [2, 3, 4])}<path d="M20 10a44 44 0 0 0 0 56" fill="none" stroke="#7fd8ff" stroke-width="4" stroke-linecap="round"/>${ar(108)}${q(140, 26, '#ff6a6a')}${q(146, 40, '#6be08a')}${q(138, 53, '#6aa8ff')}${core(178)}${ar(208)}<g stroke="#ffd76e" stroke-width="3" stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${(262 + Math.cos(a) * 10).toFixed(1)} ${(38 + Math.sin(a) * 10).toFixed(1)}L${(262 + Math.cos(a) * 26).toFixed(1)} ${(38 + Math.sin(a) * 26).toFixed(1)}"/>`; }).join('')}</g><circle cx="262" cy="38" r="6" fill="#fff"/></svg>`;
-})();
+/** картинка плашки: щит сбил оболочку, кварки летят в ядро, вспышка — теми же рисунками, что на поле @returns {string} */
+const bsPic = () => {
+  const im = (/** @type {string} */ sp, /** @type {number} */ col, /** @type {boolean} */ anti, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w) => `<image href="${spriteURL({ sp, col, anti })}" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w}" height="${w}"/>`;
+  const core = (/** @type {number} */ x) => [['u', 11, 5], ['s', -11, 5], ['d', 0, -12], ['c', 1, 13]].map(([f, a, b], i) => im(String(f), i % 3, true, x + Number(a), 38 + Number(b), 27)).join('') + im('t', 0, true, x, 38, 40), ar = (/** @type {number} */ x) => `<path d="M${x} 38h14m-5-5 5 5-5 5" fill="none" stroke="#8fa0c8" stroke-width="2"/>`;
+  const ringOf = (/** @type {number} */ x, /** @type {number} */ r, /** @type {number[]} */ L) => L.map(i => im('ud'[i % 2], i % 3, true, x + Math.cos(i * Math.PI / 3) * r, 38 + Math.sin(i * Math.PI / 3) * r, 28)).join('');
+  return `<svg class="bsp" viewBox="0 0 300 76" aria-hidden="true">${core(62)}${ringOf(62, 28, [0, 1, 5])}${ringOf(62, 34, [2, 3, 4])}<path d="M18 10a44 44 0 0 0 0 56" fill="none" stroke="#7fd8ff" stroke-width="4" stroke-linecap="round"/>${ar(108)}${im('u', 0, false, 138, 21, 28)}${im('d', 1, false, 146, 38, 28)}${im('u', 2, false, 138, 55, 28)}${core(182)}${ar(212)}<g stroke="#ffd76e" stroke-width="3" stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${(264 + Math.cos(a) * 10).toFixed(1)} ${(38 + Math.sin(a) * 10).toFixed(1)}L${(264 + Math.cos(a) * 26).toFixed(1)} ${(38 + Math.sin(a) * 26).toFixed(1)}"/>`; }).join('')}</g><circle cx="264" cy="38" r="6" fill="#fff"/></svg>`;
+};
 // Пустота — шаг ноль: игра начинается с ничего. Строки предыстории проявляются по одной, «кликни» — с VOID_MIN с;
 // первое нажатие — вспышка первого света.
 const VOID_MIN = .3, VOID_STEP = 1.3; // .3 — только чтобы нажатие «Начать» не стало вспышкой: дальше старт по первому нажатию (разбор ревью)
@@ -542,6 +541,18 @@ function gluonCoil(sx, sy, dx, dy, cols, a, lw, roll) {
     } else ctx.lineTo(x, y);
   }
   ctx.stroke();
+}
+/** глюонная пружина между двумя точками: те же петли, что у глюона в мире, — ею скреплена оболочка сгустка
+ * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {RGB[]} cols @param {number} a @param {number} lw */
+function gluonLink(x0, y0, x1, y1, cols, a, lw) {
+  const D = Math.hypot(x1 - x0, y1 - y0); if (!(D > 8) || !(a > 0)) return;
+  const N = Math.max(2, Math.round(D / 13)), k = D / (N * TAU), b = 2.2 * k, dx = (x1 - x0) / D, dy = (y1 - y0) / D, per = 12;
+  ctx.lineWidth = lw;
+  for (let j = 0; j < N; j++) {
+    ctx.strokeStyle = rgb(cols[j % cols.length], a); ctx.beginPath();
+    for (let i = 0; i <= per; i++) { const t = (j + i / per) * TAU, s = k * t - b * Math.sin(t), w = -b * Math.cos(t), x = x0 + dx * s - dy * w, y = y0 + dy * s + dx * w; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.stroke();
+  }
 }
 // Спрайты для экранов открытий и законов (урок 106, автор: «все такие экраны надо сопроводить фактическим спрайтом
 // того, что используется в игре»): тот же рисунок, что в мире, на маленьком холсте; кэш по облику
@@ -2881,11 +2892,11 @@ const Particles = {
   bsR() { return .3 + .34 * Math.sqrt(this.bs.core.length); },
   /** как далеко ещё антикварк i из n, пока сгусток слипается: летят по одному, к концу все на месте @param {number} i @param {number} n */
   bsIn(i, n) { const u = clamp(this.bs.up / BS_UP * 1.7 - i / n * .7, 0, 1); return BS_FAR * (1 - u) ** 2; },
-  /** место антикварка i ядра: плотная укладка по спирали @param {number} i @returns {[number, number]} */
-  bsAt(i) { const B = this.bs, a = i * 2.4 + B.a * .5, r = .36 * Math.sqrt(i + .3) + this.bsIn(i, BS_ALL); return [B.x + Math.cos(a) * r, B.y + Math.sin(a) * r]; },
+  /** место антикварка i ядра: большой t̄ в середине, прочие вплотную вокруг, по спирали @param {number} i @returns {[number, number]} */
+  bsAt(i) { const B = this.bs, a = i * 2.4 + B.a * .5, r = (i ? .34 * Math.sqrt(i + 1.6) : 0) + this.bsIn(i, BS_ALL); return [B.x + Math.cos(a) * r, B.y + Math.sin(a) * r]; },
   /** место антикварка i оболочки @param {number} i @returns {[number, number]} */
   bsSh(i) { const B = this.bs, s = B.shell[i], a = s.a + B.a, r = BS_RS * (1 + .04 * Math.sin(G.T * 3 + s.a * 5)) * s.k + this.bsIn(i, B.shell.length); return [B.x + Math.cos(a) * r, B.y + Math.sin(a) * r]; },
-  bsGrow() { const B = this.bs, n = BS_SHELL[B.rd]; B.shell = Array.from({ length: n }, (_, i) => ({ a: i / n * TAU, sp: i % 3 === 2 ? 'c' : i % 2 ? 'd' : 'u', k: 2.2 })); },
+  bsGrow() { const B = this.bs, n = BS_SHELL[B.rd]; B.shell = Array.from({ length: n }, (_, i) => ({ a: i / n * TAU, sp: i % 3 === 2 ? 'c' : i % 2 ? 'd' : 'u', col: i % 3, k: 2.2 })); },
   // сгусток слипается в кадре, у края удара: антикварки слетаются со всех сторон
   bsUp() {
     const d = this.pulseR() + BS_RS * .5 + BS_GAP + .5, a = this.openAt(d, BS_RS), B = this.bs = this.bsNew(), W = this.wave;
@@ -2913,7 +2924,7 @@ const Particles = {
     const dx = torD(B.x - P.x), dy = torD(B.y - P.y), d = Math.hypot(dx, dy) || 1; if (d > R + BS_RS * .5) return 0;
     const L = B.shell.map((s, i) => ({ s, p: this.bsSh(i) })).sort((a, b) => Math.hypot(torD(a.p[0] - P.x), torD(a.p[1] - P.y)) - Math.hypot(torD(b.p[0] - P.x), torD(b.p[1] - P.y))).slice(0, n);
     for (const { s, p } of L) {
-      const a = Math.atan2(p[1] - B.y, p[0] - B.x), o = this.mk(s.sp, true, p[0], p[1], a, .2); o.v = 5; o.rep = 1.8; o.ej = true; o.born = 1; o.cd = 9;
+      const a = Math.atan2(p[1] - B.y, p[0] - B.x), o = this.mk(s.sp, true, p[0], p[1], a, .2); o.col = s.col; o.v = 5; o.rep = 1.8; o.ej = true; o.born = 1; o.cd = 9;
       fxRing(p[0], p[1], .1, BS_C, 1, .4);
     }
     B.shell = B.shell.filter(s => !L.some(l => l.s === s)); this.bsTurn(BS_BACK); B.vx = dx / d * BS_VB; B.vy = dy / d * BS_VB; B.fx = .3; Sfx.play('collide');
@@ -3008,24 +3019,38 @@ const Particles = {
     const rec = this.exEnd('Антивещество', B.won ? `сгусток погас за ${s} с, ударов по антикваркам: ${A.n}${A.lost ? `, сгорело кварков: ${A.lost}` : ''}` : `в сгустке осталось антикварков: ${B.core.length}`, 'boss', s, 'боя', { u: ' с', low: true, need: BS_T, pay: B.won ? 10 + Math.floor((BS_T - s) / 5) + Math.floor(A.n / AW_PAY) : 0 });
     Tel.ev('fin', { k: 'boss', st: 'end', s, left: B.core.length, n: A.n, lost: A.lost, rec });
   },
-  /** босс: ядро из антикварков (это его здоровье), вокруг оболочка, скреплённая глюонами; открытое ядро — в золотом кольце времени @param {number} alpha */
+  /** антикварк сгустка — тот же рисунок, что у антикварков на поле: свой цвет, буква с чертой, спутники; тяжёлые красные. Под ним тёмный диск,
+   * чтобы тело было плотным @param {number} x @param {number} y @param {number} r @param {string} sp @param {number} col @param {number} i @param {number} a @param {RGB} hc @param {number} hot доля цвета hc */
+  bsQ(x, y, r, sp, col, i, a, hc, hot) {
+    const c = /** @type {RGB} */ (mixc(AH[sp] ? [255, 105, 100] : QCOL[col], hc, hot));
+    ctx.globalAlpha = a; ctx.fillStyle = rgb(mixc(c, [14, 4, 16], .8), 1); qPath(x, y, r, Q_SHAPE[sp]); ctx.fill();
+    this.drawLook(/** @type {Q} */ (/** @type {unknown} */ ({ sp, anti: true, col, ph: i * 1.7, dx: 1, dy: 0, v: 0, p: 1 })), x, y, r, c, true);
+    quark(x, y, r, c, sp, true, 1); label(this.lab(/** @type {Q} */ (/** @type {unknown} */ ({ sp, anti: true, col }))), x, y + .5, r * .95, /** @type {RGB} */ (mixc(c, [255, 255, 255], .6)), 1, 800); ctx.globalAlpha = 1;
+  },
+  /** босс: ядро из антикварков (это его здоровье) в тёмно-красном теле, вокруг оболочка, скреплённая глюонами; открытое ядро — в золотом кольце
+   * времени, под ним точки: сколько ещё погасить за этот заход @param {number} alpha */
   drawBs(alpha) {
     const B = this.bs; if (B.st !== 1) return;
     for (const g of B.gift) { const [x, y] = W2S(g.x, g.y); glow(x, y, 16, GOLD, .5); quark(x, y, 7, QCOL[g.col], g.fl, false, alpha); }
     if (B.gone >= 0) return;
     const z = cam.z, X = P.x + torD(B.x - P.x), Y = P.y + torD(B.y - P.y), sh = B.fx > 0 ? B.fx * 14 : 0, ox = (X - B.x) * z + rnd(-sh, sh), oy = (Y - B.y) * z + rnd(-sh, sh), at = (/** @type {[number, number]} */ p) => { const [x, y] = W2S(p[0], p[1]); return /** @type {[number, number]} */ ([x + ox, y + oy]); };
     const [cx, cy] = at([B.x, B.y]), R = this.bsR() * z, open = B.open > 0, aim = !open && B.up >= BS_UP && (B.rush || B.wait < BS_AIM), pul = .5 + .5 * Math.sin(G.T * (aim ? 26 : 7)), c = /** @type {RGB} */ (open ? GOLD : aim ? [255, 50, 50] : BS_C);
-    const up = clamp(B.up / BS_UP, 0, 1);
-    glow(cx, cy, BS_RS * z * (aim ? 2.4 : 1.9), c, (open || aim ? .3 + .25 * pul : .3) * alpha * up); glow(cx, cy, R * 1.5, [255, 235, 225], .35 * alpha * up);
-    B.core.forEach((sp, i) => { const [x, y] = at(this.bsAt(i)); quark(x, y, .2 * z * (i ? 1 : 1.35), open ? mixc(BS_C, [255, 245, 225], .55 * pul + .2) : mixc(BS_C, [255, 180, 180], i % 3 * .3), sp, true, alpha); });
+    const up = clamp(B.up / BS_UP, 0, 1), hc = /** @type {RGB} */ (open ? [255, 248, 230] : [255, 60, 55]), hot = open ? .12 + .25 * pul : aim ? .35 + .4 * pul : 0;
+    glow(cx, cy, BS_RS * z * (aim ? 2.2 : 1.6), c, (open || aim ? .26 + .2 * pul : .22) * alpha * up);
+    // тело: дышащий ком, край которого ходит волнами
+    const Rb = R + .16 * z, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rb * 1.1); g.addColorStop(0, rgb(open ? [255, 226, 160] : [214, 52, 62], .95 * alpha * up)); g.addColorStop(.55, rgb(open ? [170, 70, 50] : [104, 14, 44], .92 * alpha * up)); g.addColorStop(1, rgb([36, 5, 26], .9 * alpha * up));
+    ctx.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, r = Rb * (1 + .035 * Math.sin(3 * a + G.T * 2.2) + .03 * Math.sin(5 * a - G.T * 3) + (aim ? .03 * Math.sin(9 * a + G.T * 30) : 0)); if (i) ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); else ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = rgb(c, .85 * alpha * up); ctx.lineWidth = 2.5; ctx.stroke();
+    for (let i = B.core.length - 1; i >= 0; i--) { const [x, y] = at(this.bsAt(i)); if (!i) glow(x, y, .9 * z, c, .5 * alpha); this.bsQ(x, y, (i ? .25 : .42) * z, B.core[i], (i + (i / 3 | 0)) % 3, i, alpha, hc, hot); }
     if (B.shell.length) {
       const L = B.shell.map((_, i) => at(this.bsSh(i))), n = BS_SHELL[B.rd], step = TAU / n;
-      B.shell.forEach((s, i) => { const j = (i + 1) % B.shell.length, t = B.shell[j]; if (j === i || Math.abs(((t.a - s.a) % TAU + TAU) % TAU - step) > .1) return; const [x0, y0] = L[i], [x1, y1] = L[j]; line(x0, y0, x1, y1, BS_C, .55 * alpha * up ** 6, 3); });
-      L.forEach(([x, y], i) => { glow(x, y, .55 * z, BS_C, .45 * alpha); quark(x, y, .3 * z, [255, 120, 125], B.shell[i].sp, true, alpha); });
+      B.shell.forEach((s, i) => { const j = (i + 1) % B.shell.length, t = B.shell[j]; if (j === i || Math.abs(((t.a - s.a) % TAU + TAU) % TAU - step) > .1) return; const [x0, y0] = L[i], [x1, y1] = L[j]; gluonLink(x0, y0, x1, y1, [QCOL[s.col], QANTI[t.col]], .85 * alpha * up ** 6, 2.4); });
+      L.forEach(([x, y], i) => { const s = B.shell[i], r = (AH[s.sp] ? .42 : .37) * z; glow(x, y, r * 2, AH[s.sp] ? [255, 90, 90] : QCOL[s.col], .4 * alpha); this.bsQ(x, y, r, s.sp, s.col, i + 40, alpha, hc, aim ? hot : 0); });
     }
     if (open) {
-      const q = clamp(B.open / BS_OPEN, 0, 1), RR = R + 16; arc(cx, cy, RR, -Math.PI / 2, -Math.PI / 2 + TAU * q, GOLD, .95 * alpha, 5); ring(cx, cy, RR, GOLD, .25 * alpha, 5);
+      const q = clamp(B.open / BS_OPEN, 0, 1), RR = Rb + 14, H = BS_HIT[B.rd]; arc(cx, cy, RR, -Math.PI / 2, -Math.PI / 2 + TAU * q, GOLD, .95 * alpha, 5); ring(cx, cy, RR, GOLD, .25 * alpha, 5);
       labelIn(isTouch() ? '◉ жми!' : 'кликай!', cx, cy - RR - 20, 18, GOLD, (.7 + .3 * pul) * alpha, 800);
+      for (let i = 0; i < H; i++) { const a = Math.PI / 2 - (i - (H - 1) / 2) * 20 / (RR + 16), x = cx + Math.cos(a) * (RR + 16), y = cy + Math.sin(a) * (RR + 16); if (i < B.hit) ring(x, y, 5, GOLD, .4 * alpha, 1.4); else { glow(x, y, 13, GOLD, .4 * alpha); ball(x, y, 6, GOLD, alpha); } }
     }
     for (const s of B.shots) { const [x, y] = W2S(s.x, s.y), [px, py] = W2S(s.x - torD(B.x - s.x) * .12, s.y - torD(B.y - s.y) * .12); line(px, py, x, y, QCOL[s.col], .6 * alpha, 5); glow(x, y, 14, QCOL[s.col], .6 * alpha); quark(x, y, 7, QCOL[s.col], s.fl, false, alpha); }
   },

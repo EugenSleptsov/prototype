@@ -18,16 +18,17 @@ const TG_SZR = 1.1, TG_SZN = 3, TG_SZT = 1.5, TG_SZO = 45, TG_CAPS = 3, TG_CAPR 
 const TG_COL = 28; // мест больше — на телефоне они в три столбца, а не в два
 const TG_DEAD = 1.8, TG_TELL = 4; // ходов нет: через сколько остаток уходит сам; слова закрытого клубка не чаще
 /** клубки по порядку. L — слои, они разматываются по очереди (у последнего слоёв нет: всё смотано в одни нити, knit): t — белых троек, p — пар кварк и антикварк, a — антикварков на антинити, hv — какие
- * тяжёлые встречаются, v — слой случаен (кварки вперемешку, троек больше или меньше, несколько лишних), R — из скольких нитей; R у клубка —
+ * тяжёлые встречаются, hq — их доли, если не обычные, v — слой случаен (кварки вперемешку, троек больше или меньше, несколько лишних), R — из скольких нитей; R у клубка —
  * нитей рядом; ch — с какой главы открыт; fin — вызов; give — что в нём нового; side — в стороне, без стрелки
  * @type {{ ch: number, R: number, L: any[], fin?: string, give?: string[], side?: boolean, last?: boolean, small?: boolean }[]} */
+const TG_RARE = /** @type {Record<string, number>} */ ({ s: .24, c: .14, b: .11 }); // доли тяжёлых в клубке «Редких»: белое там нужно из одних тяжёлых
 const TG = [
   { ch: 1, R: 1, L: ['one', 'pair', { t: 8, p: 3 }] },
   { ch: 2, R: 1, L: ['swap', { t: 11, p: 5 }] },
   { ch: 2, R: 3, L: [{ t: 22, p: 7, v: 2 }], give: ['link'] },
   { ch: 2, R: 3, L: [{ t: 24, p: 6, v: 1 }], fin: 'order' },
   { ch: 4, R: 3, L: [{ t: 14, p: 5, hv: 'sc', v: 1, R: [2, 3, 4] }, { t: 16, p: 5, hv: 'scb', v: 1, R: [3, 4] }], give: ['gen2', 'gen3'] },
-  { ch: 4, R: 3, L: [{ t: 25, p: 5, hv: 'scb', v: 1, R: [3, 4] }], fin: 'rare' },
+  { ch: 4, R: 3, L: [{ t: 25, p: 5, hv: 'scb', hq: TG_RARE, v: 1, R: [3, 4] }], fin: 'rare' },
   { ch: 5, R: 3, L: [{ t: 20, p: 2, a: 15, hv: 'sc', v: 1 }, { t: 12, p: 5, hv: 'scb', v: 1, R: [2, 3, 4] }], give: ['anti'] },
   { ch: 5, R: 3, L: [{ t: 21, p: 3, a: 18, hv: 'scb', v: 1 }], fin: 'zoo' },
   { ch: 6, R: 3, L: [{ t: 10, p: 7, hv: 'scb', v: 1 }, { t: 12, p: 4, hv: 'scb', v: 1, R: [3, 4] }, { t: 16, p: 0, a: 18, hv: 'scb', v: 1 }], give: ['warm'], last: true },
@@ -44,18 +45,18 @@ const TG_SM = [
   { need: 4, R: 3, t: [5, 7], p: [1, 2], hv: 'sc' },
 ];
 const TG_HV = /** @type {Record<string, number>} */ ({ s: .17, c: .1, b: .09 }); // доля тяжёлых среди кварков слоя
-const TG_CHN = 5, TG_NEED = /** @type {Record<string, number>} */ ({ order: 6, rare: 30, zoo: 8 }); // глав; нормы вызовов: меньше — не пройден, ни ✦, ни очков (урок 336)
+const TG_CHN = 5, TG_NEED = /** @type {Record<string, number>} */ ({ order: 6, rare: 24, zoo: 10 }); // глав; нормы вызовов: меньше — не пройден, ни ✦, ни очков (урок 336)
 /** номер главы на экране: внутренние 4–6 показываются как 3–5 @param {number} ch */
 const thN = ch => Math.max(1, Math.floor(ch) - (ch >= 4 ? 1 : 0));
 /** главы: по внутренним номерам живут правила нити (Thread). Своей главы 3 нет: «Связь нитей» ушла в главу 2 (урок 249) @type {Record<number, { n: string, line: string, fin?: string, need?: number }>} */
 const TG_CH = {
   1: { n: 'Клубки', line: 'Кварки слиплись в клубки из нитей. Подлети к клубку, и он размотается. Проведи линию через три соседних кварка разных цветов: белая частица слетит с нити и займёт место рядом.' },
   2: { n: 'Глюоны', line: 'Погаси антикварк кварком того же цвета: получится пион, а он оставит глюон. Глюон меняет местами цвета двух соседей, и тройку можно сложить самому.' },
-  2.5: { n: 'Заказ', line: `Собирай то, что заказано: протон или нейтрон. У тебя ${TH_TURNS} ходов, обмен цветом тоже ход.`, fin: 'order', need: TG_NEED.order },
+  2.5: { n: 'Заказ', line: `Собирай то, что заказано: протон или нейтрон. Не та частица сожжёт последнюю собранную. У тебя ${TH_TURNS} ходов, обмен цветом тоже ход.`, fin: 'order', need: TG_NEED.order },
   4: { n: 'Поколения', line: 'Дальше в клубках попадаются тяжёлые кварки. Им подходят кварки любой формы, нужны только три разных цвета. Цифра у кварка показывает, через сколько ходов он распадётся.' },
-  4.5: { n: 'Редкие', line: `Очки дают тяжёлые кварки в белых тройках: [s] 1, [c] 2, [b] 3. У тебя ${TH_TURNS} ходов.`, fin: 'rare', need: TG_NEED.rare },
+  4.5: { n: 'Редкие', line: `Здесь нужны тройки из одних тяжёлых кварков. Кварк [s] даёт 1 очко, [c] 2, [b] 3. Возьмёшь лёгкий, и последняя собранная тройка сгорит. У тебя ${TH_TURNS} ходов.`, fin: 'rare', need: TG_NEED.rare },
   5: { n: 'Антинить', line: 'В следующий клубок вплетена нить из антикварков. После каждого твоего хода она меняет их местами, чтобы вышли три разных цвета подряд. Такая тройка дрожит и через два хода сожжёт два твоих нуклона. Гаси дрожащие кварками того же цвета.' },
-  5.5: { n: 'Зоопарк', line: `Очки дают пион 1, гексакварк 2, тетракварк 3, пентакварк 4. Повтор того же вида на очко дешевле, собирай разные. У тебя ${TH_TURNS} ходов.`, fin: 'zoo', need: TG_NEED.zoo },
+  5.5: { n: 'Зоопарк', line: `Здесь нужна только экзотика: гексакварк даёт 2 очка, тетракварк 3, пентакварк 4. Повтор дешевле, собирай разные. Обычная белая тройка сожжёт последнюю собранную частицу. У тебя ${TH_TURNS} ходов.`, fin: 'zoo', need: TG_NEED.zoo },
   6: { n: 'Холод', line: 'Остался последний клубок, самый большой. В нём всё, что ты не распутал, и маленькие клубки с карты слетятся туда же. Вселенная остывает, и концы нитей застывают. Гаси антикварки: пионы оставят тепло, а им ты растопишь застывшее.' },
 };
 /** покупки на карте навсегда: имя, что даёт, цены (сколько цен, столько раз и купишь), цвет @type {Record<string, { n: string, ab: string, c: number[], col: RGB, ic: string }>} */
@@ -142,7 +143,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     for (let i = 0; i < l.p; i++) { const col = i % 3; Q.push({ col, fl: fl(), anti: false }, { col, fl: fl(), anti: true }); }
     const A = []; for (let i = 0; i < (l.a || 0); i++) { Q.push({ col: i % 3, fl: fl(), anti: false }); A.push({ col: i % 3, fl: fl(), anti: true }); } // антинить: против каждого её антикварка есть кварк
     if (A.length && l.v) for (const f of S.last ? 'bcs' : S.fin || S.side ? 'cs' : '') { let n = Math.max(1, Math.round(A.length * TH_AH[f].p)); for (const q of this.shuf(A)) if (n > 0 && !TH_AH[q.fl]) { q.fl = f; n--; } } // большие антикварки: после того, как игрок узнал антинить
-    for (const f of l.hv || '') { let n = Math.max(2, Math.round(l.t * 3 * TG_HV[f] * this.gk[f])); for (const q of this.shuf(Q)) if (n > 0 && !q.anti && !TH_HV[q.fl]) { q.fl = f; n--; } }
+    for (const f of l.hv || '') { let n = Math.max(2, Math.round(l.t * 3 * (l.hq ? l.hq[f] : TG_HV[f] * this.gk[f]))); for (const q of this.shuf(Q)) if (n > 0 && !q.anti && !TH_HV[q.fl]) { q.fl = f; n--; } }
     return this.wind(Q, l.R ? pick(l.R) : S.R, A, !!l.v);
   },
   /** спасённые в «Частицах» кварки — среди кварков клубков: на место такого же цвета, поэтому собрать всё по-прежнему можно */
@@ -304,7 +305,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
   redeal() {
     const R = this.bd.rows.filter(r => !r.anti), F = R.flatMap(r => [...r.q.filter(q => !q.ice), ...r.L, ...r.R]); let best = null, bv = 0;
     const put = L => { let n = 0; for (const r of R) { r.q = r.q.map(q => q.ice ? q : L[n++]); r.L = r.L.map(() => L[n++]); r.R = r.R.map(() => L[n++]); } };
-    for (let t = 0; t < 14; t++) { const L = this.shuf(F); put(L); const m = this.plays(this.bd.rows), v = m.length ? 9 + Math.min(3, m.filter(x => x.length === 3).length) * 2 - R.reduce((s, r) => s + Math.max(0, this.runTop(r) - TH_RUN[0] + 1) * 4, 0) : 0; if (m.length && (!best || v > bv)) { bv = v; best = L; } }
+    for (let t = 0; t < 14; t++) { const L = this.shuf(F); put(L); const m = this.plays(this.bd.rows), v = m.length ? 9 + (this.fin && this.finWay() ? 60 : 0) + Math.min(3, m.filter(x => x.length === 3).length) * 2 - R.reduce((s, r) => s + Math.max(0, this.runTop(r) - TH_RUN[0] + 1) * 4, 0) : 0; if (m.length && (!best || v > bv)) { bv = v; best = L; } }
     put(best || F); this.lk = null; if (!best) return false;
     for (const r of R) { for (const q of r.q) if (!q.ice) q.gz = .7; for (const q of [...r.L, ...r.R]) q.life = this.lifeOf(q.fl); } this.lay(0); this.lock = .7; this.path = []; this.tip = null; this.idle = 0; this.deadT = 0; Sfx.play('fresh'); return true;
   },
@@ -526,19 +527,19 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
       { t: 'Три в ряд через нити', h: un(2, 'проведи прямую линию через три нити, поперёк или наискосок'), hx: 'зажми кварк на крайней нити и веди линию через среднюю на третью, прямо или наискосок', s: 'связь', d: st.cross > 0 || d(2), ch: 2, want: 'x' },
       { t: 'Распутать клубок из трёх нитей', h: un(2, 'собирай тройки вдоль, поперёк и наискосок, пока нити не кончатся'), s: 'три нити', d: d(2), pr, ch: 2 },
       fin(3, 'order'),
-      { k: 'Заказ', wait: run('order'), t: 'Заказ', h: 'собирай ту частицу, которая заказана сейчас. Порядок кварков не важен. Любая другая тройка тратит ход впустую', hx: 'что собрать, написано на плашке «ЗАКАЗ», порядок кварков любой. Нужной тройки нет: обменяй цвета соседей', s: 'заказ', d: f.order !== undefined, ch: 2.5, ex: 'tg.order' },
+      { k: 'Заказ', wait: run('order'), t: 'Заказ', h: 'собирай ту частицу, которая заказана сейчас. Порядок кварков не важен. Другая белая тройка сожжёт последнюю собранную', hx: 'что собрать, написано на плашке «ЗАКАЗ», порядок кварков любой. Нужной тройки нет: обменяй цвета соседей', s: 'заказ', d: f.order !== undefined, ch: 2.5, ex: 'tg.order' },
       rest(3, 2.5),
       { t: 'Собрать две тройки с тяжёлым кварком', h: un(4, 'возьми в тройку ▲ [s] или ■ [c]. Форма остальных не важна, важны разные цвета'), hx: 'тяжёлому подходят любые кварки других цветов. ▲ [s] даёт сдвиг нити, а ■ [c] сам гасит антикварки рядом. Цифра показывает, сколько ходов ему осталось', p: [Math.min(m.hyp || 0, 2), 2], s: 'гипероны', d: (m.hyp || 0) >= 2 || d(4), ch: 4, want: 'hv' },
       { t: 'Собрать тройку с ⬢ [b]', h: un(4, 'тройка с ⬢ [b] сама гасит антикварки на нити и собирает ещё одну тройку. Живёт [b] четыре хода'), hx: 'кварк [b] подходит к любым двум других цветов. Не видишь его здесь: он ждёт в следующем слое клубка', s: 'тройка с b', d: st.hb > 0 || d(4), ch: 4, want: 'b' },
       { t: 'Распутать клубок с тяжёлыми', h: un(4, 'собери остальное, пока тяжёлые не распались'), s: 'тяжёлый клубок', d: d(4), pr, ch: 4 },
       fin(5, 'rare'),
-      { k: 'Редкие', wait: run('rare'), t: 'Редкие', h: 'кварк [s] даёт 1 очко, [c] 2 очка, [b] 3 очка. Бери их в тройки, пока они не распались', hx: 'в тройку можно взять даже три тяжёлых. Нет нужного цвета: обменяй соседей или сдвинь нить', s: 'редкие', d: f.rare !== undefined, ch: 4.5, ex: 'tg.rare' },
+      { k: 'Редкие', wait: run('rare'), t: 'Редкие', h: 'веди линию через три тяжёлых кварка разных цветов: [s] даёт 1 очко, [c] 2, [b] 3. Возьмёшь лёгкий, и последняя тройка сгорит', hx: 'три тяжёлых не стоят рядом: обменяй цвета соседей или сдвинь нить. Лучше потратить ход на обмен, чем сжечь собранное', s: 'редкие', d: f.rare !== undefined, ch: 4.5, ex: 'tg.rare' },
       rest(5, 4.5),
       { t: 'Погасить три антикварка с антинити', h: un(6, 'проведи линию от своего кварка к антикварку того же цвета и отпусти, и оба погаснут'), hx: 'веди линию от своего кварка к антикварку того же цвета, можно и через другие нити. Первой гаси дрожащую тройку: она вот-вот сложится', p: [Math.min(st.am, TH_AM), TH_AM], s: 'антинить', d: st.am >= TH_AM || d(6), ch: 5, want: 'am' },
       { t: 'Собрать экзотику', h: un(6, 'веди линию дальше трёх: 6 кварков, по два каждого цвета, или 2 кварка и 2 антикварка тех же цветов'), hx: 'после третьего кварка линия идёт дальше и поворачивает. Отпусти, когда у неё появится имя частицы. Проще всего 6 кварков, по два каждого цвета', s: 'экзотика', d: (st.tetra || 0) + (st.penta || 0) + (st.hexa || 0) > 0 || d(6), ch: 5, want: 'exo' },
       { t: 'Распутать клубок с антинитью', h: un(6, 'антикварки, которые ты не погасишь, сложатся в антинуклоны и сожгут часть белого'), s: 'клубок с антинитью', d: d(6), pr, ch: 5 },
       fin(7, 'zoo'),
-      { k: 'Зоопарк', wait: run('zoo'), t: 'Зоопарк', h: 'собирай разные частицы: каждая следующая того же вида приносит на одно очко меньше', hx: 'больше всего дают пентакварк и тетракварк: начинай линию у антинити. Нет антикварков рядом: собери 6 своих кварков', s: 'зоопарк', d: f.zoo !== undefined, ch: 5.5, ex: 'tg.zoo' },
+      { k: 'Зоопарк', wait: run('zoo'), t: 'Зоопарк', h: 'веди линию дальше трёх кварков, пока у неё не появится имя. Обычная белая тройка сожжёт последнюю частицу', hx: 'больше всего дают пентакварк и тетракварк: начинай линию у антинити. Нет антикварков рядом: собери 6 своих кварков, по два каждого цвета', s: 'зоопарк', d: f.zoo !== undefined, ch: 5.5, ex: 'tg.zoo' },
       rest(7, 5.5),
       { t: 'Растопить четыре застывших кварка', h: T && T.i === 8 ? this.ht > 0 ? 'тепло в запасе. Кликни по застывшему кварку, и растает всё вокруг него, три на три' : 'погаси антикварк: пион оставит тепло в запасе у нити' : small ? 'лети по стрелке в последний клубок. Маленькие с карты слетятся туда же и сделают его больше, так что можно сперва распутать их' : fl, hx: 'застывший кварк не взять в линию, и новые за ним не придут. Погаси антикварк соседом того же цвета, и пион оставит тепло. Потом кликни по застывшему кварку', p: [Math.min(st.thaw || 0, TH_THAWN), TH_THAWN], s: 'тепло', d: (st.thaw || 0) >= TH_THAWN || d(8), ch: 6, want: 'pi' },
       { t: 'Распутать последний клубок', h: un(8, 'в нём все кварки, что остались. Запри их в протоны и нейтроны'), s: 'последний клубок', d: d(8), pr, ch: 6, last: true, on: true },
@@ -557,7 +558,7 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     if (this.st.glu > 0 && this.swapOn && !T && this.gls.some(g => g.t > .5)) { const g = this.gls.find(g => onScreen(...W2S(g.x, g.y), -40)); if (g) Note.how(g, 'Глюон на карте', 'Пролети через глюон, и он ляжет в запас. За ним можно слетать и посреди клубка.', .9, () => !g.dead && this.cur < 0); }
     if (!T) { const s = this.tg.find(o => o.S.small && !o.done && onScreen(...W2S(o.x, o.y), -50)); if (s) Note.how(s, 'Маленький клубок', 'Распутать его просто, и он приносит ✦ на покупки. Что останется на карте, в конце слетится в последний клубок и сделает его больше.', 1.8, () => !s.done && this.cur < 0); }
     if (!T && this.zs.length) { const z = this.zs.find(z => z.out < 0 && onScreen(...W2S(z.x, z.y), -60)); if (z) Note.how(z, 'Покупка', 'Влети кругом в шестиугольник: хватает ✦, и покупка твоя. Такие места разбросаны по всей карте.', 1.6, () => z.out < 0 && this.cur < 0); }
-    if (!this.bd || this.lock > 0 || this.mrg.length) return;
+    if (!this.bd || this.lock > 0 || this.mrg.length || this.finHelp(dt)) return;
     const R = this.bd.rows, mv = () => this.look().mv, no = this.stuck(), res = this.res = no ? this.rescue() : null, alive = q => () => !!this.bd && this.bd.rows.some(r => r.q.includes(q));
     const m0 = Spot.had('Белое') ? null : mv().find(m => m.length === 3);
     if (m0) Note.how(m0[1].q, 'Белое', 'Зажми кварк, проведи линию через два соседних других цветов и отпусти: белая частица слетит с нити.', 1.2, this.after('turns'));
@@ -585,11 +586,11 @@ const Tangle = Object.create(Thread, Object.getOwnPropertyDescriptors(/** @type 
     if (hb) Note.how(hb.c.q, 'Тепло пионов', 'Пион оставил тепло, оно лежит в запасе у нити. Кликни по застывшему кварку, и растает всё вокруг него, три на три. Ход это не тратит.', .9, this.after('warm'));
     this.tipW = hb && (this.st.warm < 1 || this.idle > 4 && hb.n > 2) ? hb.c : null;
     if (no && !res && !this.fin && !T.S.last && !this.hope()) Note.show({ scr: () => [0, 0, 0] }, 'Лишние кварки', 'В большом клубке цветов не поровну, и этим кваркам пары здесь нет. Они улетят в последний клубок: недостающие цвета лежат там.');
-    this.dead(no, res, dt, T);
+    this.dead(no, res, dt, T); if (!this.bd) return; // остаток ушёл, и нитей больше нет
     if (!Talk.blocked()) this.idle += dt;
-    if (res && res.k === 'sh' && res.d) this.tipK = res.d; else if (!this.fin || this.sh < 1) this.tipK = null; else if (!this.tipK && this.idle > 4) { const b = this.bestKnob(); this.tipK = b && this.canShift(R[b[0]], b[1]) ? b : null; }
+    if (res && res.k === 'sh' && res.d) this.tipK = res.d; else if (!this.fin || this.sh < 1) this.tipK = null; else if (!this.tipK && this.idle > 4 && this.fin.k !== 'zoo') { const b = this.bestKnob(); this.tipK = b && this.canShift(R[b[0]], b[1]) ? b : null; }
     const exo = !no && !mv().length, lim = exo ? 3 : (this.fin ? 2 : 1) * (this.wantK() === 'sw' ? 5 : this.made.p + this.made.n < 3 ? 6 : TH_LEAD);
-    if (!this.tip && this.idle > lim) { const s = this.wantMove(mv()) || this.best(R) || this.has('exo') && this.exoPath(); if (s) { this.tip = s.map(c => c.q); this.tipS = exo; } }
+    if (!this.tip && this.idle > lim) { const s = this.fin ? this.finTip(mv()) : this.wantMove(mv()) || this.best(R) || this.has('exo') && this.exoPath(); if (s) { this.tip = s.map(c => c.q); this.tipS = exo; } }
   },
   /** ходов нет: чем спасти, а нечем — слетать за глюоном или оставить остаток на потом @param {boolean} no @param {any} res @param {number} dt @param {any} T */
   dead(no, res, dt, T) {

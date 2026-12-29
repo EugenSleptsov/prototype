@@ -28,7 +28,7 @@ globalThis.__bot_quarks = (maxSec = 1800, o = {}) => {
     if (S.sh > 0 && (S.tipK || S.fin)) { const b = S.tipK || S.bestKnob(), k = b && S.knobs().find(k => k[0] === b[0] && k[1] === b[1]); if (k) { click(k[2], k[3]); shifts++; continue; } }
     if (S.warmOn() && S.ht > 0) { const h = S.heatBest(); if (h && (h.n > 1 || S.ht >= TH_HTN || !S.moves(S.bd.rows).length)) { click(h.c.q.gx, h.c.q.gy); heats++; continue; } }
     const rows = S.bd.rows, mv = S.moves(rows), key = m => m.map(c => c.k + ':' + c.x).join(',');
-    const blind = Math.random() < (o.rnd || 0), C = blind && mv.length ? ['mv', mv[Math.random() * mv.length | 0]] : [['want', S.wantMove(mv)], ['exo', S.has('exo') && S.exoPath()], ['best', S.best(rows)], ...mv.map(m => ['mv', m])].find(([, m]) => m && !bad.has(key(m)));
+    const blind = Math.random() < (o.rnd || 0), C = blind && mv.length ? ['mv', mv[Math.random() * mv.length | 0]] : [['fin', S.fin && S.finTip(mv)], ['want', S.wantMove(mv)], ['exo', S.has('exo') && S.exoPath()], ['best', S.best(rows)], ...mv.map(m => ['mv', m])].find(([, m]) => m && !bad.has(key(m)));
     if (C) { go(C[1]); moves++; lastKey = key(C[1]); lastSrc = C[0]; continue; }
     if (S.glAv() > 0 && S.swapOn) { let best = null; rows.forEach((r, k) => r.q.forEach((q, i) => S.swapD().forEach(([dk, dx]) => { const a = S.cell(rows, k, r.off + i), b = S.cell(rows, k + dk, r.off + i + dx); if (!b || bad.has('sw' + key([a, b])) || a.q.col === b.q.col || a.q.anti || b.q.anti || a.q.ice || b.q.ice) return;
       const R = copy(rows), A = S.cell(R, k, r.off + i), B = S.cell(R, k + dk, r.off + i + dx); [A.q.col, B.q.col] = [B.q.col, A.q.col]; const c = S.moves(R).length; if (!best || c > best[0]) best = [c, a, b]; })));
@@ -39,6 +39,6 @@ globalThis.__bot_quarks = (maxSec = 1800, o = {}) => {
   const ok = G.stage !== S || G.ended, st = S.steps().find(s => !s.d);
   return { ok, why: ok ? '' : 'глава ' + S.chap + (S.fin ? ' · вызов ' + S.fin.k : '') + ' · клубок ' + S.cur + ' · шаг «' + (st ? st.s : '-') + '» · ' + (S.doneAt !== null ? 'готово, ждёт перехода' : 'не готово'),
     secs: +(n / 60).toFixed(1), fly: +(fly / 60).toFixed(1), chapters: ch && Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, +(v / 60).toFixed(1)])),
-    tangles: S.tg.map(t => ({ i: t.i, small: !!t.S.small, side: !!t.S.side, secs: +((tg[t.i] || 0) / 60).toFixed(1), n: t.n, sk: t.sk, done: t.done, lost: t.lost })), inc, bought, rew: S.st.rew || 0, p: S.np().p, n: S.np().n, white: S.white.length, groups: S.groups.size, fins: S.fins, moves, swaps, shifts, buys, drops, outs, heats, thaw: S.st.thaw, crack: S.st.crack || 0, boom: S.st.boom || 0, ate: S.tg.filter(t => t.ate).length, fail, kn: S.kn, bal: S.bal() };
+    tangles: S.tg.map(t => ({ i: t.i, small: !!t.S.small, side: !!t.S.side, secs: +((tg[t.i] || 0) / 60).toFixed(1), n: t.n, sk: t.sk, done: t.done, lost: t.lost })), inc, bought, rew: S.st.rew || 0, finB: S.st.finB || 0, finR: S.st.finR || 0, finW: S.st.finW || 0, p: S.np().p, n: S.np().n, white: S.white.length, groups: S.groups.size, fins: S.fins, moves, swaps, shifts, buys, drops, outs, heats, thaw: S.st.thaw, crack: S.st.crack || 0, boom: S.st.boom || 0, ate: S.tg.filter(t => t.ate).length, fail, kn: S.kn, bal: S.bal() };
 };
 `;
