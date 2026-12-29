@@ -132,27 +132,44 @@ test('«Органика»: «Самосборка» — с главы 2, пос
   assert.equal(g.ev('G.stage.st.ntHand'), 0, 'лужа — не рука');
 });
 
-test('«Органика»: «Сахар» — когда букв без остовов много; варит остов дугой к букве и сам не соединяет: рукой и «Самосборкой» с ним ровно; выключенный молчит (урок 148)', () => {
+test('«Органика»: «Сахар» — в лавке с главы 2 рядом с «Самосборкой», и при равных запасах; варит остов дугой к букве и сам не соединяет: рукой и «Самосборкой» с ним ровно', () => {
   const g = org();
-  g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; for (let i = 0; i < 30; i++) S.addPart('b', 'AUGC'[i % 4], (i % 8) * 4 - 14, Math.floor(i / 8) * 4 - 6).thrown = 9; })()`);
+  // букв и остовов поровну: прежде закон не появлялся в лавке, а купленный молчал (ревью neon 29.12, В4)
+  g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; for (let i = 0; i < 24; i++) { S.addPart('b', 'AUGC'[i % 4], (i % 8) * 4 - 14, Math.floor(i / 8) * 4 - 6).thrown = 9;
+    const s = S.addPart('s', '', (i % 8) * 4 - 12, Math.floor(i / 8) * 4 + 8); s.thrown = 9; } })()`);
   g.ev('G.stage.chap = 2');
-  assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sugar")'), false, 'до первого нуклеотида — нет');
+  assert.equal(g.ev('G.stage.shopItems().length'), 0, 'до первого нуклеотида — нет');
   g.ev('G.stage.made.add("A"); G.stage.kn = 100');
-  assert.equal(g.ev('G.stage.shopItems().some(it => it.k === "sugar")'), true);
-  assert.equal(g.ev('G.stage.shopItems()[0].k'), 'self', '«Самосборка» первой: клавиша 1');
-  g.ev('G.stage.buy(G.stage.shopItems().findIndex(it => it.k === "sugar"))');
+  assert.equal(g.ev('G.stage.shopItems().map(it => it.k).join()'), 'self,sugar', 'оба закона сразу, «Самосборка» первой: клавиша 1');
+  assert.match(g.ev('G.stage.shopItems()[0].about'), /половина выходит кривой/); assert.match(g.ev('G.stage.shopItems()[1].about'), /соединяешь сам, зато ровно/);
+  const law = 'G.stage.steps0().find(s => /закон/.test(s.t)).d';
+  assert.equal(g.ev(law), false);
+  g.ev('G.stage.buy(1)');
   assert.equal(g.ev('G.stage.res.has("sugar")'), true);
+  assert.equal(g.ev(law), true, 'шаг закрывает любой из двух законов');
   g.step(3 * 60);
   assert.equal(g.ev('Known.has("msg:org:sugar") && !Spot.on'), true, 'первый раз — строка без паузы (урок 321)');
   g.ev('Spot.clear()');
   g.step(20 * 60);
   assert.equal(cnt(g, `o.k === 'nt'`), 0, '«Сахар» сам ничего не соединяет');
   const s0 = cnt(g, `o.k === 's' && o.sg`);
-  assert.ok(s0 >= 6, 'остовов сварено: ' + s0);
+  assert.equal(s0, g.ev('O_SUGAR_N'), 'ждут своих букв O_SUGAR_N остовов, лужу он не забивает: ' + s0);
   assert.ok(g.ev(`G.stage.n.filter(o => o.k === 's' && o.sg).every(s => G.stage.straight(s.sg, { o: s }))`), 'каждый смотрит дугой на свою букву');
-  g.ev(`for (const l of NT_L) G.stage.made.add(l); G.stage.res.add('self')`); g.step(60 * 20);
+  assert.equal(g.ev(`new Set(G.stage.n.filter(o => o.k === 's' && o.sg).map(s => s.sg)).size`), s0, 'у каждой буквы свой остов');
+  // пригодился один — рядом с другой буквой варится новый
+  g.ev(`G.stage.n.find(o => o.k === 's' && o.sg).dead = true`); g.step(3 * 60);
+  assert.equal(cnt(g, `o.k === 's' && o.sg`), s0);
+  g.ev(`G.stage.n = G.stage.n.filter(o => o.k !== 's' || o.sg); G.stage.res.add('self')`); g.step(60 * 20);
   const nt = cnt(g, `o.k === 'nt'`); assert.ok(nt >= 4, 'собрано нуклеотидов: ' + nt);
   assert.equal(cnt(g, `o.k === 'nt' && o.cr`), 0, 'на остовах «Сахара» «Самосборка» собирает ровно');
+});
+
+test('«Органика»: курсор на букве поверх ровного нуклеотида — в руку идёт буква, а на самом нуклеотиде — он (ревью neon 29.12, В9)', () => {
+  const g = org();
+  g.ev(`(() => { const S = G.stage; S.n = []; S.dripT = 1e9; S.chap = 2; S.rise(); const n = S.addPart('nt', 'G', 0, 0); n.cr = false; const b = S.addPart('b', 'A', .7, 0); n.age = b.age = 1; globalThis.__n = n; globalThis.__b = b; })()`);
+  assert.equal(g.ev('G.stage.bodies().includes(__n) && G.stage.bodies().includes(__b)'), true, 'берутся оба');
+  assert.equal(g.ev('G.stage.pickAt(.3, 0) === __b'), true, 'нуклеотид ближе, но буква под курсором важнее');
+  assert.equal(g.ev('G.stage.pickAt(-O_R, 0) === __n'), true, 'буквы под курсором нет — берётся нуклеотид');
 });
 
 test('«Органика»: засуха кончилась — бульон застыл: мир стоит, лавка и рогатка молчат, итог по буквам, кривые и остаток', () => {
@@ -246,4 +263,10 @@ test('«Органика»: буквы без единого нуклеотид�
   // с нуля — по 14 ровных и 3 кривых каждой буквы (урок 312: «Путь буквы»)
   assert.equal(r.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.s.length, 0)`), 68);
   assert.equal(r.ev(`G.stage.c.filter(c => c.k === 'frag').reduce((n, c) => n + c.kr.filter(Boolean).length, 0)`), 12);
+});
+
+test('карту тянут только до берега: за лужей пусто (урок 351), в засуху берег ближе', () => {
+  const g = org(), d = () => g.ev('Math.hypot(cam.x - G.stage.C.x, cam.y - G.stage.C.y)');
+  g.ev('panBy(-9000, 0)'); g.step(1); assert.ok(Math.abs(d() - g.ev('O_POOL')) < .5, `камера у берега: ${d()}`);
+  g.ev('G.stage.dryAt = G.stage.clock - S_DRY'); g.step(1); assert.ok(d() <= g.ev('O_POOL * O_DRY') + .5, `берег ближе: ${d()}`);
 });

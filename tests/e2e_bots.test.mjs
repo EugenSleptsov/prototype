@@ -67,7 +67,7 @@ const src = fs.readFileSync(new URL('./review2_stars.test.mjs', import.meta.url)
 const grab = name => { const i = src.indexOf(`const ${name} = `), j = src.indexOf('`;', i); return src.slice(src.indexOf('`', i), j + 1); };
 const IGN = mu => grab('IGN').replace(/\$\{mu\}/g, String(mu)).replace(/\$\{Y\}/g, '.25').slice(1, -1);
 // бот берёт то, что в кадре-эталоне (как считает и игра), а не только видимое при зуме
-const SBOT = grab('BOT').slice(1, -1).replace('update(dt);', `${PAUSES} tick(dt);`).replace('inView(o.x, o.y, 4)', 'inRef(o.x, o.y, 1)');
+const SBOT = grab('BOT').slice(1, -1).replaceAll('update(dt);', `${PAUSES} tick(dt);`).replace('inView(o.x, o.y, 4)', 'inRef(o.x, o.y, 1)');
 
 test('недра «Звёзд» при зуме 0,75 и 2,2: обычный игрок на средней звезде успевает к сверхновой', () => {
   for (const z of [.75, 2.2]) {

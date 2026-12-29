@@ -46,7 +46,7 @@ const N_COL = { n: [170, 170, 185], e: [140, 205, 255] };
 const N_OK = [120, 240, 160], N_BAR = [255, 190, 100], N_BAD = [255, 120, 110], N_NO = [200, 175, 190];
 
 const Nuclei = {
-  float(x, y, txt, c = [140, 220, 255], sz = 13) { this.floats.push({ x, y, t: 0, txt, c, sz }); Fly.from(x, y, txt); },
+  float(x, y, txt, c = [140, 220, 255], sz = 13) { if (hideKn(this) && txt.includes('✦')) return; this.floats.push({ x, y, t: 0, txt, c, sz }); Fly.from(x, y, txt); },
   // ядро: Z протонов, N нейтронов; нуклоны уложены спиралью
   mk(Z, N, x, y, vx = 0, vy = 0) {
     const A = Z + N, parts = [];
@@ -184,7 +184,7 @@ const Nuclei = {
     if (A > 1) label(nsym(nkey(o)), sx, sy - (o.rad + .3) * z, 13, mixc(hc, [255, 255, 255], .35), .95 * a, 700);
     // свободный нейтрон: дуга оставшейся жизни, последние 15 с — красная
     if (o.Z === 0 && o.life < Infinity) {
-      const k = clamp(o.life / 100, 0, 1), warn = o.life < 15;
+      const k = clamp(o.life / (o.life0 || 100), 0, 1), warn = o.life < 15; // life0 — срок нейтрона-игрока («Ядра»)
       arc(sx, sy, (NU_R + .16) * z, -Math.PI / 2, -Math.PI / 2 + TAU * k, warn ? [255, 120, 110] : N_COL.n, (warn ? .6 + .4 * Math.sin(G.T * 10) : .6) * a, 2);
     }
     if (o.held) ring(sx, sy, o.rad * z + 5, GOLD, .9 * al, 2);

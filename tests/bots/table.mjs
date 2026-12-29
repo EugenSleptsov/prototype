@@ -56,14 +56,16 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const GLY_P = new Set(['GLY', 'CH2N', 'COOH', 'NH2', 'NH', 'CH2', 'CH', 'OH', 'CdO', 'CO', 'H', 'C', 'N', 'O'].map(n => R[n].p.k));
   // ---- что где ----
   const slot = nm => S.slots.findIndex(s => s && s.p.k === R[nm].p.k);
-  const cnt = nm => { const s = slot(nm); return s < 0 ? 0 : S.slots[s].n; };
+  // «Венец»: собранное до вызова не в счёт (glyOld) — такие куски бот не берёт, их карточки в игре бледные
+  const fresh = (k, n) => S.exRun && S.exRun.k === 'crown' ? Math.min(n, S.haveN(k) - (S.glyOld[k] || 0)) : n;
+  const cnt = nm => { const s = slot(nm); return s < 0 ? 0 : fresh(R[nm].p.k, S.slots[s].n); };
   // кусок облака под пальцем: у края экрана тоже (на телефоне облако тесное, атомы жмутся к краям)
   const vis = o => { const [x, y] = W2S(o.x, o.y); return o.age > 1.2 && x > 10 && x < G.W - 10 && y > 40 && y < G.H - 30 && S.hitAt(x, y).o === o; };
   const inCloud = nm => S.cloud.filter(o => !o.dead && !o.own && o.p.k === R[nm].p.k && vis(o)).sort((a, b) => (b.sp ? 1 : 0) - (a.sp ? 1 : 0))[0];
   const ptAt = (s, e) => { const C = S.cardPts(s), p = S.slots[s].p, i = fi(p, e); return C.pts[Math.max(0, i)]; };
   // лента и стол (урок 255)
   const seen = s => s >= 0 && !!S.cardPts(s);
-  const onB = nm => S.bench.findIndex(o => o.p.k === R[nm].p.k);
+  const onB = nm => S.bench.findIndex(o => o.p.k === R[nm].p.k && fresh(o.p.k, 1) > 0);
   const bpt = (b, e) => { const C = S.benchPts(b), p = S.bench[b].p, i = fi(p, e); return C.pts[Math.max(0, i)]; };
   const ribPt = () => { const g = S.geo(); return [g.x + g.w / 2, g.y - 14]; }; // шапка ленты: туда отпускают кусок со стола
   // пустое место стола: точка, где отпущенное ляжет, а не сцепится с атомом лежащего (как глазами игрока); нет — null
@@ -94,7 +96,7 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   // «Венец»: миски уже полны, берегут только куски глицина. Готовый глицин не в счёт, и его куски тоже (урок 326): его не рвать
   const cutFor = e => {
     const keep = S.exRun && S.exRun.k === 'crown' ? GLY_P : KEEP;
-    const s = S.slots.findIndex(q => q && q.p.b.length && !keep.has(q.p.k) && q.p.el.includes(e) && seen(S.slots.indexOf(q)));
+    const s = S.slots.findIndex(q => q && q.p.b.length && (!keep.has(q.p.k) || fresh(q.p.k, q.n) <= 0) && q.p.el.includes(e) && seen(S.slots.indexOf(q)));
     if (s < 0) return 'wait';
     const p = S.slots[s].p, C = S.cardPts(s), bi = Math.max(0, p.b.findIndex(([i, j]) => p.el[i] === e || p.el[j] === e)), [i, j] = p.b[bi];
     acts.bond++; return [{ x: (C.pts[i][0] + C.pts[j][0]) / 2, y: (C.pts[i][1] + C.pts[j][1]) / 2, down: false, cut: true }];
@@ -147,8 +149,8 @@ globalThis.__bot_molecules = (maxSec = 1200) => {
   const exPlay = () => {
     const R = S.exRun; if (!R) return null;
     if (R.k === 'shop') { for (const nm of SHOP) { if (S.exMade.has(fOf(nm))) continue; const g = build(nm); if (g && g !== 'wait') return g; } return 'wait'; }
-    const o = S.cloud.find(q => !q.dead && q.sp === 'gly' && vis(q)); if (o) return take(o); // «Венец»: глицин облака или руками
-    const junk = S.bench.findIndex(q => !GLY_P.has(q.p.k)); if (junk >= 0) return store(junk); // чужое со стола — на ленту: в тесноте бот промахивается
+    const o = S.cloud.find(q => !q.dead && q.sp === 'gly' && !q.old && vis(q)); if (o) return take(o); // «Венец»: глицин облака или руками
+    const junk = S.bench.findIndex(q => !GLY_P.has(q.p.k) || fresh(q.p.k, 1) <= 0); if (junk >= 0) return store(junk); // чужое и собранное до вызова со стола — на ленту: в тесноте бот промахивается
     return build('GLY');
   };
   // ---- план по главе: пул целей, миски ----

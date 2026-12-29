@@ -162,12 +162,13 @@ globalThis.__bot_particles = (maxSec = 3600) => {
     collide('g', 'g', LV_N);
   };
   // раскол (урок 330): к тяжёлой частице, у которой рядом больше всего соседей, и кликнуть
+  let ckO = null; // выбранная цель: не метаться между двумя равными
   const crack = () => {
     if (mouse.down) { if (S.focus && S.focus.cap.length) keyX(); else up(); cd = .3; return; }
     const H = S.p.filter(o => !o.dead && HEAVY.includes(o.sp) && !(o.fuse > 0) && D(o, P) < 7), R = S.dkR();
     let best = null, bs = -1e9;
-    for (const o of H) { const s = H.filter(q => D(q, o) < R).length - D(o, P) * .35; if (s > bs) { bs = s; best = o; } }
-    if (!best) return catchLight();
+    if (ckO && H.includes(ckO)) best = ckO; else for (const o of H) { const s = H.filter(q => D(q, o) < R).length - D(o, P) * .35; if (s > bs) { bs = s; best = o; } }
+    ckO = best; if (!best) return catchLight();
     if (S.cs.st !== 1 && S.en < 1) return energy();
     if (S.dk.ch.some(c => c.end < 0)) return aim(best.x, best.y); // цепочка ещё идёт — занять место
     lead(best, .2); if (S.dkAim() && D(best, P) < S.hr() * .8 && cd <= 0 && S.shotCd <= 0) { tap(); cd = .5; }

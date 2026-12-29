@@ -138,7 +138,7 @@ const Laws = {
     const esc = (/** @type {unknown} */ x) => String(x).replace(/[&<>"]/g, ch => ENT[ch]);
     const col = (/** @type {number} */ i) => {
       const reached = G.started && i <= G.stageI, L = !reached ? [] : i === G.stageI ? lawSnap(i) : ((G.laws || {})[i] || lawSnap(i));
-      const body = L.length ? L.map(r => `<div class="ln"><i>${esc(r.ic)}</i><div><b>${esc(r.name)}${r.lv > 1 ? ` ${'I'.repeat(Math.min(r.lv, 3))}` : ''}</b><small>${r.kn ? `принёс ${r.kn} ✦` : 'работает'}</small></div></div>`).join('')
+      const body = L.length ? L.map(r => `<div class="ln"><i>${esc(r.ic)}</i><div><b>${esc(r.name)}${r.lv > 1 ? ` ${'I'.repeat(Math.min(r.lv, 3))}` : ''}</b><small>${r.kn && !hideKn(STAGES[i]) ? `принёс ${r.kn} ✦` : 'работает'}</small></div></div>`).join('')
         : `<div class="le">${reached ? 'законов нет' : 'впереди'}</div>`;
       return `<div class="lc${i === G.stageI ? ' cur' : ''}${reached ? '' : ' no'}"><h3>${i + 1}. ${esc(LADDER[i])}</h3>${body}</div>`;
     };
@@ -191,12 +191,12 @@ function endGame(text) {
   const tl = document.getElementById('tally'); document.getElementById('endtl').innerHTML = tl.innerHTML;
   setTimeout(() => Lore.wait(() => { tl.classList.remove('on'); Tally.t = 0; document.getElementById('end').style.display = 'flex'; }), 1500);
 }
-// портрет забега: по уровню — очки и доля сделанного руками (у кого она есть)
+// портрет забега: по уровню — очки и свой итог уровня (tally().sum), а нет его — доля сделанного руками
 function runPortrait() {
   const cells = STAGES.map((S, i) => {
     if (G.lv[i] == null) return '';
-    let hand = null; try { const a = S.tally && S.tally().auto; if (a && a[1] > 0) hand = Math.round(100 * (1 - a[0] / a[1])); } catch (e) { /* без итогов */ }
-    return `<div><b>${S.name}</b><span>${fmtScore(G.lv[i])}</span><i>${hand != null ? `руками ${hand} %` : '·'}</i></div>`;
+    let own = '·'; try { const T = /** @type {any} */ (S.tally ? S.tally() : null), a = T && T.auto; own = T && T.sum || (a && a[1] > 0 ? `руками ${Math.round(100 * (1 - a[0] / a[1]))} %` : '·'); } catch (e) { /* без итогов */ }
+    return `<div><b>${S.name}</b><span>${fmtScore(G.lv[i])}</span><i>${own}</i></div>`;
   }).join('');
   return cells ? `<div class="runp">${cells}</div>` : '';
 }

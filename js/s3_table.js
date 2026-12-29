@@ -53,14 +53,14 @@ const TB_RIB_MIN = 62, TB_BENCH = 4, TB_BS = 56, TB_RING = 3;
 // общим потоком core.js Exam, как на уровнях 1–5, 7, 8 (урок 271): похвала, плашка с кнопкой «Принять вызов», старт. «Мастерская» — TB_EX_T с разные молекулы, очко за
 // тяжёлый атом, пройден с TB_SHOP_NEED очков; «Венец» — глицин за
 // TB_CROWN_T с любым путём, рекорд — время (меньше лучше), его можно пропустить: в сырьё глицин не идёт (урок 336); TB_NO_T — сколько плашка времени говорит, почему глицин не засчитан. Каталог — на экране с TB_CAT_AT открытий
-const TB_CHN = 3, TB_POOL_N = 3, TB_BOWL_N = 3, TB_EX_T = 60, TB_SHOP_NEED = 3, TB_CROWN_T = 90, TB_NO_T = 8, TB_CAT_AT = 3;
+const TB_CHN = 3, TB_POOL_N = 3, TB_BOWL_N = 3, TB_EX_T = 60, TB_SHOP_NEED = 7, TB_CROWN_T = 90, TB_NO_T = 8, TB_CAT_AT = 3;
 /** @type {Record<number, { n: string, line: string, k?: string, exam?: string, need?: number, skip?: string }>} */
 const TB_CH = {
   1: { n: 'Руки', line: 'Собирай молекулы на столе. Кликни атом на ленте, чтобы взять его, и кликни по столу, чтобы поставить. По другому атому: между ними будет связь.\n\nВыполни любые три цели из пяти.' },
   1.5: { n: 'Мастерская', line: `Собери за ${TB_EX_T} секунд как можно больше разных молекул из каталога. Чем больше атомов в молекуле, тем больше очков. Повтор очков не даёт.`, k: 'shop', exam: 'm.shop', need: TB_SHOP_NEED },
   2: { n: 'Мир', line: 'Облако может само рождать твои молекулы. Отпусти в нём три одинаковые и купи в лавке «в мир». Забирай рождённое кликом: каждая приносит ✦.\n\nВыполни любые три цели из пяти.' },
-  3: { n: 'Рецепт', line: 'Основания (HCN) станут буквами «Органики», сахар (H₂CO) и фосфат (HPO₃) станут остовами, а вода (H₂O) даст им место в луже. Пусти эти молекулы в мир, и они наполнят миски.\n\nНаполни до черты любые три миски из четырёх. Букв и остовов нужно поровну: лишнее без пары пропадёт.' },
-  3.5: { n: 'Венец', line: `Собери новый глицин за ${TB_CROWN_T} секунд: один N, два C, два O и пять H. Готовые куски на ленте ускорят дело, но куски разобранного глицина не в счёт.\n\nБульону он не нужен: это открытие и рекорд.`, k: 'crown', exam: 'm.crown', need: TB_CROWN_T, skip: 'Пропустить' },
+  3: { n: 'Рецепт', line: 'Основания (HCN) станут буквами «Органики», сахар (H₂CO) и фосфат (HPO₃) станут остовами, а вода (H₂O) даст им место в луже. Пусти эти молекулы в мир, и они наполнят миски.\n\nНаполни до черты любые три миски из четырёх. Миска не убывает, даже если забирать рождённое. Букв и остовов нужно поровну: лишнее без пары пропадёт.' },
+  3.5: { n: 'Венец', line: `Собери новый глицин за ${TB_CROWN_T} секунд: один N, два C, два O и пять H. Куски, собранные до вызова, не в счёт: бери отдельные атомы и то, что родит облако.\n\nБульону он не нужен: это открытие и рекорд.`, k: 'crown', exam: 'm.crown', need: TB_CROWN_T, skip: 'Пропустить' },
 };
 Object.assign(EXAM_U, { 'm.shop': 'очков', 'm.crown': 'с' }); // единица рекорда на экране «Вызов»
 // сырьё «Органики» — шкалы интенсивности на конце уровня (автор 06.12, урок 254): шкала тяжёлого атома по полной — TB_RAW единиц,
@@ -68,7 +68,8 @@ Object.assign(EXAM_U, { 'm.shop': 'очков', 'm.crown': 'с' }); // един�
 // кормит шкала, — по O_LIFE (s4_organics.js): HCN и формамид — основания, H₂CO — сахар, только HPO₃ — фосфат (урок 266:
 // шкала атома P фосфат не кормит),
 // вода — размер лужи; прочее «Органике» пока не даёт ничего, только очки. Очков за единицу любой шкалы — TB_RAW_PTS; черта на миске
-// главы «Рецепт» — TB_RAW_PART единиц своей части: столько сейчас в шкалах, столько и уйдёт в «Органику» (урок 320). Выше черты миска
+// главы «Рецепт» — TB_RAW_PART единиц своей части. Счёт — по наибольшему, чего достигала шкала: сбор рождённого роняет шкалу
+// (рождается реже), но миска, сырьё и очки не убывают (ревью neon 29.12: +3 ✦ стоили 60 очков и остовов). Выше черты миска
 // растёт до lifeMax: каждая единица прибавляет букв, остовов или мест (orgStart, урок 336). Кнопка над столом «Дальше» — шрифт TB_GO_PX
 const TB_RAW = 2, TB_RAW_PTS = 60, TB_RAW_PART = 2, TB_GO_PX = 13;
 // «Мир реагирует» (слой 2, урок 261) — правила игры с опорой на химию ранней Земли. Молния: пока есть шкалы N₂ и CH₄, раз в
@@ -80,8 +81,8 @@ const TB_ZAP_T = 8, TB_ZAP_UP = .25, TB_ZAP_DN = .04, TB_ZAP_HS = 1.5, TB_STR_T 
 
 // ---------- кусок: { el: элементы, b: [[i, j, кратность]], k: ключ строения, xy: раскладка, dots: свободные связи } ----------
 /** @typedef {{ el: string[], b: number[][], k: string, xy: number[][], dots: number[][], ext: number[] }} TbPiece */
-/** шкала интенсивности: id — элемент или ключ строения соединения, v — сейчас, base — с чего начала, T — период по полной, cap — несобранного в облаке не больше, hit — когда упала
- * @typedef {{ id: string, f: string, p: TbPiece, atom: boolean, v: number, base: number, T: number, cap: number, hit: number, by?: string }} TbBar */
+/** шкала интенсивности: id — элемент или ключ строения соединения, v — сейчас, base — с чего начала, T — период по полной, cap — несобранного в облаке не больше, hit — когда упала, pk — сколько было, когда падала (сырьё — по наибольшему)
+ * @typedef {{ id: string, f: string, p: TbPiece, atom: boolean, v: number, pk: number, base: number, T: number, cap: number, hit: number, by?: string }} TbBar */
 /** свободных связей у атома i @param {{ el: string[], b: number[][] }} p @param {number} i */
 const tbFree = (p, i) => VAL[p.el[i]] - p.b.reduce((s, x) => s + (x[0] === i || x[1] === i ? x[2] : 0), 0);
 /** @param {{ el: string[], b: number[][] }} p */
@@ -389,7 +390,7 @@ const Table = {
   haveN(k) { const S = this.slots.find(s => s && s.p.k === k); return (S ? S.n : 0) + this.bench.filter(o => o.p.k === k).length + this.cloud.filter(o => !o.dead && o.own && o.p.k === k).length; },
   /** помеченных не больше, чем есть: ушедшие в мир или уплывшие метку не оставляют. Звать до прибавки куска @param {string} k */
   oldFix(k) { const G0 = this.glyOld; if (G0[k]) G0[k] = Math.min(G0[k], this.haveN(k)); },
-  /** «Венец» просит новый глицин (урок 326): куски разобранного глицина и всё, что из них сцеплено, помечены счётом по строению
+  /** «Венец» просит новый глицин (урок 326): собранное до вызова (crownMark), куски разобранного глицина и всё, что из них сцеплено, помечены счётом по строению
    * (glyOld). Одинаковые куски не различить, поэтому первым тратится непомеченный; голый атом метки не несёт. Звать до траты кусков
    * used; true — вышло из помеченного @param {TbPiece[]} used @param {TbPiece[]} parts */
   reuse(used, parts) {
@@ -502,17 +503,21 @@ const Table = {
 
   // ---------- сырьё «Органики» (урок 254) ----------
   // котла нет (автор 06.12: «необходимость котла убираем, пусть intensity это по сути и есть сырье для котла в следующем этапе»):
-  // на конце уровня каждая шкала, кроме водорода, — round(шкала × TB_RAW × тяжёлых атомов) единиц сырья; фосфор и соединение с
+  // на конце уровня каждая шкала, кроме водорода, — round(наибольшее значение шкалы × TB_RAW × тяжёлых атомов) единиц сырья; фосфор и соединение с
   // фосфором — фосфат (остовы «Органики»), прочее — по своей формуле (основания). Вид soupList прежний: «Органика» читает его
   /** @param {TbBar} B */
-  rawN(B) { return B.id === 'H' ? 0 : Math.round(B.v * TB_RAW * Math.max(1, tbHeavyN(B.p))); },
+  rawN(B) { return B.id === 'H' ? 0 : Math.round(this.best(B) * TB_RAW * Math.max(1, tbHeavyN(B.p))); },
+  /** наибольшее, чего достигала шкала: по нему сырьё, миски и очки. Собранное из мира их не убавляет (ревью neon 29.12) @param {TbBar} B */
+  best(B) { return Math.max(B.pk, B.v); },
+  /** шкала упала на d, не ниже TB_IMIN; сколько было — помнит pk @param {TbBar} B @param {number} d */
+  fall(B, d) { B.pk = this.best(B); B.v = Math.max(TB_IMIN, B.v - d); B.hit = G.T; },
   rawSum() { return this.bars.reduce((s, B) => s + this.rawN(B), 0); },
   /** единиц сырья в очки (урок 267): шкалы атомов и соединений каталога; H₂, обрывки и не из каталога — 0 (сырьё «Органики» не трогает) */
   rawPtsN() { return this.bars.reduce((s, B) => s + (B.atom || (tbHeavyN(B.p) > 0 && !tbFreeAll(B.p) && tbIdent(B.p)) ? this.rawN(B) : 0), 0); },
   // «Рецепт жизни» (автор 06.12, урок 258): шкала кормит свою часть нуклеотида в «Органике»
   /** часть, которую кормит шкала: 'b' основания, 's' сахар, 'p' фосфат, 'w' лужа, '' — ничего @param {TbBar} B */
   lifeOf(B) { return O_LIFE[B.f] || ''; }, // фосфат — только шкала HPO₃: атом P миску не наполняет (урок 266)
-  /** сырьё жизни сейчас: единиц на каждую часть */
+  /** сырьё жизни: единиц на каждую часть */
   lifeRaw() { /** @type {Record<string, number>} */ const r = { b: 0, s: 0, p: 0, w: 0 }; for (const B of this.bars) { const k = this.lifeOf(B); if (k) r[k] += this.rawN(B); } return r; },
   /** части, нужные шагу «Сырьё»: основания, сахар, фосфат; фосфор не принёс — без фосфата (остовы принесёт берег «Органики») */
   lifeNeed() { return ['b', 's', 'p'].filter(k => !this.lifeFree(k)); },
@@ -530,7 +535,7 @@ const Table = {
    * пары пропадает) */
   lifeEven() {
     const o = orgStart(this.lifeRaw()), L = o.n < o.s ? ['b'] : ['s', 'p'], even = Math.abs(o.n - o.s) <= CARRY_K.organics;
-    const f = Object.keys(O_LIFE).find(f => { const x = COMP.find(c => c.f === f), B = this.barF(f); return L.includes(O_LIFE[f]) && !!x && !this.lockedIn(x) && (!B || B.v < TB_REFILL); });
+    const f = Object.keys(O_LIFE).find(f => { const x = COMP.find(c => c.f === f), B = this.barF(f); return L.includes(O_LIFE[f]) && !!x && !this.lockedIn(x) && (!B || this.best(B) < TB_REFILL); });
     return { n: o.n, s: o.s, even, t: even ? 'Поровну, лишнего нет' : f ? `Нужно поровну: добавь ${f}` : 'Недостающее принесёт берег' };
   },
   /** сырьё списком — то, что уходит в «Органику» (heirOf), и портрет итога */
@@ -626,7 +631,7 @@ const Table = {
     o.dead = true; const s = this.putN(o.p, 1, o.star ? 1 : 0);
     this.st.mined++; if (o.sp) { this.st.took++; this.bornK.add(o.p.k); } Sfx.play('grab');
     if (o.sp && this.bar(o.sp)) { this.kn += TB_SPAY; this.st.paid += TB_SPAY; this.float(o.x, o.y - 6, `+${TB_SPAY} ✦`, GOLD, 13); } // рождённое шкалой — +TB_SPAY ✦, искры к счётчику (урок 267)
-    if (o.sp === 'gly') this.gotGly(o.x, o.y);
+    if (o.sp === 'gly') this.gotGly(o.x, o.y, !!o.old, 'этот глицин родился до вызова');
     if (!o.own) this.dip(o.p.el.length === 1 ? o.p.el[0] : o.p.k, 1); // взял из мира — его шкала падает (рождённое шкалой соединения — шкала соединения; своё выброшенное — нет)
     return s;
   },
@@ -642,7 +647,11 @@ const Table = {
   release(p, star, sx, sy) {
     const [x, y] = S2W(sx, sy), o = this.addCloud(p, x, y); o.star = star; o.age = 0; o.own = true; this.st.thrown++; Sfx.play('pop');
     // три одинаковых куска в облаке (молекула или обрывок, урок 256) — покупка в лавке (урок 253): счёт строкой у места
-    if (p.el.length < 2 || !this.barsOn() || !this.lowSp(p)) return;
+    if (p.el.length < 2 || !this.lowSp(p)) return;
+    if (!this.barsOn()) { // глава 1, шкал ещё не видно: покупка появится в главе 2, три куска её дождутся
+      if (!this.spreadNo(p) && this.cloud.filter((/** @type {any} */ q) => !q.dead && q.own && q.p.k === p.k).length === TB_THREE) this.noMid(`три ${tbFormula(p)} в облаке: в главе 2 купишь «в мир»`);
+      return;
+    }
     const n = this.cloud.filter((/** @type {any} */ q) => !q.dead && q.own && q.p.k === p.k).length, f = tbFormula(p), why = this.spreadNo(p);
     if (why) { if (n >= TB_THREE) this.noMid(why); return; }
     if (n <= TB_THREE) this.float(x, y - 4, `${f} в облаке ${n}/${TB_THREE}`, [205, 180, 255], 14);
@@ -651,7 +660,7 @@ const Table = {
 
   // ---------- интенсивность (автор 06.12, урок 253) ----------
   /** @param {TbPiece} p @param {number} T @param {number} base @param {number} cap @returns {TbBar} */
-  mkBar(p, T, base, cap) { return { id: p.el.length === 1 ? p.el[0] : p.k, f: tbFormula(p), p, atom: p.el.length === 1, v: base, base, T, cap, hit: -9 }; },
+  mkBar(p, T, base, cap) { return { id: p.el.length === 1 ? p.el[0] : p.k, f: tbFormula(p), p, atom: p.el.length === 1, v: base, pk: 0, base, T, cap, hit: -9 }; },
   /** шкала элемента или соединения @param {string} id */
   bar(id) { return this.bars.find(B => B.id === id) || null; },
   /** есть зачем пускать в мир: шкалы ещё нет или она упала ниже TB_REFILL (урок 320) @param {TbPiece} p */
@@ -682,7 +691,7 @@ const Table = {
   /** @param {TbBar} N2 @param {TbBar} CH4 */
   zap(N2, CH4) {
     const [x, y] = this.freeSpot(), hs = !!this.barF('H₂S');
-    for (const B of [N2, CH4]) { B.v = Math.max(TB_IMIN, B.v - TB_ZAP_DN); B.hit = G.T; }
+    for (const B of [N2, CH4]) this.fall(B, TB_ZAP_DN);
     let H = this.barF('HCN'); if (!H) { H = this.mkBar(tbComp('HCN'), TB_CT, 1, TB_POOL); H.v = 0; H.by = 'zap'; this.bars.push(H); } // шкалу завела молния — путь миски оснований (урок 263)
     H.v = Math.min(1, H.v + TB_ZAP_UP);
     const o = this.cloud.length < TB_CAP && this.inCloud(H) < H.cap ? this.birth(H, [x, y]) : null;
@@ -705,7 +714,7 @@ const Table = {
     return r;
   },
   /** из мира взято n штук: шкала падает (за тяжёлый атом — TB_IDROP), не ниже TB_IMIN @param {string} id @param {number} n */
-  dip(id, n) { const B = this.bar(id); if (!B) return; B.v = Math.max(TB_IMIN, B.v - n * TB_IDROP * B.T / TB_DRIP); B.hit = G.T; },
+  dip(id, n) { const B = this.bar(id); if (B) this.fall(B, n * TB_IDROP * B.T / TB_DRIP); },
   /** кусок (молекулу или обрывок) можно пустить в мир? '' — да. Голый атом — нет: атомы облака и так по шкалам. Сколько соединений
    * уже в мире — не важно (урок 257): сдерживают ✦ и шкалы элементов @param {TbPiece} p */
   spreadNo(p) {
@@ -1016,7 +1025,7 @@ const Table = {
       { k: 'two', t: 'две шкалы соединений', h: 'пусти в мир ещё одну молекулу: отпусти в облаке три одинаковые и купи её в лавке', ok: () => sp().length >= 2 ? (st.spread < 2 && sp().some(B => B.by === 'zap') ? 'молния сделала за тебя' : 'ты пустил в мир') : '' },
     ];
   },
-  /** миски главы «Рецепт»: часть, сколько единиц сейчас в шкалах, до черты ли (шкала упала — миска опустела, урок 320; без нужного элемента — «принесёт берег» «Органики», lifeFree) */
+  /** миски главы «Рецепт»: часть, сколько единиц (по наибольшему, чего достигали шкалы: собирать рождённое можно, миска не убудет), до черты ли (без нужного элемента — «принесёт берег» «Органики», lifeFree) */
   bowls() {
     const LR = this.lifeRaw();
     return /** @type {[string, string][]} */ ([['b', 'основания'], ['s', 'сахар'], ['p', 'фосфат'], ['w', 'вода']]).map(([k, t]) => {
@@ -1036,14 +1045,11 @@ const Table = {
       const w = g.ok(); if (!w) continue;
       this.gl[g.k] = w; if (ch === this.chap && this.doneAt === null) this.cheer(g.t, w === 'руками' ? '' : w);
     }
-    // миски — живой счёт (урок 320): наполнилась — похвала, опустела — один раз сказать почему. Глава «Рецепт» закрыта, как только
-    // полны TB_BOWL_N разом, и обратно не открывается
+    // миски — по наибольшему, чего достигали шкалы: наполнилась — похвала, обратно не пустеет. Глава «Рецепт» закрыта, как только полны TB_BOWL_N
     const bw = this.bowls(), on = this.chap === 3 && this.doneAt === null;
     for (const x of bw) {
-      const was = !!this.st.life[x.k], now = x.full && !x.free; if (was === now) continue;
-      this.st.life[x.k] = now; if (!on) continue;
-      if (now) this.cheer(`${x.t}: миска до черты`, this.bowlBy(x.k));
-      else tipMsg('tb:bowl', 'Миска снова ниже черты. Отпусти в облаке ещё три такие молекулы и купи их в лавке');
+      if (this.st.life[x.k] || !x.full || x.free) continue;
+      this.st.life[x.k] = true; if (on) this.cheer(`${x.t}: миска до черты`, this.bowlBy(x.k));
     }
     if (this.chap >= 3 && bw.filter(x => x.full).length >= TB_BOWL_N) this.st.bowls = true;
   },
@@ -1071,19 +1077,28 @@ const Table = {
     const C = TB_CH[this.chap]; if (!C || !C.k || this.exRes[C.k] !== undefined || this.doneAt !== null) return 0;
     const cur = this.steps0().find(s => !s.d); return cur && cur.ch === this.chap ? this.chap : 0;
   },
-  /** глицин в идущем «Венце» (руками или из облака): счёт — секунды; old — собран из кусков разобранного глицина, не в счёт (урок 326)
-   * @param {number} x @param {number} y @param {boolean} [old] */
-  gotGly(x, y, old = false) {
+  /** глицин в идущем «Венце» (руками или из облака): счёт — секунды; old — собран из кусков, сделанных до вызова, или из разобранного глицина: не в счёт (урок 326)
+   * @param {number} x @param {number} y @param {boolean} [old] @param {string} [why] почему не в счёт */
+  gotGly(x, y, old = false, why = 'в нём кусок, собранный до вызова') {
     const R = this.exRun; if (!R || R.k !== 'crown' || R.m) return;
-    if (old) { this.float(x, y - 14, 'разобранный глицин не в счёт', [255, 170, 140], 14); Sfx.play('fizzle'); R.no = R.t; return; } // что делать — на плашке времени (hud), не сообщением поверх стола
+    if (old) { this.float(x, y - 14, why, [255, 170, 140], 14); Sfx.play('fizzle'); R.no = R.t; return; } // что делать — на плашке времени (hud), не сообщением поверх стола
     R.m = 1; R.s = Math.max(1, Math.ceil(R.t)); this.float(x, y - 14, `глицин за ${R.s} с`, GOLD, 18);
   },
+  /** старт «Венца»: всё, что уже собрано, помечено (glyOld), и глицин из него не в счёт; глицин, ждавший в облаке, тоже. Прежде куски
+   * собирали до кнопки «Принять вызов» и сцепляли за две секунды (ревью neon 29.12) */
+  crownMark() {
+    const own = [...this.slots.map(s => s && s.p), ...this.bench.map(o => o.p), ...this.cloud.filter(o => !o.dead && o.own).map(o => o.p)];
+    for (const p of own) if (p && p.el.length > 1) this.glyOld[p.k] = this.haveN(p.k);
+    for (const o of this.cloud) if (o.sp === 'gly') o.old = true;
+  },
+  /** идёт «Венец», а стопка s целиком собрана до него: карточка бледная @param {number} s */
+  staleCard(s) { const S = this.slots[s]; return !!S && !!this.exRun && this.exRun.k === 'crown' && S.p.el.length > 1 && (this.glyOld[S.p.k] || 0) >= this.haveN(S.p.k); },
   /** @param {number} dt */
   tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = TB_CH[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null); },
   // что считается в вызове, остальное (плашка с кнопкой, рекорд, итог) у core.js Exam
   /** @param {string} k @returns {ExamSpec} */
   exSpec(k) {
-    if (k === 'crown') return { k, n: 'Венец', lb: 'm.crown', T: TB_CROWN_T, low: true, need: TB_CROWN_T, over: R => R.m > 0, hud: R => R.no != null && !R.m && R.t - R.no < TB_NO_T ? [{ t: 'нужны другие куски или отдельные атомы', c: [255, 190, 130] }] : [{ ic: 'глицин', n: R.m ? 1 : 0, of: 1 }],
+    if (k === 'crown') return { k, n: 'Венец', lb: 'm.crown', T: TB_CROWN_T, low: true, need: TB_CROWN_T, start: () => this.crownMark(), over: R => R.m > 0, hud: R => R.no != null && !R.m && R.t - R.no < TB_NO_T ? [{ t: 'бери отдельные атомы и новое из облака', c: [255, 190, 130] }] : [{ ic: 'глицин', n: R.m ? 1 : 0, of: 1 }],
       pay: R => Math.max(5, Math.round((TB_CROWN_T - R.t) / 3)), sum: R => R.m ? `глицин за ${R.s} с` : 'глицин так и не появился' };
     return { k: 'shop', n: 'Мастерская', lb: 'm.shop', T: TB_EX_T, need: TB_SHOP_NEED, start: () => { this.exMade.clear(); this.catOpen = false; },
       hud: R => [{ ic: '⚗', n: R.s, score: true }], pay: R => R.s, sum: R => `разных молекул ${R.n}: счёт ${R.s}` };
@@ -1104,7 +1119,7 @@ const Table = {
     const bw = this.bowls(), full = this.st.bowls ? TB_BOWL_N : bw.filter(x => x.full).length, nx = bw.find(x => !x.full);
     const how = /** @type {Record<string, string>} */ ({ b: 'собери HCN, отпусти три в облаке и купи в лавке «HCN в мир»', s: 'собери H₂CO, отпусти три в облаке и купи в лавке «H₂CO в мир»', p: 'собери HPO₃: к P два O двойными связями и ·OH. Отпусти три в облаке и купи «HPO₃ в мир»', w: 'отпусти в облаке три молекулы воды H₂O и купи в лавке «H₂O в мир»: шкала воды наполнит её миску' });
     L.push({ k: 'tb.bowls', t: `Миски жизни: любые ${TB_BOWL_N} из 4 до черты`, h: nx ? how[nx.k] : undefined, pr: Math.min(full, TB_BOWL_N), s: 'глава «Рецепт»', d: full >= TB_BOWL_N, ch: 3 });
-    L.push(ex(3.5, `Венец: глицин за ${TB_CROWN_T} с`, 'собери новый глицин из одного N, двух C, двух O и пяти H или забери готовый из облака', X.crown ? `«Венец»: глицин за ${X.crown} с` : '«Венец»'));
+    L.push(ex(3.5, `Венец: глицин за ${TB_CROWN_T} с`, 'собери глицин из одного N, двух C, двух O и пяти H. Бери отдельные атомы: куски, собранные до вызова, не в счёт', X.crown ? `«Венец»: глицин за ${X.crown} с` : '«Венец»'));
     if (this.exRun) for (const x of L) if (!x.d) x.wait = true; // идёт вызов: шаг главы стоит не от застревания — без лестницы «как», её счёт пойдёт заново после
     return L;
   },
@@ -1206,7 +1221,7 @@ const Table = {
       msg(B ? !this.kit ? `Из «Атомов»: ${got}` : 'Из «Атомов» ты не принёс ни C, ни N, ни O, поэтому на ленте лежит стартовый набор атомов' : 'Ты начал прямо с этого уровня, поэтому на ленте лежит стартовый набор атомов', 4);
     }
     this.tickChapter(); this.tickExam(dt); this.input(dt); this.react(dt); this.teach(dt);
-    this.latch(); // цели засчитаны, если сделаны хоть раз, в любой главе (уроки 261, 263); миски — живой счёт (урок 320)
+    this.latch(); // цели засчитаны, если сделаны хоть раз, в любой главе (уроки 261, 263); миски — по наибольшему
     const LR = this.lifeRaw();
     // кнопка «Дальше» (урок 259): в шкалах сырьё на все части нуклеотида (без непринесённого — на те, что можно, lifeNeed) или всё сделано; раз появилась — остаётся
     if (!this.goOn && (this.doneAt !== null || this.lifeNeed().every(k => LR[k] >= TB_RAW_PART))) this.goOn = true;
@@ -1307,6 +1322,7 @@ const Table = {
     const s = this.st;
     return { name: 'Молекулы', rows: [['⏱ уровень', fmtClock(this.doneAt ?? this.clock)], ['соединений открыто', this.found.length], ['связей рукой', s.bonds], ['из облака на ленту', s.mined], ['в мир из лавки', s.spread], ['облако родило · ты забрал', `${s.auto} · ${s.took}`], ['вызов: мастерская', this.exRes.shop ?? 'нет'], ['вызов: венец', this.exRes.crown ? `${this.exRes.crown} с` : 'нет'],
       [`сырьё для «Органики» ${this.soupList.length || this.rawSum()}`, '+' + (this.ptsN ?? this.rawPtsN()) * TB_RAW_PTS, 'tb']], auto: [s.took, Math.max(1, s.mined + s.bonds)],
+      sum: `бульон ${this.soupList.length || this.rawSum()} · открыто ${this.found.length}`, // строка портрета забега (main.js runPortrait)
       ...(this.art ? { svg: soupSvg(this.soupList, true), foot: this.endText(true), rec: this.art.rec } : {}) };
   },
   cheat() {
@@ -1393,7 +1409,7 @@ const Table = {
       const inH = !!D && !!D.hand && D.s === s, drag = D && !D.hand && D.s === s, left = drag ? S.n - 1 : S.n, ka = left > 0 ? 1 : .3, C = /** @type {any} */ (this.cardPts(s));
       if (inH) { ctx.strokeStyle = rgb(GOLD, .9 * a); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(c[0] - 2, c[1] - 2, g.cw + 4, g.ch + 4, 10); ctx.stroke(); labelL('в руке', c[0] + (S.ns > 0 ? 24 : 5), c[1] + 9, 10, GOLD, .95 * a, 800); } // внутри карточки: над ней шапка ленты // вещество в руке (урок 269)
       const hi = h && h.k === 'card' && h.s === s && h.bi < 0 ? h.i : -1;
-      this.drawPiece(S.p, C.F, a * ka, { hi: D || !isTouch() ? hi : -1, hiC: D ? okC : [255, 255, 255], star: S.ns > 0 });
+      this.drawPiece(S.p, C.F, a * ka * (this.staleCard(s) ? .35 : 1), { hi: D || !isTouch() ? hi : -1, hiC: D ? okC : [255, 255, 255], star: S.ns > 0 });
       if (h && h.k === 'card' && h.s === s && h.bi >= 0 && !D && S.p.b[h.bi]) { const [u, v] = S.p.b[h.bi], mx = (C.pts[u][0] + C.pts[v][0]) / 2, my = (C.pts[u][1] + C.pts[v][1]) / 2; ring(mx, my, Math.max(6, C.F.s * .25), GOLD, .9 * a, 1.8); }
       label(tbFormula(S.p), c[0] + g.cw / 2, c[1] + g.ch - 9, g.cw < 70 ? 11 : 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .95 * a * ka, 800);
       labelL(`×${left}`, c[0] + g.cw - 4, c[1] + 9, 11, [220, 225, 240], .9 * a * ka, 800, 'right');
@@ -1442,6 +1458,7 @@ const Table = {
       labelL(fitText(B.f, fs, 800, w - 4), bx, y + 9, fs, c, (B.base < 1 ? .6 : .95) * a, 800);
       ctx.fillStyle = rgb([255, 255, 255], .1 * a); ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = rgb(fl > 0 ? [255, 170, 140] : c, (.75 + .25 * fl) * a); ctx.fillRect(bx, by, bw * B.v, bh);
+      if (!B.atom && B.pk > B.v + .02) { ctx.fillStyle = rgb(c, .28 * a); ctx.fillRect(bx + bw * B.v, by, bw * (B.pk - B.v), bh); } // соединение: сколько было — бледным, столько и в сырье
       if (B.base < 1) { ctx.fillStyle = rgb([255, 255, 255], .45 * a); ctx.fillRect(bx + bw * B.base - 1, by - 2, 2, bh + 4); }
     });
     const tb = h && h.k === 'bar' && !this.drag ? h.b : this.barTip && G.T - this.barTip.t < 2.5 ? this.barTip.b : -1; // касание шкалы — строка на 2,5 с

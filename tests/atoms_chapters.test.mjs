@@ -46,10 +46,10 @@ test('атомы: глава 1 — лента главы, «Задание вы�
   assert.equal(g.ev('G.stage.exRun && G.stage.exRun.k'), 'ul', 'нажал — вызов идёт сразу');
   assert.ok(g.ev('G.stage.clouds.some(c => c.res >= A_UL_RES - 20 && inView(c.x, c.y, 0))'), 'облако с запасом рядом');
   g.ev('G.stage.el = G.stage.el.filter(e => Math.hypot(e.x - P.x, e.y - P.y) > 8); G.stage.clouds = []; G.stage.vort = []');
-  for (let i = 0; i < 4; i++) g.ev(NET(6));
+  for (let i = 0; i < 6; i++) { g.ev('G.stage.bk.n = 0'); g.ev(NET(6)); } // золотые сети: по 6 электронов
   const R = g.ev('JSON.stringify(G.stage.exRun)');
-  assert.equal(g.ev('G.stage.exRun.n'), 4, R);
-  assert.ok(g.ev('G.stage.exRun.m') >= 20, R);
+  assert.equal(g.ev('G.stage.exRun.n'), 6, R);
+  assert.ok(g.ev('G.stage.exRun.m') >= 30, R);
   assert.ok(g.ev('G.stage.exRun.s') > g.ev('G.stage.exRun.m'), `третья подряд — за два: ${R}`);
   g.ev('G.stage.el = []'); g.ev(NET(0));
   assert.equal(g.ev('G.stage.exRun.c'), 0, 'пустая сеть — комбо с начала');
@@ -105,6 +105,53 @@ test('атомы: «Волна» — волна за волной, очко то
   assert.ok(g.ev('G.stage.exW') >= 4, 'волн за проверку: ' + g.ev('G.stage.exW'));
   assert.equal(g.ev('G.stage.exRes.wv'), 1, 'один пойманный луч, целые атомы не в счёт');
   assert.equal(g.ev('LB.best("a.wv").s'), 1);
+});
+
+// REVIEW_NEON_10 Б3: зажатая кнопка раньше держала сеть бесконечно, и «Волну» проходили стоя
+test('атомы: сеть закрывается сама через NET_HOLD после полного радиуса, новая — только новым нажатием', () => {
+  const g = toAtoms(); run(g, 3); g.ev(SKIP); g.ev('G.stage.vort = []; G.stage.ph = []');
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, T = []; mouse.down = true; let on = 0, shut = 0; for (let i = 0; i < 60 * 8; i++) { ${SKIP} mouse.down = true; tick(1 / 60); if (S.net) on = i; T.push(S.net ? 1 : 0); }
+    const again = T.join('').replace(/0+$/, '').replace(/^0+/, ''); const go = n => { for (let i = 0; i < n; i++) { ${SKIP} tick(1 / 60); } }; mouse.down = false; go(20); mouse.down = true; go(20); const re = !!S.net; mouse.down = false; tick(1 / 60);
+    return JSON.stringify({ len: again.length / 60, one: !again.includes('0'), re, full: (S.pourR() - NET_R0) / NET_GROW }); })()`));
+  assert.ok(r.one, 'зажато — сеть была одна: ' + JSON.stringify(r)); assert.ok(Math.abs(r.len - r.full - g.ev('NET_HOLD')) < .1, JSON.stringify(r)); assert.ok(r.re, 'новое нажатие — новая сеть');
+});
+
+// REVIEW_NEON_10 Б8: частые мелкие сети давали счёт не хуже честных, а с полным лукошком вызов начинался в тупике
+test('атомы: «Улов» — мелкая сеть одно очко и комбо не растит; с полным лукошком рядом стая голого гелия, закон молчит', () => {
+  const g = toAtoms(4); run(g, 3); g.ev(SKIP); g.ev(CH1); g.ev('G.stage.bk.n = BK_CAP; Spot.gap = 99');
+  for (let i = 0; i < 40 && !g.ev('!!G.stage.exRun'); i++) run(g, 1);
+  assert.equal(g.ev('G.stage.exRun.k'), 'ul');
+  assert.ok(g.ev('G.stage.ions.filter(i => !i.dead && i.Z === 2 && i.ne === 0 && Math.hypot(i.x - P.x, i.y - P.y) < 14).length') >= g.ev('A_UL_HE') / 2, 'есть куда рассыпать');
+  g.ev('G.stage.exRun.s = 0; G.stage.exRun.c = 0');
+  g.ev('for (let i = 0; i < 5; i++) G.stage.ulNet(G.stage.exRun, 2, P)'); assert.equal(g.ev('G.stage.exRun.s'), 5, 'пять мелких — пять очков'); assert.equal(g.ev('G.stage.exRun.c'), 0, 'без комбо');
+  g.ev('for (let i = 0; i < 3; i++) G.stage.ulNet(G.stage.exRun, A_UL_BIG, P)'); assert.ok(g.ev('G.stage.exRun.s') > 5 + 3 * g.ev('A_UL_BIG'), 'золотые — за каждый электрон и с комбо'); assert.ok(g.ev('G.stage.exRun.c') >= 3);
+  assert.match(g.ev('A_CH[1.5].line'), new RegExp('Набралось ' + g.ev('A_UL_BIG')));
+});
+
+// REVIEW_NEON_10 Б1: у плашки вызова часы остывания раньше стояли сколько угодно
+test('атомы: на непринятой плашке часы остывания стоят EX_HOLD с и идут дальше; остыла — уровень кончается, не висит', () => {
+  const g = toAtoms(), CL = SKIP.replace(/ if \(Exam\.asking.*$/, ''), wait = s => { for (let i = 0; i < s; i++) { g.ev(CL); g.play(60); } };
+  run(g, 3); g.ev(SKIP); g.ev('G.stage.clock = A_EARLY + 1; G.stage.neutral = () => .9'); run(g, 1); assert.notEqual(g.ev('G.stage.coolAt'), null);
+  g.ev(CH1); g.ev('Spot.gap = 99'); for (let i = 0; i < 40 && !g.ev('Exam.asking'); i++) wait(1);
+  assert.ok(g.ev('Exam.asking')); const rest = () => g.ev('G.stage.coolLen - (G.stage.age() - G.stage.coolAt)'), r0 = rest();
+  wait(10); assert.ok(Math.abs(rest() - r0) < .1, 'стоят'); wait(12); assert.ok(rest() < r0 - 3, 'идут: ' + (r0 - rest()));
+  g.ev('G.stage.coolLen = G.stage.age() - G.stage.coolAt + 1'); wait(8);
+  assert.equal(g.ev('G.stage.key'), 'molecules', 'остыла — дальше'); assert.ok(!g.ev('Exam.asking'), 'чужая плашка снята');
+});
+
+test('атомы: нужного ядра на виду нет — глава 2 ведёт стрелкой к ближайшему (REVIEW_NEON_10 Б11)', () => {
+  const g = toAtoms(); toChap(g, 2);
+  g.ev(`(() => { const S = G.stage; S.ions = S.ions.filter(i => i.Z !== 16); for (const d of [30, 40]) { const o = S.ion(16, P.x + d, P.y, 0); o.vx = o.vy = 0; S.ions.push(o); } })()`);
+  assert.equal(g.ev('G.stage.seekList().filter(i => i.Z === 16).length'), 1); assert.equal(g.ev('G.stage.seekList().find(i => i.Z === 16).x - P.x > 25 && torD(G.stage.seekList().find(i => i.Z === 16).x - P.x) < 35'), true, 'ближайшая');
+  g.ev('G.stage.ions.find(i => i.Z === 16).x = P.x + 2'); assert.equal(g.ev('G.stage.seekList().filter(i => i.Z === 16).length'), 0, 'сера на виду — стрелки к ней нет');
+});
+
+test('атомы: в «Ударной волне» фосфор и сера стоят ближе к фронту, а не последними (REVIEW_NEON_10 Б11)', () => {
+  const g = toAtoms();
+  for (let k = 0; k < 6; k++) {
+    const r = JSON.parse(g.ev(`(() => { const S = G.stage; S.ions = S.ions.filter(i => !i.sh); S.shStart(); const F = S.front, L = S.ions.filter(i => i.sh).map(i => [i.Z, (i.x - F.x) * F.ux + (i.y - F.y) * F.uy]).sort((a, b) => a[1] - b[1]).map(u => u[0]); S.front = null; return JSON.stringify(L); })()`));
+    assert.equal(r.length, g.ev('A_SH_N')); assert.ok(r.indexOf(15) < 4 && r.indexOf(16) < 4 && r.includes(15) && r.includes(16), JSON.stringify(r));
+  }
 });
 
 test('атомы: «Волна» без рук кончается в срок, не пройдена, рекорда нет, уровень идёт дальше (разбор 22.12, урок 320)', () => {
@@ -170,10 +217,11 @@ test('атомы: финал «Ударная волна» — фронт идё
   assert.equal(g.ev('G.stage.exRun.n'), 1);
   assert.equal(g.ev('G.stage.exRun.s'), 7, 'азот — 7 очков');
   assert.equal(g.ev('G.stage.plan(G.stage.front.x, G.stage.front.y, 30, 99).some(([i]) => G.stage.hotAt(i.x, i.y))'), false, 'горсть за фронт не садится');
-  g.ev(`(() => { const S = G.stage, F = S.front; const o = S.ion(8, F.x + F.ux * (F.D - 1), F.y + F.uy * (F.D - 1), 1); o.vx = o.vy = 0; S.ions.push(o); for (let i = 0; i < 8; i++) S.seat(o, 'hand'); })()`);
+  g.ev(`(() => { const S = G.stage, F = S.front; const o = S.ion(8, F.x + F.ux * (F.D - 1), F.y + F.uy * (F.D - 1), 1); o.vx = o.vy = 0; S.ions.push(o); for (let i = 0; i < 8; i++) S.seat(o, 'hand');
+    const c = S.ion(6, F.x + F.ux * (F.D - 1.5), F.y + F.uy * (F.D - 1.5), 1); c.vx = c.vy = 0; S.ions.push(c); for (let i = 0; i < 6; i++) S.seat(c, 'hand'); })()`);
   const done = untilCine(g, 45);
-  assert.match(done, /Вызов пройден/, '7 + 8 — ровно норма A_SH_NEED'); assert.match(done, /до фронта/);
-  assert.ok(g.ev('G.stage.exRes.sh') >= 15);
+  assert.match(done, /Вызов пройден/, '7 + 8 + 6 — норма A_SH_NEED взята'); assert.match(done, /до фронта/);
+  assert.ok(g.ev('G.stage.exRes.sh') >= 21);
   assert.equal(g.ev('G.stage.front'), null);
   run(g, 14);
   assert.equal(g.ev('G.stage.key'), 'molecules', 'уровень пройден — «Молекулы»');

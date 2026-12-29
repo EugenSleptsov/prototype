@@ -1,14 +1,15 @@
 // Бот уровня 4 «Звёзды» для сквозного прогона (бриф pipeline/BRIEF_BOT.md): играет с кадра входа до выхода с уровня,
 // каждый кадр — __frame() из tests/bots/common.mjs (паузы читает и закрывает ✕, лор идёт сам).
 // Облако: зажать мышь в гуще газа и вести яму к следующей гуще (пока комок мал — быстро, с комком — медленно, чтобы он шёл
-// за ямой); отпустить, когда весы в золотой полосе (S.near между S.lo и S.hi; у середины — «Коллапс» даёт за две).
+// за ямой); отпустить, когда весы в золотой полосе (S.near между S.lo и S.hi); на «Коллапсе» — лёгкая и средняя звезда по очереди (за две),
+// opt.col: 'light' — все одинаковые.
 // Недра: рогатка мышью, как у игрока — нажать на ядро, оттянуть, отпустить; цель и сила — по пунктиру (S.predict, вердикт
 // «→ …»), пара — по заданию (сколько C, O, N, P ещё нужно, ST_NEED). На «Бериллии» — сперва ⁴He в ⁸Be. Свою звезду (глава 2) выбирает
-// кликом из зажжённых: ближайшую по массе к opt.mu. На «Сверхновой» куёт углерод про запас и жмёт «Взорвать звезду» (S.buy), когда
-// запас больше нормы на opt.over (по умолчанию 2); opt.idle — на вызовах ничего не делает (замер «без рук»).
+// кликом из зажжённых: ближайшую по массе к opt.mu. На «Сверхновой» берёт слияние, что дороже (ST_VAL): фосфор, азот, кислород, углерод;
+// opt.nova: 'c' — один углерод; opt.idle — на вызовах ничего не делает (замер «без рук»).
 // Правила игры бот не трогает; состояние только читает.
 export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
-  const S0 = G.stage, dt = 1 / 60, R = { throws: 0, cancels: 0, gas: 0, stars: 0, buys: [], chapters: [], why: '', law: 0 };
+  const S0 = G.stage, dt = 1 / 60, R = { throws: 0, cancels: 0, gas: 0, stars: 0, chapters: [], why: '', law: 0 };
   let gw = null, gt = null, gRt = 0, gT = 0, cd = 1.2, job = null, chap = S0.chap, chT = 0, f = 0;
   mouse.has = true; mouse.idle = false; mouse.down = false;
   // ---- облако: яма мышью ----
@@ -21,8 +22,8 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
     if (!gw) { if (!v.length) { mouse.down = false; return; } const c = centroid(v); gw = { x: c.x, y: c.y }; gT = 0; gRt = 0; R.gas++; }
     gT += dt;
     const near = S.near || 0, band = S.hi - S.lo, mid = S.exRun && S.exRun.k === 'col';
-    // отпустить: весы в полосе — у середины (на «Коллапсе» середина за две), устал ждать — как есть; у верха — сразу
-    const want = S.lo + band * (mid ? .4 : opt.mu ?? .3) + 1; // масса своей звезды: доля полосы (по умолчанию лёгкая, 0,3)
+    // отпустить: весы в полосе — на своей доле (на «Коллапсе» — не такой, как прошлая), устал ждать — как есть; у верха — сразу
+    const want = S.lo + band * (mid ? (S.exRun.kd === 0 && opt.col !== 'light' ? .4 : .05) : opt.mu ?? .3) + 1; // масса своей звезды: доля полосы (по умолчанию лёгкая, 0,3)
     if (S.well && (near >= want || near >= S.hi - 3 || (near >= S.lo + 1 && gT > (opt.patience ?? 25)))) { mouse.down = false; gw = null; gt = null; return; }
     if ((gRt -= dt) <= 0) { // куда вести: гуща газа, что ещё не в комке, ближе — лучше
       gRt = .25; let b = null, bs = -1;
@@ -55,6 +56,11 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
     const N = ST_NEED, cC = S.cnt('6,6'), cO = S.cnt('8,8'), cN = S.cnt('7,7'), c13 = S.o.filter(o => ok(o) && nkey(o) === '6,7').length;
     const cP = S.cnt('15,16'), cS = S.cnt('16,16'), pW = Math.max(0, N['15,16'] + Math.max(0, (N['16,16'] || 0) - cS) - cP);
     let p = null;
+    if (S.exRun && S.exRun.k === 'nova') { // дороже — раньше; углерод из ⁸Be, кислород и азот — из углерода
+      const L = opt.nova === 'c' ? [['4,4', '2,2']] : [['8,8', '8,8'], ['4,4', '2,2'], ['6,7', '1,0'], ['15,16', '1,0'], ['6,6', '2,2'], ['6,6', '1,0']];
+      for (const [t, b] of L) if ((p = pick(S, t, b))) return p;
+      return pick(S, '2,2', '2,2');
+    }
     if (S.exRun && S.exRun.k === 'be') p = pick(S, '4,4', '2,2') || pick(S, '2,2', '2,2'); // «Бериллий»: углерод из ⁸Be подряд
     if (!p && c13 && cN < N['7,7']) p = pick(S, '6,7', '1,0');
     if (!p && cP && cS < (N['16,16'] || 0)) p = pick(S, '15,16', '1,0');
@@ -64,9 +70,6 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
     if (!p) p = pick(S, '4,4', '2,2');
     if (!p && !(S.rs.syn && S.cnt('4,4'))) p = pick(S, '2,2', '2,2');
     return p;
-  };
-  const shop = S => { // «Взорвать звезду» — когда запаса хватит
-    const boom = S.shopItems().findIndex(x => x.k === 'boom'); if (boom >= 0 && S.novaN(S.exRun) >= ST_NOVA_NEED + (opt.over ?? 2)) { S.buy(boom); R.buys.push('boom@' + Math.round(S.clock)); }
   };
   const coreAct = S => {
     if (job) {
@@ -91,7 +94,7 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
     }
     mouse.down = false;
     if ((cd -= dt) > 0) return;
-    cd = .3; shop(S);
+    cd = .3;
     if (S.doneAt !== null || S.phase !== 'core') return;
     const p = choose(S);
     if (!p) return;
@@ -116,6 +119,6 @@ export const BOT = `globalThis.__bot_stars = (maxSec = 900, opt = {}) => {
   const left = G.ended || G.stage !== S0;
   R.why = !left ? 'не вышел за ' + maxSec + ' с: ' + ((S0.steps().find(s => !s.d) || {}).t || '') : S0.failed ? 'последняя звезда сгорела без цели' : '';
   return { ok: left && !S0.failed, why: R.why, secs: +(f / 60).toFixed(1), starN: S0.starN + 1, first: !!S0.first, law: R.law, mu: +(S0.mu ?? 0).toFixed(2), Ms: S0.Ms,
-    ex: JSON.stringify(S0.exRes), throws: R.throws, cancels: R.cancels, wells: R.gas, buys: R.buys.join(' '), chapters: R.chapters,
+    ex: JSON.stringify(S0.exRes), throws: R.throws, cancels: R.cancels, wells: R.gas, chapters: R.chapters,
     made: JSON.stringify(S0.made), nuc: ['6,6', '8,8', '7,7', '15,16', '16,16'].map(k => k + ':' + S0.cnt(k)).join(' ') };
 };`;

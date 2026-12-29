@@ -42,8 +42,8 @@ test('не успел к сверхновой — новая звезда из �
   assert.ok(g.ev('G.stage.cnt("6,6")') >= 1, 'углерод прошлой звезды — в недрах новой');
   g.ev(NEED); g.ev('G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.seen.add("7,7"); G.stage.seen.add("4,4"); G.stage.seen.add("15,16"); G.stage.rs.syn = 1');
   g.step(5);
-  assert.equal(g.ev('G.stage.doneAt'), null, 'цель взята — звезда горит дальше, взрывает игрок');
-  assert.equal(g.ev('G.stage.blast()'), true);
+  assert.equal(g.ev('G.stage.doneAt'), null, 'цель взята — звезда горит дальше');
+  g.ev('G.stage.life = G.stage.age()'); g.step(2); // срок вышел — взрыв
   assert.equal(g.ev('G.stage.failed'), false); assert.notEqual(g.ev('G.stage.doneAt'), null);
   assert.equal(g.ev('G.stage.first'), false, 'не с первой — без бонуса');
   assert.ok(g.ev('JSON.stringify(G.stage.tally().rows)').includes('звёзд до цели'));
@@ -56,7 +56,7 @@ test('успел с первой звезды — много очков свер
   g.ev(IGN(.5));
   const s0 = g.ev('G.score');
   g.ev(NEED); g.ev('G.stage.seen.add("6,6"); G.stage.seen.add("8,8"); G.stage.seen.add("7,7"); G.stage.seen.add("4,4"); G.stage.seen.add("15,16"); G.stage.rs.syn = 1');
-  g.step(5); g.ev('G.stage.blast()');
+  g.step(5); g.ev('G.stage.life = G.stage.age()'); g.step(2);
   assert.equal(g.ev('G.stage.first'), true);
   const mile = g.ev('G.stage.mile.st * STEP_PTS');
   assert.equal(g.ev('G.score') - s0 - mile, g.ev('ST_FIRST'), 'бонус первой звезды — сверх вех; за ранний взрыв очков нет (урок 336)');

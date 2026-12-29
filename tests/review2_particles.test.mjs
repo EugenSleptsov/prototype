@@ -42,7 +42,7 @@ test('№7c эпоха 3: у шагов нет плашки «для задан�
   const g = field();
   g.ev(`(() => { ['e', 'u', 'd', 'g', 'H', 'W', 'Z', 'c', 's', 'b', 'mu', 'ta'].forEach(k => Codex.see(k)); const S = G.stage; S.startEpoch(2); S.hig = 1; Cine.clear(); Cine.tick(99); })()`);
   assert.ok(g.ev('G.stage.steps().every(s => !s.res)')); assert.ok(!g.ev('G.stage.taskRes()'));
-  assert.equal(g.ev('G.stage.steps().map(s => s.t).join()'), 'Расколоть тяжёлую частицу,Расколоть много частиц одним кликом,Набрать лёгкие частицы,Каскад');
+  assert.equal(g.ev('G.stage.steps().map(s => s.t).join()'), 'Расколоть тяжёлую частицу,Расколоть много частиц одним кликом,Построить щит,Каскад');
 });
 
 test('№11 эпоха 4: Вселенная остывает за ~111 с без «пола»; не успел — всё равно оба вызова, потом дальше (урок 340)', () => {

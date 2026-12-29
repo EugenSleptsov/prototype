@@ -27,7 +27,7 @@ const IGN = (mu, Y) => `(() => { const S = G.stage; S.heP = ${Y}; S.gas = S.gas.
 // скорость — середина окна слияния с ошибкой sig·vmax, направление — с ошибкой ang рад.
 // gap 3 — обычный игрок, gap 6 — медленный. stopC — остановиться на первом углероде
 const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
-  const S = G.stage, dt = 1 / 60; let cd = .8, heT = null;
+  const S = G.stage, dt = 1 / 60; let cd = .8, heT = null, life = null;
   const ok = o => S.free(o) && o.age > .3 && inView(o.x, o.y, 4);
   const aim = (a, b) => { const lo = S.vBar(a, b), hi = Math.min(S.vMax(a, b), S.vmax()), v = (lo + hi) / 2, t = Math.hypot(b.x - a.x, b.y - a.y) / v;
     const tx = b.x + b.vx * t - a.x, ty = b.y + b.vy * t - a.y, L = Math.hypot(tx, ty) || 1; return [tx / L, ty / L, v]; };
@@ -40,7 +40,7 @@ const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
   };
   for (let i = 0; i < secs * 60 && S.doneAt === null && !(stopC && heT !== null); i++) {
     if (Exam.asking) Exam.accept();
-    if (S.ready()) { S.blast(); break; } // цель взята — звезду взрывает игрок (З2): бот взрывает сразу
+    if (S.ready()) { life ??= S.life; S.life = S.age(); update(dt); continue; } // цель взята — замеру дальше не нужно: срок вышел, взрыв
     if (heT === null && S.o.some(o => nkey(o) === '6,6')) heT = S.clock - S.ignAt;
     if ((cd -= dt) <= 0) {
       cd = gap * (.7 + Math.random() * .6);
@@ -62,7 +62,7 @@ const BOT = `globalThis.__sbot = (secs, gap, sig, ang, stopC = false) => {
     }
     update(dt);
   }
-  return { failed: S.failed, done: S.doneAt !== null, t: S.doneAt === null ? null : S.doneAt - S.ignAt, heT, life: S.life };
+  return { failed: S.failed, done: S.doneAt !== null, t: S.doneAt === null ? null : S.doneAt - S.ignAt, heT, life: life ?? S.life };
 };`;
 // Звезду здесь зажигают сразу, без главы 2 и вызова «Бериллий». В игре углероды вызова идут в счёт закона «Звёздный синтез», а часы
 // звезды на нём стоят, и к главе 3 закон обычно уже есть. Поэтому до закона не хватает одного углерода (урок 336). Замер, тяжёлая,

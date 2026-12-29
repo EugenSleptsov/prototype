@@ -156,7 +156,7 @@ const ATOM_INFO = {
 const molHow = (/** @type {{c: Record<string, number>, mb?: number, cc?: number, ring?: number}} */ c) => {
   const els = Object.keys(c.c), n = els.reduce((s, e) => s + c.c[e], 0), w = n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20) ? 'атома' : 'атомов';
   return `${els.length > 1 ? 'Нужны ' + els.slice(0, -1).join(', ') + ' и ' + els[els.length - 1] : 'Только ' + els[0]}, всего ${n} ${w}.` +
-    (c.mb ? ` Нужна ${c.mb === 3 ? 'тройная' : 'двойная'} связь, поэтому бросай атом сильнее, до засечки на дуге.` : '') +
+    (c.mb ? c.mb === 3 ? ' Нужна тройная связь: соедини атомы и кликни по связи между ними два раза.' : ' Нужна двойная связь: соедини атомы и кликни по связи между ними.' : '') +
     (c.cc === undefined ? '' : c.cc ? ' Углероды связаны между собой.' : ' Углероды не связаны между собой, оба держатся за кислород.') + // изомеры C₂H₆O
     (c.ring ? ` Углероды замкнуты в кольцо из ${c.ring}: отпусти атом на другом атоме того же куска.` : ''); // урок 255
 };
@@ -262,7 +262,7 @@ const CX = {
         k, sym: s.sym, name: s.name, cls: s.kind, kind: SM_KIND[s.kind] + (s.gen ? ` · ${GEN_N[s.gen]} поколение` : ''),
         st: Codex.st(k), sub: s.kind === 'nu' ? 'почти 0' : s.m ? fmtMass(s.m) : '0', hint: lock ? '🔒' : '',
         how: (lock ? `Откроется после ${genNeed(k).map(x => SM[x].sym).join(' и ')}.` : smRecipe(k, Codex.known.has(k)) ? `Как создать: ${smRecipe(k, Codex.known.has(k))}. Потом сними частицу в круге детектора.` : 'Поймай частицу в круг детектора.') + smConv(k),
-        rows: [['создать', smRecipe(k, true)], ['масса', s.kind === 'nu' ? 'меньше 1 эВ, но не ноль' : fmtMass(s.m)], ['заряд', fmtQ(s.q)], ['живёт', s.life ? 'недолго, распадается' : 'стабильна'], ['распад', SM_DEC[k] || '']],
+        rows: [['создать', smRecipe(k, true)], ['что даёт', giftSay(k)], ['масса', s.kind === 'nu' ? 'меньше 1 эВ, но не ноль' : fmtMass(s.m)], ['заряд', fmtQ(s.q)], ['живёт', s.life ? 'недолго, распадается' : 'стабильна'], ['распад', SM_DEC[k] || '']],
         fact: SM_FACT[k],
       };
     }),
@@ -476,7 +476,7 @@ function sceneAbove(el) {
 // Плашка вызова перед финалом главы (core.js Exam.offer): имя, что начнётся, рекорд игрока и кнопка «Принять вызов». Мир идёт (урок 325:
 // автор 24.12 «все вызовы делаем не паузой, а некой плашкой»; до него — пауза в золотой рамке, урок 111)
 /** @type {Record<string, string>} */
-const EXAM_U = { 'higgs.t': 'с', crack: 'расколов', anti: 'отбитых', boss: 'с', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'ядер сверх цели' };
+const EXAM_U = { 'higgs.t': 'с', crack: 'расколов', anti: 'отбитых', boss: 'с', 'th.order': 'заказов', 'th.rare': 'очков', 'th.zoo': 'очков', 'n.storm': 'волн мимо', 'n.bar': 'ударов', 'n.four': 'ядер', 's.col': 'очков', 's.be': 'очков', 's.nova': 'очков' };
 /** @param {{ n: string, line: string, pic?: string, hd?: string, go?: string, need?: number, skip?: string }} C pic — строка картинок; hd и go — своя шапка и кнопка (конец «Адронов»); need — норма, skip — кнопка «Пропустить» @param {string} key ключ рекорда ('' — без) */
 function examHtml(C, key) {
   const b = key ? LB.best(key) : null;

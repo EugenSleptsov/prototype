@@ -44,10 +44,10 @@ const TH_LEAD = 14, TH_NEXT = .9, TH_IN = .9, TH_MRG = .55, TH_SH = 3; // под
 const TH_CAP = [36, 48, 60], TH_CAPC = [300, 500], TH_XTRA = 8, TH_EXIT = 7, TH_CELL = .62, TH_TRY = 14, TH_LEN = 12;
 // ряд одного цвета (автор 26.12: «если подряд стоит 4 и более частиц одного цвета, то она дрожит… а как их становится 6, то нить сама
 // взрывается»): дрожит с TH_RUN[0] подряд, с TH_RUN[1] через TH_RUNT с взрывается
-const TH_RUN = [4, 6], TH_RUNT = 1.2;
+const TH_RUN = [4, 6], TH_RUNT = 1.2, TH_RUNR = 6, TH_RUNN = 'Ряд одного цвета'; // TH_RUNR — первую карточку о рядах игрок читает, с: в это время нить не взрывается
 const TH_ROWN = ['Появилась вторая нить. Тройку пока собирай на одной нити.', 'Рядом появилась третья нить. Тройку по-прежнему собирай из соседей на одной нити.']; // карточки новых нитей
 const TH_FINP = [5, 2, 12]; // ✦ за пройденный вызов: TH_FINP[0] + TH_FINP[1] × счёт, счёт не больше TH_FINP[2]
-const TH_NEED = { order: 5, rare: 15, zoo: 6 }; // норма вызова: меньше — не пройден, ни ✦, ни очков (урок 336)
+const TH_NEED = { order: 5, rare: 25, zoo: 6 }; // норма вызова: меньше — не пройден, ни ✦, ни очков (урок 336)
 const TH_TURNS = 12; // ходов на вызове
 // глава 2 по ступеням (автор 07.12: «по сути промежуточного варианта как бы нет»): белых на второй нити, потом на третьей, прежде чем
 // придёт следующее; затем по белому на каждой из трёх нитей и только потом связь нитей
@@ -477,9 +477,9 @@ const Thread = {
     for (const r of this.bd.rows) {
       if (r.anti || !this.inf || this.bd.sw) { for (const q of r.q) q.run = 0; r.hot = 0; continue; }
       const top = this.runs(r);
-      if (top >= TH_RUN[0] && this.lock <= 0 && !Note.on && !Note.q.length) { const q = r.q.find(q => q.run === top); if (q) Note.how(q, 'Ряд одного цвета', 'Кварки одного цвета отталкиваются. Четыре подряд дрожат, а шесть подряд взорвут нить: возьми один из них в тройку или обменяй с соседом.', 1.2, () => (q.run || 0) >= TH_RUN[0]); }
+      if (top >= TH_RUN[0] && this.lock <= 0 && !Note.on && !Note.q.length) { const q = r.q.find(q => q.run === top); if (q) Note.how(q, TH_RUNN, 'Кварки одного цвета отталкиваются. Четыре подряд дрожат, а шесть подряд взорвут нить: возьми один из них в тройку или обменяй с соседом.', 1.2, () => (q.run || 0) >= TH_RUN[0]); }
       if (top < TH_RUN[1]) { r.hot = 0; continue; }
-      if (this.path.length || this.mrg.length || this.lock > 0) continue; // линия в руке — ещё есть чем разбить
+      if (this.path.length || this.mrg.length || this.lock > 0 || Note.on && Note.txt === TH_RUNN && Note.t < TH_RUNR) continue; // линия в руке — ещё есть чем разбить; карточку о рядах ещё читают
       if ((r.hot = (r.hot || 0) + dt) >= TH_RUNT) this.burst(r);
     }
   },
@@ -533,7 +533,7 @@ const Thread = {
     if (spend) { F.left--; (F.log ||= []).push(F.k === 'order' ? k === F.want ? k : '' : F.k === 'rare' ? qs.filter(q => !q.anti && TH_HV[q.fl]).map(q => q.fl).join('') : this.zooV(k) > 0 ? k : ''); } // log — ряд ходов над нитями: что дал ход (заказ — p или n, «Редкие» — тяжёлые тройки, «Зоопарк» — вид частицы), '' — ничего; искра и сила тяжёлого считаются, но хода не тратят
     if (F.k === 'order' && k === F.want) { F.n++; this.oa = { t: 0, k, q: qs.map(q => ({ col: q.col, fl: q.fl, x: q.x, y: q.y })) }; F.want = pick(['p', 'n']); } // отклик заказа (oa): кварки летят в ячейки
     else if (F.k === 'order' && ['p', 'n', 'delta', 'hyp'].includes(k)) this.oShake = TH_OA[3]; // не тот нуклон: плашка вздрагивает
-    if (F.k === 'rare') F.n += qs.reduce((s, q) => s + (!q.anti && TH_HV[q.fl] ? TH_HV[q.fl].w : 0), 0);
+    if (F.k === 'rare' && spend) F.n += qs.reduce((s, q) => s + (!q.anti && TH_HV[q.fl] ? TH_HV[q.fl].w : 0), 0);
     if (F.k === 'zoo' && TH_EX[k]) { F.n += this.zooV(k); F.made[k] = (F.made[k] || 0) + 1; }
   },
   /** «Зоопарк»: очков за вид k сейчас, повтор дешевле на одно (урок 324: одними пионами набиралось столько же, сколько с умом);
@@ -749,7 +749,7 @@ const Thread = {
   },
   /** ручки сдвига на концах нитей: [нить, направление, x, y] */
   knobs() {
-    if (!this.bd || this.sh < 1 || !Spot.had('Сдвиг') || this.doneAt !== null) return [];
+    if (!this.bd || this.sh < 1 || this.doneAt !== null) return [];
     return this.bd.rows.flatMap((r, k) => r.q.length && !r.anti && !r.q.some(q => q.ice) ?[-1, 1].filter(d => this.inf || Math.abs(r.sh + d) <= TH_SH).map(d => [k, d, ...this.at(k, d < 0 ? r.off - 1 : r.off + r.q.length)]) : []);
   },
   /** белое к замене нити (после первой тройки из обмена каждые TH_RP) @param {string} k */
@@ -841,7 +841,7 @@ const Thread = {
       if (m.k === 'penta') this.body('', m, m.q.filter(q => !q.anti).slice(0, 3).map(q => q.fl));
       if (m.k === 'hexa') { const u = m.q.filter(q => q.fl === 'u').length; this.body('', m, ['u', u >= 3 ? 'u' : 'd', 'd']); this.body('', m, ['u', u >= 4 ? 'u' : 'd', 'd']); }
       if (own2) this.twin(m, n0);
-      if (G.stage === this) this.zoo('meson', m.x, m.y + 1.6);
+      if (G.stage === this) this.zoo(m.k, m.x, m.y + 1.6);
       if (m.k === 'meson') Note.show(at, 'Пион', 'Кварк и антикварк одного цвета вместе дают белое. Это пион: он сразу распадается, а его соседи сходятся.', .9);
       if (m.k === 'tetra') Note.show(at, 'Тетракварк', 'Тетракварк: два кварка и два антикварка. Сразу распадается на два пиона.', .9);
       if (m.k === 'penta') Note.show(at, 'Пентакварк', 'Пентакварк: четыре кварка и антикварк. Сразу распадается на нуклон и пион.', .9);

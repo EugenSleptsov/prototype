@@ -384,8 +384,6 @@ const Shop = {
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     if (!el.onclick) el.onclick = e => { const bt = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('button[data-i]')); if (bt && G.stage.buy) G.stage.buy(+(bt.dataset.i || 0)); };
     el.style.display = 'flex';
-    // now — кнопка без задержки лавки: «Взорвать звезду» стоит очков каждую секунду (REVIEW_NEON_9 б4, урок 275)
-    for (const r of items) if (r.now && (this.of !== G.stage || !(r.k in this.at))) { this.mark(r.k); this.at[r.k] -= this.LATE; }
   },
 };
 
@@ -422,7 +420,7 @@ function pointAt(el, fromX, fromY) {
 // не сделал шаг, на котором их показали; потом — «усвоено» на всю жизнь имени (`learnt:<уровень>:…`). «?» забывает усвоенное уровня
 /** @param {string} k */
 const learntK = k => 'learnt:' + (G.stage ? G.stage.key : '') + ':' + k;
-const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - Math.min(176, G.W / 2 - 4) * .73, 26, 30] });
+const CLOCK_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2 - (hideKn() ? Math.min(120, G.W / 2 - 4) * .5 : Math.min(176, G.W / 2 - 4) * .73), 26, 30] });
 // строка остатка над лавкой («сверхновая через», «облако сожмётся через», «остынет через»): часы сверху идут вперёд,
 // поэтому стоп-кадр про остаток показывает сюда (REVIEW_FABLE_5, «Звёзды» №2, «Молекулы» №3, «Ядра» №3)
 const REST_AT = /** @type {SpotAt} */ ({ x: 0, y: 0, scr: () => [G.W / 2, aboveShop() - 2, Math.min(140, G.W * .3)] });
@@ -883,7 +881,7 @@ const Exam = {
   done(S, name, main, rec, { ok = true, pay = 0, pts = 0, need = 0 } = {}) {
     S.exCh = 0;
     // лента без паузы: «Проверка пройдена — давай не будем делать это паузой» (автор 05.12, урок 230)
-    const gain = [pay > 0 ? `+${pay} ✦` : '', pts > 0 ? `+${pts} очков` : ''].filter(Boolean).join(' · ');
+    const gain = [pay > 0 && !hideKn(S) ? `+${pay} ✦` : '', pts > 0 ? `+${pts} очков` : ''].filter(Boolean).join(' · ');
     Cine.show(`<div class="exam exd${ok ? '' : ' no'}"><div class="exk">${ok ? 'Вызов пройден' : 'Вызов не пройден'}</div><div class="cn">${name}</div><div class="cp">${symHtml(main)}</div>` +
       (ok ? gain && `<div class="exg">${gain}</div>` : need > 1 ? `<div class="exg">цель была ${need}</div>` : '') + (rec ? `<div class="exr">${rec}</div>` : '') + '</div>', EXD_T, 0, true);
   },
@@ -972,6 +970,10 @@ function noFunds(cost, bal) {
 // Счётчик показывает баланс без того, что ещё в полёте, и чуть вспыхивает, когда искра долетела.
 // Счётчика на экране нет (пролог, тесты без отрисовки) — ничего не летит, баланс сразу верный.
 /** @typedef {{ x: number, y: number, cx: number, cy: number, t: number, d: number, v: number }} Spark */
+// Уровень без лавки (признак noKn: «Звёзды», «Атомы»): ✦ копятся молча и делятся на CARRY_DIV при переходе, а на экране их нет —
+// ни плашки знаний, ни искр, ни «✦/мин» у законов, ни ✦ в итогах: тратить их здесь не на что (автор 29.12, REVIEW_NEON_10 Б4)
+/** @param {any} [S] */
+const hideKn = (S = G.stage) => !!(S && S.noKn);
 const FLY_C = /** @type {RGB} */ ([255, 215, 110]);
 const FLY_TAIL = 8; // звеньев следа летящей ✦: хвост гнётся по дуге (урок 191)
 const Fly = {
@@ -986,7 +988,7 @@ const Fly = {
   fromEl(sel, v) { const el = document.querySelector(sel); if (!el) return false; const r = el.getBoundingClientRect(); if (!r.width) return false; this.add(r.left + 14, r.top + r.height / 2, v); return true; },
   /** @param {number} sx @param {number} sy @param {number} v */
   add(sx, sy, v) {
-    if (!(v > 0) || G.T - this.seen > .5 || this.of !== G.stage || this.q.length > 60) return;
+    if (!(v > 0) || hideKn() || G.T - this.seen > .5 || this.of !== G.stage || this.q.length > 60) return;
     const n = Math.min(6, Math.max(1, Math.round(Math.sqrt(v * 1.5))));
     const dx = this.tx - sx, dy = this.ty - sy, L = Math.hypot(dx, dy) || 1, bend = (Math.random() < .5 ? -1 : 1);
     for (let i = 0; i < n; i++) {
@@ -1038,19 +1040,21 @@ const Fly = {
 function hudClock(alpha, left, leftCol, pts, chips) {
   const x = G.W / 2, y = 24;
   ctx.globalAlpha = alpha;
-  const hw = Math.min(176, G.W / 2 - 4), sx = hw * .73;
+  const kn = !hideKn(), hw = Math.min(kn ? 176 : 120, G.W / 2 - 4), sx = hw * (kn ? .73 : .5); // без знаний плашка уже: только часы и очки
   ctx.fillStyle = 'rgba(10,9,18,.55)'; ctx.beginPath(); ctx.roundRect(x - hw, y - 18, hw * 2, 40, 10); ctx.fill();
   label(left, x - sx, y + 2, 20, leftCol, 1, 700);
-  // ✦ в полёте ещё не на счётчике; долетела — счётчик чуть вспыхивает
-  const shown = typeof pts === 'number' ? Fly.shown(pts) : pts, pl = 1 - smooth(0, .35, G.T - Fly.pulse), kt = `${shown} ✦`;
-  // знания — главное: золотая плашка, число крупно; прилетело — вспышка и «+N» (игрок 03.12, урок 174)
-  Fly.at(x, y - 1);
-  if (pl > 0) glow(x, y + 2, 60, FLY_C, .4 * pl);
-  ctx.fillStyle = rgb(FLY_C, .15 + .25 * pl); ctx.strokeStyle = rgb(FLY_C, .75 + .25 * pl); ctx.lineWidth = 1.5 + 1.5 * pl; ctx.beginPath(); ctx.roundRect(x - 54, y - 18, 108, 40, 10); ctx.fill(); ctx.stroke();
-  let kp = 24 * (1 + .25 * pl); ctx.font = `800 ${kp}px system-ui,sans-serif`; kp = Math.min(kp, kp * 96 / ctx.measureText(kt).width);
-  label(kt, x, y - 3, kp, [255, 225, 130], 1, 800);
-  label('ЗНАНИЯ', x, y + 15, 10, [255, 215, 110], .9, 800); // ✦ — знания (их тратят), ⚡ — энергия детектора
-  const gk = (G.T - Fly.gotT) / 1.1; if (Fly.got >= 1 && gk < 1) label(`+${Math.round(Fly.got)}`, x + 76, y - 2 - 8 * gk, 17, FLY_C, 1 - smooth(.5, 1, gk), 800);
+  if (kn) {
+    // ✦ в полёте ещё не на счётчике; долетела — счётчик чуть вспыхивает
+    const shown = typeof pts === 'number' ? Fly.shown(pts) : pts, pl = 1 - smooth(0, .35, G.T - Fly.pulse), kt = `${shown} ✦`;
+    // знания — главное: золотая плашка, число крупно; прилетело — вспышка и «+N» (игрок 03.12, урок 174)
+    Fly.at(x, y - 1);
+    if (pl > 0) glow(x, y + 2, 60, FLY_C, .4 * pl);
+    ctx.fillStyle = rgb(FLY_C, .15 + .25 * pl); ctx.strokeStyle = rgb(FLY_C, .75 + .25 * pl); ctx.lineWidth = 1.5 + 1.5 * pl; ctx.beginPath(); ctx.roundRect(x - 54, y - 18, 108, 40, 10); ctx.fill(); ctx.stroke();
+    let kp = 24 * (1 + .25 * pl); ctx.font = `800 ${kp}px system-ui,sans-serif`; kp = Math.min(kp, kp * 96 / ctx.measureText(kt).width);
+    label(kt, x, y - 3, kp, [255, 225, 130], 1, 800);
+    label('ЗНАНИЯ', x, y + 15, 10, [255, 215, 110], .9, 800); // ✦ — знания (их тратят), ⚡ — энергия детектора
+    const gk = (G.T - Fly.gotT) / 1.1; if (Fly.got >= 1 && gk < 1) label(`+${Math.round(Fly.got)}`, x + 76, y - 2 - 8 * gk, 17, FLY_C, 1 - smooth(.5, 1, gk), 800);
+  }
   label(fmtScore(G.score), x + sx, y - 3, 17, [235, 238, 250], 1, 800);
   label('очки', x + sx, y + 13, 9, [190, 195, 215], .75, 600);
   ctx.font = '700 12px system-ui,sans-serif';
@@ -1511,9 +1515,9 @@ const Tally = {
     const uk = Math.floor(Uni.total(st));
     /** @type {TallyData['rows']} */
     const rows = [...d.rows];
-    if (uk > 0) rows.push(['✦ от Вселенной', uk]);
-    // последний уровень — нести ✦ некуда: строки «с собой» нет
-    const carry = G.stageI < STAGES.length - 1 ? carryOf(st) : 0; if (carry > 0) rows.push([`✦ с собой (остаток ÷ ${CARRY_DIV})`, '+' + carry, 'tb']);
+    if (uk > 0 && !hideKn(st)) rows.push(['✦ от Вселенной', uk]);
+    // последний уровень — нести ✦ некуда: строки «с собой» нет; нет её и там, где ✦ не видно (hideKn), и перед таким уровнем
+    const carry = G.stageI < STAGES.length - 1 && !hideKn(st) && !hideKn(STAGES[G.stageI + 1]) ? carryOf(st) : 0; if (carry > 0) rows.push([`✦ с собой (остаток ÷ ${CARRY_DIV})`, '+' + carry, 'tb']);
     const fw = /** @type {any} */ (st).failWhy; // уровень знает, чего не хватило («Адроны» №5)
     rows.push(won ? ['уровень пройден', '+' + LVL_BONUS, 'tb'] : [fw ? `не хватило: ${fw}` : 'уровень не пройден', 'без бонуса', 'tx']);
     if (m.st) rows.push([`шаги задания × ${m.st}`, '+' + m.st * STEP_PTS, 'tb']);
@@ -1664,15 +1668,15 @@ const Uni = {
   render(el) {
     const S = G.stage, L = (S && S.uni) || [];
     if (!G.started || G.ended || !L.length) { el.style.display = 'none'; return; }
-    let tot = 0;
+    let tot = 0; const kn = !hideKn(S); // без знаний у закона — только имя и работает ли он
     const rows = L.map(r => {
       const pm = this.perMin(S, r); tot += pm;
-      const got = `+${Math.floor(r.kn)} ✦` + (r.en >= 1 ? ` <s>+${Math.round(r.en)} ⚡</s>` : '');
-      return `<div data-k="${r.k}" class="ur${G.T - r.fl < .6 ? ' fl' : ''}${pm ? '' : ' off'}" title="${r.name}: ${pm ? `${fmtPm(pm)} ✦ в минуту` : 'сейчас не работает'} · принесла ${Math.floor(r.kn)} ✦">` +
+      const got = (kn ? `+${Math.floor(r.kn)} ✦` : '') + (r.en >= 1 ? ` <s>+${Math.round(r.en)} ⚡</s>` : '');
+      return `<div data-k="${r.k}" class="ur${G.T - r.fl < .6 ? ' fl' : ''}${pm ? '' : ' off'}" title="${kn ? `${r.name}: ${pm ? `${fmtPm(pm)} ✦ в минуту` : 'сейчас не работает'} · принесла ${Math.floor(r.kn)} ✦` : r.name}">` +
         `<span class="ic">${r.ic}</span><b>${r.name}${r.lv > 1 ? ` <small>×${r.lv}</small>` : ''}</b><em>${got}</em>` +
-        `<i>${pm ? fmtPm(pm) + '/мин' : 'не сейчас'}</i></div>`;
+        `<i>${pm ? (kn ? fmtPm(pm) + '/мин' : 'работает') : 'не сейчас'}</i></div>`;
     }).join('');
-    const html = `<div class="uh" title="Законы Вселенной"><span>Законы Вселенной</span><span class="un">Законы · ${L.length}</span><em>${afk() ? 'ждут тебя' : `+${fmtPm(tot)} ✦/мин`}</em></div>` + rows;
+    const html = `<div class="uh" title="Законы Вселенной"><span>Законы Вселенной</span><span class="un">Законы · ${L.length}</span><em>${!kn ? '' : afk() ? 'ждут тебя' : `+${fmtPm(tot)} ✦/мин`}</em></div>` + rows;
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
     // над лавкой (она бывает в два ряда) и не налезая на сетку кодекса сверху
     const sh = byId('shop'), cx = byId('codex');

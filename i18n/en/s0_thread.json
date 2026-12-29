@@ -1,4 +1,5 @@
 {
+ "Ряд одного цвета": "A row of one colour",
  "Появилась вторая нить. Тройку пока собирай на одной нити.": "A second thread has appeared. For now build trios on one thread.",
  "Рядом появилась третья нить. Тройку по-прежнему собирай из соседей на одной нити.": "A third string has appeared next to the others. You still build a triple from neighbors on one string.",
  "π пион": "π pion",
@@ -38,7 +39,6 @@
  "Застывание": "Freezing",
  "Конец нити застыл: этот кварк не взять в линию. Следующим застынет конец с инеем.": "The end of the thread froze: this quark cannot join a line. The frosted end will freeze next.",
  "пион согрел нить": "a pion warmed the string",
- "Ряд одного цвета": "A row of one colour",
  "Кварки одного цвета отталкиваются. Четыре подряд дрожат, а шесть подряд взорвут нить: возьми один из них в тройку или обменяй с соседом.": "Quarks of one colour repel each other. Four in a row shake, and six in a row blow up the string: use one of them in a triple or swap it with its neighbour.",
  "шесть одного цвета: нить взорвалась, минус ход": "six of one colour: the string blew up, one move lost",
  "шесть одного цвета: нить взорвалась": "six of one colour: the string blew up",

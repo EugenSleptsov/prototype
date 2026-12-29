@@ -188,7 +188,7 @@ interface Float { x: number; y: number; t: number; txt: string; c: RGB; sz: numb
 /** цепочка расколов от одного клика (урок 330): длина n, где и когда последний, fin — в счёт «Каскада», end — когда кончилась (−1 — идёт) */
 interface Chain { n: number; x: number; y: number; t: number; fin: boolean; end: number }
 /** «Распады»: до рождения тяжёлого cd, мир полон full, всего расколов n, лучшая цепочка best, волны w, цепочки ch, осколки в запас fly, конец главы out, встреч duel */
-interface Decays { cd: number; full: boolean; n: number; best: number; w: { x: number, y: number, t: number, /** докуда дойдёт волна */ r: number, ch: Chain, x0: number, y0: number }[]; ch: Chain[]; fly: { sp: string, x: number, y: number, t: number, col: number }[]; out: number; duel: number }
+interface Decays { /** где круг был при прошлом заселении */ px: number; py: number; cd: number; full: boolean; n: number; best: number; w: { x: number, y: number, t: number, /** докуда дойдёт волна */ r: number, ch: Chain, x0: number, y0: number }[]; ch: Chain[]; fly: { sp: string, x: number, y: number, t: number, col: number }[]; out: number; duel: number }
 /** горячая область на карте частиц: центр, радиус, возраст и срок */
 interface HotZone { x: number; y: number; r: number; t: number; L: number; em?: number; /** первая жизнь: доля остатка — кольцом (урок 191) */ L0?: number }
 /** возмущение в источнике (урок 108): зона, вид квантов отклика, точка клика, возраст */
@@ -261,6 +261,9 @@ interface ParticlesState {
   spotted: Set<string>; missT: number;
   /** энергия детектора ⚡ */
   en: number; enFx: number; enGain?: number;
+  /** сила рождённых частиц (урок 349): золотых делений шкалы, сколько ещё тянет свет (и сколько было), сколько ещё ускорен удар, сила в пути, чего ещё не объяснили */
+  xc: number; mag: number; mag0: number; fast: number; gfFly: { sp: string, x: number, y: number, t: number }[]; gfNew: string | null;
+  /** щит из расколов (урок 350): ступень lv, расколов на следующую n, энергия в пути, когда пришла последняя */ sh: { lv: number, n: number, fly: { x: number, y: number, t: number }[], at: number };
   shotCd: number; shotFx: number;
   tracks: Track[]; floats: Float[]; capts: Capt[]; captAt: Record<string, number>;
   seenN: Record<string, number>;

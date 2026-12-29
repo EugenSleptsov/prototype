@@ -1,18 +1,17 @@
 // Залипания (урок 275, REVIEW_NEON_9 б4, б6, б7; тест паразита уровня матриц «Мира РНК» убран с ним в уроке 312):
-// «Взорвать звезду» — без задержки лавки (now). Клик до 1,5 с на застывании «Органики» — в organics.test.mjs.
+// действие с now — без задержки лавки. Клик до 1,5 с на застывании «Органики» — в organics.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, PREP } from './harness.mjs';
 
 const at = (/** @type {number} */ i) => { const g = loadGame({ seed: 3 }); g.ev(PREP.start); g.ev(`jumpTo(${i}); G.trans = 99; Cine.clear(); Spot.clear(); G.prev = null`); return g; };
 
-test('«Звёзды»: кнопка с now (Взорвать звезду) — без задержки лавки, прочие ждут Shop.LATE', () => {
-  const g = at(3);
-  assert.equal(g.ev('G.stage.key'), 'stars');
-  g.ev(`(() => { const S = G.stage; S.shopItems = () => [{ k: 'boom', ic: '✸', name: 'Взорвать звезду', about: '', c: 0, now: true }, { k: 'x', ic: '?', name: 'x', about: '', c: 0 }]; S.renderShop(document.getElementById('shop')); })()`);
-  assert.equal(g.ev(`Shop.late('boom')`), false, '«Взорвать звезду» — сразу');
+test('лавка: кнопка с now — без задержки, прочие ждут Shop.LATE', () => {
+  const g = at(2);
+  assert.equal(g.ev('G.stage.key'), 'nuclei');
+  g.ev(`(() => { const S = G.stage; S.shopItems = () => [{ k: 'boom', ic: '✸', name: 'Действие', about: '', c: 0, now: true }, { k: 'x', ic: '?', name: 'x', about: '', c: 0 }]; S.renderShop(document.getElementById('shop')); })()`);
+  assert.equal(g.ev(`Shop.late('boom')`), false, 'с now — сразу');
   assert.equal(g.ev(`(Shop.mark('x'), Shop.late('x'))`), true, 'остальные — через Shop.LATE');
-  assert.match(g.ev('Stars.shopItems.toString()'), /k: 'boom'[^}]*now: true/);
 });
 
 // автор 07.12: «Нажми закон свет и ... — надписи и вообще глава про закон появляется раньше чем закон можно купить. то есть

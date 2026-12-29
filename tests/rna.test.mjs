@@ -8,8 +8,8 @@ import { FRAME } from './bots/common.mjs';
 import { BOT } from './bots/rna.mjs';
 
 /** «Мир РНК» прыжком; mid — механика без пауз: глава задана, бульон пуст (тела ставит тест) */
-function toRna(seed = 3, mid = true) {
-  const g = loadGame({ seed });
+function toRna(seed = 3, mid = true, touch = false) {
+  const g = loadGame({ seed, touch });
   g.ev('G.started = true; for (let i = 0; i < 7; i++) { advance(); G.trans = 99; }');
   assert.equal(g.ev('G.stage === Rna'), true);
   if (mid) g.ev(`(() => { const S = G.stage; Spot.clear(); Cine.clear(); S.shown = true; S.banner = 99; S.pick('G'); S.c = [S.me]; S.pores = []; S.tickChapter = () => {}; S.supply = () => {}; S.teach = () => {}; S.help = () => {}; })()`);
@@ -128,14 +128,14 @@ test('паразит: зажим его не рвёт (это жест свое�
   assert.equal(g.ev('G.stage.me.s.join("")'), 'GACAU', 'твоя нить цела');
 });
 
-test('перепись и фиксация: пять самых частых и все от RV_FIX копий; в финале — только запертые в пузырьках', () => {
+test('перепись и фиксация: пять первых по счёту и все со счётом от RV_FIX; в финале — только запертые в пузырьках', () => {
   const g = toRna();
   g.ev(`(() => { const S = G.stage; S.chap = 4; S.c = []; S.me = null;
     const put = (s, n, x) => { for (let i = 0; i < n; i++) S.mkC('wild', [...s], [...s].map(() => false), x + i * 3, 0, 0); };
     put('AAAAA', 7, 0); put('CCCCC', 6, 30); put('GGGGU', 5, 60); put('UUUUC', 4, 90); put('ACACA', 3, 120); put('GAGAG', 2, 150); put('CACAC', 1, 180); })()`);
   assert.equal(g.ev('G.stage.census().length'), 7);
   assert.equal(g.ev('G.stage.fixOf(G.stage.census()).length'), 5, 'семьи меньше порога — только пятёрка');
-  // ещё пять семей доросли до порога: шесть семей от RV_FIX копий
+  // ещё пять семей доросли до порога: шесть семей со счётом от RV_FIX
   g.ev(`(() => { const S = G.stage; [['GGGGU', 1], ['UUUUC', 2], ['ACACA', 3], ['GAGAG', 4]].forEach(([s, n], k) => { for (let i = 0; i < n; i++) S.mkC('wild', [...s], [false, false, false, false, false], 200 + k * 30 + i * 3, 0, 0); }); })()`);
   assert.equal(g.ev('G.stage.fixOf(G.stage.census()).length'), 6, 'дорос до порога — уходит сверх пятёрки');
   // пузырёк: голова внутри — нить заперта, хвост втянут
@@ -245,13 +245,15 @@ test('«Охота за пищей»: норма RV_HUNT_NEED — ниже ни 
   assert.equal(g.ev('G.stage.steps0().find(s => s.wait && s.ch === 1.5).ex'), 'hunt');
 });
 
-test('бульон «Органики»: густой держит в луже и в кадре больше букв, чем жидкий, и доли букв свои (урок 336)', () => {
+test('бульон «Органики»: густой держит в луже и в кадре больше букв, чем жидкий, меньше нормы — жиже обычного, и доли букв свои (урок 336, ревью neon 29.12)', () => {
+  const g = toRna();
   const soup = nt => { const g = loadGame({ seed: 3 });
     g.ev('G.started = true; for (let i = 0; i < 7; i++) { advance(); G.trans = 99; }');
     g.ev(`(() => { const S = G.stage; S.enter({ frozen: { nt: ${JSON.stringify(nt)}, cr: { A: 1, U: 1, G: 1, C: 1 }, b: {}, s: 0 } }); S.tickChapter = () => {}; S.teach = () => {}; S.pick('G'); for (let i = 0; i < 60 * 180; i++) S.supply(1 / 60); })()`);
     return JSON.parse(g.ev('JSON.stringify({ k: G.stage.soup, n: G.stage.c.filter(c => c.k === "frag").length, msg: G.stage.startMsg, mix: G.stage.mix })')); };
   const poor = soup({ A: 5, U: 5, G: 4, C: 4 }), mid = soup({ A: 11, U: 11, G: 11, C: 11 }), rich = soup({ A: 40, U: 40, G: 20, C: 20 });
-  assert.equal(poor.k, 1, 'беднее обычного не бывает: иначе уровень не труднее, а дольше'); assert.ok(poor.k < mid.k && mid.k < rich.k);
+  assert.equal(poor.k, g.ev('RV_SOUP_K[0]'), 'снизу есть предел: ниже него уровень не труднее, а дольше'); assert.ok(poor.k < 1 && 1 < mid.k && mid.k < rich.k, 'сделанное меняет густоту в обе стороны');
+  const avg = soup({ A: 10, U: 10, G: 10, C: 10 }); assert.equal(avg.k, 1, 'норма — RV_SOUP ровных букв'); assert.equal(g.ev('RV_SOUP'), 40);
   assert.ok(poor.n < mid.n && rich.n >= poor.n * (rich.k - .1), `приток за три минуты разницу не стёр: ${poor.n}, ${mid.n}, ${rich.n}`);
   assert.match(poor.msg, /жидкий/); assert.match(rich.msg, /густой.*Много A и U, мало G и C/); assert.equal(mid.msg, 'Всех букв поровну.');
   assert.ok(rich.mix[0] > rich.mix[2] * 1.5, 'чего в бульоне больше, то и приплывает чаще');
@@ -636,4 +638,77 @@ test('бот: уровень до конца — фиксация и итог и
   assert.ok(r.species >= 2, 'два вида и больше');
   assert.ok(r.st.eat > 0 && r.st.el > 0, 'ел и развивал букву');
   assert.ok(r.fixed.some(f => f.endsWith('*')) && r.out >= 1, 'своя семья в «Протоклетках»: выживание или доминирование');
+});
+
+// ---------- ревью neon 29.12 ----------
+/** нить игрока из букв s в покое; глава ch */
+const strand = (s, ch) => `(() => { const S = G.stage, m = S.me; S.chap = ${ch}; m.s = [...'${s}']; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [-i * RV_D, 0]); S.rope(m); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = 1; })()`;
+
+test('тепло главы 3 опасно: слабая одиночная нить на свету тепла лопается, крепкая, спаренная и та, что в поре, — нет', () => {
+  const run = (s, how = '') => { const g = toRna(); g.ev(strand(s, 3)); g.ev(how);
+    return JSON.parse(g.ev(`(() => { const S = G.stage; S.cyc = 0; for (let i = 0; i < 60 * (RV_COOL + RV_WARM + 1); i++) { S.heat(1 / 60); } return JSON.stringify([S.me ? S.me.s.length : 0, S.st.pop, S.st.heatOk]); })()`)); };
+  const PORE = 'G.stage.pores = [{ x: G.stage.me.p[1][0], y: G.stage.me.p[1][1], vx: 0, vy: 0 }]';
+  for (const s of ['UUUU', 'AUAU']) {
+    const [n, pop, ok] = run(s); assert.ok(n < 4 && pop >= 1, `${s} вне поры лопнула: ${n}`); assert.equal(ok, 0, 'и шаг «Пережить тепло» не засчитан');
+    assert.deepEqual(run(s, PORE), [4, 0, 1], s + ' в поре цела');
+  }
+  assert.deepEqual(run('GACA'), [4, 0, 1], 'нить с G и C держится одно тепло');
+  assert.deepEqual(run('GGCC'), [4, 0, 1]);
+  assert.ok(run('GAGU', 'G.stage.me.hp *= .5')[1] >= 1 && run('GAGU')[1] === 0, 'целая держится, раненая лопается');
+  assert.deepEqual(run('G'), [1, 0, 0], 'одной буквой тепло не переживают: рваться нечему, но и шаг не засчитан');
+  // недостроенная пара держит крепче: урон вдвое меньше
+  const g = toRna(); g.ev(strand('AUAU', 3));
+  assert.equal(g.ev(`(() => { const S = G.stage, m = S.me; S.dbl = c => c === m; S.full = () => false; S.cyc = 0; for (let i = 0; i < 60 * (RV_COOL + RV_WARM + 1); i++) S.heat(1 / 60); return S.st.pop; })()`), 0, 'спаренная цела');
+});
+
+test('до тепла главы 3 игра зовёт в пору за RV_SOON с: копии плывут туда сами', () => {
+  const g = toRna(); g.ev(strand('GACA', 3));
+  g.ev('G.stage.pores = [{ x: 12, y: 0, vx: 0, vy: 0 }]; G.stage.cyc = RV_COOL - RV_SOON - .1');
+  assert.equal(g.ev('G.stage.soon()'), false);
+  g.ev('G.stage.cyc += .2'); assert.equal(g.ev('G.stage.soon()'), true);
+  g.ev('G.stage.chap = 2'); assert.equal(g.ev('G.stage.soon()'), false, 'в главе 2 тепло не жжёт');
+  assert.ok(g.ev('RV_SOON * 5') > g.ev('RV_PORE_R * 3'), 'за это время нить доплывает от края кадра');
+});
+
+test('пузырёк сомкнулся: клик по копии своего вида снаружи пересаживает, мышью и пальцем; своё звено и рывок изнутри молчат', () => {
+  for (const touch of [false, true]) {
+    const g = toRna(3, true, touch); g.ev(strand('GACA', 4)); g.ev('G.stage.found()');
+    g.ev(`(() => { const S = G.stage, m = S.me; S.startFat(); Spot.clear(); Cine.clear(); m.bub = 0; const k = S.mkC('kin', [...'GACA'], [false, false, false, false], P.x + 4.5, P.y + 2, 0); k.sp = S.spCur; globalThis.__k = k; globalThis.__m = m;
+      mouse.has = true; mouse.down = false; mouse.idle = true; S.tickHand(1 / 60);
+      globalThis.__tap = (x, y) => { [mouse.x, mouse.y] = W2S(x, y); mouse.down = ${!touch}; mouse.idle = false; S.tickHand(1 / 60); S.tickHand(1 / 60); mouse.down = false; mouse.idle = true; S.tickHand(1 / 60); }; })()`);
+    const n = g.ev('G.stage.species.length');
+    g.ev('__tap(__m.p[1][0], __m.p[1][1])');
+    assert.equal(g.ev('G.stage.me === __m && !G.stage.press'), true, 'по своей нити изнутри — ничего'); assert.equal(g.ev('G.stage.species.length'), n);
+    g.ev('mouse.down = true; G.stage.tickHand(1 / 60); G.stage.tickHand(.3)'); assert.equal(g.ev('G.stage.ch'), null, 'рывка изнутри нет');
+    g.ev('mouse.down = false; G.stage.tickHand(1 / 60)');
+    g.ev('__tap(__k.p[1][0], __k.p[1][1])');
+    assert.equal(g.ev('G.stage.me === __k'), true, `пересел в копию снаружи (${touch ? 'палец' : 'мышь'})`);
+  }
+});
+
+test('перепись считает буквы, а не копии: после четвёртой буква — за RV_LONG; любая копия отделяется за одно тепло', () => {
+  const g = toRna();
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([4, 5, 6, 8].map(n => G.stage.wOf(n)))')), [4, 6, 8, 12]);
+  g.ev(`(() => { const S = G.stage; S.chap = 4; S.c = []; S.me = null; const put = (s, n, x) => { for (let i = 0; i < n; i++) S.mkC('wild', [...s], [...s].map(() => false), x + i * 3, 0, 0); };
+    put('AAAA', 5, 0); put('GACAGACA', 2, 60); })()`);
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify(G.stage.census().map(f => [f.s.length, f.n, f.w]))')), [[8, 2, 24], [4, 5, 20]], 'две длинные выше пяти коротких');
+  assert.equal(g.ev('G.stage.fixOf(G.stage.census()).filter(f => f.w >= RV_FIX).length'), 1);
+  assert.ok(g.ev(`G.stage.props({ s: [...'GCGCGCGC'], kr: [] }).mt`) <= g.ev('RV_MT') && g.ev('RV_MT') < g.ev('RV_WARM'), 'нить из 8 букв делится за одно тепло');
+});
+
+test('фермент ✺ садится только на голову своей нити, прочие элементы — на любую букву', () => {
+  const g = toRna(); g.ev(strand('GACAU', 2)); g.ev('G.stage.items = []');
+  const put = (e, i) => g.ev(`(() => { const S = G.stage, m = S.me; S.items = []; m.fed = 1; S.mkI('el', m.p[${i}][0], m.p[${i}][1] + .3, '${e}').age = 1; S.body(1 / 60); return m.md.filter(q => q && q.k === '${e}').length; })()`);
+  assert.equal(put('en', 3), 0, 'проплыл мимо хвостом — не сел');
+  assert.equal(put('en', 0), 1, 'коснулся головой — сел');
+  assert.equal(put('me', 3), 1);
+});
+
+test('конец игры: содержательная точка о первой протоклетке, а в портрете забега у «Молекул» и «Мира РНК» — свой итог вместо «·»', () => {
+  const g = toRna(3);
+  const L = JSON.parse(g.ev('JSON.stringify(LORE_END.rna.map(f => [f.t, typeof f.p === "string" ? f.p : ""]))')), end = L[L.length - 1];
+  assert.equal(end[0], 'Первая протоклетка'); assert.match(end[1], /предок всего живого/); assert.ok(!/пока нет|в разработке/.test(end[1]));
+  g.ev('G.lv[5] = 1200; G.lv[7] = 900; G.stage.out = 2; G.stage.st.split = 12; STAGES[5].found = ["H₂O", "HCN"]; STAGES[5].soupList = [1, 2, 3]');
+  const html = g.ev('runPortrait()');
+  assert.match(html, /Молекулы<\/b>.*?<i>бульон 3 · открыто 2<\/i>/); assert.match(html, /Мир РНК<\/b>.*?<i>Доминирование · копий 12<\/i>/);
 });

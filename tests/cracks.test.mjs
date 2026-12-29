@@ -19,8 +19,8 @@ const row = (g, L, d = .8) => g.ev(`(() => { const S = G.stage; S.p = []; S.dk.w
   ${JSON.stringify(L)}.forEach(([sp, an], i) => { const o = S.mk(sp, an, P.x + i * ${d}, P.y, 0, .1, i % 3); o.born = 1; o.v = 0; o.cd = 9; }); })()`);
 
 test('«Распады»: тяжёлые частицы заполняют Вселенную и сами не распадаются; глюонов и вихрей на экране нет', () => {
-  const g = toEp(2), n = () => g.ev('G.stage.p.filter(o => !o.dead && HEAVY.includes(o.sp)).length');
-  g.step(60 * 4); const a = n(); g.step(60 * 8);
+  const g = toEp(2), n = () => g.ev('G.stage.p.filter(o => !o.dead && HEAVY.includes(o.sp) && Math.hypot(o.x - P.x, o.y - P.y) < G.stage.wr()).length');
+  g.step(60 * 2); const a = n(); g.step(60 * 10);
   assert.ok(n() > a && n() >= g.ev('DK_N') * .8, `тяжёлых: ${a} → ${n()}`);
   assert.equal(g.ev('G.stage.decSeen.size'), 0, 'без клика ничего не раскололось');
   assert.equal(g.ev('G.stage.czOn()'), false);
@@ -53,7 +53,7 @@ test('волна раскола идёт по соседям: шесть час�
   const g = toEp(2), six = Array.from({ length: 6 }, () => ['mu', false]);
   row(g, six, .8); g.ev('G.stage.snapshot()'); g.step(60 * 5);
   assert.equal(g.ev('G.stage.dk.best'), 6);
-  assert.match(cur(g), /Набрать лёгкие частицы/, 'шаг с цепочкой сделан');
+  assert.match(cur(g), /Построить щит/, 'шаг с цепочкой сделан'); assert.equal(g.ev('G.stage.sh.n'), 6, 'каждый раскол отдал энергию щиту');
   const h = toEp(2); row(h, six, 2); h.ev('G.stage.snapshot()'); h.step(60 * 3);
   assert.equal(h.ev('G.stage.dk.best'), 1, 'дальше DK_R волна не достаёт');
   // детектор IV: волна дальше
@@ -66,18 +66,21 @@ test('тяжёлое тяжелее звена: t раскалывается н�
   assert.equal(g.ev('G.stage.p.filter(o => !o.dead && HEAVY.includes(o.sp)).length'), 0, 'тяжёлых не осталось');
 });
 
-test('запас виден дугой: ровно по DK_GET u, d и e⁻, лишнего не берёт; полный запас — вызов', () => {
+test('«Построить щит» (урок 350): SH_NEED[0] расколов — щит готов и вызов; u, d и e⁻ копятся сами, ровно по DK_GET', () => {
   const g = toEp(2);
-  g.ev(`G.stage.dk.n = 9; G.stage.dk.best = 9`);
-  for (let k = 0; k < 40; k++) { row(g, [['s', false], ['c', false], ['mu', false]], .6); g.ev('G.stage.snapshot()'); g.step(70); g.ev('Spot.clear()'); }
-  const n = js(g, `['u', 'd', 'e'].map(k => G.stage.dkHave(k))`);
-  assert.deepEqual(n, Array(3).fill(g.ev('DK_GET')), 'остальное — в «Каскаде»');
+  g.ev(`G.stage.dk.n = 9; G.stage.dk.best = 9; G.stage.sh.n = 0`); g.step(1);
+  assert.equal(cur(g), 'Построить щит');
+  let n = 0; for (; n < 40 && !g.ev('G.stage.sh.lv'); n++) { row(g, [['s', false], ['c', false], ['mu', false]], .6); g.ev('G.stage.snapshot()'); g.step(70); g.ev('Spot.clear()'); }
+  assert.ok(n * 3 >= g.ev('SH_NEED[0]') - 6 && n < 14, `щит готов за ${n} цепочек по три`);
   assert.match(cur(g), /^(Задание выполнено|Каскад)$/);
+  const h = g.ev('G.stage.sh.n'); for (let k = 0; k < 14; k++) { row(g, [['s', false], ['c', false], ['mu', false]], .6); g.ev('G.stage.snapshot()'); g.step(70); g.ev('Spot.clear()'); }
+  assert.equal(g.ev('G.stage.sh.n'), h, 'дальше щит растёт только в «Каскаде»');
+  assert.deepEqual(js(g, `['u', 'd', 'e'].map(k => G.stage.dkHave(k))`), Array(3).fill(g.ev('DK_GET')), 'остальное — в «Каскаде»');
 });
 
 test('«Каскад»: десять кликов без ⚡, в счёт каждый раскол; кликов нет и волны улеглись — итог, рекорд и конец главы', () => {
   const g = toEp(2);
-  g.ev(`G.stage.dk.n = 9; G.stage.dk.best = 9; for (let k = 0; k < DK_GET; k++) { G.stage.dkTake('u'); G.stage.dkTake('d'); G.stage.dkTake('e'); }`); g.step(1);
+  g.ev(`G.stage.dk.n = 9; G.stage.dk.best = 9; G.stage.sh.lv = 1; for (let k = 0; k < DK_GET; k++) { G.stage.dkTake('u'); G.stage.dkTake('d'); G.stage.dkTake('e'); }`); g.step(1);
   g.ev('G.stage.chap = 8.5; Cine.clear(); Spot.clear(); Exam.accept()'); g.step(1);
   assert.equal(g.ev('G.stage.cs.st'), 1); assert.equal(g.ev('G.stage.cs.left'), g.ev('CS_N')); assert.equal(g.ev('CS_N'), 10);
   const en0 = g.ev('(G.stage.en = 3)');
@@ -96,7 +99,7 @@ test('«Каскад»: десять кликов без ⚡, в счёт каж
 
 test('«Каскад» (урок 336): каждый осколок идёт в запас, электроны — до E_FORGE; часы идут с кнопки, без кликов — конец в CS_T и вызов не пройден; норма — ✦ нет, очки есть', () => {
   const g = toEp(2);
-  const go = () => { g.ev(`Object.assign(G.stage.cs, { st: 0, t: 0, n: 0, k: 0, left: 0, q: 0, e: 0 }); G.stage.dk.n = 9; G.stage.dk.best = 9; while (G.stage.dkHave('u') < DK_GET) G.stage.dkTake('u'); while (G.stage.dkHave('d') < DK_GET) G.stage.dkTake('d'); while (G.stage.dkHave('e') < DK_GET) G.stage.dkTake('e');`); g.step(1); g.ev('G.stage.chap = 8.5; Cine.clear(); Spot.clear(); Exam.accept()'); g.step(1); };
+  const go = () => { g.ev(`Object.assign(G.stage.cs, { st: 0, t: 0, n: 0, k: 0, left: 0, q: 0, e: 0 }); G.stage.dk.n = 9; G.stage.dk.best = 9; G.stage.sh.lv = 1; while (G.stage.dkHave('u') < DK_GET) G.stage.dkTake('u'); while (G.stage.dkHave('d') < DK_GET) G.stage.dkTake('d'); while (G.stage.dkHave('e') < DK_GET) G.stage.dkTake('e');`); g.step(1); g.ev('G.stage.chap = 8.5; Cine.clear(); Spot.clear(); Exam.accept()'); g.step(1); };
   go(); assert.equal(g.ev('G.stage.cs.st'), 1);
   const have = js(g, `['u', 'd', 'e'].map(k => G.stage.dkHave(k))`);
   row(g, [['s', false], ['c', false], ['mu', false], ['b', false]], .6); g.ev('G.stage.snapshot()'); g.step(200);

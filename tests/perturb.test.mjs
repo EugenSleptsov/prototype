@@ -63,9 +63,9 @@ test('возмущение: в цветном вихре откликаются 
   assert.equal(g.ev('G.stage.en'), en + g.ev('PERT_G'), 'вихрь остыл, пока бежала волна: ⚡ вернулась');
 });
 
-test('шаг у источника — 20 γ; глава «Горячие источники» лентой без паузы', () => {
+test('шаг у источника — 12 γ; глава «Горячие источники» лентой без паузы', () => {
   const g = loadGame({ seed: 5 });
-  assert.equal(g.ev('HZ_CATCH'), 20);
+  assert.equal(g.ev('HZ_CATCH'), 12);
   assert.equal(g.ev('!!CHAPTERS[4].stop'), false, 'лента главы не ставит игру на паузу');
   assert.match(g.ev('CHAPTERS[4].line'), /Залети в шестиугольник «Свет II»/);
 });

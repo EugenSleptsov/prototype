@@ -107,9 +107,28 @@ test('клубки: маленькие ради ✦ — с главы 2, за к
   assert.equal(J(g, 'S.tally ? S.tally() : null') && g.ev('JSON.stringify(S.tally()).includes("из 9")'), true, 'в счёт клубков маленькие не идут');
 });
 
-test('клубки: цена растёт с каждой покупкой, и дальше списка тоже; не хватило ✦ — стрелка к маленькому клубку', () => {
-  const g = into(); for (const k of J(g, 'Object.keys(TG_SZ)')) { const c = J(g, `[0, 1, 2, 3, 4].map(n => { S.zN.${k} = n; return S.price('${k}'); })`); assert.ok(c.every((x, i) => !i || x > c[i - 1]), `${k}: ${c}`); assert.ok(c[0] >= 120, `${k}: ${c[0]}`); }
+test('клубки: вторая ступень дороже первой, купил все — больше не продаётся; не хватило ✦ — стрелка к маленькому клубку', () => {
+  const g = into(); for (const k of J(g, 'Object.keys(TG_SZ)')) { const c = J(g, `TG_SZ.${k}.c.map((_, n) => { S.zN.${k} = n; return S.price('${k}'); })`); assert.ok(c.every((x, i) => !i || x > c[i - 1]), `${k}: ${c}`); assert.ok(c[0] >= 120, `${k}: ${c[0]}`); }
   g.ev('S.zN = {}; S.chap = 2; S.swapOn = true; S.tg[0].done = S.tg[1].done = true; S.cur = -1; S.zs = [{ k: "gx", c: 150, x: P.x, y: P.y, t: 1, out: -1, no: 0, in: false }]; S.kn = 10; S.tickMap(1 / 60)'); assert.ok(g.ev('S.poor') > 0);
+  g.ev('S.chap = 5; S.swapOn = true; S.st.shifts = 1; S.buys.add("gen3"); S.cap.g = TH_GMAX; S.eye = true; S.zN = {}'); assert.deepEqual(J(g, 'S.avail()'), ['rw', 'sh', 'hv']);
+  g.ev('S.zN = { rw: 1, sh: 2, hv: 2 }'); assert.deepEqual(J(g, 'S.avail()'), []);
+});
+
+test('клубки: купленное навсегда ждёт в каждом новом клубке; тяжёлые живут на ход дольше (урок 348)', () => {
+  const g = into(); g.ev('S.chap = 4; S.swapOn = true; S.tg[0].done = S.tg[1].done = true; S.teach = () => {}; S.sh = S.rp = 0; S.zN = { sh: 1, rw: 1, hv: 1 }; S.goIn(2)');
+  assert.equal(g.ev('S.sh'), 1); assert.equal(g.ev('S.rp'), 1); assert.equal(g.ev('S.lifeOf("b")'), g.ev('TH_HV.b.life') + 1); assert.equal(g.ev('S.lifeOf("u")'), 0);
+  g.ev('S.goOut(); S.shut = 0; S.goIn(2)'); assert.equal(g.ev('S.sh'), 1, 'вернулся в тот же клубок — второй раз не дают');
+});
+
+test('клубки: в «Ядра» идёт TH_HAND нуклонов и по TG_HANDS за каждый большой клубок в стороне (урок 348)', () => {
+  const g = into(); g.ev('for (let i = 0; i < 90; i++) S.body("", { x: P.x, y: P.y }, i % 2 ? ["u", "u", "d"] : ["u", "d", "d"])');
+  const n = () => g.ev('S.groups.size'), a = n(); assert.equal(a, g.ev('TH_HAND'));
+  g.ev('const s = S.tg.filter(T => T.S.side && !T.S.small); s[0].done = s[1].done = true'); assert.equal(n(), a + 2 * g.ev('TG_HANDS'));
+});
+
+test('клубки: на антинити бывают все три тяжёлых антикварка, и ■ c̄ тоже (урок 348)', () => {
+  const see = new Set(); for (const s of [1, 2, 3, 4]) { const g = into(s); J(g, 'S.tg.flatMap(T => S.all(T)).filter(q => q.anti).map(q => q.fl)').forEach(f => see.add(f)); }
+  for (const f of ['s', 'c', 'b']) assert.ok(see.has(f), f);
 });
 
 test('клубки: чит проходит клубок за клубком, и цвета сходятся', () => {

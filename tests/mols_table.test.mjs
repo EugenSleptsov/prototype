@@ -97,7 +97,7 @@ test('котла нет: сырьё «Органики» — шкалы на к�
   const L = g.ev(`Table.rawList().map(x => x.f).join(' ')`);
   assert.equal(L, 'C C N N O O P P S S', 'атом P — не фосфат (урок 266)');
   g.ev(`Table.bars.push(Table.mkBar(tbComp('NH₂CH₂COOH'), TB_CT, 1, TB_POOL)); Table.dip('C', 25)`);
-  assert.equal(g.ev('Table.rawSum()'), 4 * 2 + 0 + 5 * 2, 'глицин — по два за тяжёлый атом; C на дне — round(0,1 × 2) = 0');
+  assert.equal(g.ev('Table.rawSum()'), 5 * 2 + 5 * 2, 'глицин — по два за тяжёлый атом; C вычерпан до дна, а в сырьё идёт наибольшее (ревью neon 29.12)');
 });
 
 test('«Рецепт жизни» (уроки 258, 263, 266): HCN и формамид — основания, H₂CO — сахар, только HPO₃ — фосфат, вода — лужа; миски — любые 3 из 4', () => {
@@ -123,9 +123,9 @@ test('«Рецепт жизни» (уроки 258, 263, 266): HCN и форма�
   assert.equal(step().d, true, 'HPO₃ в мире — третья миска: глава закрыта, сахар не обязателен');
   g.ev(`Table.dip(Table.barF('HCN').id, 99); Table.update(1 / 60, true)`);
   assert.equal(step().d, true, 'закрытая глава обратно не открывается');
-  assert.deepEqual([bowl()[0].n, bowl()[0].full], [0, false], 'а миска честная: шкала HCN на дне — оснований нет (урок 320)');
+  assert.deepEqual([bowl()[0].n, bowl()[0].full], [4, true], 'и миска не пустеет: сбор роняет шкалу, а не сырьё (ревью neon 29.12)');
   // список «Органике» и строка итога
-  assert.match(g.ev('Table.endText(true)'), /Основания 0 · сахар 0 · фосфат 8 · вода 2\./, 'HCN на дне — round(0,1 × 2) = 0');
+  assert.match(g.ev('Table.endText(true)'), /Основания 4 · сахар 0 · фосфат 8 · вода 2\./, 'HCN на дне, а сырьё — по наибольшему');
   // фосфор не принёс — миска фосфата полна сама: фосфат принесёт берег
   g.ev(`Table.locked = new Set(['P'])`);
   assert.deepEqual([bowl()[2].free, bowl()[2].full], [true, true]);
@@ -145,8 +145,8 @@ test('миски — состав бульона (урок 336): у каждой
   sp('HCONH₂'); assert.match(seen(), /основания\|\+60 букв/); assert.match(seen(), /Букв 74, остовов 62\. Недостающее принесёт берег/, 'добавлять нечего');
   sp('H₂O'); assert.match(seen(), /\+120 мест/);
   for (const k of ['b', 's', 'p', 'w']) assert.equal(g.ev(`Table.bowls().find(x => x.k === '${k}').n`), g.ev(`Table.lifeMax('${k}')`), 'верх миски — всё по полной');
-  // шкалы упали — букв меньше, и миска просит то же соединение
-  g.ev(`Table.barF('HCN').v = .5; Table.barF('HCONH₂').v = .3`); assert.match(seen(), /Нужно поровну: добавь HCN/);
+  // шкалы упали — букв столько же
+  g.ev(`Table.dip(Table.barF('HCN').id, 9); Table.dip(Table.barF('HCONH₂').id, 9)`); assert.match(seen(), /Букв 74, остовов 62\./);
   // что на мисках, то и на кнопке, и на старте «Органики»
   g.ev('Table.update(1 / 60, true)');
   const o = JSON.parse(g.ev('JSON.stringify(orgStart(Table.lifeRaw()))'));
@@ -156,13 +156,24 @@ test('миски — состав бульона (урок 336): у каждой
   assert.deepEqual(JSON.parse(g.ev('JSON.stringify([G.stage.key, G.stage.startN, G.stage.startS, G.stage.cap])')), ['organics', o.n, o.s, o.cap]);
 });
 
-test('миска — живой счёт, а упавшую шкалу можно наполнить снова той же покупкой (разбор 22.12, урок 320)', () => {
+test('глава 1, шкал ещё не видно: три одинаковых в облаке — строка, что покупка будет в главе 2, а не тишина (ревью neon 29.12)', () => {
+  const g = table(); g.ev('Table.chap = 1');
+  assert.equal(g.ev('Table.barsOn()'), false);
+  g.ev(`globalThis.no = []; Table.noMid = t => no.push(t); for (let i = 0; i < 2; i++) Table.release(tbComp('H₂O'), false, 300, 200)`); assert.equal(g.ev('no.length'), 0);
+  g.ev(`Table.release(tbComp('H₂O'), false, 300, 200)`); assert.match(g.ev('no.join()'), /^три H₂O в облаке: в главе 2 купишь «в мир»$/);
+  assert.equal(g.ev('Table.offers().length'), 0); g.ev('Table.chap = 2'); assert.equal(g.ev('Table.offers().length'), 1, 'в главе 2 покупка сразу есть');
+});
+
+test('сбор рождённого не отнимает сырьё, миски и очки: шкала падает, счёт — по наибольшему (ревью neon 29.12); упавшую шкалу можно наполнить снова (урок 320)', () => {
   const g = table(); g.ev(`Known.add('spot:Интенсивность'); Table.chap = 3; Table.kn = 200; globalThis.tips = []; tipMsg = (k, t) => tips.push(k); Table.bars.push(Table.mkBar(tbComp('H₂CO'), TB_CT, 1, TB_POOL)); Table.latch()`);
   const sug = () => g.ev(`Table.bowls().find(x => x.k === 's').full`), three = () => g.ev(`for (let i = 0; i < 3; i++) Table.release(tbComp('H₂CO'), false, 300, 200); Table.shopItems().map(x => x.name).join()`);
   assert.equal(sug(), true); assert.equal(three(), '', 'шкала полная — покупать незачем');
-  g.ev(`Table.barF('H₂CO').v = .3; Table.latch()`);
-  assert.equal(sug(), false, '0,3 × 4 — одна единица: миска опустела'); assert.equal(g.ev('tips.join()'), 'tb:bowl', 'и сказано, как наполнить');
-  assert.match(g.ev(`Table.steps0().find(s => s.k === 'tb.bowls').h`), /^собери HCN|^собери H₂CO/);
+  // двенадцать раз забрал рождённое кликом: ✦ пришли, рождается реже, а миска, сырьё и очки те же
+  const was = JSON.parse(g.ev('JSON.stringify([Table.rawSum(), Table.rawPtsN(), Table.kn, Table.barF("H₂CO").v])'));
+  g.ev(`for (let i = 0; i < 12; i++) { const o = Table.birth(Table.barF('H₂CO')); Table.grab(o, 1, 1); Table.latch(); }`);
+  const now = JSON.parse(g.ev('JSON.stringify([Table.rawSum(), Table.rawPtsN(), Table.kn, Table.barF("H₂CO").v])'));
+  assert.deepEqual(now.slice(0, 2), was.slice(0, 2), 'сырьё и очки не убыли'); assert.equal(now[2] - was[2], 12 * g.ev('TB_SPAY')); assert.ok(now[3] < .3, `шкала упала: ${now[3]}`);
+  assert.equal(sug(), true, 'миска полна'); assert.equal(g.ev('tips.join()'), '', 'и жаловаться не на что');
   assert.equal(g.ev('Table.shopItems().map(x => x.name + " | " + x.about).join()'), 'H₂CO в мир | шкала H₂CO снова станет полной');
   const bal = g.ev('Table.bal()'), n = g.ev('Table.bars.length'); g.ev('Table.buy(0); Table.latch()');
   assert.equal(g.ev(`Table.barF('H₂CO').v`), 1); assert.equal(g.ev('Table.bars.length'), n, 'второй шкалы нет'); assert.equal(bal - g.ev('Table.bal()'), g.ev('TB_BUY * 2'), 'два тяжёлых атома'); assert.equal(sug(), true);
@@ -406,7 +417,7 @@ test('вызовы общим потоком (урок 271): глава закр
   assert.equal(g.ev('Table.exRun'), null);
   assert.equal(g.ev('Table.exRes.shop'), 0);
   const end = g.ev(`[document.getElementById('cinein').innerHTML, ...Cine.q.map(x => x.html)].join()`);
-  assert.match(end, /Вызов не пройден/); assert.match(end, /цель была 3/, 'общий экран итога (урок 336)'); assert.doesNotMatch(end, /Вызов ждёт|кнопка над столом/, 'повтора нет');
+  assert.match(end, /Вызов не пройден/); assert.match(end, /цель была 7/, 'общий экран итога (урок 336)'); assert.doesNotMatch(end, /Вызов ждёт|кнопка над столом/, 'повтора нет');
   run(g, 60 * 8);
   assert.equal(g.ev('Table.chap'), 2, 'неудача не тупик: следующая глава');
 });
@@ -416,7 +427,7 @@ test('вызов «Венец» (уроки 263, 271): глицин за TB_CROW
     g.ev(`Object.assign(Table.st, { multi: 1, born: 1, spread: 2, bowls: true }); Table.found.push('H₂O', 'CH₄'); Object.assign(Table.exRes, { shop: 0 });
       for (const f of ['H₂O', 'CH₄']) Table.bars.push(Table.mkBar(tbComp(f), TB_CT, 1, TB_POOL))`);
     return g; };
-  assert.match(TB(table(), 'TB_CH[3.5].line'), /один N, два C, два O и пять H\. Готовые куски на ленте ускорят дело, но куски разобранного глицина не в счёт\./, 'на экране вызова — что нужно (урок 271)');
+  assert.match(TB(table(), 'TB_CH[3.5].line'), /один N, два C, два O и пять H\. Куски, собранные до вызова, не в счёт: бери отдельные атомы и то, что родит облако\./, 'на экране вызова — что нужно (урок 271)');
   assert.match(TB(table(), 'TB_CH[3.5].line'), /Бульону он не нужен/, 'и честно: в сырьё он не идёт (урок 336)');
   const g = ready();
   assert.equal(toEx(g, 'crown'), 'crown', 'глава «Рецепт» закрыта — «Венец» сам');
@@ -457,14 +468,15 @@ test('«Венец» (урок 326): собранный обратно из ра
     return g; };
   const won = g => g.ev('Table.exRun ? Table.exRun.m > 0 : Table.exRes.crown > 0');
   const inEx = g => { assert.equal(toEx(g, 'crown'), 'crown'); g.ev('Table.cloud.length = 0'); };
+  const inEx2 = g => assert.equal(toEx(g, 'crown'), 'crown'); // облако не трогает
   // отщипнул H и вернул: на ленте
   let g = ready(); inEx(g);
   g.ev(`cutB(fk('${GLY}'), 'H', 'O')`); assert.equal(g.ev(`fk('${GLY}')`), -1, 'глицин разорван');
   g.ev(`Table.join(fk('H'), 0, big(), at(big(), 'O'), 1, 1)`);
   assert.ok(g.ev(`fk('${GLY}')`) >= 0, 'снова целый'); assert.equal(won(g), false, 'не в счёт');
-  assert.match(g.ev('Table.floats.map(f => f.txt).join()'), /разобранный глицин не в счёт/, 'у места — почему');
+  assert.match(g.ev('Table.floats.map(f => f.txt).join()'), /в нём кусок, собранный до вызова/, 'у места — почему');
   const hud = () => g.ev("Exam.hud(Table, Table.exSpec('crown')).marks.map(m => m.t || m.ic).join()");
-  assert.match(hud(), /другие куски или отдельные атомы/, 'на плашке времени — что делать'); run(g, 60 * 9); assert.match(hud(), /^глицин$/, 'и уходит');
+  assert.match(hud(), /бери отдельные атомы и новое из облака/, 'на плашке времени — что делать'); run(g, 60 * 9); assert.match(hud(), /^глицин$/, 'и уходит');
   // то же на столе и через облако
   g = ready(); inEx(g);
   g.ev(`Table.place(fk('${GLY}'), 1, 1); (() => { const o = Table.bench[0], bi = o.p.b.findIndex(([i, j]) => o.p.el[i] === 'C' && o.p.el[j] === 'C'); Table.benchCut(0, bi, 1, 1); })()`);
@@ -485,6 +497,14 @@ test('«Венец» (урок 326): собранный обратно из ра
   g.ev(`J('N', 'N', 'H', 'H'); J('·NH', 'N', 'H', 'H'); J('C', 'C', 'H', 'H'); J('·CH', 'C', 'H', 'H'); J('·NH₂', 'N', '·CH₂', 'C')`);
   g.ev(`J('C', 'C', 'O', 'O'); U('·CO', 'C', 'O'); J('O', 'O', 'H', 'H'); J('·CO', 'C', '·OH', 'O'); Table.join(big(), at(big(), 'C'), Table.slots.findIndex((s, i) => s && i !== big() && tbHeavyN(s.p) === 3), 0, 1, 1)`);
   assert.ok(g.ev(`fk('${GLY}')`) >= 0, 'глицин из атомов'); assert.equal(won(g), true, 'из отдельных атомов — в счёт');
+  // половины собраны до «Принять вызов» и сцеплены сразу — не в счёт (ревью neon 29.12), карточка такого куска бледная; глицин, ждавший в облаке, тоже
+  g = ready(); g.ev(`cutB(fk('${GLY}'), 'C', 'C')`); g.ev('Table.glyOld = {}'); g.ev(`Table.strecker()`); inEx2(g);
+  const half = () => g.ev('Table.slots.map((s, i) => s && tbHeavyN(s.p) > 1 ? Table.staleCard(i) : null).filter(x => x !== null).join()');
+  assert.equal(half(), 'true,true', 'обе половины помечены');
+  g.ev(`(() => { const L = Table.slots.map((s, i) => s && tbHeavyN(s.p) > 1 ? i : -1).filter(i => i >= 0); Table.join(L[0], at(L[0], 'C'), L[1], at(L[1], 'C'), 1, 1); })()`);
+  assert.ok(g.ev(`fk('${GLY}')`) >= 0); assert.equal(won(g), false, 'заготовка до вызова — не в счёт');
+  g.ev(`Table.grab(Table.cloud.find(o => o.sp === 'gly' && o.old), 1, 1)`); assert.equal(won(g), false, 'глицин, родившийся до вызова, — не в счёт');
+  g.ev(`Table.strecker(); Table.grab(Table.cloud.find(o => o.sp === 'gly' && !o.dead), 1, 1)`); assert.equal(won(g), true, 'а родившийся в вызове — в счёт');
   // помеченный кусок ушёл насовсем — метка не достаётся такому же новому
   g = ready(); inEx(g);
   g.ev(`cutB(fk('${GLY}'), 'H', 'O'); globalThis.pc = Table.slots[big()].p; Table.toCloud(big(), 640, 200); Table.cloud.length = 0; Table.oldFix(pc.k); Table.putN(pc, 1, 0); Table.join(fk('H'), 0, big(), at(big(), 'O'), 1, 1)`);
@@ -544,9 +564,9 @@ test('вызов «Мастерская»: разная молекула рук�
   assert.equal(g.ev('Table.exRun.s + "/" + Table.exRun.n'), '3/2');
   assert.equal(g.ev('Table.exMade.has("CH₃OH")'), true);
   const kn = g.ev('Table.kn');
-  g.ev(`Exam.end(Table, Table.exSpec('shop'))`);
-  assert.equal(g.ev('Table.exRes.shop'), 3);
-  assert.equal(g.ev('Table.kn') - kn, 3, 'очки вызова — ✦');
+  g.ev(`Table.exRun.s = TB_SHOP_NEED; Exam.end(Table, Table.exSpec('shop'))`);
+  assert.equal(g.ev('Table.exRes.shop'), 7, 'норма 7: вода, O₂ и N₂ дают пять (ревью neon 29.12)');
+  assert.equal(g.ev('Table.kn') - kn, 7, 'очки вызова — ✦');
 });
 
 test('каталог: с третьего открытия после стоп-кадра (урок 263); широкий — столбец, тесно — значок «каталог N/25», клик раскрывает и закрывает', () => {

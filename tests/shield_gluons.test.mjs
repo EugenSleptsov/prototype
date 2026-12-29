@@ -12,7 +12,7 @@ const toAnn = () => {
 };
 
 test('щит сам заряжается за SH_T с, глюон в круге даёт GLU_SH и тратится; щит полон — глюон летит дальше', () => {
-  const g = toAnn(); g.ev('G.stage.shield = 0'); g.step(60 * 2);
+  const g = toAnn(); g.ev('G.stage.sh.lv = 2; G.stage.shield = 0'); g.step(60 * 2); // ступень II — за неё SH_T и назван
   assert.ok(Math.abs(g.ev('G.stage.shield') - 2 / g.ev('SH_T')) < .02, 'сам, но медленно');
   const put = d => g.ev(`(() => { const o = G.stage.mk('g', false, P.x + ${d}, P.y, 0, 1); o.born = 1; globalThis.__g = o; })()`);
   g.ev('G.stage.shield = .2'); put(.3); g.step(1);

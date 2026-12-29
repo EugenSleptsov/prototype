@@ -129,7 +129,7 @@ test('рядом с протонами энергия уходит: чем бл�
   const n = evo(); be(n, '0, 1'); assert.equal(lost(n, 1.1), 0, 'нейтрон не чувствует');
 });
 
-test('нейтрон через полторы минуты — протон, в ядре не распадается', () => {
+test('нейтрон со временем распадается — протон, в ядре не распадается', () => {
   const g = evo(); g.ev(`S.pick('0,1'); quiet(); Spot.clear(); S.me.life = .05; mouse.idle = true`); g.step(10);
   assert.equal(g.ev('S.kMe()'), '1,0'); assert.equal(g.ev('S.born'), '1,0');
 });
@@ -249,7 +249,9 @@ test('мюон: у дейтерия пропадает барьер, хвата�
   const g = evo(); be(g, '1, 1'); ex(g, 'mu'); g.step(1);
   assert.ok(g.ev('S.mu && S.seen.has("mu") && S.need() === EV_NEED[2] / 2')); g.ev('S.E = 34'); assert.equal(hit(g, 1, 0, 2), '2,1', 'касанием');
   assert.ok(g.ev('!S.mu && S.ex.some(e => e.sp === "mu")')); assert.equal(g.ev('S.st.muF'), 1);
-  const c = evo(); be(c, '1, 1'); c.ev('S.laws.add("cat")'); ex(c, 'mu'); c.step(1); hit(c, 0, 1, 2); assert.equal(c.ev('S.kMe()'), '1,2'); assert.ok(c.ev('!!S.mu')); c.ev('S.E = 100'); assert.equal(hit(c, 1, 0, 2), '2,2');
+  const c = evo(); be(c, '1, 1'); c.ev('S.laws.add("cat")'); ex(c, 'mu'); c.step(1); hit(c, 0, 1, 2); assert.equal(c.ev('S.kMe()'), '1,2'); assert.ok(c.ev('!!S.mu')); c.ev('S.E = 100; S.mu.t = .05; mouse.idle = true'); c.step(10); assert.ok(c.ev('!!S.mu'), 'с законом мюон не распадается');
+  c.ev("S.startFin('bar')"); assert.ok(c.ev('!S.mu'), 'в «Барьере» барьер настоящий'); c.ev('S.endFin(); Cine.clear()'); assert.ok(c.ev('!!S.mu'), 'после вызова мюон снова с тобой');
+  assert.equal(hit(c, 1, 0, 2), '2,2'); assert.ok(c.ev('!S.mu'), 'гелию-4 он не нужен');
   const d = evo(); be(d, '1, 1'); ex(d, 'mu'); d.step(1); d.ev('S.mu.t = .05; mouse.idle = true'); d.step(10); assert.ok(d.ev('!S.mu')); assert.equal(hit(d, 1, 0, 2), '1,1', 'барьер вернулся');
   const p = evo(); be(p); ex(p, 'mu'); p.step(1); assert.ok(p.ev('!S.mu'), 'протону мюон не поможет');
 });
@@ -301,11 +303,11 @@ test('вызов по норме: ✦, очки и закон в подарок;
     return JSON.parse(g.ev(`JSON.stringify({ kn: S.kn - B0[0], pts: G.score - B0[1], gift: S.gift, lost: Exam.lost(S, S.steps().find(s => s.ex === '${k}').ex), scr: document.getElementById('cinein').innerHTML, free: S.shopItems().every(r => r.c === 0) })`)); };
   for (const [k, ch] of [['storm', 2.5], ['bar', 3.5], ['four', 4.5]]) {
     const need = evo().ev(`EV_FNEED.${k}`), a = end(k, ch, need), b = end(k, ch, need - 1), gift = k !== 'four';
-    assert.deepEqual([a.kn, a.pts, a.gift, a.lost, a.free], [need * 3, 200, gift, false, gift], k); assert.match(a.scr, /Вызов пройден/);
-    assert.deepEqual([b.kn, b.pts, b.gift, b.lost], [0, 0, false, true], k + ' не добрал'); assert.match(b.scr, new RegExp(`Вызов не пройден[\\s\\S]*цель была ${need}`));
+    assert.deepEqual([a.kn, a.pts, a.gift, a.lost, a.free], [need * 3, 200, +gift, false, gift], k); assert.match(a.scr, /Вызов пройден/);
+    assert.deepEqual([b.kn, b.pts, b.gift, b.lost], [0, 0, 0, true], k + ' не добрал'); assert.match(b.scr, new RegExp(`Вызов не пройден[\\s\\S]*цель была ${need}`));
   }
   const g = evo(); be(g, '1, 1'); fin(g, 'storm', 2.5); g.ev('S.fin.pass = 9; S.endFin(); S.E = 0; S.buy(0)');
-  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([S.laws.size, S.gift, S.bought, S.shopItems()[0].c > 0])')), [1, false, 0, true], 'подарок взят, цену он не поднял');
+  assert.deepEqual(JSON.parse(g.ev('JSON.stringify([S.laws.size, S.gift, S.bought, S.shopItems()[0].c > 0])')), [1, 0, 0, true], 'подарок взят, цену он не поднял');
 });
 
 test('вдвое больше нормы: «Барьер» и «Четверть» кончаются раньше срока; на плашке кружков столько, сколько норма (урок 336)', () => {
@@ -419,7 +421,7 @@ export const BOT = `globalThis.bot = (pick, o, max) => {
 };`;
 // без уклонения от света бот ходит по кругу «дейтерий — шаг назад»: из 18 зёрен 2–5 не укладываются в 20 минут (22.12), но не стоят на
 // месте; тест о тупике, а не о скорости, поэтому ему — 40 минут
-for (const [pick, o] of [['1,0', { max: 2400 }], ['0,1', { dive: true, shop: 2 }], ['1,0', { br: true, dodge: true }], ['1,0', { idle: true }]]) test(`бот проходит уровень: ${o.idle ? 'протон, финалы стоит на месте: тупика нет' : o.br ? 'протон, ловит мюоны и пионы' : pick === '1,0' ? 'протон, ямы обходит' : 'нейтрон, ныряет в ямы и покупает законы'}`, () => {
+for (const [pick, o] of [['1,0', { max: 2400 }], ['0,1', { dive: true, shop: 2, max: 2400 }], ['1,0', { br: true, dodge: true }], ['1,0', { idle: true }]]) test(`бот проходит уровень: ${o.idle ? 'протон, финалы стоит на месте: тупика нет' : o.br ? 'протон, ловит мюоны и пионы' : pick === '1,0' ? 'протон, ямы обходит' : 'нейтрон, ныряет в ямы и покупает законы'}`, () => {
   const g = evo(7); g.ev(BOT); const r = JSON.parse(g.ev(`bot('${pick}', ${JSON.stringify(o)}, ${o.max || 1200})`));
   assert.ok(r.done, JSON.stringify(r));
 });
@@ -434,4 +436,46 @@ test('финал: рекорд в браузере и на экране «Про
   const h = evo(); assert.match(h.ev('S.npMsg'), /^Из «Адронов»/);
   h.ev(`globalThis.said = []; msg = t => said.push(t); S.pick('1,0'); S.clock = 9`); h.step(2);
   assert.equal(h.ev('said.length'), 1); assert.equal(h.ev('S.npMsg'), '');
+});
+
+// ревью neon 29.12 (REVIEW_NEON_10 б5, б9, б10, б12, в11)
+test('«Гроза света»: на рывке волна тоже бьёт; свет разбил дейтерий до вызова — начинаешь снова дейтерием', () => {
+  const g = evo(); g.ev('globalThis.LIGHT = Evo.light'); be(g, '1, 1'); g.ev('S.light = LIGHT; mouse.idle = true'); fin(g, 'storm', 2.5);
+  g.ev('S.moveMe = () => { P.dashT = .4; S.me.vx = 22; S.me.vy = 0; }; { const w = { x: P.x, y: P.y, a: Math.PI, gap: 9, gw: EV_GAP, t: 1, hit: false, R: 12 }; S.waves = [w]; S.g = [{ x: P.x + .3, y: P.y, vx: -EV_GV, vy: 0, E: 9, t: 0, dead: false, wv: w }]; }');
+  g.step(3); assert.ok(g.ev('S.waves[0].hit && S.fin.pass === 0'), 'рывок сквозь волну не проносит');
+  const n = evo(); be(n); n.ev("S.startFin('storm')"); assert.equal(n.ev('S.kMe()'), '1,1');
+});
+
+test('рывок с разгона — сразу в полную силу; в «Барьере» гелий-3 бьёт в тот же барьер, что тритий и дейтерий', () => {
+  const g = evo(); be(g, '1, 1'); g.ev('S.ch = { t: EV_TAP + .02 }; S.E = 3'); assert.ok(g.ev('S.q() < .2')); g.ev('S.sl = 1'); assert.equal(g.ev('S.q()'), 1); assert.equal(g.ev('S.cost(S.q())'), 0);
+  const b = ['1, 1', '1, 2', '2, 1'].map(k => { const e = evo(); be(e, k); fin(e, 'bar', 3.5); return e.ev('S.finBar(put(1, 0, 3))'); });
+  assert.equal(new Set(b).size, 1, `барьеры ${b.join(', ')}`);
+});
+
+test('гелию не продают «Туннель» и «Катализ»: барьеров и мюона у него больше нет', () => {
+  const g = evo(); be(g, '1, 1'); const all = () => JSON.parse(g.ev('JSON.stringify(S.lawsLeft().sort())'));
+  assert.equal(all().length, 6); g.ev('S.become(2, 2)'); assert.deepEqual(all(), ['bond', 'pull', 'scr', 'sling']);
+  assert.ok(g.ev('S.shopItems().length === 3 && S.shopItems().every(r => !EV_LAWHE.has(r.k))'));
+});
+
+test('«Четверть»: фиолетовый луч разбивает только ядро, которое ты ведёшь; рывок и «Связь» его спасают', () => {
+  const G = o => { const g = evo(); g.ev('globalThis.LIGHT = Evo.light'); be(g, '2, 2'); fin(g, 'four', 4.5);
+    g.ev(`S.light = LIGHT; S.gT = -1e9; S.moveCargo = () => {}; mouse.idle = true; globalThis.CG = put(1, 2, .6); globalThis.FG = put(1, 1, 6); ${o.cargo === false ? '' : 'S.cargo = CG; CG.held = true;'} ${o.pre || ''}
+      globalThis.ray = (x, y) => S.g.push({ x, y, vx: EV_GV, vy: 0, E: EV_ERE, t: 0, dead: false, fr: true }); ray(CG.x, CG.y); ray(FG.x, FG.y);`); g.step(1); return g; };
+  const a = G({}); assert.ok(a.ev('CG.dead && !S.cargo'), 'твоё ядро разбито'); assert.ok(a.ev('!FG.dead'), 'чужое цело'); assert.equal(a.ev('S.kMe()'), '2,2');
+  assert.ok(a.ev("S.capts.some(q => /Фиолетовый луч разобьёт ядро/.test(q.txt)) && !Spot.on"), 'первый луч объяснён надписью, не паузой');
+  assert.ok(G({ cargo: false }).ev('!CG.dead'), 'без ядра с тобой луч безвреден');
+  assert.ok(G({ pre: 'P.dashT = .4;' }).ev('!CG.dead && !!S.cargo'), 'рывок проносит');
+  assert.ok(G({ pre: 'S.laws.add("bond");' }).ev('!CG.dead && S.sh > 0'), 'связь держит');
+  const r = evo(); r.ev('globalThis.LIGHT = Evo.light'); be(r, '2, 2'); fin(r, 'four', 4.5); r.ev('S.light = LIGHT; mouse.idle = true; globalThis.RAYN = 0; { const L = S.light; S.light = function (dt, T) { const n = S.g.length; L.call(this, dt, T); RAYN = Math.max(RAYN, S.g.length); }; }'); r.step(300); assert.ok(r.ev("RAYN > 0"), 'лучи идут');
+});
+
+test('ступени «Адронов» — законы даром: 48 мест один, 60 мест два; лавка показывает «даром», письмо о них говорит (в11)', () => {
+  for (const [n, k] of [[18, 0], [24, 1], [30, 2]]) {
+    const g = loadGame({ seed: 5 }); g.ev(`G.started = true; while (G.stage.key !== 'nuclei') { advance(); G.trans = 99; } G.prev = null; globalThis.S = G.stage; const M = new Map(); for (let i = 0; i < ${n}; i++) M.set(i, { kind: i % 2 ? 'p' : 'n', m: [{ x: i % 6, y: i / 6 | 0 }] }); S.enter({ groups: M });`);
+    assert.equal(g.ev('S.gift'), k, `${n} нуклонов`); assert.equal(/даром/.test(g.ev('S.npMsg')), k > 0);
+    g.ev("S.pick('1,0'); S.become(1, 1)"); assert.equal(g.ev('S.shopItems().every(r => r.c === 0)'), k > 0);
+    for (let i = 0; i < k; i++) g.ev('S.buy(0)');
+    assert.deepEqual(JSON.parse(g.ev('JSON.stringify([S.laws.size, S.bought, S.shopItems().every(r => r.c === EV_LAWS[r.k].c + EV_LAWUP * S.bought)])')), [k, k, true], 'законы «Адронов» взяты — остальные дороже, как после покупки');
+  }
 });
