@@ -199,8 +199,9 @@ const Stars = {
   // ---------- масса и топливо ----------
   /** сколько массы нужно следующему топливу; всё горит — null */
   need() { return this.fuel < SU_FUEL.length ? SU_FUEL[this.fuel] : null; },
-  /** ниже этого масса не падает: то, что уже горит, не гаснет, а набранное по заданию не отнять */
-  floor() { return this.fuel < 3 && this.la[['gas', 'mid', 'big'][this.fuel]] ? SU_FUEL[this.fuel] : this.fuel ? SU_FUEL[this.fuel - 1] : SU_M0; },
+  /** ниже этого масса не падает: то, что уже горит, не гаснет, а набранное по заданию не отнять. Новая звезда из пепла легче порога,
+      который прежняя уже засчитала: до него она дорастает сама, удар её туда не поднимет (урок 369) */
+  floor() { return this.fuel < 3 && this.m >= SU_FUEL[this.fuel] && this.la[['gas', 'mid', 'big'][this.fuel]] ? SU_FUEL[this.fuel] : this.fuel ? SU_FUEL[this.fuel - 1] : SU_M0; },
   /** можно зажечь следующее: масса набрана, и глава та */
   ripe() { const n = this.need(); return n !== null && this.m >= n && this.chap >= SU_LV[this.fuel] && !this.exRun && !this.exWait(); },
   grow(d) { const n = this.need(), X = this.exRun; this.m = Math.max(this.m, Math.min(SU_MX, n === null ? SU_MX : n * SU_OVER, this.m + d * (X && X.k === 'clu' ? SU_CLU_M : 1))); this.pop = Math.min(1, this.pop + .25); this.setMu(); },
@@ -316,15 +317,17 @@ const Stars = {
     this.grow(this.m * SU_GM * (g.thin ? .3 : g.rich ? SU_BHX : 1) / (1 + this.m / SU_SOFT)); this.feed(SU_TG);
     if (g.rich && this.exRun && this.exRun.k === 'hole') { const R = /** @type {any} */ (this.exRun); R.g = (R.g || 0) + 1; if (R.g % SU_BH_K === 0) { R.s++; R.n++; fxRing(P.x, P.y, this.r(), GOLD, this.r() + 1.4, .4); } }
     if (g.own && (g.he || g.li) && this.myHe < SU_HE) { this.myHe++; this.caption(this.here(), 'Газ в золотом кольце вырос из твоих ядер. Его гелий окажется в твоих недрах.', CAP_C, 'stars:own'); }
-    if (g.m) this.eatAsh(g.m);
+    if (g.m) this.eatAsh(g.m, g.back);
   },
-  // пепел чужой (или прежней своей) звезды: ядро сразу встаёт на место в оболочке — в задании видно, что стало больше
-  /** @param {string} k */
-  eatAsh(k) {
-    const [Z, N] = k.split(',').map(Number), o = this.mk(Z, N, this.C.x, this.C.y); o.mine = true; this.stash(o, true); this.setSlot(o);
+  // пепел прежней своей звезды (back): ядро возвращается на место у края. Чужой пепел падает в недра россыпью, к краю его несут рукой:
+  // прежде он вставал на места сам, и к главе 4 они бывали заняты без игрока (урок 369)
+  /** @param {string} k @param {boolean} [back] */
+  eatAsh(k, back) {
+    const [Z, N] = k.split(',').map(Number), o = this.mk(Z, N, this.C.x, this.C.y), home = back || !this.filled; o.mine = true;
+    if (home) { this.stash(o, true); this.setSlot(o); } else { [o.x, o.y] = this.beltAt(this.belt(o)); o.age = 1; }
     this.st.ash++; Codex.note('n:' + k); fxRing(P.x, P.y, this.r(), SU_ASHC, this.r() + 1.6, .5); Sfx.play('segment');
-    this.float(P.x, P.y - this.r() - .7, `${NUC_NAME[k][0]} в оболочке`, SU_ASHC, 15);
-    this.caption(this.here(), 'Это пепел взорвавшейся звезды: готовые ядра. Они сразу встают на места у твоего края.', CAP_C, 'stars:ash');
+    this.float(P.x, P.y - this.r() - .7, home ? `${NUC_NAME[k][0]} в оболочке` : `${NUC_NAME[k][0]} упал в недра`, SU_ASHC, 15);
+    if (!home) this.caption(this.here(), 'Это пепел взорвавшейся звезды: готовые ядра. Они упали в твои недра. Нырни и вынеси их к краю.', CAP_C, 'stars:ash');
   },
   here() { return { x: 0, y: 0, scr: () => W2S(P.x, P.y) }; },
 
@@ -412,11 +415,13 @@ const Stars = {
     this.snT = SU_SNT;
     const c = this.bs.filter(s => s.m > this.m * 1.2 && inView(s.x, s.y, -2)).sort((a, b) => b.m - a.m)[0], a = Math.random() * TAU, dd = 8 * K, n = c || this.star(Math.max(9, this.m * 2), P.x + Math.cos(a) * dd, P.y + Math.sin(a) * dd, 0, 0);
     n.m = Math.max(n.m, 9); n.sn = SU_SNW; n.vx = n.vy = 0; Sfx.play('rush');
-    this.spot(n, 'Чужая сверхновая', 'Эта звезда раздулась и сейчас взорвётся. Отлети подальше от волны.\nПотом вернись: на её месте останется пепел, готовые ядра углерода и кислорода.', this.rOf(n.m) * 1.6, () => !n.dead);
+    this.spot(n, 'Чужая сверхновая', 'Эта звезда раздулась и сейчас взорвётся. Отлети подальше от волны.\nПотом вернись: на её месте останется пепел, готовые ядра для твоих недр.', this.rOf(n.m) * 1.6, () => !n.dead);
   },
   explode(s, K) {
+    // в пепле только то, чего у звезды ещё не хватает: лишнее заросло бы россыпью, а на «Сверхновой» дало бы очки даром
+    const few = (/** @type {string} */ k) => this.o.filter(o => !o.dead && nkey(o) === k).length + this.gas.filter(g => g.m === k).length < ST_NEED[k];
     s.dead = true; this.wave = { x: s.x, y: s.y, r: .5, hit: false, dead: false };
-    for (let i = 0; i < SU_ASH * 2; i++) { const a = TAU * (i + Math.random() * .6) / SU_ASH / 2, v = rnd(2, 4.5) * K, g = this.puff(s.x, s.y, Math.cos(a) * v, Math.sin(a) * v, -.2); if (i % 2) g.m = i % 4 === 1 ? '6,6' : '8,8'; else g.rich = true; this.gas.push(g); }
+    for (let i = 0; i < SU_ASH * 2; i++) { const a = TAU * (i + Math.random() * .6) / SU_ASH / 2, v = rnd(2, 4.5) * K, g = this.puff(s.x, s.y, Math.cos(a) * v, Math.sin(a) * v, -.2); const k = (i % 4 === 1 ? ['6,6', '8,8'] : ['8,8', '6,6']).find(few); if (i % 2 && k) g.m = k; else g.rich = true; this.gas.push(g); }
     fxFlash(s.x, s.y, 7 * K, [255, 245, 220], 1.1); fxRing(s.x, s.y, 1, [255, 220, 160], 8 * K, .9); Sfx.play('collide'); Sfx.play('overheat');
   },
 
@@ -774,7 +779,7 @@ const Stars = {
     this.doneAt = null; this.endCd = -1; this.boom = 0; this.failed = false; this.ignAt = null; this.he0 = null; this.warned = false; this.frz = 0; this.readyAt = null; this.filled = false;
     this.m = SU_FUEL[this.fuel] * .55; this.setMu(); this.swap('gas'); this.go = null; this.ia = null; this.hand = []; this.fz = null;
     if (Exam.ask && Exam.ask.of === this) Exam.ask.t0 = G.T; // непринятая плашка прежней звезды: часы новой ждут её заново (exHold)
-    const K = this.vs(); for (let i = 0; i < ash.length; i++) { const a = i * 2.4, d = (2.5 + 5 * Math.sqrt(i / Math.max(8, ash.length))) * K, g = this.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 0); g.m = ash[i]; this.gas.push(g); }
+    const K = this.vs(); for (let i = 0; i < ash.length; i++) { const a = i * 2.4, d = (2.5 + 5 * Math.sqrt(i / Math.max(8, ash.length))) * K, g = this.puff(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 0, 0, 0); g.m = ash[i]; g.back = true; this.gas.push(g); }
     this.cloud(P.x + 5 * K, P.y, 0); this.cloud(P.x - 4 * K, P.y + 3 * K, 0); Sfx.play('segment');
     Spot.show({ x: P.x, y: P.y }, this.lastStar() ? 'Последняя звезда' : 'Новая звезда из пепла', this.lastStar() ? `Это последняя звезда из ${ST_TRIES}. Догорит без ${ST_GOAL}, и бонуса не будет.\nЗелёный пепел вокруг: твои прежние ядра. Собери их, и они вернутся в недра.`
       : 'Ты снова сгусток, но не с нуля. Зелёный пепел вокруг: твои прежние ядра.\nСобери их, и они вернутся в недра. Потом набери массу и сожмись.', 7 * K);
@@ -974,7 +979,7 @@ const Stars = {
       if (G.started && !G.paused && !G.prev && !this.go) {
         const gasIn = this.gas.some(g => g.age > 0 && inView(g.x, g.y, -.5));
         if (this.st.gas < 8 && Tips.ok('stars:fly')) tipLine(isTouch() ? 'веди пальцем: ты полетишь за ним. Собирай газ' : 'веди курсор: ты полетишь за ним. Собирай газ', al);
-        else if (this.fuel && this.la.star && !this.la.gulp2 && !this.exRun && Tips.ok('stars:sq')) tipLine(isTouch() ? 'держи ◉ рядом с газом и отпусти на золотой дуге: всё в кольце упадёт на тебя' : 'зажми рядом с газом и отпусти на золотой дуге: всё в кольце упадёт на тебя', al);
+        else if (this.fuel && this.la.star && !this.exRun && Tips.ok('stars:sq')) tipLine(isTouch() ? 'держи ◉ рядом с газом и отпусти на золотой дуге: всё в кольце упадёт на тебя' : 'зажми рядом с газом и отпусти на золотой дуге: всё в кольце упадёт на тебя', al);
         if (!gasIn) { const g = this.gas.filter(g => !g.orb).sort((u, v) => Math.hypot(u.x - P.x, u.y - P.y) - Math.hypot(v.x - P.x, v.y - P.y))[0]; if (g) edgeArrows([[g.x, g.y, 'газ']], 1); }
         if (this.hole && this.chap >= 3 && this.chap < 4) edgeArrows([[this.hole.x, this.hole.y, 'чёрная дыра', [255, 170, 100]]], 1);
         const ash = this.gas.filter(g => g.m && g.age > 0); if (ash.length) { const c = centroid(ash); edgeArrows([[c.x, c.y, 'пепел', SU_ASHC]], 1); }
@@ -1046,7 +1051,7 @@ const Stars = {
     if (G.started && !G.paused && !G.prev && this.doneAt === null) {
       if (this.ht > .55) { const g = ctx.createRadialGradient(G.W / 2, G.H / 2, Math.min(G.W, G.H) * .3, G.W / 2, G.H / 2, Math.hypot(G.W, G.H) * .55), a = (this.ht - .55) * 1.3 * (.8 + .2 * Math.sin(G.T * 10)) * al; g.addColorStop(0, rgb([255, 60, 40], 0)); g.addColorStop(1, rgb([255, 60, 40], a)); ctx.fillStyle = g; ctx.fillRect(0, 0, G.W, G.H); }
       if (this.st.took < 6 && Tips.ok('stars:in')) tipLine(isTouch() ? 'веди пальцем: ядра, которых ты коснёшься, пойдут за тобой' : 'веди курсор: ядра, которых ты коснёшься, пойдут за тобой', al);
-      else if (this.kept('6,6') > 1 && !this.st.scoop && !this.exRun && Tips.ok('stars:scoop')) tipLine(isTouch() ? 'держи ◉ и отпусти на золотой дуге: все ядра в кольце прилетят к тебе' : 'зажми и отпусти на золотой дуге: все ядра в кольце прилетят к тебе', al);
+      else if (!isTouch() && this.kept('6,6') > 1 && !this.st.scoop && !this.exRun && Tips.ok('stars:scoop')) tipLine('зажми и отпусти на золотой дуге: все ядра в кольце прилетят к тебе', al);
       if (!inView(this.C.x, this.C.y, -1)) edgeArrows([[this.C.x, this.C.y, 'центр', [255, 222, 120]]], 1);
       // несёшь готовое, а край за кадром: стрелка к своему месту
       const a = Math.atan2(P.y - this.C.y, P.x - this.C.x), ready = this.hand.find(o => this.slotFor(nkey(o), a) >= 0); if (ready) { const s = SU_SLOT[this.slotFor(nkey(ready), a)], R = this.rim(); edgeArrows([[this.C.x + Math.cos(s.a) * R, this.C.y + Math.sin(s.a) * R, `место для ${NUC_NAME[nkey(ready)][0]}`, GOLD]], 1); }

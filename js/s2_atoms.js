@@ -1096,10 +1096,12 @@ const Atoms = {
   // t — её время (меньше A_FR_WARN — ещё только тлеет край); hit — уже толкнула лукошко; past — миновала тебя; out — гаснет; ch — фронт глав, а не финала
   /** на каком расстоянии черта выходит: за краем кадра, и настоящего, и эталонного @param {number} ux */
   frD(ux) { const k = ux ? 0 : 1; return Math.min(Math.max(halfView()[k], halfView(refZ())[k]) + 1, torL(this) / 2 - 1); },
+  /** сколько места позади старта черты считается пройденным: проскочил её на лету — она позади, а не в круге отсюда (урок 369) @param {any} F */
+  frLag(F) { return F.D + F.w + 2; },
   /** насколько точка позади черты; меньше нуля — черта до неё ещё не дошла. Ход меряется по всей карте, от места, где черта началась @param {any} F @param {number} x @param {number} y */
-  frBack(F, x, y) { const s = (x - F.x) * F.ux + (y - F.y) * F.uy, L = torL(this); return F.pos - (F.ch ? s - L * Math.floor((s + F.D) / L) : torD(s, L)); },
+  frBack(F, x, y) { const s = (x - F.x) * F.ux + (y - F.y) * F.uy, L = torL(this); return F.pos - (F.ch ? s - L * Math.floor((s + this.frLag(F)) / L) : torD(s, L)); },
   /** в горячей полосе этой черты @param {any} F @param {number} x @param {number} y */
-  hotIn(F, x, y) { if (F.out !== undefined) return false; const b = this.frBack(F, x, y); return b > 0 && b < F.w; },
+  hotIn(F, x, y) { if (F.out !== undefined) return false; const b = this.frBack(F, x, y); return b > 0 && b < (F.ch ? Math.min(F.w, F.pos + F.D) : F.w); }, // полоса не длиннее пути черты, как на рисунке
   /** в горячей полосе хоть одной черты @param {number} x @param {number} y */
   hotAt(x, y) { return this.frs.some(F => this.hotIn(F, x, y)); },
   /** новому фронту место: глава 2 или 3 идёт — не между главами и не на вызове */
@@ -1132,7 +1134,7 @@ const Atoms = {
     F.t += dt; if (F.t < A_FR_WARN) return;
     if (wait) { F.x = P.x; F.y = P.y; F.D = this.frD(F.ux); } // выходит там, где ты сейчас
     F.pos = -F.D + F.V * (F.t - A_FR_WARN);
-    if (F.pos > torL(this) - F.D - F.V * A_FR_OUT) { F.out = 0; return; } // обошёл карту и гаснет, где начался
+    if (F.pos > torL(this) - this.frLag(F) - F.V * A_FR_OUT) { F.out = 0; return; } // обошёл карту и гаснет, где начался
     this.heat(F);
     if (!F.past && this.frBack(F, P.x, P.y) > F.w + 1) { // миновал тебя: что выстояло на виду — твои ✦
       F.past = true; const n = Math.min(A_FR_STOOD, F.ok);

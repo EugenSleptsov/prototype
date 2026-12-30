@@ -74,14 +74,14 @@ test('«Атомы»: с почти полным лукошком сеть зо�
   assert.equal(g.ev('S.bk.n = BK_CAP; S.room()'), 0);
 });
 
-test('«Мир РНК»: в нить своей первой семьи можно пересесть, копии прежнего вида отпущены; пустой лёд — кривой старт', () => {
+test('«Мир РНК»: в «Жирах» в нить своей первой семьи можно пересесть (в самой игре нельзя, урок 369), копии прежнего вида отпущены; пустой лёд — кривой старт', () => {
   const g = loadGame({ seed: 5 }); g.ev(PREP.start); g.ev('jumpTo(7); G.trans = 99; Cine.clear(); Spot.clear(); G.prev = null');
   g.play(30); g.ev('if (G.stage.choice) G.stage.pick("G"); Cine.clear(); Spot.clear()');
-  const r = JSON.parse(g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 4; S.warm = false; const set = L => { m.s = [...L]; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [P.x - i * RV_D, P.y]); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = 1; };
+  const r = JSON.parse(g.ev(`(() => { const S = G.stage, m = S.me; S.chap = 4; S.warm = false; S.fat = { t: 0, bub: [] }; const set = L => { m.s = [...L]; m.kr = m.s.map(() => false); m.md = m.s.map(() => null); m.p = m.s.map((_, i) => [P.x - i * RV_D, P.y]); m.pr = S.props(m); m.hp = m.pr.hp; m.fed = 1; };
     set('GACA'); S.found(); const a = S.spCur; set('GGCC'); S.found(); const b = S.spCur; S.c = [m];
     const old = S.mkC('kin', [...'GGCC'], [false, false, false, false], P.x + 9, P.y, 0); old.sp = b; const k = S.mkC('wild', [...'GACA'], [false, false, false, false], P.x + 4, P.y + 1, 0); k.sp = -1;
-    const other = S.mkC('wild', [...'UUUU'], [false, false, false, false], P.x + 4, P.y - 3, 0); const can = [S.exKin(k), S.exKin(other)]; S.switchTo(k); return JSON.stringify({ can, me: S.me === k, sp: S.spCur === a && a !== b, freed: old.k }); })()`));
-  assert.deepEqual(r, { can: [true, false], me: true, sp: true, freed: 'wild' });
+    const other = S.mkC('wild', [...'UUUU'], [false, false, false, false], P.x + 4, P.y - 3, 0); const can = [S.exKin(k), S.exKin(other)]; S.fat = null; const play = S.exKin(k); S.fat = { t: 0, bub: [] }; S.switchTo(k); S.fat = null; return JSON.stringify({ can, play, me: S.me === k, sp: S.spCur === a && a !== b, freed: old.k }); })()`));
+  assert.deepEqual(r, { can: [true, false], play: false, me: true, sp: true, freed: 'wild' });
   g.ev('G.stage.enter({ frozen: { nt: { A: 0, U: 0, G: 0, C: 0 }, cr: { A: 0, U: 0, G: 0, C: 0 }, b: { A: 3 }, s: 2, done: 0 } })');
   assert.equal(g.ev('G.stage.crookStart'), true, 'ни одного нуклеотида — «Органика» впустую');
 });

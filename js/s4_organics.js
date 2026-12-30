@@ -245,7 +245,8 @@ const Orgs = {
     const B = this.n.filter(o => this.idle(o) && o.k === 'b' && o.thrown > 3 && !had.has(o)); // у каждой буквы свой остов
     if (!B.length || W.length >= O_SUGAR_N) return;
     const near = B.filter(o => inView(o.x, o.y, -1)); if (near.length) B.splice(0, B.length, ...near); // сперва у букв в кадре: игрок видит, что купил
-    const b = B[Math.floor(Math.random() * B.length)], a = Math.random() * TAU;
+    const b = B[Math.floor(Math.random() * B.length)], R = this.poolR() - O_ICE_B - 1, bx = this.C.x - b.x, by = this.C.y - b.y; let a = Math.random() * TAU;
+    if (Math.hypot(Math.cos(a) * O_SUGAR_D - bx, Math.sin(a) * O_SUGAR_D - by) > R) a = Math.atan2(by, bx) + rnd(-.6, .6); // буква у берега: остов с другой её стороны, в воде, а не за льдом (урок 369)
     const s = this.addPart('s', '', b.x + Math.cos(a) * O_SUGAR_D, b.y + Math.sin(a) * O_SUGAR_D); s.age = 0; s.sg = b; s.w = 0; s.a = a + Math.PI; s.vx = s.vy = 0;
     this.st.sugar++; fxRing(s.x, s.y, 2.5, [235, 220, 180], 4, .5);
     tipMsg('org:sugar', 'Вселенная варит остовы сама. Новый стоит дугой к букве, и нуклеотид с ним выходит ровным.');

@@ -935,6 +935,7 @@ const Particles = {
   whySpot(why, x, y) {
     const i = why.indexOf(': '), sym = i > 0 ? why.slice(0, i) : '', w = i > 0 ? why.slice(i + 2) : why, at = { x, y };
     if (!why || w === 'слабый удар') return this.caption(at, 'Удар слишком слабый. Держи дольше:\nчем дальше ушла линия по кольцу, тем он сильнее.', CAP_BAD);
+    if (w.startsWith('пока слишком')) return this.caption(at, `${sym} пока не родится: Вселенная ещё слишком горячая.\nОн появится, когда она немного остынет.`, CAP_BAD);
     if (w.startsWith('после Хиггса')) return this.caption(at, `${sym} родится только после поля Хиггса`, CAP_BAD);
     if (w.startsWith('сначала')) return this.caption(at, `Чтобы родить ${sym}, ${w.replace('сначала', 'сначала открой')}.\nПоколения открываются по порядку.`, CAP_BAD);
     if (w.startsWith('нужен удар')) return this.caption(at, `${sym} тяжелее, чем может родить этот удар.\nДержи дольше, до ${w.slice(w.indexOf(': ') + 2)} на кольце.`, CAP_BAD);
@@ -1036,7 +1037,8 @@ const Particles = {
   cellWhy(x, rs, spont) {
     const c = x.c;
     if (c === 'WW' || c === 'H') {
-      if (c === 'WW' ? this.hig <= .5 : this.ep < 1) return 'после Хиггса'; // H — до застывания: его снимок и застужает поле (урок 242)
+      if (c === 'WW' && this.hig <= .5) return 'после Хиггса';
+      if (c === 'H' && this.ep < 1) return 'пока слишком жарко'; // H — до застывания: он сам и застужает поле (уроки 242, 369)
       const need = c === 'WW' ? 2 * SM.W.m * this.hig : SM.H.m;
       if (rs < need) return this.coldWhy(need);
       return spont ? 'auto' : ''; // бозоны сами не рождаются: H — место круга поля (hgAdd), W — цель
@@ -1280,7 +1282,7 @@ const Particles = {
       return;
     }
     const c = r.c;
-    if (!spont && r.k < k && !this.whySpot(r.why, x, y)) this.float(x, y - .45, `${k} ⚡ → ${r.k} ⚡ · ${r.why}`, [255, 190, 140], 12); // клетка закрыта — родилось то, что ниже
+    if (!spont && r.k < k && !this.whySpot(r.why, x, y)) this.float(x, y - .45, `${LV_COST[k]} ⚡ → ${LV_COST[r.k]} ⚡ · ${r.why}`, [255, 190, 140], 12); // клетка закрыта — родилось то, что ниже
     a.dead = b.dead = true;
     /** @type {Q[]} */
     let made;
@@ -1478,11 +1480,11 @@ const Particles = {
   drawSh(sx, sy, alpha) {
     const H = this.sh, z = cam.z, a0 = -Math.PI / 2, on = !this.epDone, hot = clamp(1 - (G.T - H.at) / .4, 0, 1);
     for (let l = 1; l <= H.lv; l++) ring(sx, sy, this.shR(l) * z, SHIELD_C, (l === H.lv ? .75 : .3) * alpha, l === H.lv ? 3 : 1.5);
-    if (H.lv >= SH_NEED.length || !on || H.lv && this.cs.st !== 1) { if (H.lv) label('щит ' + SH_N[H.lv - 1], sx, sy + this.shR(H.lv) * z + 14, 15, SHIELD_C, .9 * alpha, 800); return; }
+    if (H.lv >= SH_NEED.length || !on || H.lv && this.cs.st !== 1) { if (H.lv) label('щит ' + SH_N[H.lv - 1], sx, Math.min(G.H - 52, sy + this.shR(H.lv) * z + 14), 15, SHIELD_C, .9 * alpha, 800); return; }
     const R = this.shR(H.lv + 1) * z, b = H.lv > 1 ? SH_NEED[H.lv - 1] : 0, q = clamp((H.n - b) / (SH_NEED[H.lv] - b), 0, 1), a1 = a0 + TAU * q;
     ring(sx, sy, R, SHIELD_C, .3 * alpha, 2, [5, 8]);
     arc(sx, sy, R, a0, a1, SHIELD_C, .9 * alpha, 5 + 4 * hot); glow(sx + Math.cos(a1) * R, sy + Math.sin(a1) * R, 16 + 14 * hot, SHIELD_C, (.5 + .4 * hot) * alpha);
-    label('щит ' + SH_N[H.lv], sx, sy + R + 14, 15, SHIELD_C, .9 * alpha, 800); // снизу: сверху карточка задания
+    label('щит ' + SH_N[H.lv], sx, Math.min(G.H - 52, sy + R + 14), 15, SHIELD_C, .9 * alpha, 800); // снизу: сверху карточка задания; широкое кольцо уходит за край, подпись остаётся в кадре, над полосой уровней
     for (const f of H.fly) { const k = smooth(0, 1, f.t / DK_FLY), [x0, y0] = W2S(f.x, f.y), x = lerp(x0, sx + Math.cos(a1) * R, k), y = lerp(y0, sy + Math.sin(a1) * R, k); glow(x, y, 14, SHIELD_C, .7 * alpha); ball(x, y, 4.5, [225, 255, 235], alpha); }
   },
   // сколько лёгких частиц уже в запасе
@@ -4092,7 +4094,7 @@ const Particles = {
       // волна на подходе — красная дуга на краю детектора с той стороны
       if (this.waveWarn()) {
         // за дугой — столько антикварков, сколько в ней придёт: видно, что волны растут (урок 332)
-        const W = /** @type {Wave} */ (this.wave), an = /** @type {number} */ (W.dir), pul = .5 + .5 * Math.sin(G.T * 12), N = this.waveHard(W.lv).n; // waveWarn: волна и сторона есть
+        const W = /** @type {Wave} */ (this.wave), an = /** @type {number} */ (W.dir), pul = .5 + .5 * Math.sin(G.T * 12), N = this.bs.st === 1 ? BS_WN[this.bs.rd] : this.waveHard(W.lv).n; // waveWarn: волна и сторона есть; в бою со сгустком волны мелкие
         for (const [a, m] of W.dir2 == null ? [[an, N]] : [[an, Math.ceil(N / 2)], [W.dir2, N >> 1]]) {
           const RR = r + (Math.cos(a) > .7 && Math.abs(Math.sin(a)) * r < 60 ? 72 : 32), st = Math.min(.3, 17 / RR), hw = Math.max(.5, m * st / 2); arc(sx, sy, r + 16, a - hw, a + hw, [255, 90, 90], .5 + .45 * pul, 5);
           for (let k = 0; k < m; k++) { const b = a + (k - (m - 1) / 2) * st; /* справа от круга счёт цветов: ряд встаёт за ним */ quark(sx + Math.cos(b) * RR, sy + Math.sin(b) * RR, 6.5, [255, 120, 120], 'u', true, .75 + .25 * pul); }

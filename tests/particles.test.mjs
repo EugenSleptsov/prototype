@@ -170,7 +170,7 @@ test('матрица: таблица клеток до и после Хиггс�
 test('матрица: причина отката называет закрытую клетку', () => {
   const g = toField();
   assert.deepEqual(json(g, `(() => { const r = G.stage.pickCell('phph', 3, G.stage.lvE(3), false); return [r.c, r.k, r.why]; })()`), ['e', 1, 'τ: сначала μ']);
-  assert.deepEqual(json(g, `(() => { const r = G.stage.pickCell('gg', 4, G.stage.lvE(4), false); return [r.c, r.why]; })()`), ['d', 'H: после Хиггса']);
+  assert.deepEqual(json(g, `(() => { const r = G.stage.pickCell('gg', 4, G.stage.lvE(4), false); return [r.c, r.why]; })()`), ['d', 'H: пока слишком жарко']);
 });
 
 test('глюон создаётся тремя струями и не рождается сам до создания', () => {

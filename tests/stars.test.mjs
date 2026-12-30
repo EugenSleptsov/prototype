@@ -129,7 +129,7 @@ test('чёрная дыра тянет, коснулся — оторвала м
   assert.ok(g.ev('S.st.hit') >= 1); assert.ok(g.ev('lo < 2.6')); g.ev('run(300, still)'); assert.ok(g.ev('S.gas.some(q => q.orb && q.rich)'), 'диск восполняется');
 });
 
-test('взрыв чужой звезды: волна отбрасывает, а съеденный пепел сразу становится ядром недр', () => {
+test('взрыв чужой звезды: волна отбрасывает, а на её месте пепел', () => {
   const g = outer(9, 3); g.ev('bare(); S.fuel = 2; S.la.gas = S.la.mid = true; S.m = 3; S.setMu(); S.o = []; const s = S.star(9, P.x + 6 * S.vs(), P.y, 0, 0); s.sn = .05; run(80, still)');
   assert.equal(g.ev('S.bs.length'), 0); assert.ok(g.ev('S.st.hit') >= 1, 'волна'); assert.equal(g.ev('S.gas.filter(q => q.m).length'), g.ev('SU_ASH'));
   g.ev('for (const q of S.gas) if (q.m) { q.x = P.x; q.y = P.y; q.age = 1; } run(5, still)'); assert.ok(g.ev('S.cnt("6,6") + S.cnt("8,8")') >= 5);

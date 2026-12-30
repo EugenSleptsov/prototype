@@ -43,12 +43,12 @@ test('черта замкнута: видна от края до края на �
   assert.equal(g.ev('[...Array(40).keys()].every(i => Math.abs(S.frBack(F, F.x, F.y + i * torL(S) / 40) - F.pos) < 1e-6)'), true, 'без концов и разрывов');
   // сразу за полосой, потом дальше и дальше до самого места выхода — нигде нет второй горячей полосы
   assert.equal(g.ev('(() => { const L = torL(S); let n = 0, was = false; for (let i = 0; i <= 2000; i++) { const h = S.hotAt(F.x + F.pos + i / 2000 * L, F.y); if (h && !was) n++; was = h; } return n; })()'), 1, 'полоса на карте одна');
-  // обойти карту навстречу: черта встретится лицом (до неё ещё не дошла), а не полосой
+  // обойти карту навстречу: черта встретится лицом (до неё ещё не дошла), а не полосой; место сразу за стартом считается пройденным (урок 369)
   assert.ok(g.ev('S.frBack(F, F.x + F.pos + 8, F.y)') < 0 && g.ev('S.frBack(F, F.x + F.D + 2 - torL(S), F.y)') < 0);
   // рисуется каждая копия на торе: на половине круга черта в кадре того, кто пошёл ей навстречу
   to(g, g.ev('torL(S) / 2')); g.ev('P.x = cam.x = F.x + F.pos - torL(S) + 3; render()'); assert.equal(g.ev('inView(...S.frNear(F), 0)'), true);
   const end = g.ev('(() => { let p = 0; while (F.out === undefined) { S.tickFront(1 / 60); p = F.pos; } return p + F.V * A_FR_OUT; })()');
-  assert.ok(Math.abs(end - (g.ev('torL(S)') - g.ev('F.D'))) < 1, `обошла карту один раз: ${end}`); assert.equal(g.ev('S.hotAt(F.x + F.pos - 1, F.y)'), false, 'гаснет — не жжёт');
+  assert.ok(Math.abs(end - (g.ev('torL(S)') - g.ev('S.frLag(F)'))) < 1, `обошла карту один раз: ${end}`); assert.equal(g.ev('S.hotAt(F.x + F.pos - 1, F.y)'), false, 'гаснет — не жжёт');
   g.ev('tk(A_FR_OUT + .1)'); assert.equal(g.ev('S.frs.includes(F)'), false);
 });
 

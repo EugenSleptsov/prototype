@@ -1093,8 +1093,10 @@ const Table = {
     for (const p of own) if (p && p.el.length > 1) this.glyOld[p.k] = this.haveN(p.k);
     for (const o of this.cloud) if (o.sp === 'gly') o.old = true;
   },
-  /** идёт «Венец», а стопка s целиком собрана до него: карточка бледная @param {number} s */
-  staleCard(s) { const S = this.slots[s]; return !!S && !!this.exRun && S.p.el.length > 1 && (this.glyOld[S.p.k] || 0) >= this.haveN(S.p.k); },
+  /** идёт вызов, а такие куски все собраны до него: на ленте и на столе они бледные @param {any} p */
+  stale(p) { return !!this.exRun && p.el.length > 1 && (this.glyOld[p.k] || 0) >= this.haveN(p.k); },
+  /** @param {number} s стопка ленты */
+  staleCard(s) { const S = this.slots[s]; return !!S && this.stale(S.p); },
   /** @param {number} dt */
   tickExam(dt) { const R = this.exRun, ch = R ? R.ch : this.exNow(), C = TB_CH[ch]; Exam.tick(this, dt, ch, C && C.k ? this.exSpec(C.k) : null); },
   // что считается в вызове, остальное (плашка с кнопкой, рекорд, итог) у core.js Exam
@@ -1383,12 +1385,12 @@ const Table = {
     labelL(`стол · ${this.bench.length} из ${TB_BENCH}`, bx + 10, by + 12, 12, [170, 190, 220], .8 * a, 700);
     if (!this.bench.length) labelIn(this.hand ? 'кликни сюда, чтобы поставить' : 'кликни атом на ленте, потом сюда', bx + bw / 2, by + bh / 2, 13, [150, 165, 190], .7 * a, 600);
     this.bench.forEach((o, b) => {
-      const C = /** @type {{ F: any, pts: number[][] }} */ (this.benchPts(b)), mine = !!D && D.o === o, hb = !!h && h.k === 'bat' && h.b === b;
+      const C = /** @type {{ F: any, pts: number[][] }} */ (this.benchPts(b)), mine = !!D && D.o === o, hb = !!h && h.k === 'bat' && h.b === b, old = this.stale(o.p);
       const hi = mine ? D.i : hb && (h.bi < 0 || !!D) ? h.i : -1, hiC = /** @type {RGB} */ (mine ? GOLD : D ? okC : [255, 255, 255]);
-      this.drawPiece(o.p, C.F, a * (mine && h && h.k === 'bench' ? .45 : 1), { hi: D || !isTouch() ? hi : -1, hiC, star: o.star, big: true });
+      this.drawPiece(o.p, C.F, a * (mine && h && h.k === 'bench' ? .45 : 1) * (old ? .35 : 1), { hi: D || !isTouch() ? hi : -1, hiC, star: o.star, big: true });
       if (hb && h.bi >= 0 && !D && o.p.b[h.bi]) { const [u, v] = o.p.b[h.bi]; ring((C.pts[u][0] + C.pts[v][0]) / 2, (C.pts[u][1] + C.pts[v][1]) / 2, Math.max(7, C.F.s * .25), GOLD, .9 * a, 2); }
       const sat = !tbFreeAll(o.p), cp = sat ? tbIdent(o.p) : null, xs = C.pts.reduce((t, q) => t + q[0], 0) / C.pts.length, ys = Math.max(...C.pts.map(q => q[1]));
-      label(cp ? `${cp.f} · ${cp.n}` : tbFormula(o.p), xs, Math.min(by + bh - 8, ys + C.F.s * .3 + 10), 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .9 * a, 800);
+      label((cp ? `${cp.f} · ${cp.n}` : tbFormula(o.p)) + (old ? ' · собрано до вызова' : ''), xs, Math.min(by + bh - 8, ys + C.F.s * .3 + 10), 12, sat ? cp ? [170, 245, 205] : [190, 200, 215] : [235, 235, 245], .9 * a, 800);
       if (hb && h.bi < 0 && !D && !isTouch()) labelIn('кликни, чтобы убрать на ленту', xs, Math.max(by + 14, Math.min(...C.pts.map(q => q[1])) - C.F.s * .3 - 12), 12, [200, 225, 255], .9 * a, 700); // урок 265
     });
     const road = ['HCN', 'HCONH₂', CROWN].map(f => (this.found.includes(f) ? '✓ ' : '') + (f === CROWN ? 'глицин' : f === 'HCONH₂' ? 'формамид' : f)).join(' → ');

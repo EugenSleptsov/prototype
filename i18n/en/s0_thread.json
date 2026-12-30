@@ -13,6 +13,7 @@
  "растаяло: {}": "melted: {}",
  "Кварки одного цвета отталкиваются. Четыре подряд дрожат, а шесть подряд вылетят из нити: возьми один из них в тройку или обменяй с соседом.": "Quarks of the same colour repel. Four in a row tremble, and six in a row fly out of the string: take one of them into a triple or swap it with a neighbour.",
  "мимо заказа": "not what was ordered",
+ "обычная тройка: не в счёт": "an ordinary triple: does not count",
  "{}: последнее сгорело, −{}": "{}: the last one burned, −{}",
  "не по заказу": "wrong order",
  "обычная тройка": "ordinary triple",

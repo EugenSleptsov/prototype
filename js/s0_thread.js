@@ -396,7 +396,7 @@ const Thread = {
   },
   /** чужая белая тройка: последнее собранное сгорает, очки за него уходят; от тройки к его значку бьёт молния @param {any[]} qs */
   finBurn(qs) {
-    const F = this.fin, o = (F.got ||= []).pop(), q = qs[1] || this.C; if (!o) { this.float(q.x, q.y - this.u * 1.2, 'мимо заказа', TH_BAD, 15); return; }
+    const F = this.fin, o = (F.got ||= []).pop(), q = qs[1] || this.C; if (!o) { this.float(q.x, q.y - this.u * 1.2, F.k === 'order' ? 'мимо заказа' : 'обычная тройка: не в счёт', TH_BAD, 15); return; }
     F.n -= o.v; this.st.finB = (this.st.finB || 0) + 1; if (F.made && F.made[o.k]) F.made[o.k]--; if (o.i >= 0) F.log[o.i] = 'x';
     this.float(q.x, q.y - this.u * 1.2, `${F.k === 'order' ? 'не по заказу' : 'обычная тройка'}: последнее сгорело, −${o.v}`, TH_BAD, 17); Sfx.play('annih');
     const p = F.lp && F.lp[o.i]; if (!p) return; const [x, y] = S2W(p[0], p[1]);
